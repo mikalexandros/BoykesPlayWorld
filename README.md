@@ -2,6 +2,8 @@
 
 Kleurrijke 3D-partygame in de browser. Vier spelers racen over de Kokosarchipel naar de gouden kokosnoot.
 
+Spelen: https://mikalexandros.github.io/BoykesPlayWorld/ (elke wijziging op `main` gaat automatisch live)
+
 ```bash
 npm install
 npm run dev      # ontwikkelserver
