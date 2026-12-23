@@ -128,11 +128,12 @@ async function boot() {
   audio.scene('menu');
   const first: Screen = invite ? 'online' : 'title';
   menu.enter(first);
-  await ride(1, 'Instappen maar!');
-  // Het eerste beeld kost de meeste rekentijd; dat gebeurt nog achter het laadscherm
+  await ride(0.93, 'Instappen maar!');
+  // Het eerste beeld kost de meeste rekentijd: dat gebeurt nog achter het laadscherm, met een videokaart die intussen doorwerkt
+  await Promise.race([engine.renderer.compileAsync(world.scene, engine.camera), pause(4000)]);
   engine.start();
   await Promise.race([new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))), pause(1500)]);
-  await pause(reducedMotion() ? 0 : 420);
+  arrive(1); await pause(reducedMotion() ? 0 : 500);
   loader.classList.add('open');
   setTimeout(() => loader.remove(), 1100);
   go(first);

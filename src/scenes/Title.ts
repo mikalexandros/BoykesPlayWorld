@@ -95,6 +95,8 @@ export class Title extends Group {
   private ray = new Raycaster();
   private shown = false; private runs = 0; private rest = 4;
   private unit = 1;
+  /** Een zware letter dreunt neer (alleen bij de eerste keer). */
+  onThud = () => {};
 
   constructor() {
     super();
@@ -138,17 +140,17 @@ export class Title extends Group {
       l.run = run;
       if (!fresh) return this.slide(tl, l, spot, run);
       l.k = spot === 'menu' ? 1 : 0; const from = (innerHeight / 2 - l.at.y) / l.at.s + 0.6; l.hop = from;
-      await tl.wait(grand ? 0.075 * l.i + (l.heavy ? 0.06 * (l.i - 5) : l.word > 1 ? 0.24 : 0) : 0.022 * l.i);
+      await tl.wait(grand ? 0.45 + 0.075 * l.i + (l.heavy ? 0.06 * (l.i - 5) : l.word > 1 ? 0.24 : 0) : 0.022 * l.i);
       await tl.tween(grand ? 0.34 : 0.26, (t) => { if (l.run === run) l.hop = from * (1 - t * t); }, ease.linear);
       if (l.run !== run) return;
       l.bump(l.heavy ? 11 : 8); if (grand || l.i % 4 === 0) audio.play('letter', l.i % 5);
       if (grand) this.dust(l);
       // Het zware woord laat de rest even meedeuken
-      if (grand && l.heavy) for (const o of this.letters) if (o !== l && o.hop === 0) o.bump(2.2);
+      if (grand && l.heavy) { this.onThud(); for (const o of this.letters) if (o !== l && o.hop === 0) o.bump(2.2); }
     }));
     if (grand && run === this.runs) audio.play('title');
   }
-  private dust(l: Letter) { const { x, y, s } = l.at; this.puffs.burst(new Vector3(x, y + s * 0.02, s * 0.2), { count: l.heavy ? 7 : 5, size: s * (l.heavy ? 0.12 : 0.13), speed: s * 2.3, up: s * 0.5, ring: s * 0.2, life: 0.42, upright: true }); }
+  private dust(l: Letter) { const { x, y, s } = l.at; this.puffs.burst(new Vector3(x, y - s * 0.06, -s * 0.9), { count: l.heavy ? 9 : 6, size: s * (l.heavy ? 0.19 : 0.13), speed: s * (l.heavy ? 3.4 : 2.7), up: s * 0.25, ring: s * 0.3, life: 0.42, upright: true }); }
 
   /** Van titelplek naar menuplek of terug: elke letter neemt zijn eigen boogje. */
   private async slide(tl: Timeline, l: Letter, spot: TitleSpot, run: number) {

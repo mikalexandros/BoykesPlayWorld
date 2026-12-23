@@ -53,6 +53,7 @@ export class MenuScene implements Stage {
     this.group.add(...this.cast, this.puffs, this.light);
     world.scene.add(this.group);
     engine.camera.add(this.title); world.scene.add(engine.camera);
+    this.title.onThud = () => { engine.shake(0.07, 0.16); this.cast.forEach((a) => a.bump(2.4)); };
     const measure = () => { this.title.layout(engine.camera); document.documentElement.style.setProperty('--slot', `${Math.floor(this.row().size * this.row().gap)}px`); if (this.group.visible) this.arrange('zet'); };
     engine.onResize.add(measure); measure();
     engine.renderer.domElement.addEventListener('pointerdown', (e) => {
@@ -112,6 +113,8 @@ export class MenuScene implements Stage {
     this.group.visible = true; this.screen = screen; this.tagged = [];
     if (screen === 'title') void this.title.show(tl, 'titel', true); else if (screen === 'menu') void this.title.show(tl, 'menu'); else void this.title.hide(tl);
     if (from === 'title' && screen === 'menu') this.title.bounce(tl);
+    // Iedereen kijkt omhoog zolang er letters uit de lucht vallen
+    if (screen === 'title') { this.cast.forEach((a) => a.watch(onDeck(0, 6).setY(DECK + 9))); void tl.wait(2).then(() => this.cast.forEach((a) => a.watch(null))); }
     this.fresh = screen === 'setup' || screen === 'room';
     if (!this.fresh) { this.order = [...settings.characters]; this.arrange('loop'); }
     // Boven de hoofden langs als het doel achter de helden ligt
