@@ -82,6 +82,14 @@ function pace(a: State, b: State) {
   return Math.hypot(apart(a, b, 0) * near, Math.acos(clamp(dot, -1))) + 1e-6;
 }
 
+/** Hoeveel de baan afbuigt tussen twee stapjes, in radialen. */
+function bow(a: State, b: State, c: State) {
+  const l = apart(a, b, 0) * apart(b, c, 0);
+  return l < 1e-9 ? 0 : Math.acos(clamp(((b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]) + (b[2] - a[2]) * (c[2] - b[2])) / l, -1));
+}
+
+/** In een scherpe bocht gaat het gas eraf: zoveel telt een radiaal afbuigen mee als afgelegde weg, verdeeld over de stappen ervoor en erna. */
+const CORNER = 0.45, BRAKING = 14;
 const STEPS = 240, BLUR = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => Math.exp(-k * k / 14));
 /** De rit van één `Shot`: gelijkmatige snelheid voor het oog, met een zachte start en uitloop. */
 class Rail {
@@ -99,7 +107,13 @@ class Rail {
     const { way } = this, even = typeof pos !== 'function', a = this.a = Math.min(0.4, 1.1 / seconds), b = this.b = through ? 0 : Math.min(0.5, 1.7 / seconds), mean = 1 / (1 - a / 2 - b / 2);
     this.live = !even || typeof look === 'function';
     this.at(0, A);
-    for (let j = 1; j <= STEPS; j++) { this.at(j / STEPS, B); way[j] = way[j - 1] + (even ? pace(A, B) : 1); A.set(B); }
+    LAST.set(A);
+    const bends = new Float64Array(STEPS + 1);
+    for (let j = 1; j <= STEPS; j++) { this.at(j / STEPS, B); way[j] = even ? pace(A, B) : 1; bends[j] = even ? bow(LAST, A, B) : 0; LAST.set(A); A.set(B); }
+    for (let j = 1; j <= STEPS; j++) {
+      for (let k = -BRAKING; k <= BRAKING; k++) way[j] += CORNER * (bends[j + k] ?? 0) * (1 - Math.abs(k) / (BRAKING + 1)) / (BRAKING + 1);
+      way[j] += way[j - 1];
+    }
     if (cut) this.v0 = mean * 0.5; // na een beeldwissel is de camera al onderweg
     else if (even) {
       // Beweegt de camera al die kant op, dan begint de rit met die snelheid.
@@ -165,7 +179,9 @@ export class Rig {
 
   follow(goal: () => Pose, stiffness: number, drift: number) {
     this.stiffness = stiffness; this.drift = reducedMotion() ? 0 : drift;
-    write(A, this.goal()); write(B, goal());
+    write(B, goal());
+    // Een doel dat zelf verspringt (dezelfde functie, kaart aan of uit) geeft nu al zijn nieuwe plek: vergelijk dus met het vorige beeld.
+    if (this.move?.rail) write(A, this.goal()); else A.set(this.g);
     // Is de camera al bij dit doel of ernaar onderweg, dan mag wat hij doet gewoon uitrollen.
     if (!beyond(A, B, LEAP)) { this.goal = goal; this.g0.set(B); this.turn++; } else { this.take(goal); this.aim(); }
   }
@@ -223,7 +239,9 @@ export class Rig {
   }
   /** De veer staat meteen bij het doel; wat de camera daarvan scheelt, in plek, snelheid en versnelling, sterft in `seconds` uit. */
   private settle(seconds: number, speed = 1, dt = 0) {
-    const { c, v, a, g, gv, x0, v0, a0 } = this, calm = Math.min(1, RUN * speed / (Math.hypot(v[0], v[1], v[2]) || 1)); let far = 0, toward = 0;
+    const { c, v, a, g, gv, x0, v0, a0 } = this; let far = 0, toward = 0;
+    // Meer vaart dan het oog bijhoudt gaat niet mee; van ver boven de kaart mag dat veel meer zijn dan vlak bij de grond.
+    const calm = Math.min(1, RUN * speed * Math.max(1, apart(c, c, 0, 3) / 30) / (Math.hypot(v[0], v[1], v[2]) || 1));
     this.g0.set(g); this.s.set(g); this.sv.set(gv);
     for (let i = 0; i < N; i++) { x0[i] = c[i] - g[i] + gv[i] * dt; v0[i] = (v[i] * calm - gv[i]) / speed; a0[i] = a[i] * calm / (speed * speed); }
     x0[1] -= this.up; v0[1] -= this.upV / speed;
@@ -329,9 +347,9 @@ export class Rig {
     const { c, sway } = this; let k = 0;
     for (const s of this.shakes) k += s.strength * (1 - s.age / s.seconds) ** 2;
     const n = (i: number) => (k ? noise2(time * 20, i * 17.3) * k : 0);
-    camera.position.set(c[0] + Math.sin(time * 0.23) * sway + n(0) * 0.12, c[1] + Math.sin(time * 0.31) * sway * 0.35 + n(1) * 0.12, c[2]);
+    camera.position.set(c[0] + Math.sin(time * 0.23) * sway + n(0) * 0.18, c[1] + Math.sin(time * 0.31) * sway * 0.35 + n(1) * 0.18, c[2]);
     camera.lookAt(this.look);
-    camera.rotateZ(c[7] + this.bank + n(2) * 0.035); camera.rotateX(n(3) * 0.022); camera.rotateY(n(4) * 0.022);
+    camera.rotateZ(c[7] + this.bank + n(2) * 0.05); camera.rotateX(n(3) * 0.034); camera.rotateY(n(4) * 0.034);
     // `camera.fov` blijft de gewone lens: scènes rekenen daarmee hun kader uit en mogen geen stoot of vlucht meenemen.
     camera.fov = c[6] - this.zoom; camera.updateProjectionMatrix(); camera.fov = LENS;
   }
