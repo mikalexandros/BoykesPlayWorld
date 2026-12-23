@@ -113,7 +113,7 @@ export class Life {
     const e = cam.matrixWorld.elements, low = settings.quality === 'laag', lens = innerHeight / 2 / Math.tan(cam.fov * Math.PI / 360); let row = 0;
     for (const { near, far, who } of this.casts) {
       for (const d of who) {
-        d.locate(); const w = d.world; d.px = d.tall / Math.max(0.5, Math.hypot(w.x - e[12], w.y - e[13], w.z - e[14])) * lens; d.close = d.px > (low ? 90 : 26);
+        d.locate(); const w = d.world; d.px = d.tall / Math.max(0.5, Math.hypot(w.x - e[12], w.y - e[13], w.z - e[14])) * lens; d.close = d.px > (low ? 40 : 26);
         BALL.center.set(w.x, w.y + d.tall * 0.5, w.z); BALL.radius = d.tall * 0.8 + 0.5; const seen = d.visible && d.px > (low ? 12 : 3) && this.frustum.intersectsSphere(BALL) && onStage(d.on);
         if (seen && !d.seen) d.enter(stage); else if (!seen && d.seen) d.leave();
       }
