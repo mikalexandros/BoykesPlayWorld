@@ -13,7 +13,7 @@ const TAU = Math.PI * 2;
 /** Bij welke twee botten een punt hoort, en hoe zwaar het eerste telt. */
 type Hold = readonly [a: number, b: number, weight: number];
 type Distance = (p: Vector3) => number;
-interface Lump { pos: Vector3[]; nor: Vector3[]; tri: number[]; hold: (p: Vector3) => Hold; paint: number[]; glow: number; weld: number; loose: boolean; rope: boolean; morph: number; dist: Distance | null }
+interface Lump { pos: Vector3[]; nor: Vector3[]; tri: number[]; hold: (p: Vector3) => Hold; paint: number[]; glow: number; weld: number; loose: boolean; rope: boolean; morph: number; dist: Distance | null; mid: Vector3; reach: number }
 interface ClayOptions {
   /** Afstand waarover deze klomp vastgroeit aan zijn buren, zodat een schouder één stuk klei lijkt. */
   weld?: number;
@@ -51,10 +51,13 @@ const BEHIND = new Vector3(0, 0, -1);
  */
 export class Body {
   private lumps: Lump[] = [];
+  /** `fine` = 1 voor dichtbij; kleiner boetseert hetzelfde model met minder punten, voor in de verte. */
+  constructor(private readonly fine = 1) {}
+  private less(n: number, least: number) { return Math.max(Math.min(n, least), Math.round(n * this.fine)); }
 
-  /** Huid van `n` ringen met `m` punten; `at` krijgt de plek in de lengte (0-1) en de hoek rondom. */
-  skin(bone: number, paint: number, n: number, m: number, at: (t: number, a: number, out: Vector3) => void, o: SkinOptions = {}) {
-    const pos: Vector3[] = [], tri: number[] = [], ts: number[] = [], rows: number[] = [], open = o.open ?? 0;
+  /** Huid van `n` ringen met `points` punten; `at` krijgt de plek in de lengte (0-1) en de hoek rondom. */
+  skin(bone: number, paint: number, n: number, points: number, at: (t: number, a: number, out: Vector3) => void, o: SkinOptions = {}) {
+    const pos: Vector3[] = [], tri: number[] = [], ts: number[] = [], rows: number[] = [], open = o.open ?? 0, m = this.less(points, 5);
     for (let i = 0; i <= n; i++) {
       const t = i / n, count = (i === 0 && !open) || (i === n && open < 2) ? 1 : m;
       rows.push(pos.length);
@@ -64,18 +67,18 @@ export class Body {
       const k = (j + 1) % m, a = rows[i], b = rows[i + 1];
       if (i === 0 && !open) tri.push(a, b + j, b + k); else if (i === n - 1 && open < 2) tri.push(a + j, b, a + k); else tri.push(a + j, b + j, a + k, a + k, b + j, b + k);
     }
-    const mid = o.from ?? pos.reduce((s, p) => s.addScaledVector(p, 1 / pos.length), new Vector3()), a = new Vector3(), b = new Vector3(), c = new Vector3();
+    const mid = middle(pos), core = o.from ?? mid, a = new Vector3(), b = new Vector3(), c = new Vector3();
     let volume = 0;
-    for (let i = 0; i < tri.length; i += 3) volume += a.subVectors(pos[tri[i]], mid).cross(b.subVectors(pos[tri[i + 1]], mid)).dot(c.subVectors(pos[tri[i + 2]], mid));
+    for (let i = 0; i < tri.length; i += 3) volume += a.subVectors(pos[tri[i]], core).cross(b.subVectors(pos[tri[i + 1]], core)).dot(c.subVectors(pos[tri[i + 2]], core));
     if (volume < 0) for (let i = 0; i < tri.length; i += 3) [tri[i + 1], tri[i + 2]] = [tri[i + 2], tri[i + 1]];
     const own: Hold = [bone, bone, 1], { rope } = o, hold = rope ? (p: Vector3): Hold => [BONE.handL, BONE.handR, clamp(p.x / rope + 0.5)] : o.hold ?? (() => own);
-    this.lumps.push({ pos, nor: normals(pos, tri), tri, hold, paint: ts.map((t) => o.paint?.(t) ?? paint), glow: o.glow ?? 0, weld: o.weld ?? 0, loose: !!o.loose, rope: !!rope, morph: o.morph ?? 0, dist: o.dist ?? null });
+    this.lumps.push({ pos, nor: normals(pos, tri), tri, hold, paint: ts.map((t) => o.paint?.(t) ?? paint), glow: o.glow ?? 0, weld: o.weld ?? 0, loose: !!o.loose, rope: !!rope, morph: o.morph ?? 0, dist: o.dist ?? null, mid, reach: Math.max(...pos.map((p) => p.distanceTo(mid))) });
   }
 
   /** Bol of ei; `shape` boetseert hem na in zijn eigen assen. */
   ball(bone: number, paint: number, c: P3, r: P3 | number, o: ClayOptions & { rot?: P3; shape?: (p: Vector3) => void } = {}) {
     const [rx, ry, rz] = typeof r === 'number' ? [r, r, r] : r, q = new Quaternion().setFromEuler(new Euler(...(o.rot ?? [0, 0, 0]))), back = q.clone().invert(), centre = V(c), l = new Vector3();
-    this.skin(bone, paint, o.n ?? 9, o.m ?? 14, (t, a, v) => {
+    this.skin(bone, paint, this.less(o.n ?? 9, 4), o.m ?? 14, (t, a, v) => {
       const f = Math.PI * t; v.set(Math.sin(f) * Math.cos(a) * rx, -Math.cos(f) * ry, Math.sin(f) * Math.sin(a) * rz);
       o.shape?.(v); v.applyQuaternion(q).add(centre);
     }, { ...o, dist: (p) => {
@@ -86,7 +89,7 @@ export class Body {
 
   /** Worst door punten `[x, y, z, dikte]` met ronde uiteinden. `flat` < 1 maakt hem plat in de richting `up`. */
   limb(bone: number, paint: number, nodes: readonly (readonly [number, number, number, number])[], o: ClayOptions & { flat?: number; up?: P3; cap?: number } = {}) {
-    const pts = nodes.map((p) => new Vector3(p[0], p[1], p[2])), curve = new CatmullRomCurve3(pts), k = nodes.length - 1, cap = o.cap ?? 2, along = o.n ?? 4, n = along + cap * 2;
+    const pts = nodes.map((p) => new Vector3(p[0], p[1], p[2])), curve = new CatmullRomCurve3(pts), k = nodes.length - 1, cap = this.less(o.cap ?? 2, 1), along = this.less(o.n ?? 4, 2), n = along + cap * 2;
     const radius = (u: number) => { const s = clamp(u) * k, i = Math.min(k - 1, Math.floor(s)), f = s - i; return lerp(nodes[i][3], nodes[i + 1][3], f * f * (3 - 2 * f)); };
     const d = new Vector3(), side = new Vector3(), thin = new Vector3(), up = V(o.up ?? [0, 0, 1]), flat = o.flat ?? 1, w = new Vector3();
     this.skin(bone, paint, n, o.m ?? 9, (t, a, v) => {
@@ -105,7 +108,7 @@ export class Body {
   /** Gedraaid lijf: `[straal, hoogte]` van onder naar boven, dat begint en eindigt op straal 0. `depth` maakt het smaller van opzij. */
   turn(bone: number, paint: number, profile: readonly (readonly [r: number, y: number])[], o: ClayOptions & { depth?: number; z?: number } = {}) {
     const curve = new CatmullRomCurve3(profile.map(([r, y]) => new Vector3(r, y, 0))), depth = o.depth ?? 1, z = o.z ?? 0, line = curve.getPoints(30), q = new Vector3();
-    this.skin(bone, paint, o.n ?? 12, o.m ?? 18, (t, a, v) => { curve.getPointAt(t, q); const r = Math.max(0, q.x); v.set(r * Math.cos(a), q.y, z + r * Math.sin(a) * depth); }, { ...o, dist: (p) => {
+    this.skin(bone, paint, this.less(o.n ?? 12, 6), o.m ?? 18, (t, a, v) => { curve.getPointAt(t, q); const r = Math.max(0, q.x); v.set(r * Math.cos(a), q.y, z + r * Math.sin(a) * depth); }, { ...o, dist: (p) => {
       const r = Math.hypot(p.x, (p.z - z) / depth); let best = 1e3, inside = false;
       for (let i = 0; i < line.length - 1; i++) {
         const a = line[i], b = line[i + 1], dx = b.x - a.x, dy = b.y - a.y, f = clamp(((r - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1));
@@ -142,7 +145,8 @@ export class Body {
   /** Los model uit `part()` of `Sculpt`, bijvoorbeeld een huisje op een rug. */
   model(bone: number, g: BufferGeometry, glow = 0) {
     const { position, normal, color } = g.attributes, read = (a: typeof position) => Array.from({ length: a.count }, (_, i) => new Vector3(a.getX(i), a.getY(i), a.getZ(i))), c = new Color(), own: Hold = [bone, bone, 1];
-    this.lumps.push({ pos: read(position), nor: read(normal), tri: g.index ? Array.from(g.index.array) : Array.from({ length: position.count }, (_, i) => i), hold: () => own, paint: read(color).map((v) => c.setRGB(v.x, v.y, v.z).getHex()), glow, weld: 0, loose: true, rope: false, morph: 0, dist: null });
+    const pos = read(position);
+    this.lumps.push({ pos, nor: read(normal), tri: g.index ? Array.from(g.index.array) : Array.from({ length: position.count }, (_, i) => i), hold: () => own, paint: read(color).map((v) => c.setRGB(v.x, v.y, v.z).getHex()), glow, weld: 0, loose: true, rope: false, morph: 0, dist: null, mid: middle(pos), reach: 0 });
   }
 
   /** Laat klompen vastgroeien: wie dicht bij een buur komt, schuift naar het gezamenlijke oppervlak en deelt diens bot. */
@@ -153,8 +157,8 @@ export class Body {
       a.pos.forEach((p, i) => {
         let best: Lump | null = null, close = 0, at = 0;
         for (const b of this.lumps) {
-          if (b === a || !b.dist) continue;
-          const d = b.dist(p), k = Math.min(a.weld, b.weld), h = k ? 1 - Math.abs(d) / k : 0;
+          const k = Math.min(a.weld, b.weld); if (b === a || !b.dist || p.distanceTo(b.mid) > b.reach + k) continue;
+          const d = b.dist(p), h = k ? 1 - Math.abs(d) / k : 0;
           if (!a.loose && !b.loose) deep[i] = Math.min(deep[i], d);
           if (h > close) { close = h; best = b; at = d; }
         }
@@ -185,6 +189,7 @@ export class Body {
   }
 }
 
+const middle = (pos: readonly Vector3[]) => pos.reduce((s, p) => s.addScaledVector(p, 1 / pos.length), new Vector3());
 /** Zachte normalen, gewogen naar oppervlak. */
 function normals(pos: Vector3[], tri: number[]): Vector3[] {
   const out = pos.map(() => new Vector3()), a = new Vector3(), b = new Vector3();

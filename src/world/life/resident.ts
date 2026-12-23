@@ -53,7 +53,7 @@ export class Dweller implements Resident {
   readonly row = new Float32Array(STRIDE);
   /** Waar hij echt staat, ook op een rijdende wagon; ballonnetjes en blikken volgen dit punt. */
   readonly world = new Vector3(); private turned = 0; private slopeAt = 1e9;
-  seen = false; px = 0; debt = 0; gone = false;
+  seen = false; close = false; px = 0; debt = 0; gone = false;
   readonly scale: number; readonly on: Object3D | null;
   /** Wie er samen danst, deelt dit nummer. */
   troop = 0;

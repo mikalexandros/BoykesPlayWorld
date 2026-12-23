@@ -53,20 +53,19 @@ export interface Resident {
 /** Alles wat na de camera moet: pas als het beeld wordt getekend, staat vast wie er te zien is en waar de trein rijdt. */
 class Late extends Group { constructor(private readonly run: () => void) { super(); this.matrixAutoUpdate = false; } updateMatrixWorld(force?: boolean) { this.run(); super.updateMatrixWorld(force); } }
 
-interface Cast { species: Species; kind: Kind; troupe: Troupe; who: Dweller[] }
-type Ware = readonly [start: number, size: number];
+/** Een soort op het toneel: fijn geboetseerd voor dichtbij, grof voor in de verte. */
+interface Cast { species: Species; kind: Kind; near: Troupe; far: Troupe; who: Dweller[] }
+const COARSE = 0.4;
 
-/** Alle bijkarakters: één tekenopdracht per soort, met botjes die in de shader bewegen. */
+/** Alle bijkarakters: één tekenopdracht per soort en één voor zijn soortgenoten in de verte, met botjes die in de shader bewegen. */
 export class Life {
   /** 0 = overdag, 1 = avond: dan branden de lampionnen feller. */
   dusk = 0;
   private readonly crowd: Dweller[] = []; private readonly casts: Cast[] = [];
   private readonly group = new Late(() => this.show()); private readonly rig = new Rig(); private readonly prints = footprints();
-  private wardrobe: Wardrobe | null = null; private wares: ReadonlyMap<string, Ware> = new Map();
+  private wares: { near: Wardrobe; far: Wardrobe } | null = null;
   private readonly stage: Stage; private camera: PerspectiveCamera | null = null; private fresh = false; private turn = 0;
   private readonly frustum = new Frustum(); private readonly view = new Matrix4(); private readonly shown = new Matrix4();
-  /** Spullen van wie ver weg staat komen achteraan, want die werpen geen schaduw. */
-  private readonly later = new Int32Array(CROWD * 6); private worn = 0; private waiting = 0;
 
   constructor(readonly scene: Scene, ground: (x: number, z: number) => number) { this.stage = { ground, beat: 0, calm: false, hush: 0 }; this.group.add(this.prints); scene.add(this.group); }
 
@@ -78,9 +77,9 @@ export class Life {
     return d;
   }
   private audition(species: Species) {
-    const kind = KINDS[species] ?? KINDS.kokko!, b = new Body(); kind.build(b);
-    const cast: Cast = { species, kind, troupe: new Troupe(b.build()), who: [] }; this.casts.push(cast); this.group.add(cast.troupe);
-    if (!this.wardrobe) { const c = closet(); this.wares = c.slots; this.wardrobe = new Wardrobe(c.data, c.wide, c.longest); this.group.add(this.wardrobe); }
+    const kind = KINDS[species] ?? KINDS.kokko!, sculpt = (fine: number) => { const b = new Body(fine); kind.build(b); return b.build(); };
+    const cast: Cast = { species, kind, near: new Troupe(sculpt(1), true), far: new Troupe(sculpt(COARSE), false), who: [] }; this.casts.push(cast); this.group.add(cast.near, cast.far);
+    if (!this.wares) { this.wares = { near: new Wardrobe(closet(), true), far: new Wardrobe(closet(COARSE), false) }; this.group.add(this.wares.near, this.wares.far); }
     return cast;
   }
 
@@ -111,30 +110,28 @@ export class Life {
     cam.updateWorldMatrix(true, false);
     if (!this.fresh && this.shown.equals(cam.matrixWorld)) return;
     this.fresh = false; this.shown.copy(cam.matrixWorld); this.frustum.setFromProjectionMatrix(this.view.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    const e = cam.matrixWorld.elements, low = settings.quality === 'laag', least = low ? 12 : 3, lens = innerHeight / 2 / Math.tan(cam.fov * Math.PI / 360); let row = 0; this.worn = this.waiting = 0;
-    for (const { troupe, who } of this.casts) {
-      const from = row; let near = 0;
+    const e = cam.matrixWorld.elements, low = settings.quality === 'laag', lens = innerHeight / 2 / Math.tan(cam.fov * Math.PI / 360); let row = 0;
+    for (const { near, far, who } of this.casts) {
       for (const d of who) {
-        d.locate(); const w = d.world, far = Math.hypot(w.x - e[12], w.y - e[13], w.z - e[14]); d.px = d.tall / Math.max(0.5, far) * lens;
-        BALL.center.set(w.x, w.y + d.tall * 0.5, w.z); BALL.radius = d.tall * 0.8 + 0.5; const seen = d.visible && d.px > least && this.frustum.intersectsSphere(BALL) && onStage(d.on);
+        d.locate(); const w = d.world; d.px = d.tall / Math.max(0.5, Math.hypot(w.x - e[12], w.y - e[13], w.z - e[14])) * lens; d.close = d.px > (low ? 90 : 26);
+        BALL.center.set(w.x, w.y + d.tall * 0.5, w.z); BALL.radius = d.tall * 0.8 + 0.5; const seen = d.visible && d.px > (low ? 12 : 3) && this.frustum.intersectsSphere(BALL) && onStage(d.on);
         if (seen && !d.seen) { d.enter(stage); d.debt = 1; } d.seen = seen;
       }
-      // Wie dichtbij staat gaat voorop: alleen het begin van de rij werpt schaduw.
-      for (let pass = 0; pass < 2; pass++) for (const d of who) {
-        const close = !low && d.px > 26; if (!d.seen || row >= CROWD || close !== (pass === 0)) continue;
-        // Verder weg volstaat een paar keer minder rekenen; op iets dat rijdt zou dat trillen.
-        if (d.debt && (d.on || d.px > 24 || (this.turn + row) % (d.px > 12 ? 2 : 4) === 0 || d.debt >= 0.2)) d.pose(this.rig, stage);
-        rows.set(d.row, row * STRIDE); if (close) near++;
-        this.wear(d.hat, row, close); this.wear(d.hold, row, close); row++;
-      }
-      troupe.from(from); troupe.show(row - from, near);
+      row = this.pack(near, this.wares!.near, who, true, row); row = this.pack(far, this.wares!.far, who, false, row);
     }
-    const first = this.worn, { later } = this; for (let i = 0; i < this.waiting; i += 3) this.wardrobe!.put(this.worn++, later[i], later[i + 1], later[i + 2]);
-    this.wardrobe?.show(this.worn, first); this.prints.geometry.instanceCount = row; this.prints.visible = row > 0; if (row) upload(this.dusk);
+    this.wares?.near.show(); this.wares?.far.show(); this.prints.geometry.instanceCount = row; this.prints.visible = row > 0; if (row) upload(this.dusk);
   }
-  private wear(name: Hat | Hold, row: number, close: boolean) {
-    const ware = name === 'geen' ? undefined : this.wares.get(name); if (!ware) return;
-    if (close) this.wardrobe!.put(this.worn++, row, ware[0], ware[1]); else { const { later } = this; later[this.waiting++] = row; later[this.waiting++] = ware[0]; later[this.waiting++] = ware[1]; }
+  /** Zet wie dichtbij staat, of juist ver weg, achter elkaar vanaf rij `from`; geeft de volgende vrije rij terug. */
+  private pack(troupe: Troupe, wares: Wardrobe, who: readonly Dweller[], close: boolean, from: number): number {
+    let row = from;
+    for (const d of who) {
+      if (!d.seen || d.close !== close || row >= CROWD) continue;
+      // Verder weg volstaat een paar keer minder rekenen; op iets dat rijdt zou dat trillen.
+      if (d.debt && (d.on || d.px > 24 || (this.turn + row) % (d.px > 12 ? 2 : 4) === 0 || d.debt >= 0.2)) d.pose(this.rig, this.stage);
+      rows.set(d.row, row * STRIDE); wares.wear(d.hat, row); wares.wear(d.hold, row); row++;
+    }
+    troupe.show(from, row - from);
+    return row;
   }
 }
 const SPOT = new Vector3(), BALL = new Sphere();

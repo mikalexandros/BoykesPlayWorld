@@ -91,37 +91,44 @@ function dress(how: typeof OWN, extra: object): [Material, MeshDepthMaterial] {
   return [look, depth];
 }
 
-/** Tekent `count` bewoners vanaf rij `base`; alleen de eerste `near` werpen schaduw. */
+/** Eén tekenopdracht. Alleen wie dichtbij staat werpt schaduw: `close`. */
 class Drawn extends Mesh<InstancedBufferGeometry> {
-  near = 0; count = 0;
-  constructor(g: InstancedBufferGeometry, how: typeof OWN, extra: object) {
+  constructor(g: InstancedBufferGeometry, how: typeof OWN, extra: object, close: boolean) {
     const [look, depth] = dress(how, extra);
     super(g, look);
-    this.customDepthMaterial = depth; this.castShadow = this.receiveShadow = true;
+    this.customDepthMaterial = depth; this.castShadow = close; this.receiveShadow = true;
     // Het lijf staat niet waar de geometrie staat; `Life` kiest zelf wie er in beeld is.
     this.frustumCulled = false; this.matrixAutoUpdate = false; this.visible = false;
-    this.onBeforeShadow = () => { g.instanceCount = this.near; }; this.onAfterShadow = () => { g.instanceCount = this.count; };
   }
-  show(count: number, near: number) { this.count = this.geometry.instanceCount = count; this.near = near; this.visible = count > 0; this.castShadow = near > 0; }
+  draw(count: number) { this.geometry.instanceCount = count; this.visible = count > 0; }
 }
 
+/** Alle bewoners van één soort die in beeld zijn: rij `from` en verder. */
 export class Troupe extends Drawn {
   private base: { value: number };
-  constructor(g: InstancedBufferGeometry) { const base = { value: 0 }; super(g, OWN, { uBase: base }); this.base = base; }
-  from(row: number) { this.base.value = row; }
+  constructor(g: InstancedBufferGeometry, close: boolean) { const base = { value: 0 }; super(g, OWN, { uBase: base }, close); this.base = base; }
+  show(from: number, count: number) { this.base.value = from; this.draw(count); }
 }
 
-/** Alle hoeden en spullen van iedereen samen, in één tekenopdracht. `closet` bevat elk model als losse driehoeken. */
+/** Alle modellen als losse driehoeken achter elkaar in één textuur; `slots` = waar elk model begint en hoeveel punten het heeft. */
+export interface Closet { map: DataTexture; slots: ReadonlyMap<string, readonly [start: number, size: number]>; longest: number }
+export function shelve(soup: number[], slots: Closet['slots']): Closet {
+  const wide = 256, high = Math.ceil(soup.length / 12 / wide), texels = new Float32Array(high * wide * 12); texels.set(soup);
+  const map = new DataTexture(texels, wide * 3, high, RGBAFormat, FloatType); map.needsUpdate = true;
+  return { map, slots, longest: Math.max(...[...slots.values()].map(([, size]) => size)) };
+}
+
+/** Alle hoeden en spullen van iedereen samen, ook in één tekenopdracht. */
 export class Wardrobe extends Drawn {
-  private item: InstancedBufferAttribute;
-  constructor(closet: Float32Array, wide: number, longest: number) {
-    const tex = new DataTexture(closet, wide * 3, closet.length / (wide * 12), RGBAFormat, FloatType); tex.needsUpdate = true;
+  private item: InstancedBufferAttribute; private worn = 0; private slots: Closet['slots'];
+  constructor({ map, slots, longest }: Closet, close: boolean) {
     const g = new InstancedBufferGeometry(), item = new InstancedBufferAttribute(new Float32Array(CROWD * 6), 3); item.setUsage(DynamicDrawUsage);
     g.setAttribute('position', new BufferAttribute(new Float32Array(longest * 3), 3)); g.setAttribute('item', item);
-    super(g, WORN, { uCloset: { value: tex } }); this.item = item;
+    super(g, WORN, { uCloset: { value: map } }, close); this.item = item; this.slots = slots;
   }
-  put(i: number, row: number, start: number, size: number) { this.item.setXYZ(i, row, start, size); }
-  show(count: number, near: number) { super.show(count, near); this.item.needsUpdate = true; }
+  /** Geeft de bewoner op rij `row` een hoed of iets in de hand. */
+  wear(name: string, row: number) { const slot = this.slots.get(name); if (slot) this.item.setXYZ(this.worn++, row, slot[0], slot[1]); }
+  show() { this.draw(this.worn); if (this.worn) this.item.needsUpdate = true; this.worn = 0; }
 }
 
 /** Zachte vlek onder iedereen die op de grond staat, zodat niemand zweeft, ook zonder zonneschaduw. */
