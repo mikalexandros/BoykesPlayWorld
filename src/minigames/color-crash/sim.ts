@@ -1,5 +1,5 @@
 import type { MiniResult } from '../../game/minigame-rules';
-import { NO_INPUT, Sim, STEP, type Goal, type LiveSeat, type PlayerInput, type SimConfig } from '../sim';
+import { NO_INPUT, Sim, STEP, type Goal, type LiveSeat, type Mover, type PlayerInput, type SimConfig } from '../sim';
 import { Mind } from './bots';
 import { TINTS } from './palette';
 
@@ -245,6 +245,8 @@ export class ColorCrashSim extends Sim<CrashState> {
     });
   }
 
+  override movers(): Mover[] { return this.state.runners.map((r, i) => ({ id: `r${i}`, at: r, keys: ['x', 'y'], leap: 3 })); }
+  override adopt(seat: number, skill: number) { super.adopt(seat, skill); this.minds[seat] = new Mind(this, skill, this.botRandom); }
   protected bot(seat: number): PlayerInput { return this.minds[seat]!.act(seat); }
 
   results(): MiniResult {

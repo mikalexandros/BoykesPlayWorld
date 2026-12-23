@@ -1,5 +1,5 @@
 import type { MiniResult } from '../../game/minigame-rules';
-import { NO_INPUT, Sim, STEP, type Goal, type LiveSeat, type PlayerInput, type SimConfig } from '../sim';
+import { NO_INPUT, Sim, STEP, type Goal, type LiveSeat, type Mover, type PlayerInput, type SimConfig } from '../sim';
 import { BETS, buildWheel, EMERALD, forRound, gap, GOLDEN, middle, segmentAt, under, type Kind, type Segment } from './wheel';
 
 export const ROUNDS = 4;
@@ -46,19 +46,20 @@ interface Plan { nerve: number; bias: number; round: number; goal: number; next:
 
 export class LuckySpinSim extends Sim<SpinState> {
   readonly state: SpinState;
-  private plans: Plan[]; private held: number[]; private base: Segment[]; private gold: Segment[] | null;
+  private minds: Plan[]; private held: number[]; private base: Segment[]; private gold: Segment[] | null;
 
   constructor(config: SimConfig) {
     super(config);
     this.base = buildWheel(EMERALD, this.random); this.gold = config.mode === 'onevsthree' ? buildWheel(GOLDEN, this.random) : null;
     this.state = {
-      phase: 'bet', round: 0, t: 0, wheel: this.base, golden: this.gold,
+      phase: 'bet', round: 0, t: 0, wheel: structuredClone(this.base), golden: structuredClone(this.gold),
       seats: config.teams.map(() => ({ bet: 1, locked: false, stage: 'bet', angle: this.random(), speed: 0, from: 0, to: 0, at: 0, span: 0, mark: -1, points: 0, times: 1, magnet: false, hits: 0, near: 0, landing: null })),
     };
     this.held = config.teams.map(() => 0);
-    this.plans = config.teams.map(() => ({ nerve: this.botRandom(), bias: (this.botRandom() - 0.5) * 0.02, round: -1, goal: 0, next: 0, ready: 0, fire: -1, wait: 0, tilt: false }));
+    this.minds = config.teams.map(() => ({ nerve: this.botRandom(), bias: (this.botRandom() - 0.5) * 0.02, round: -1, goal: 0, next: 0, ready: 0, fire: -1, wait: 0, tilt: false }));
   }
 
+  override movers(): Mover[] { return this.state.seats.map((p, i) => ({ id: `w${i}`, at: p, keys: ['angle'], leap: 0.5 })); }
   get last() { return this.state.round === ROUNDS - 1; }
   /** In de laatste ronde telt alles dubbel. */
   get worth() { return this.last ? 2 : 1; }
@@ -79,7 +80,7 @@ export class LuckySpinSim extends Sim<SpinState> {
     const s = this.state;
     if (this.last) { this.done = true; return; }
     s.round++; s.phase = 'bet'; s.t = 0;
-    s.wheel = forRound(this.base, this.last); s.golden = this.gold && forRound(this.gold, this.last);
+    s.wheel = structuredClone(forRound(this.base, this.last)); s.golden = this.gold && structuredClone(forRound(this.gold, this.last));
     for (const p of s.seats) Object.assign(p, { locked: false, stage: 'bet', mark: -1, landing: null });
     this.emit('round', undefined, { round: s.round });
   }
@@ -202,7 +203,7 @@ export class LuckySpinSim extends Sim<SpinState> {
   private gauss() { return Math.sqrt(-2 * Math.log(1 - this.botRandom())) * Math.cos(6.2832 * this.botRandom()); }
 
   protected bot(i: number, skill: number): PlayerInput {
-    const s = this.state, p = s.seats[i], plan = this.plans[i];
+    const s = this.state, p = s.seats[i], plan = this.minds[i];
     if (plan.round !== s.round) this.think(i, skill);
     if (s.phase === 'bet' && !p.locked) {
       if (s.t < plan.next) return NO_INPUT;
@@ -226,7 +227,7 @@ export class LuckySpinSim extends Sim<SpinState> {
 
   /** Weegt de inzetten: verwachte opbrengst bij de eigen vastheid, eigen lef, en de stand vlak voor het eind. */
   private think(i: number, skill: number) {
-    const s = this.state, p = s.seats[i], plan = this.plans[i], pay = this.payOf(i), wheel = this.wheelOf(i), spread = this.blur(skill) * SPEED[s.round];
+    const s = this.state, p = s.seats[i], plan = this.minds[i], pay = this.payOf(i), wheel = this.wheelOf(i), spread = this.blur(skill) * SPEED[s.round];
     const best = Math.max(0, ...s.seats.filter((_, k) => this.config.teams[k] !== this.config.teams[i]).map((o) => o.points)), behind = Math.max(-1, Math.min(1, (best - p.points) / 300));
     // Elke bot heeft een lievelingsplek tussen veilig (munt) en gewaagd (diamant); achterstand maakt gewaagder.
     const taste = plan.nerve * 4 + (s.round >= ROUNDS - 2 ? behind * 1.5 : 0);

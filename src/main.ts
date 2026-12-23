@@ -1,18 +1,23 @@
 import '@fontsource/cherry-bomb-one/latin-400.css';
 import '@fontsource-variable/grandstander/wght.css';
 import './ui/style.css';
+import './ui/hud.css';
+import './ui/mini.css';
 import { loadCharacters } from './characters/model';
 import { audio } from './core/audio';
 import { Engine } from './core/Engine';
-import { characterById } from './characters/roster';
-import { settings } from './core/settings';
-import { drawMinigame, type GameId, type Mode } from './game/minigame-rules';
-import { MinigameRun } from './minigames/run';
-import { practiceScreen } from './minigames/practice';
 import { MatchScene } from './scenes/MatchScene';
 import { MenuScene } from './scenes/MenuScene';
 import { makePortraits } from './scenes/portraits';
-import { charactersScreen, menuScreen, onlineScreen, settingsScreen, setupScreen, type Screen } from './ui/screens';
+import { drawMinigame, rankMinigame, type GameId, type Mode } from './game/minigame-rules';
+import { practiceScreen } from './minigames/practice';
+import { MinigameRun } from './minigames/run';
+import { settings } from './core/settings';
+import { LocalLink, type Link } from './net/link';
+import type { Room } from './net/room';
+import { cleanCode } from './net/wire';
+import { characterById } from './characters/roster';
+import { charactersScreen, menuScreen, onlineScreen, roomScreen, settingsScreen, setupScreen, type Screen } from './ui/screens';
 import { World } from './world/World';
 
 const ui = document.querySelector<HTMLElement>('#ui')!;
@@ -33,40 +38,62 @@ async function boot() {
   const portraits = makePortraits(engine.renderer, world.scene.environment);
   await nextFrame();
   const menu = new MenuScene(engine, world);
-  let match: MatchScene | null = null, practice: MinigameRun | null = null;
+  let match: MatchScene | null = null;
 
   const swap = (el: HTMLElement) => {
     for (const old of [...ui.children]) { old.classList.add('out'); old.setAttribute('inert', ''); setTimeout(() => old.remove(), 320); }
     ui.append(el);
   };
+  let room: Room | null = null;
   const go = (s: Screen) => {
-    swap(s === 'menu' ? menuScreen(go) : s === 'online' ? onlineScreen(go) : s === 'settings' ? settingsScreen(go)
-      : s === 'setup' ? setupScreen(go, portraits, startMatch) : s === 'minigames' ? practiceScreen(go, startPractice) : charactersScreen(go, portraits, (id) => menu.pick(id)));
+    if (s !== 'room') { room?.leave(); room = null; }
+    swap(s === 'menu' ? menuScreen(go) : s === 'settings' ? settingsScreen(go)
+      : s === 'online' ? onlineScreen(go, world.map.board, enter, invite)
+      : s === 'room' ? roomScreen(go, portraits, room!)
+      : s === 'minigames' ? practiceScreen(go, startPractice)
+      : s === 'setup' ? setupScreen(go, portraits, startLocal) : charactersScreen(go, portraits, (id) => menu.pick(id)));
+    invite = '';
     void menu.go(s);
   };
-  const startMatch = () => {
+  /** Wedstrijd weg, terug in het menudecor. */
+  const leaveMatch = () => { match?.dispose(); match = null; menu.returned(); audio.scene('menu'); };
+  const start = (link: Link, exit: (again: boolean) => void) => {
     match?.dispose();
     menu.leave();
-    match = new MatchScene(engine, world, portraits, (again) => {
-      if (again) return startMatch();
-      match?.dispose(); match = null; menu.returned(); go('menu');
-    });
+    match = new MatchScene(engine, world, portraits, link, exit);
     swap(match.hud.root);
     void match.run();
   };
-
-  /** Eén minigame los spelen, met de spelers die op het startscherm gekozen zijn. */
-  const startPractice = async (game: GameId, mode: Mode): Promise<void> => {
-    const host = Math.max(0, settings.humans.indexOf(true)), leave = () => { practice?.dispose(); practice = null; go('minigames'); };
-    practice = new MinigameRun({ engine, setup: drawMinigame(Math.random, 4, host, { game, mode }), players: settings.characters.map((id, i) => ({ def: characterById(id), human: settings.humans[i] })), portraits, mount: ui, leave, practice: true });
-    const run = practice, below = [...ui.children].filter((el) => el !== run.ui.root);
-    below.forEach((el) => { el.setAttribute('inert', ''); el.classList.add('away'); });
+  const startLocal = () => {
+    const seats = settings.characters.map((character, i) => ({ character, name: characterById(character).name, human: settings.humans[i], local: settings.humans[i] }));
+    start(new LocalLink({ seed: (Math.random() * 2 ** 31) | 0, tileEffects: settings.tileEffects, minigames: settings.minigames, seats }), (again) => { if (again) return startLocal(); leaveMatch(); go('menu'); });
+  };
+  /** Eén minigame los spelen, met dezelfde personages en spelers als in de race. */
+  let practice: MinigameRun | null = null;
+  const startPractice = async (game: GameId, mode: Mode) => {
+    const leave = () => { practice?.dispose(); practice = null; go('minigames'); };
+    const setup = drawMinigame(Math.random, 4, Math.max(0, settings.humans.indexOf(true)), { game, mode });
+    const players = settings.characters.map((id, i) => { const def = characterById(id), human = settings.humans[i]; return { def, name: def.name, human, local: human }; });
+    const run = practice = new MinigameRun({ engine, setup, players, portraits, mount: ui, leave });
+    const below = [...ui.children].filter((el) => el !== run.ui.root), cover = (on: boolean) => below.forEach((el) => { el.toggleAttribute('inert', on); el.classList.toggle('mg-below', on); });
+    cover(true);
     const result = await run.play();
     if (!result || practice !== run) return;
+    const next = await run.finale(rankMinigame(setup, result), () => cover(false));
+    if (practice !== run) return;
     practice = null;
-    if (run.choice === 'again') return startPractice(game, mode);
-    below.forEach((el) => { el.removeAttribute('inert'); el.classList.remove('away'); });
+    if (next === 'again') void startPractice(game, mode);
   };
+  /** Binnen in een online kamer: vanaf hier bepaalt de kamer wanneer een race begint. */
+  const enter = (r: Room) => {
+    room = r;
+    r.onStart = (link) => start(link, (again) => { leaveMatch(); go(again ? 'room' : 'menu'); });
+    r.onClosed = (reason) => { if (room !== r) return; room = null; if (match) leaveMatch(); go('online'); [...ui.children].at(-1)?.dispatchEvent(new CustomEvent('melding', { detail: reason })); };
+    go('room');
+  };
+  /** Kamercode uit een gedeelde link. */
+  let invite = cleanCode(new URLSearchParams(location.search).get('kamer') ?? '');
+  if (invite) { const url = new URL(location.href); url.searchParams.delete('kamer'); history.replaceState(null, '', url); }
 
   engine.onUpdate = (dt, time) => { menu.update(dt, time); match?.update(dt, time); world.update(dt, time, engine.focus); };
   for (const type of ['pointerdown', 'click']) addEventListener(type, () => audio.unlock());
@@ -77,12 +104,13 @@ async function boot() {
     if (e.code === 'Space' && !live?.matches('.mapmode') && !live?.querySelector('.overlay') && !(e.target as HTMLElement).closest('button, input')) { const b = live?.querySelector<HTMLElement>('.roll'); if (b) { e.preventDefault(); b.click(); } }
   });
 
-  swap(menuScreen(go));
+  audio.scene('menu');
   menu.enter();
+  if (invite) go('online'); else swap(menuScreen(go));
   engine.start();
   loader.classList.add('out');
   setTimeout(() => loader.remove(), 900);
-  if (import.meta.env.DEV) Object.assign(window, { __game: { engine, world, menu, get match() { return match; } } });
+  if (import.meta.env.DEV) Object.assign(window, { __game: { engine, world, menu, audio, start: startLocal, get match() { return match; } } });
 }
 
 boot().catch((err) => {

@@ -83,7 +83,7 @@ export class BalancePanicView implements MiniView {
         s.tone({ f: 1100, to: 170, len: 1.05, vol: 0.22, type: 'triangle', attack: 0.03 }); s.noise({ len: 0.9, vol: 0.32, freq: 420, to: 760, q: 2.2 }); s.noise({ len: 0.8, vol: 0.18, freq: 900, to: 640, q: 3, at: 0.1 });
         this.tent.cheer(1); this.shake.hit(0.16); const left = n('left');
         if (sim.config.mode === 'coop' && left > 0 && sim.fallen() === sim.spare) say('Niemand mag meer vallen!', '', 1700);
-        else say(sim.config.mode === 'ffa' && left === 2 ? 'Nog twee!' : `${cast[seat].def.name} valt!`, this.color(seat), 1300);
+        else say(sim.config.mode === 'ffa' && left === 2 ? 'Nog twee!' : `${cast[seat].name} valt!`, this.color(seat), 1300);
         break;
       }
     }

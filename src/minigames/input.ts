@@ -29,7 +29,7 @@ export class Controls {
   private offs: (() => void)[] = [];
   private humans: Cast[];
 
-  constructor(private cast: Cast[], private spec: ControlSpec, private surface: HTMLElement) {
+  constructor(private cast: Cast[], private spec: ControlSpec, private surface: HTMLElement, /** Seat van de uitdager bij 1 tegen 3, anders -1. */ private boss = -1) {
     this.humans = cast.filter((c) => c.human);
     this.pads = this.humans.map(() => ({ stick: null, a: false, b: false, left: false, right: false }));
     this.knobs = this.humans.map(() => null);
@@ -79,7 +79,7 @@ export class Controls {
     this.humans.forEach((c, k) => {
       const pad = this.pads[k], hold = (key: 'a' | 'b' | 'left' | 'right', label: string, cls: string, face: Node | null = null) => {
         const set = (v: boolean) => (e: Event) => { e.preventDefault(); if (this.active) { pad[key] = v; if (v) this.taps.add(`${k}${key}`); el.classList.toggle('down', v); } };
-        const el = h('button', { type: 'button', class: `mg-key ${cls}`, tabindex: '-1', 'aria-label': `${c.def.name}: ${label}`, onpointerdown: set(true), onpointerup: set(false), onpointercancel: set(false), onpointerleave: set(false) }, face ?? label, solo && (key === 'a' || key === 'b') ? h('kbd', { 'aria-hidden': 'true' }, key === 'a' ? KEYS[0].aName : KEYS[1].bName) : null);
+        const el = h('button', { type: 'button', class: `mg-key ${cls}`, tabindex: '-1', 'aria-label': `${c.name}: ${label}`, onpointerdown: set(true), onpointerup: set(false), onpointercancel: set(false), onpointerleave: set(false) }, face ?? label, solo && (key === 'a' || key === 'b') ? h('kbd', { 'aria-hidden': 'true' }, key === 'a' ? KEYS[0].aName : KEYS[1].bName) : null);
         return el;
       };
       const parts: HTMLElement[] = [];
@@ -95,7 +95,7 @@ export class Controls {
       if (stick === 'sides') parts.push(hold('left', 'links', 'side', chevron('M15 5 L8 12 L15 19')), hold('right', 'rechts', 'side', chevron('M9 5 L16 12 L9 19')));
       if (a && (!solo || stick !== 'none' || b)) parts.push(hold('a', a, 'a'));
       if (b) parts.push(hold('b', b, 'b'));
-      if (parts.length) this.root.append(h('div', { class: `mg-pad at-${solo ? 'solo' : k}`, style: `--c:${c.color}` }, h('span', {}, c.def.name), ...parts));
+      if (parts.length) this.root.append(h('div', { class: `mg-pad at-${solo ? 'solo' : k}`, style: `--c:${c.color}` }, h('span', {}, c.name), ...parts));
     });
   }
 
@@ -130,8 +130,8 @@ export class Controls {
   hints(): { cast: Cast; lines: Hint[] }[] {
     const touch = this.root.classList.contains('touch'), solo = this.humans.length === 1, { stick, a, b } = this.spec;
     return this.humans.map((c, k) => {
-      const s = KEYS[k], lines: Hint[] = [], sides = (n: number) => [CAPS[n][1], CAPS[n][3]];
-      if (stick === 'free') lines.push(touch ? { key: solo ? 'Sleep over het scherm' : 'Je eigen stick', does: 'Lopen', icon: solo ? 'drag' : 'stick' } : { key: solo ? 'W A S D of pijltjes' : s.move, does: 'Lopen', caps: solo ? CAPS.slice(0, 2) : [CAPS[k]] });
+      const s = KEYS[k], lines: Hint[] = [], sides = (n: number) => [CAPS[n][1], CAPS[n][3]], walk = (this.boss === c.seat && this.spec.boss) || this.spec.move || 'Lopen';
+      if (stick === 'free') lines.push(touch ? { key: solo ? 'Sleep over het scherm' : 'Je eigen stick', does: walk, icon: solo ? 'drag' : 'stick' } : { key: solo ? 'W A S D of pijltjes' : s.move, does: walk, caps: solo ? CAPS.slice(0, 2) : [CAPS[k]] });
       if (stick === 'sides') lines.push(touch ? { key: 'Links en rechts', does: 'Kiezen', caps: [['←', '→']] } : { key: solo ? '← en →' : s.sides, does: 'Kiezen', caps: [sides(solo ? 1 : k)] });
       if (a) lines.push(touch ? (solo && !b && stick === 'none' ? { key: 'Tik op het scherm', does: a, icon: 'tap' } : { key: `Knop ${a}`, does: a, icon: 'tap' }) : { key: solo ? 'spatie of klik' : s.aName, does: a, caps: solo && stick !== 'free' ? [['spatie'], ['klik']] : [[solo ? 'spatie' : s.aName.replace(' (numeriek)', '')]] });
       if (b) lines.push(touch ? { key: `Knop ${b}`, does: b, icon: 'tap' } : { key: solo ? '↓ of S' : s.bName, does: b, caps: solo ? [['↓'], ['S']] : [[s.bName]] });

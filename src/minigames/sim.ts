@@ -1,10 +1,11 @@
 import { nextRandom } from '../core/rng';
 import type { MiniResult, Mode } from '../game/minigame-rules';
+import { pack, patch } from './state';
 
 /**
  * Basis van elke minigame-simulatie. Een simulatie kent geen 3D, DOM of klok: zij krijgt per vaste tijdstap de invoer van
  * alle spelers en rekent daarmee verder. Dezelfde seed en invoer geven altijd hetzelfde verloop, en `state` is gewone JSON.
- * Daardoor is alles te testen zonder beeld en later op een server of over een verbinding te draaien.
+ * Daardoor is alles te testen zonder beeld, en online kan de host de stand rondsturen (zie `net.ts`).
  */
 export const STEP = 1 / 120;
 
@@ -40,13 +41,21 @@ export interface LiveSeat {
 /** Gezamenlijk doel bij samenwerken. */
 export interface Goal { label: string; value: number; target: number }
 
+/** Iets wat beweegt en online een beetje kan verspringen als de stand van de host binnenkomt. Het beeld schuift er dan zacht naartoe. */
+export interface Mover { id: string; at: object; keys: string[]; /** Grotere sprongen horen bij het spel en gaan meteen. */ leap: number }
+
+/** Velden die elk apparaat al heeft of niet nodig heeft. In `minds` bewaren bots hun plannen; die maakt alleen de host. */
+const OWN = new Set(['config', 'seats', 'events', 'minds', 'follow']);
+
 export abstract class Sim<State extends object = object> {
   abstract readonly state: State;
-  /** Verstreken speeltijd in seconden. */
-  time = 0;
+  /** Verstreken speeltijd in seconden, en het aantal tijdstappen. */
+  time = 0; ticks = 0;
   done = false;
   events: SimEvent[] = [];
   readonly seats: number;
+  /** Alleen bij een gast online: ook de invoer van bots komt van buiten. */
+  follow = false;
   protected inputs: PlayerInput[]; private before: PlayerInput[];
   private rng: number; private botRng: number;
 
@@ -60,9 +69,35 @@ export abstract class Sim<State extends object = object> {
   step(inputs: readonly PlayerInput[]) {
     if (this.done) return;
     this.before = this.inputs;
-    this.inputs = this.config.bots.map((skill, i) => (skill === null ? inputs[i] ?? NO_INPUT : this.bot(i, skill)));
-    this.time += STEP;
+    this.inputs = this.config.bots.map((skill, i) => (skill === null || this.follow ? inputs[i] ?? NO_INPUT : this.bot(i, skill)));
+    this.time += STEP; this.ticks++;
     this.tick();
+  }
+  /** Laatste invoer van een seat. */
+  input(seat: number) { return this.inputs[seat]; }
+
+  /** Een bot neemt deze seat over, omdat een speler online wegviel. */
+  adopt(seat: number, skill: number) { this.config.bots[seat] = skill; }
+  /** Alles wat zichtbaar beweegt; zie `Mover`. */
+  movers(): Mover[] { return []; }
+
+  private initial: Record<string, string> | null = null; private altered = new Set<string>();
+  private *fields() { for (const [k, v] of Object.entries(this)) if (!OWN.has(k) && k !== 'initial' && k !== 'altered' && typeof v !== 'function') yield [k, v] as const; }
+  /** Onthoudt de beginstand. Die is op elk apparaat gelijk, dus `snapshot` stuurt alleen wat er sindsdien veranderd is. */
+  baseline() { this.initial = Object.fromEntries([...this.fields()].map(([k, v]) => [k, JSON.stringify(pack(v, this))])); }
+  snapshot(): Record<string, unknown> {
+    const out: Record<string, unknown> = { bots: this.config.bots };
+    for (const [k, v] of this.fields()) { const p = pack(v, this); if (this.altered.has(k) || JSON.stringify(p) !== this.initial?.[k]) { this.altered.add(k); out[k] = p; } }
+    return out;
+  }
+  /** Zet de stand van de host terug. Wat hij niet noemt is daar nog zoals aan het begin, ook als de voorspelling hier al verder was. */
+  restore({ bots, ...saved }: Record<string, unknown>) {
+    patch(this.config.bots, bots);
+    const own = this as unknown as Record<string, unknown>;
+    for (const [k, v] of [...this.fields()]) {
+      if (k in saved) own[k] = patch(k === 'inputs' || k === 'before' ? null : v, saved[k]);
+      else if (this.initial && JSON.stringify(pack(v, this)) !== this.initial[k]) own[k] = patch(k === 'inputs' || k === 'before' ? null : v, JSON.parse(this.initial[k]));
+    }
   }
 
   /** Spelregels voor één tijdstap van `STEP` seconden. Zet `done` zodra het klaar is. */

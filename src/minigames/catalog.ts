@@ -17,6 +17,8 @@ const LOAD: Record<GameId, () => Promise<{ default: unknown }>> = {
   'lucky-spin': () => import('./lucky-spin'),
 };
 export const loadGame = async (id: GameId) => (await LOAD[id]()).default as GameModule;
+/** Haalt alle games alvast op, zodat ze meteen klaarstaan en een haperende verbinding halverwege de race niets uitmaakt. */
+export const preloadGames = () => { for (const load of Object.values(LOAD)) load().catch(() => {}); };
 
 export const MODE_NAME: Record<Mode, string> = { ffa: 'Iedereen tegen iedereen', duel: '1 tegen 1', teams: '2 tegen 2', onevsthree: '1 tegen 3', coop: 'Samenwerking' };
 /** Teamkleuren en -namen, los van de kleuren van de personages. */

@@ -2,11 +2,11 @@
 @import '@fontsource/righteous/latin-400.css';
 
 /* Oud circusaffiche: crèmekleurig papier, dubbele rand in rood en goud. */
-.mini[data-game='balance-panic'] { --mg-font: 'Rye', serif; --mg-body: 'Righteous', sans-serif; --mg-ink: #3a0d14; --mg-panel: #f8e8c4; --mg-edge: #b3202b; --mg-a: #ffd675; --mg-b: #e2463f; --mg-hot: #b3202b; --mg-hot-ink: #fff3cf; --mg-round: 14px; --mg-glow: 0 0 0 3px #d9982c, 0 8px 22px rgb(20 2 8 / .55); }
+.mg[data-game='balance-panic'] { --mg-font: 'Rye', serif; --mg-body: 'Righteous', sans-serif; --mg-ink: #3a0d14; --mg-panel: #f8e8c4; --mg-edge: #b3202b; --mg-a: #ffd675; --mg-b: #e2463f; --mg-hot: #b3202b; --mg-hot-ink: #fff3cf; --mg-round: 14px; --mg-glow: 0 0 0 3px #d9982c, 0 8px 22px rgb(20 2 8 / .55); }
 /* De omroeper staat onder de plaat, op de reuzenbal: bovenin staan de spelers die het verst weg zijn. */
-.mini[data-game='balance-panic'] .mg-say { top: auto; bottom: max(7%, 24px); }
-@media (max-aspect-ratio: 1.15) { .mini[data-game='balance-panic'] .mg-say { bottom: 25%; } }
+.mg[data-game='balance-panic'] .mg-say { top: auto; bottom: max(7%, 24px); }
+@media (max-aspect-ratio: 1.15) { .mg[data-game='balance-panic'] .mg-say { bottom: 25%; } }
 /* Donkere hoeken: de schijnwerpers staan op de plaat. */
-.mini[data-game='balance-panic'] .mg-layer { background: radial-gradient(ellipse 72% 78% at 50% 46%, transparent 58%, rgb(26 2 10 / .62)); }
+.mg[data-game='balance-panic'] .mg-layer { background: radial-gradient(ellipse 72% 78% at 50% 46%, transparent 58%, rgb(26 2 10 / .62)); }
 /* Bij samenwerken telt de doelbalk; dan is er geen klok. */
-.mini[data-game='balance-panic'] .mg-clock:empty { display: none; }
+.mg[data-game='balance-panic'] .mg-clock:empty { display: none; }

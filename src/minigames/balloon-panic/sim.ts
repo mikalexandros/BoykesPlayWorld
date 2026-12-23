@@ -1,5 +1,5 @@
 import type { MiniResult } from '../../game/minigame-rules';
-import { NO_INPUT, Sim, STEP, type Goal, type LiveSeat, type PlayerInput, type SimConfig } from '../sim';
+import { NO_INPUT, Sim, STEP, type Goal, type LiveSeat, type Mover, type PlayerInput, type SimConfig } from '../sim';
 
 /**
  * Drie ballonnen de man. Een wijzer slingert heen en weer; pompen op het midden geeft veel lucht en weinig spanning.
@@ -83,6 +83,7 @@ export class BalloonPanicSim extends Sim<PanicState> {
     this.minds = config.teams.map(() => ({ cool: this.botRandom(), nerve: 0, sweep: -1, press: Infinity, hold: 0, stop: -1, late: 0 }));
   }
 
+  override movers(): Mover[] { return this.state.balloons.map((b, i) => ({ id: `b${i}`, at: b, keys: ['size'], leap: 90 })); }
   /** De uitdager pompt een reuzenballon. */
   giant(seat: number) { return this.config.mode === 'onevsthree' && this.config.teams[seat] === 0; }
   zones(seat: number) { return this.giant(seat) ? ZONES.giant : ZONES.normal; }

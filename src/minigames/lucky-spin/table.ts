@@ -29,7 +29,7 @@ export class Table {
         svg('-52 -52 104 104', 'ls-icon', glyphSvg(b, ENAMEL[b][2], '#07110e')), h('strong', {}, NAME[b]),
         h('span', { class: 'ls-pay' }, ...prices), h('span', { class: 'ls-odds' }, h('em', {}, `${n} ${n === 1 ? 'vak' : 'vakken'}`), h('i', {}, ...Array.from({ length: 5 }, (_, k) => h('u', { class: k < n ? 'on' : '' })))));
     });
-    this.chips = cast.map((c) => h('div', { class: `ls-chip${c.human ? ' human' : ''}`, style: `--c:${c.teamColor};--p:${c.color}` }, h('b', {}, c.def.name[0])));
+    this.chips = cast.map((c) => h('div', { class: `ls-chip${c.human ? ' human' : ''}`, style: `--c:${c.teamColor};--p:${c.color}` }, h('b', {}, c.name[0])));
     this.root = h('div', { class: `ls-table${sides.length > 1 ? ' two' : ''}`, 'aria-hidden': 'true' }, h('div', { class: 'ls-time' }, this.bar), h('div', { class: 'ls-row' }, ...this.cells, h('div', { class: 'ls-chips' }, ...this.chips)));
   }
 

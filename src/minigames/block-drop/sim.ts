@@ -1,5 +1,5 @@
 import type { MiniResult } from '../../game/minigame-rules';
-import { NO_INPUT, Sim, STEP, type Goal, type LiveSeat, type PlayerInput, type SimConfig } from '../sim';
+import { NO_INPUT, Sim, STEP, type Goal, type LiveSeat, type Mover, type PlayerInput, type SimConfig } from '../sim';
 import { balance, BASE, below, DROP, FALL, GRAVITY, lerp, LEVEL, PATIENCE, PERFECT, PLAY, swingX, topX, WARN_LEFT, type Block, type Storey, type Tower } from './rules';
 
 /** Zo hoog hangt de vlag bij samenwerken. */
@@ -32,7 +32,7 @@ export class BlockDropSim extends Sim<BlockDropState> {
   readonly state: BlockDropState;
   /** Dezelfde blokken in dezelfde volgorde voor elke toren, zodat geluk geen rol speelt. */
   readonly plan: Block[];
-  private pace: Pace[]; private tempers: Temper[];
+  private pace: Pace[]; private minds: Temper[];
   /** Per seat: wanneer de bot dit blok loslaat (seconden na het begin van de zwaai). */
   private aim: (number | null)[];
 
@@ -57,10 +57,11 @@ export class BlockDropSim extends Sim<BlockDropState> {
       }),
     };
     const off = Math.floor(this.botRandom() * TEMPERS.length), flip = this.botRandom() < 0.5 ? 1 : 3;
-    this.tempers = Array.from({ length: n }, (_, i) => TEMPERS[(off + i * flip) % TEMPERS.length]);
+    this.minds = Array.from({ length: n }, (_, i) => TEMPERS[(off + i * flip) % TEMPERS.length]);
     this.aim = teams.map(() => null);
   }
 
+  override movers(): Mover[] { return this.state.towers.map((t, i) => ({ id: `c${i}|${t.used}|${t.crane.stage}`, at: t.crane, keys: ['x', 'y'], leap: 2 })); }
   /** Wie er aan zet is bij een toren. */
   builder(t: Tower) { return t.builders[t.turn]; }
   /** Toren waar een seat aan bouwt. */
@@ -151,7 +152,7 @@ export class BlockDropSim extends Sim<BlockDropState> {
 
   /** Kiest een doorgang boven de toren en mikt daarop, met een menselijke timingfout. */
   private plotDrop(t: Tower, seat: number, skill: number) {
-    const c = t.crane, me = this.tempers[seat], r = this.botRandom, gauss = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
+    const c = t.crane, me = this.minds[seat], r = this.botRandom, gauss = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
     // Wie op de balans let, legt een blok bij gevaar bewust iets terug.
     const worry = t.margin < 0.55 && r() < me.counter * (0.4 + skill) ? -t.side * BASE * 0.1 : 0;
     let skip = r() < me.second ? 1 : 0, noise = (0.13 - 0.09 * skill) * me.noise * (1 + t.amp * 0.5);

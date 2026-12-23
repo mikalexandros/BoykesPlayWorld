@@ -12,7 +12,7 @@ const TEAMS: Record<Mode, number[]> = { ffa: [0, 1, 2, 3], duel: [0, 1], teams: 
 const MODES = Object.keys(TEAMS) as Mode[];
 const make = (mode: Mode, seed = 1, bots: (number | null)[] = TEAMS[mode].map(() => 0.7), teams = TEAMS[mode]) => new BalloonPanicSim({ seed, mode, teams, bots });
 const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
-const winner = (mode: Mode, result: MiniResult) => rankMinigame({ game: 'balloon-panic', mode, teams: TEAMS[mode], players: TEAMS[mode].map((_, i) => i), host: 0, stake: 'all', seed: 1 }, result).winner;
+const winner = (mode: Mode, result: MiniResult) => rankMinigame({ game: 'balloon-panic', mode, teams: TEAMS[mode], players: TEAMS[mode].map((_, i) => i), host: 0, prize: 'steps', seed: 1 }, result).winner;
 const many = (mode: Mode, n: number, bots?: (number | null)[], play?: (i: number) => (sim: BalloonPanicSim) => PlayerInput[]) => Array.from({ length: n }, (_, i) => { const sim = make(mode, i * 7919 + 3, bots), f = play?.(i); return { sim, result: runToEnd(sim, f && ((s) => f(s as BalloonPanicSim))) }; });
 
 /** Pompt op stoel 0 zodra de wijzer op `at` staat (in tellen vanaf het midden) en stopt na `stop` pompen. */

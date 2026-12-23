@@ -169,7 +169,7 @@ export class BlockDropView implements MiniView {
     this.cranes.put(i, t, look.color, dt, block, drop, this.camera.bottom);
 
     look.board.scale.setScalar(this.boards()); look.board.position.set(look.x + MAST.x + 2.75, this.cranes.jib(i) + 0.55 + look.board.half, MAST.z + 0.34);
-    look.board.set(n, cast[seat].def.name, cast[seat].color, sim.state.won || sim.state.left === 0);
+    look.board.set(n, cast[seat].name, cast[seat].color, sim.state.won || sim.state.left === 0);
     const z = MAST.z + 0.32, x = look.x + MAST.x;
     for (let k = Math.max(0, Math.floor(this.camera.bottom / LEVEL)); k < Math.min(n, 40); k++) { const now = k === n - 1; this.plates.put(x, (k + 0.5) * LEVEL, z + (now ? 0.05 : 0), now ? 0.98 : 0.68, k + 1, now ? HOT : NAVY); }
     if (c.stage === 'swing' && c.left < WARN_LEFT && playing) this.plates.put(look.x + c.x, c.y + LEVEL / 2, DEPTH / 2 + 0.55, 1.35 + 0.14 * Math.abs(Math.sin(time * 9)), Math.ceil(c.left), c.left < 1 ? RED : HOT, 1, c.left / WARN_LEFT);

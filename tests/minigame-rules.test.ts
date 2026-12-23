@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { makeRandom } from '../src/core/rng';
-import { chooseRoute } from '../src/game/ai';
+import { botCommand } from '../src/game/ai';
 import { distancesToFinish } from '../src/game/board';
 import { Match, type GameEvent } from '../src/game/match';
-import { drawGame, drawMinigame, GAMES, modesFor, placeMinigames, rankMinigame, STEPS, type GameId, type MiniResult, type MinigameSetup } from '../src/game/minigame-rules';
+import { drawGame, drawMinigame, fromRanking, GAMES, isBig, modesFor, placeMinigames, rankMinigame, STEPS, validResult, type AnyGame, type GameId, type MiniResult, type MinigameSetup } from '../src/game/minigame-rules';
+import { MINIGAMES } from '../src/game/minigames/list';
+import { WHEEL } from '../src/game/wheel';
 import { buildWorldMap } from '../src/world/islandMap';
 
 const { board } = buildWorldMap(), dist = distancesToFinish(board);
-const setup = (o: Partial<MinigameSetup> = {}): MinigameSetup => ({ game: 'color-crash', mode: 'ffa', players: [0, 1, 2, 3], teams: [0, 1, 2, 3], host: 0, stake: 'all', seed: 1, ...o });
+const setup = (o: Partial<MinigameSetup> = {}): MinigameSetup => ({ game: 'color-crash', mode: 'ffa', players: [0, 1, 2, 3], teams: [0, 1, 2, 3], host: 0, prize: 'steps', seed: 1, ...o });
 const points = (...list: number[]): MiniResult => ({ seats: list.map((score) => ({ score, tie: 0 })) });
 const steps = (s: MinigameSetup, r: MiniResult) => { const out: Record<number, number> = {}; for (const p of rankMinigame(s, r).placings) out[p.player] = p.steps; return out; };
 
@@ -35,11 +37,22 @@ describe('uitslag van een minigame', () => {
     expect(Object.values(steps(s, { ...points(1, 2, 3, 4), success: true }))).toEqual([3, 3, 3, 3]);
     expect(Object.values(steps(s, { ...points(1, 2, 3, 4), success: false }))).toEqual([-1, -1, -1, -1]);
   });
-  it('telt bij een gamevak op een rad alleen voor wie draaide', () => {
-    expect(steps(setup({ stake: 'host', host: 2 }), points(900, 100, 500, 50))).toEqual({ 0: 0, 1: 0, 2: 2, 3: 0 });
-    const duel = setup({ stake: 'host', mode: 'duel', players: [0, 2], teams: [0, 1] });
-    expect(steps(duel, points(800, 100))).toEqual({ 0: 3, 2: 0 });
-    expect(steps(duel, points(100, 800))).toEqual({ 0: 0, 2: 0 });
+  it('geeft bij een game van het rad geen stappen, en zegt of de draaier won', () => {
+    const party = setup({ prize: 'party', host: 2 });
+    expect(steps(party, points(900, 100, 500, 50))).toEqual({ 0: 0, 1: 0, 2: 0, 3: 0 });
+    expect(rankMinigame(party, points(900, 100, 500, 50)).hostWon).toBe(false);
+    expect(rankMinigame(party, points(900, 100, 950, 50)).hostWon).toBe(true);
+    // Gelijk eindigen met de besten is ook winnen.
+    expect(rankMinigame(party, points(900, 100, 900, 50)).hostWon).toBe(true);
+  });
+  it('zet de volgorde van een strandspel om in dezelfde uitslag', () => {
+    expect(rankMinigame(setup(), fromRanking([2, 0, 3, 1])).placings.map((p) => p.seat)).toEqual([2, 0, 3, 1]);
+  });
+  it('keurt een kapotte uitslag af', () => {
+    expect(validResult(setup(), points(1, 2, 3, 4))).toBe(true);
+    for (const bad of [null, {}, points(1), points(1, 2, 3, NaN), { ...points(1, 2, 3, 4), teams: ['x'] }, { seats: [1, 2, 3, 4] }]) expect(validResult(setup(), bad as never), JSON.stringify(bad)).toBe(false);
+    const coop = setup({ mode: 'coop', teams: [0, 0, 0, 0] });
+    expect(validResult(coop, points(1, 2, 3, 4))).toBe(false); expect(validResult(coop, { ...points(1, 2, 3, 4), success: true })).toBe(true);
   });
 });
 
@@ -69,7 +82,7 @@ describe('minigamevakjes', () => {
     const seen = new Set<string>(), gaps = new Set<number>();
     for (let seed = 1; seed <= 60; seed++) {
       const spots = placeMinigames(board, dist, makeRandom(seed));
-      expect(spots.length).toBeGreaterThanOrEqual(10); expect(spots.length).toBeLessThanOrEqual(16);
+      expect(spots.length).toBeGreaterThanOrEqual(8); expect(spots.length).toBeLessThanOrEqual(13);
       for (const id of spots) { const t = board.tiles[id]; expect(t.kind).toBe('normal'); expect([...t.next, ...t.prev].some((n) => spots.includes(n))).toBe(false); }
       spots.forEach((id, i) => i && gaps.add(id - spots[i - 1])); seen.add(spots.join());
     }
@@ -78,25 +91,38 @@ describe('minigamevakjes', () => {
 });
 
 describe('wedstrijd met minigames', () => {
+  /** Speelt een race met willekeurige uitslagen. */
   function play(seed: number) {
     const m = new Match(board, 4, seed), random = makeRandom(seed), log: GameEvent[] = [];
-    for (let guard = 0; m.state.phase !== 'over' && guard < 3000; guard++) {
-      const player = m.state.current, { phase, pending } = m.state;
-      if (phase === 'roll') log.push(...m.dispatch({ type: 'roll', player }));
-      else if (phase === 'choose') log.push(...m.dispatch({ type: 'choose', player, to: chooseRoute(m, board.tiles[m.state.players[player].tile].next, random) }));
-      else log.push(...m.dispatch({ type: 'minigame', player, result: { seats: pending!.players.map(() => ({ score: Math.round(random() * 1000), tie: random() })), success: random() < 0.6 } }));
+    for (let guard = 0; m.state.phase !== 'over' && guard < 4000; guard++) {
+      const player = m.state.current;
+      if (m.state.phase === 'minigame') log.push(...m.dispatch({ type: 'result', player, result: { seats: m.state.mini!.players.map(() => ({ score: Math.round(random() * 1000), tie: random() })), success: random() < 0.6 } }));
+      else log.push(...m.dispatch(botCommand(m, random)));
       expect(JSON.parse(JSON.stringify(m.state))).toEqual(m.state);
     }
     return { m, log };
   }
+  const setups = (log: GameEvent[]) => log.flatMap((e) => (e.type === 'minigame' ? [e.setup] : []));
   it('loopt altijd uit en start een paar minigames per wedstrijd', () => {
-    let games = 0;
+    let tiles = 0, wheel = 0;
     for (let seed = 1; seed <= 200; seed++) {
-      const { m, log } = play(seed);
+      const { m, log } = play(seed), all = setups(log);
       expect(m.state.phase).toBe('over'); expect(m.state.players[m.state.winner!].tile).toBe(board.finish);
-      games += log.filter((e) => e.type === 'minigame').length;
+      tiles += all.filter((s) => s.prize === 'steps').length; wheel += all.filter((s) => s.prize !== 'steps').length;
     }
-    expect(games / 200).toBeGreaterThan(4); expect(games / 200).toBeLessThan(11);
+    expect(tiles / 200).toBeGreaterThan(3); expect(tiles / 200).toBeLessThan(9);
+    expect((tiles + wheel) / 200).toBeLessThan(26);
+  });
+  it('kiest op een vakje uit de vijf grote games en op het rad uit alle games, nooit twee keer dezelfde na elkaar', () => {
+    const onTile = new Set<AnyGame>(), onWheel = new Set<AnyGame>(), modes = new Set<string>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const all = setups(play(seed).log);
+      all.forEach((s, i) => {
+        expect(s.players).toContain(s.host); if (i) expect(s.game).not.toBe(all[i - 1].game);
+        if (s.prize === 'steps') { onTile.add(s.game); modes.add(s.mode); expect(isBig(s.game)).toBe(true); } else { onWheel.add(s.game); expect(s.mode).toBe(s.prize === 'duel' ? 'duel' : 'ffa'); if (!isBig(s.game)) expect(s.players[0]).toBe(s.host); }
+      });
+    }
+    expect(onTile.size).toBe(GAMES.length); expect(onWheel.size).toBe(GAMES.length + MINIGAMES.length); expect(modes.size).toBe(5);
   });
   it('verplaatst spelers precies zoals de uitslag zegt, behalve bij start en finish', () => {
     for (let seed = 1; seed <= 80; seed++) for (const e of play(seed).log) {
@@ -106,11 +132,30 @@ describe('wedstrijd met minigames', () => {
       if (e.path.length !== Math.abs(e.amount)) expect(end === undefined || end === board.finish || end === board.start).toBe(true);
     }
   });
-  it('weigert een uitslag buiten een minigame en gooien tijdens een minigame', () => {
-    const m = new Match(board, 4, 5);
-    expect(() => m.dispatch({ type: 'minigame', player: 0, result: points(1, 2, 3, 4) })).toThrow();
-    while (m.state.phase !== 'minigame') { const p = m.state.current; m.dispatch(m.state.phase === 'roll' ? { type: 'roll', player: p } : { type: 'choose', player: p, to: board.tiles[m.state.players[p].tile].next[0] }); }
-    expect(() => m.dispatch({ type: 'roll', player: m.state.current })).toThrow();
-    expect(() => m.dispatch({ type: 'minigame', player: m.state.current, result: points(1) })).toThrow();
+  it('geeft bij een game van het rad alleen de draaier iets, en alleen als die wint', () => {
+    for (let seed = 1; seed <= 80; seed++) {
+      const { log } = play(seed);
+      log.forEach((e, i) => {
+        if (e.type !== 'placed' || e.setup.prize === 'steps') return;
+        const next = log[i + 1]; expect(next.type).toBe(e.outcome.hostWon ? 'treasure' : 'turn');
+        if (e.outcome.hostWon) expect(next.player).toBe(e.setup.host);
+      });
+    }
+  });
+  it('weigert een uitslag buiten een minigame, en draaien tijdens een minigame', () => {
+    const m = new Match(board, 4, 5), random = makeRandom(5);
+    expect(() => m.dispatch({ type: 'result', player: 0, result: points(1, 2, 3, 4) })).toThrow();
+    while (m.state.phase !== 'minigame') m.dispatch(botCommand(m, random));
+    const player = m.state.current, before = JSON.stringify(m.state);
+    expect(() => m.dispatch({ type: 'spin', player })).toThrow();
+    expect(() => m.dispatch({ type: 'result', player, result: points(1) })).toThrow();
+    expect(() => m.dispatch({ type: 'result', player: (player + 1) % 4, result: points(1, 2, 3, 4) })).toThrow();
+    expect(JSON.stringify(m.state)).toBe(before);
+  });
+  it('laat vakjes en rad met rust als de minigamevakjes uitstaan', () => {
+    const on = new Match(board, 4, 9), off = new Match(board, 4, 9, { ...on.rules, minigames: false });
+    expect(on.state.spots.length).toBeGreaterThan(5); expect(off.state.spots).toEqual([]);
+    const slot = (m: Match) => { const [e] = m.dispatch({ type: 'spin', player: 0 }); return e.type === 'spun' ? WHEEL[e.slot] : null; };
+    expect(slot(on)).toEqual(slot(off));
   });
 });

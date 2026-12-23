@@ -43,7 +43,7 @@ export class BalloonPanicView implements MiniView {
     if (setup.mode === 'coop') { this.ship = new Zeppelin(); this.scene.add(this.ship); }
     if (setup.mode === 'duel') { this.versus = new Mesh(new PlaneGeometry(4.6, 2.9), new MeshBasicMaterial({ map: this.words.texture('VS'), transparent: true })); this.scene.add(this.versus); }
     this.plates = cast.map((c) => {
-      const total = h('b', {}, '0'), marks = [0, 1, 2].map(() => h('i', {})), size = h('b', {}), now = h('div', { class: 'bp-now' }, size), root = h('div', { class: `bp-plate${c.human ? ' human' : ''}`, style: `--c:${c.color}` }, this.solo === c.seat ? h('em', {}, 'Jij') : null, h('span', {}, c.def.name), h('div', {}, ...marks), total);
+      const total = h('b', {}, '0'), marks = [0, 1, 2].map(() => h('i', {})), size = h('b', {}), now = h('div', { class: 'bp-now' }, size), root = h('div', { class: `bp-plate${c.human ? ' human' : ''}`, style: `--c:${c.color}` }, this.solo === c.seat ? h('em', {}, 'Jij') : null, h('span', {}, c.name), h('div', {}, ...marks), total);
       layer.append(root, now);
       return { root, total, marks, now, size, shown: '' };
     });
@@ -112,7 +112,7 @@ export class BalloonPanicView implements MiniView {
         this.after(0.5, () => {
           if (setup.mode === 'coop') return; // De meter vertelt het al, en de zeppelin moet vrij in beeld blijven.
           if (!best) say('Alles geknapt!', '', 1300);
-          else { say(top.length > 1 ? 'Gelijk opgeblazen!' : `${top[0].def.name} blies het grootst!`, '', 1300); for (const c of top) { const w = this.units[c.seat]; w.shout(); this.stars.spray(w.center(this.v), [POP.yellow, POP.red, POP.white, POP.cyan], { count: 22, speed: 7, up: 4, size: 1.2, life: 1.1, gravity: 9 }); } }
+          else { say(top.length > 1 ? 'Gelijk opgeblazen!' : `${top[0].name} blies het grootst!`, '', 1300); for (const c of top) { const w = this.units[c.seat]; w.shout(); this.stars.spray(w.center(this.v), [POP.yellow, POP.red, POP.white, POP.cyan], { count: 22, speed: 7, up: 4, size: 1.2, life: 1.1, gravity: 9 }); } }
           this.sounds.stab(best ? [64, 67, 71, 76] : [52, 55, 58, 61], 0.4);
         });
         break;

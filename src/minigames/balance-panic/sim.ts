@@ -1,5 +1,5 @@
 import type { MiniResult } from '../../game/minigame-rules';
-import { Sim, STEP, type Goal, type LiveSeat, type PlayerInput, type SimConfig } from '../sim';
+import { Sim, STEP, type Goal, type LiveSeat, type Mover, type PlayerInput, type SimConfig } from '../sim';
 import { Minds } from './bots';
 
 /** Maten in meters. x = rechts, y = van de camera af; het midden van de plaat is (0, 0). */
@@ -79,6 +79,10 @@ export class BalancePanicSim extends Sim<BalanceState> {
   }
 
   get length() { return this.config.mode === 'onevsthree' || this.config.mode === 'coop' ? SHIFT : LIMIT; }
+  override movers(): Mover[] {
+    const { people, balls, tilt } = this.state;
+    return [{ id: 't', at: tilt, keys: ['x', 'y'], leap: 1 }, ...people.flatMap((p, i) => (p ? [{ id: `p${i}`, at: p, keys: ['x', 'y'], leap: 3 }] : [])), ...balls.map((b) => ({ id: `b${b.id}`, at: b, keys: ['x', 'y'], leap: 3 }))];
+  }
   standing(): readonly number[] { return this.up; }
   fallen() { return this.started - this.up.length; }
   /** Spanning van 0 tot 1. */

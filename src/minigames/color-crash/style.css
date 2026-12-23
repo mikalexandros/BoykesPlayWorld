@@ -2,19 +2,19 @@
 @import '@fontsource/audiowide/latin-400.css';
 
 /* Donker glas met neonranden */
-.mini[data-game='color-crash'] {
+.mg[data-game='color-crash'] {
   --mg-font: 'Audiowide', 'Trebuchet MS', sans-serif; --mg-body: 'Audiowide', 'Trebuchet MS', sans-serif; --mg-ink: #f1eaff; --mg-panel: linear-gradient(165deg, rgb(38 14 84 / .93), rgb(12 4 34 / .95)); --mg-edge: #ff2f9e;
   --mg-a: #35e6ff; --mg-b: #ff2f9e; --mg-hot: linear-gradient(100deg, #ff2f9e, #ff7a12); --mg-hot-ink: #fff; --mg-round: 14px; --mg-glow: 0 0 18px rgb(255 47 158 / .45), inset 0 0 24px rgb(120 60 255 / .28);
   font-weight: 400;
 }
-.mini[data-game='color-crash'] .cc-gain { position: absolute; translate: -50% -50%; opacity: 0; font: 400 clamp(20px, 3.2vmin, 34px)/1 var(--mg-font); color: #fff; paint-order: stroke fill; -webkit-text-stroke: .22em #12042e; text-shadow: 0 0 14px var(--c), 0 0 4px var(--c); pointer-events: none; }
-.mini[data-game='color-crash'] .cc-gain.on { animation: cc-gain 1.15s both cubic-bezier(.2, .8, .3, 1); }
+.mg[data-game='color-crash'] .cc-gain { position: absolute; translate: -50% -50%; opacity: 0; font: 400 clamp(20px, 3.2vmin, 34px)/1 var(--mg-font); color: #fff; paint-order: stroke fill; -webkit-text-stroke: .22em #12042e; text-shadow: 0 0 14px var(--c), 0 0 4px var(--c); pointer-events: none; }
+.mg[data-game='color-crash'] .cc-gain.on { animation: cc-gain 1.15s both cubic-bezier(.2, .8, .3, 1); }
 @keyframes cc-gain { from { opacity: 0; transform: translateY(16px) scale(.4); } 18% { opacity: 1; transform: translateY(-4px) scale(1.2); } 32% { transform: translateY(-8px) scale(1); } 75% { opacity: 1; } to { opacity: 0; transform: translateY(-46px); } }
 
 /* Titel als neonreclame; alleen hier, want klein is dit lettertype niet te lezen. */
-.mini[data-game='color-crash'] .mg-title h2 { font-family: 'Monoton', var(--mg-font); letter-spacing: .01em; color: #fff; text-shadow: 0 0 .1em #ff2f9e, 0 0 .34em #ff2f9e; }
+.mg[data-game='color-crash'] .mg-title h2 { font-family: 'Monoton', var(--mg-font); letter-spacing: .01em; color: #fff; text-shadow: 0 0 .1em #ff2f9e, 0 0 .34em #ff2f9e; }
 
 /* Zonder klok geen leeg klokje; de rondeteller en het doel staan rechts, zodat het grote scherm vrij blijft. */
-.mini[data-game='color-crash'] .mg-clock:empty { display: none; }
-@media (min-aspect-ratio: 1.15) { .mini[data-game='color-crash'] .mg-mid { grid-area: 1 / 3; justify-self: end; justify-items: end; margin-top: 54px; } .mini[data-game='color-crash'] .mg-tools { grid-area: 1 / 3; } }
-@media (min-aspect-ratio: 1.15) and (max-height: 520px) { .mini[data-game='color-crash'] .mg-seats { grid-auto-flow: row; } .mini[data-game='color-crash'] .mg-goal { width: 15em; } }
+.mg[data-game='color-crash'] .mg-clock:empty { display: none; }
+@media (min-aspect-ratio: 1.15) { .mg[data-game='color-crash'] .mg-mid { grid-area: 1 / 3; justify-self: end; justify-items: end; margin-top: 54px; } .mg[data-game='color-crash'] .mg-tools { grid-area: 1 / 3; } }
+@media (min-aspect-ratio: 1.15) and (max-height: 520px) { .mg[data-game='color-crash'] .mg-seats { grid-auto-flow: row; } .mg[data-game='color-crash'] .mg-goal { width: 15em; } }

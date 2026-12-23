@@ -88,7 +88,7 @@ export class Station extends Group {
     // Merkt de plek waar je remde: die komt straks weer onder de wijzer.
     this.mark = new Mesh(new CircleGeometry(0.25, 3), new MeshBasicMaterial({ color: INK.pale })); this.mark.visible = false; this.rotor.add(this.mark);
     this.rays = new Mesh(new PlaneGeometry(10.4, 10.4), burstMaterial()); this.rays.position.set(0, AXLE, 0.03); this.rays.visible = false; this.rays.renderOrder = 1;
-    this.plaque = plaqueCanvas(cast.def.name, teamColor, cast.human);
+    this.plaque = plaqueCanvas(cast.name, teamColor, cast.human);
     const plate = new Mesh(new PlaneGeometry(2.9, 0.83), new MeshBasicMaterial({ map: this.plaque.map, transparent: true, side: DoubleSide })); plate.position.set(-0.15, 0.28, STEP_Z + 1.52); plate.rotation.x = -0.2;
     this.dome = new Mesh(new SphereGeometry(0.29, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), new MeshStandardMaterial({ color: 0xc4122c, roughness: 0.2, emissive: 0xff2040, emissiveIntensity: 0.2 })); this.dome.position.set(1.62, 0.97, STEP_Z);
     this.player = new Player(cast, { font: TITLE, tagY: 2.75 }); this.player.position.set(-0.15, STEP_Y, STEP_Z); this.player.tag.visible = false; this.player.shadow.position.y = 0.012;

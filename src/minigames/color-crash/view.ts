@@ -151,7 +151,7 @@ export class ColorCrashView implements MiniView {
   finish(winners: number[]) {
     const { sim, cast, synth } = this.ctx, coop = sim.config.mode === 'coop', teams = TEAMS[sim.config.mode], who = winners.map((i) => cast[i]);
     this.party = 0; this.crew.finish(winners); this.tags.forEach((el) => el.classList.remove('on')); synth.speed = 1.12;
-    const text = coop ? (winners.length ? 'Samen gelukt!' : 'Net niet!') : !who.length ? 'Gelijkspel!' : teams ? `${teams[who[0].team].name} wint!` : who.length > 1 ? 'Gelijkspel!' : `${who[0].def.name} wint!`;
+    const text = coop ? (winners.length ? 'Samen gelukt!' : 'Net niet!') : !who.length ? 'Gelijkspel!' : teams ? `${teams[who[0].team].name} wint!` : who.length > 1 ? 'Gelijkspel!' : `${who[0].name} wint!`;
     // De omroeper zegt eerst 'Klaar!'; daarna onthult het scherm wie er won.
     const tone = !who.length ? '#3a1080' : coop ? '#c0157a' : who[0].teamColor, colors = ['#ff2f9e', '#5cefff', '#ffe72e', '#1fd64f', '#8a1fff'];
     this.screen.say([], '#5a14b8');

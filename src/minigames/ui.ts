@@ -1,5 +1,5 @@
 import { reducedMotion } from '../core/settings';
-import type { MinigameSetup, Outcome, Placing } from '../game/minigame-rules';
+import type { GameId, MinigameSetup, Outcome, Placing } from '../game/minigame-rules';
 import { button, h, svg } from '../ui/dom';
 import type { Portraits } from '../ui/screens';
 import { CATALOG, MODE_NAME, TEAMS } from './catalog';
@@ -13,6 +13,7 @@ const plural = (n: number) => `${Math.abs(n)} ${Math.abs(n) === 1 ? 'stap' : 'st
 export const stepText = (n: number) => (n === 0 ? 'blijft staan' : `${plural(n)} ${n > 0 ? 'vooruit' : 'terug'}`);
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
+const SHELL = '<path d="M24 40 C8 40 2 28 4 18 C6 8 15 3 24 3 C33 3 42 8 44 18 C46 28 40 40 24 40Z" fill="#ffd9ec" stroke="#7c2a5a" stroke-width="3"/><path d="M24 38 V5 M24 38 L12 8 M24 38 L36 8 M24 38 L5 19 M24 38 L43 19" stroke="#e07fb0" stroke-width="2.500" stroke-linecap="round"/><circle cx="24" cy="36" r="5" fill="#fff" stroke="#7c2a5a" stroke-width="2.500"/>';
 const CROWN = 'M6 34 L3 10 L16 20 L25 3 L34 20 L47 10 L44 34Z';
 const crown = () => svg('0 0 50 40', 'mg-crown', `<path d="${CROWN}" fill="#ffd23e" stroke="#7a4a00" stroke-width="3" stroke-linejoin="round"/><circle cx="25" cy="25" r="4" fill="#ff5a6e"/>`);
 /** Gebaren voor op een aanraakscherm. */
@@ -36,19 +37,21 @@ export class MiniUi {
   private iris: HTMLElement; private hud: HTMLElement; private box = h('div', { class: 'mg-box' });
   /** `goal` zijn de echte punten; `at` is het getal in beeld, dat er vlot naartoe telt. */
   private chips: { el: HTMLElement; points: HTMLElement; note: HTMLElement; rank: HTMLElement; shown: string; goal: number; at: number }[] = [];
-  private totals: { el: HTMLElement; points: HTMLElement; at: number }[] = []; private lastClock = ''; private standing = '';
+  private totals: { el: HTMLElement; points: HTMLElement; at: number }[] = []; private lastClock: string | null = null; private standing = '';
   private meta: GameMeta; private lastGoal: Goal | null = null;
   /** Leeft zolang er een venster open is: toetsen, formaat en lettertypes. */
   private opened: AbortController | null = null; private controls: Controls | null = null;
   private fx = new Synth(); private still = reducedMotion();
+  /** Niemand op dit apparaat speelt mee. */
+  private get watching() { return !this.cast.some((c) => c.human); }
   readonly tools = h('div', { class: 'mg-tools' });
 
-  constructor(private setup: MinigameSetup, private cast: Cast[], private portraits: Portraits) {
+  constructor(private setup: MinigameSetup<GameId>, private cast: Cast[], private portraits: Portraits, private online = false) {
     this.meta = CATALOG[setup.game];
     const humans = cast.filter((c) => c.human).length;
     const chip = (c: Cast) => {
       const points = h('b', {}, '0'), note = h('small', {}), rank = h('i', { class: 'mg-rank', hidden: true });
-      const el = h('div', { class: `mg-chip${c.human ? ' human' : ''}`, style: `--c:${c.color};--t:${c.teamColor}` }, h('img', { src: portraits[c.def.id], alt: '' }), h('div', {}, h('span', {}, c.def.name), note), points, rank, c.human && humans === 1 ? h('em', { class: 'mg-you' }, 'jij') : null);
+      const el = h('div', { class: `mg-chip${c.human ? ' human' : ''}`, style: `--c:${c.color};--t:${c.teamColor}` }, h('img', { src: portraits[c.def.id], alt: '' }), h('div', {}, h('span', {}, c.name), note), points, rank, c.human && humans === 1 ? h('em', { class: 'mg-you' }, 'jij') : null);
       this.chips[c.seat] = { el, points, note, rank, shown: '', goal: 0, at: 0 };
       return el;
     };
@@ -62,7 +65,7 @@ export class MiniUi {
     this.hud = h('div', { class: 'mg-hud' }, h('div', { class: 'mg-seats' }, ...groups), h('div', { class: 'mg-mid' }, this.clockEl, this.labelEl, this.goalEl), this.tools);
     this.iris = h('div', { class: 'mg-iris', 'aria-hidden': 'true' }, emblem(this.meta));
     const [deep, full, light] = this.meta.colors, [red, green, blue] = [1, 3, 5].map((i) => parseInt(full.slice(i, i + 2), 16));
-    this.root = h('section', { class: 'screen mini', 'data-game': setup.game, 'data-mode': setup.mode, 'aria-label': `Minigame ${this.meta.title}`, style: `--g0:${deep};--g1:${full};--g2:${light};--g1-ink:${red * 0.3 + green * 0.59 + blue * 0.11 > 165 ? '#1d1730' : '#fff'}` }, this.layer, this.hud, this.sayEl, this.countEl, this.box, this.iris);
+    this.root = h('section', { class: 'screen mg', 'data-game': setup.game, 'data-mode': setup.mode, 'aria-label': `Minigame ${this.meta.title}`, style: `--g0:${deep};--g1:${full};--g2:${light};--g1-ink:${red * 0.3 + green * 0.59 + blue * 0.11 > 165 ? '#1d1730' : '#fff'}` }, this.layer, this.hud, this.sayEl, this.countEl, this.box, this.iris);
   }
 
   /** Klapt een venster open. Enter en spatie werken ook als de knop de aandacht kwijt is; `press` vangt ze zolang de knop nog niet mag. */
@@ -131,7 +134,7 @@ export class MiniUi {
   /** Dekt het beeld af met een cirkel in de kleur van de game, of haalt die weer weg. */
   async cover(on: boolean) { this.iris.classList.toggle('on', on); await pause(on ? 620 : 40); }
 
-  private face(c: Cast, ...more: HTMLElement[]) { return h('figure', { class: c.human ? 'human' : '', style: `--c:${c.color};--t:${c.teamColor}` }, h('img', { src: this.portraits[c.def.id], alt: '' }), h('figcaption', {}, c.def.name), ...more); }
+  private face(c: Cast, ...more: HTMLElement[]) { return h('figure', { class: c.human ? 'human' : '', style: `--c:${c.color};--t:${c.teamColor}` }, h('img', { src: this.portraits[c.def.id], alt: '' }), h('figcaption', {}, c.name), ...more); }
   private versus() {
     const { cast, setup } = this, teams = TEAMS[setup.mode], side = (list: Cast[], name?: string, color = '') => h('div', { class: 'mg-side', style: color && `--t:${color}` }, name ? h('strong', {}, name) : null, h('div', {}, ...list.map((c) => this.face(c)))), against = () => h('em', {}, 'tegen');
     if (teams) return h('div', { class: 'mg-versus' }, ...teams.flatMap((t, i) => [i ? against() : null, side(cast.filter((c) => c.team === i), t.name, t.color)]).filter((e): e is HTMLElement => !!e));
@@ -146,8 +149,8 @@ export class MiniUi {
   private hints(controls: Controls) {
     const list = controls.hints(), text = list.map((x) => JSON.stringify(x.lines)), same = list.length > 1 && text.every((t) => t === text[0]), many = list.length > 1 && !same;
     const caps = (l: Hint) => h('span', { class: 'mg-caps', 'aria-hidden': 'true' }, ...(l.caps ?? []).flatMap((set, i) => [i ? h('small', {}, 'of') : null, h('span', { class: set.length === 4 ? 'cross' : '' }, ...set.map((k) => h('kbd', {}, k)))]), l.icon ? gesture(l.icon) : null);
-    const keys = ({ cast, lines }: { cast: Cast; lines: Hint[] }) => h('div', { class: 'mg-keys', style: `--c:${cast.color}` }, list.length > 1 ? h('span', {}, same ? lines[0]?.icon === 'stick' ? 'Ieder een eigen stick' : 'Ieder eigen knoppen' : cast.def.name) : null, ...lines.map((l) => h('p', {}, h('span', { class: 'sr' }, `${l.key}: `), caps(l), h('span', { class: many ? 'sr' : '' }, l.does))));
-    return h('div', { class: `mg-hints${many ? ' many' : ''}`, style: `--k:${list.length};--rows:${(list[0]?.lines.length ?? 0) + 1}` }, many ? h('div', { class: 'mg-keys mg-does', 'aria-hidden': 'true' }, ...list[0].lines.map((l) => h('p', {}, l.does))) : null, ...(same ? list.slice(0, 1) : list).map(keys), list.length ? null : h('p', { class: 'mg-watch' }, 'Alleen bots: kijk en moedig aan.'));
+    const keys = ({ cast, lines }: { cast: Cast; lines: Hint[] }) => h('div', { class: 'mg-keys', style: `--c:${cast.color}` }, list.length > 1 ? h('span', {}, same ? lines[0]?.icon === 'stick' ? 'Ieder een eigen stick' : 'Ieder eigen knoppen' : cast.name) : null, ...lines.map((l) => h('p', {}, h('span', { class: 'sr' }, `${l.key}: `), caps(l), h('span', { class: many ? 'sr' : '' }, l.does))));
+    return h('div', { class: `mg-hints${many ? ' many' : ''}`, style: `--k:${list.length};--rows:${(list[0]?.lines.length ?? 0) + 1}` }, many ? h('div', { class: 'mg-keys mg-does', 'aria-hidden': 'true' }, ...list[0].lines.map((l) => h('p', {}, l.does))) : null, ...(same ? list.slice(0, 1) : list).map(keys), list.length ? null : h('p', { class: 'mg-watch' }, this.online ? 'Jij kijkt deze keer: moedig ze aan!' : 'Alleen bots: kijk en moedig aan.'));
   }
 
   /** Uitlegkaart: in één oogopslag het doel, wie tegen wie en de knoppen; de spelregels zitten achter een knop. `auto` start vanzelf, `back` geeft een weg terug bij los spelen. */
@@ -155,7 +158,8 @@ export class MiniUi {
     const { meta, setup } = this;
     this.root.classList.remove('drawing'); this.controls = controls;
     return new Promise((done) => {
-      const go = () => { clearTimeout(timer); this.closeBox(); done(); }, timer = auto ? window.setTimeout(go, 3600) : 0;
+      // Online moet de rest ook nog op Start drukken; het venster blijft dan staan.
+      const go = () => { clearTimeout(timer); if (this.online) { start.textContent = 'Wachten op de rest…'; start.disabled = true; } else this.closeBox(); done(); }, start = button(auto ? 'Bots spelen' : 'Start', go, 'primary mg-start'), timer = auto ? window.setTimeout(go, 3600) : 0;
       const more = button('Uitleg', () => { const on = card.classList.toggle('rules'); more.textContent = on ? 'Klaar' : 'Uitleg'; more.setAttribute('aria-expanded', String(on)); }, 'mg-more', { 'aria-expanded': 'false' });
       const card: HTMLElement = h('article', { class: `mg-card${auto ? ' auto' : ''}` },
         h('div', { class: 'mg-title' }, emblem(meta), h('div', {}, h('h2', { class: 'mg-fit' }, meta.title), h('p', {}, meta.tagline))),
@@ -164,7 +168,7 @@ export class MiniUi {
         this.versus(),
         this.hints(controls),
         h('ul', { class: 'mg-how' }, ...meta.how.map((t) => h('li', {}, t))),
-        h('div', { class: 'mg-row' }, button(auto ? 'Bots spelen' : 'Start', go, 'primary mg-start'), more, back ? button('Terug', back, '', { 'data-back': true }) : null));
+        h('div', { class: 'mg-row' }, start, more, back ? button('Terug', back, '', { 'data-back': true }) : null));
       this.open(card);
     });
   }
@@ -219,14 +223,13 @@ export class MiniUi {
     if (o.success !== null) return o.success ? 'Samen gelukt!' : 'Net niet gelukt';
     if (o.winner === null) return 'Gelijkspel!';
     const team = TEAMS[setup.mode]?.[o.winner];
-    return `${team ? team.name : cast[o.placings[0].seat].def.name} wint!`;
+    return `${team ? team.name : cast[o.placings[0].seat].name} wint!`;
   }
 
   /** Eén zin die uitlegt hoe de uitslag tot stand komt; alleen als dat niet vanzelf spreekt. */
   private moral(o: Outcome, practice: boolean) {
-    const { setup, cast } = this, host = cast.find((c) => c.player === setup.host), rest = setup.mode === 'coop' ? 'Samen gespeeld, dus iedereen krijgt hetzelfde.' : TEAMS[setup.mode] ? (o.winner === null ? 'De teams staan gelijk, dus je eigen punten tellen.' : 'Eerst telt het team, daarna je eigen punten.') : '';
-    if (practice) return setup.mode === 'coop' ? '' : rest;
-    return setup.stake === 'host' && host ? `${host.def.name} draaide dit gamevak, dus alleen ${host.def.name} kan stappen verdienen.` : rest;
+    const { setup } = this, rest = setup.mode === 'coop' ? 'Samen gespeeld, dus iedereen krijgt hetzelfde.' : TEAMS[setup.mode] ? (o.winner === null ? 'De teams staan gelijk, dus je eigen punten tellen.' : 'Eerst telt het team, daarna je eigen punten.') : '';
+    return practice && setup.mode === 'coop' ? '' : rest;
   }
 
   /** Zet op het bord: vakjes met een pion die er straks overheen huppelt. */
@@ -258,8 +261,8 @@ export class MiniUi {
    * Uitslag. Van laatste naar eerste klappen de plekken om, dan staat de winnaar in het licht, en pas daarna lopen de pionnen hun stappen.
    * Een druk of tik maakt het verhaal meteen af; de knop om door te gaan verschijnt pas aan het eind, zodat niemand er per ongeluk doorheen drukt.
    */
-  results(o: Outcome, opt: { practice: boolean; auto: boolean; /** Op het moment dat de winnaar bekend wordt. */ climax?: () => void }): Promise<'next' | 'again'> {
-    const { setup, cast } = this, coop = o.success !== null, teams = TEAMS[setup.mode], grouped = !!teams && o.winner !== null;
+  results(o: Outcome, opt: { practice: boolean; /** Na zoveel milliseconden gaat het vanzelf verder; 0 wacht op een druk. */ auto: number; /** Op het moment dat de winnaar bekend wordt. */ climax?: () => void }): Promise<'next' | 'again'> {
+    const { setup, cast } = this, coop = o.success !== null, teams = TEAMS[setup.mode], grouped = !!teams && o.winner !== null, wheel = setup.prize !== 'steps';
     return new Promise((done) => {
       let over = false, fast = this.still, timer = 0, rush = () => {};
       const rushed = new Promise<void>((r) => { rush = () => { fast = true; card.classList.add('fast'); r(); }; }), beat = (ms: number) => (fast ? Promise.resolve() : Promise.race([pause(ms), rushed]));
@@ -267,16 +270,18 @@ export class MiniUi {
       // Samen is er geen eerste of laatste, dus staat iedereen op zijn eigen plek.
       const rows = (coop ? [...o.placings].sort((a, b) => a.seat - b.seat) : o.placings).map((p) => {
         const c = cast[p.seat], first = p.place === 1 && !coop, points = h('b', {}, '0');
-        const badge = opt.practice || coop ? null : this.steps(p.steps, c, setup.stake === 'host' && c.player !== setup.host ? 'telt niet mee' : undefined);
+        const badge = opt.practice || coop || wheel ? null : this.steps(p.steps, c);
         const el = h('li', { class: first ? 'first' : '', style: `--c:${c.color};--t:${c.teamColor};--w:${p.score / 1000}` },
           h('i', { class: 'mg-place', 'data-place': p.place }, coop ? '' : `${p.place}e`), h('span', { class: 'mg-face' }, h('img', { src: this.portraits[c.def.id], alt: '' }), first ? crown() : null),
-          h('div', { class: 'mg-who' }, h('strong', {}, c.def.name), h('div', { class: 'mg-score' }, h('i', {}))), points, badge);
+          h('div', { class: 'mg-who' }, h('strong', {}, c.name), h('div', { class: 'mg-score' }, h('i', {}))), points, badge);
         return { p, el, points, badge };
       });
       const group = (t: number) => { const total = h('b', {}, '0'), own = rows.filter((r) => r.p.team === t); return { t, own, total, el: h('section', { class: `mg-group${t === o.winner ? ' first' : ''}`, style: `--t:${teams![t].color}` }, h('header', {}, h('span', {}, teams![t].name), total), h('ol', {}, ...own.map((r) => r.el))) }; };
       const groups = grouped ? [...new Set(o.placings.map((p) => p.team))].map(group) : [], goal = coop ? this.lastGoal : null, max = goal ? Math.max(goal.target * 1.15, goal.value, 1) : 1;
       const shared: Placing | undefined = coop ? o.placings.find((p) => p.steps) ?? o.placings[0] : undefined, host = cast.find((c) => c.player === setup.host);
-      const badge = shared && !opt.practice ? h('div', { class: 'mg-shared' }, h('strong', {}, setup.stake === 'host' ? host?.def.name ?? '' : 'Iedereen'), this.steps(shared.steps, null)) : null;
+      // Van het rad: alleen wie draaide kan iets winnen, en dat is geen stap maar een schatschelp.
+      const badge = opt.practice ? null : wheel ? h('div', { class: 'mg-shared' }, h('strong', {}, host?.name ?? ''), h('span', { class: `mg-steps mg-chest ${o.hostWon ? 'up' : 'none'}`, style: '--n:0' }, svg('0 0 48 44', 'mg-shell', SHELL), h('span', {}, o.hostWon ? 'opent een schatschelp!' : 'krijgt deze keer geen schat')))
+        : shared ? h('div', { class: 'mg-shared' }, h('strong', {}, 'Iedereen'), this.steps(shared.steps, null)) : null;
       const meter = goal ? h('div', { class: 'mg-goal mg-meter' }, h('span', {}, `${goal.label}: ${Math.round(goal.value)} van ${Math.round(goal.target)}`), h('div', { class: 'mg-bar' }, h('i', { style: `--to:${goal.value / max * 100}%` }), h('b', { style: `left:${goal.target / max * 100}%` }))) : null;
       const title = h('h2', { class: 'mg-fit', 'aria-live': 'polite' }, coop ? 'Is het gelukt?' : teams ? 'Welk team wint?' : 'En de winnaar is…'), moral = this.moral(o, opt.practice);
       const main = opt.practice ? button('Nog een keer', end('again'), 'primary') : button('Terug naar het bord', end('next'), 'primary', { 'data-back': true });
@@ -310,15 +315,15 @@ export class MiniUi {
         await beat(opt.practice ? 100 : 700); if (fast && !this.still) await pause(380);
         if (over || !card.isConnected) return;
         card.classList.add('done'); calm = performance.now() + 850;
-        if (!opt.auto) await pause(850); if (over) return; main.focus({ preventScroll: true });
-        if (opt.auto) timer = window.setTimeout(end('next'), 3000);
+        if (!this.watching) await pause(850); if (over) return; main.focus({ preventScroll: true });
+        if (opt.auto) timer = window.setTimeout(end('next'), opt.auto);
       })();
     });
   }
 
   /** Pauzevenster, met de bediening erbij voor wie die vergeten is. */
   paused(resume: () => void, leave: () => void, practice: boolean) {
-    this.open(h('article', { class: 'mg-results mg-pause' }, h('h2', {}, 'Pauze'), h('p', {}, this.meta.goal), this.controls && this.cast.some((c) => c.human) ? this.hints(this.controls) : null, h('div', { class: 'mg-row' }, button('Doorspelen', () => { this.closeBox(); resume(); }, 'primary', { 'data-back': true }), button(practice ? 'Stoppen' : 'Race verlaten', leave))));
+    this.open(h('article', { class: 'mg-results mg-pause' }, h('h2', {}, this.online ? 'Menu' : 'Pauze'), h('p', {}, this.online ? 'De anderen spelen door!' : this.meta.goal), this.controls && this.cast.some((c) => c.human) ? this.hints(this.controls) : null, h('div', { class: 'mg-row' }, button('Doorspelen', () => { this.closeBox(); resume(); }, 'primary', { 'data-back': true }), button(practice ? 'Stoppen' : 'Race verlaten', leave))));
   }
 }
 

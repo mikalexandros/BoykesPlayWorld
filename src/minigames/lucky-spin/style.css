@@ -2,7 +2,7 @@
 @import '@fontsource/righteous/latin-400.css';
 
 /* Zwarte lak met dubbele gouden biezen en schuine hoeken. */
-.mini[data-game='lucky-spin'] {
+.mg[data-game='lucky-spin'] {
   --mg-font: 'Limelight', serif; --mg-num: 'Righteous', sans-serif; --mg-body: 'Righteous', 'Grandstander Variable', sans-serif;
   --mg-ink: #ffeec6; --mg-edge: #e2a541; --mg-panel: linear-gradient(180deg, #11241e, #050b09); --mg-chip: linear-gradient(180deg, #14251f, #060d0b); --mg-well: rgb(255 226 150 / .08);
   --mg-a: #ffd879; --mg-b: #37d8a0; --mg-hot: linear-gradient(180deg, #ffe7a3, #eaa93c 55%, #c67f22); --mg-hot-ink: #2a1604; --mg-round: 3px; --mg-glow: 0 10px 26px rgb(0 0 0 / .5);

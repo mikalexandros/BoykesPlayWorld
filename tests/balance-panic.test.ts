@@ -84,7 +84,7 @@ describe('regels', () => {
     for (const { sim, result } of many('teams', 12)) {
       const last = [0, 1].map((t) => Math.max(...sim.members(t).map((i) => sim.state.people[i]!.out ?? Infinity)));
       expect(result.teams![0] > result.teams![1]).toBe(last[0] > last[1]);
-      expect(rankMinigame({ game: 'balance-panic', mode: 'teams', players: [0, 1, 2, 3], teams: TEAMS.teams, host: 0, stake: 'all', seed: 1 }, result).winner).toBe(last[0] > last[1] ? 0 : 1);
+      expect(rankMinigame({ game: 'balance-panic', mode: 'teams', players: [0, 1, 2, 3], teams: TEAMS.teams, host: 0, prize: 'steps', seed: 1 }, result).winner).toBe(last[0] > last[1] ? 0 : 1);
     }
   });
 });

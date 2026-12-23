@@ -1,4 +1,5 @@
 import { audio } from '../core/audio';
+import { WHEEL } from '../game/wheel';
 
 type Child = Node | string | null | false | undefined;
 type Props = Record<string, string | number | boolean | EventListener | undefined>;
@@ -22,89 +23,129 @@ export function svg(viewBox: string, cls: string, body: string): HTMLElement {
   return t.content.firstElementChild as HTMLElement;
 }
 
-interface Pebble {
-  w: number; h: number;
-  /** Eigen silhouet. */
-  d: string;
-  /** Nerven of ribben die in het glazuur meelopen. */
-  veins?: string;
-  /** Diep, vol en licht. */
-  tone: [string, string, string];
+/** Opgeblazen rechthoek: ronde hoeken en een licht bollende boven- en onderkant. `lip` rekt hem naar onderen uit tot een dikke zijkant. */
+function pillow(x: number, y: number, w: number, high: number, lip = 0) {
+  const r = high * 0.47, k = r * 0.42, b = high * 0.045, X = x + w, Y = y + high + lip;
+  return `M${x + r} ${y} Q${x + w / 2} ${y - b} ${X - r} ${y} C${X - k} ${y} ${X} ${y + k} ${X} ${y + r} V${Y - r} C${X} ${Y - k} ${X - k} ${Y} ${X - r} ${Y} Q${x + w / 2} ${Y + b} ${x + r} ${Y} C${x + k} ${Y} ${x} ${Y - k} ${x} ${Y - r} V${y + r} C${x} ${y + k} ${x + k} ${y} ${x + r} ${y}Z`;
+}
+const polar = (r: number, deg: number, c = 60) => `${(c + r * Math.sin(deg * Math.PI / 180)).toFixed(1)} ${(c - r * Math.cos(deg * Math.PI / 180)).toFixed(1)}`;
+const around = (n: number, draw: (i: number, deg: number) => string) => Array.from({ length: n }, (_, i) => draw(i, (i * 360) / n)).join('');
+
+const SLICES = ['#ff5c8f', '#ffc93d', '#2fb4f5', '#ff8a3d', '#3ed39a', '#a763f2', '#ff6f61', '#ffe06b', '#21c5cf'];
+/** Tekentje in een vak: het aantal stappen, of een teken voor de bijzondere vakken. */
+const GLYPH = {
+  back: '<path d="M55 28 L62 22 V26 Q69 26 69 34 M62 34 V30" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>',
+  double: '<rect x="50" y="21" width="11" height="11" rx="3.5" fill="#fff"/><rect x="60" y="27" width="11" height="11" rx="3.5" fill="#fff"/>',
+  duel: '<path d="M60 19 L63 26 L70 27 L65 32 L66 39 L60 35 L54 39 L55 32 L50 27 L57 26Z" fill="#fff" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>',
+  party: '<circle cx="54" cy="25" r="3.6" fill="#fff"/><circle cx="66" cy="25" r="3.6" fill="#fff"/><circle cx="60" cy="34" r="3.6" fill="#fff"/>',
+};
+/** Klein evenbeeld van het rad in het spel, met dezelfde vakken in dezelfde volgorde. */
+const PRIZE_WHEEL = `<circle cx="60" cy="62" r="59" fill="#fffaf0"/><circle cx="60" cy="63" r="54" fill="#c96a14"/><circle cx="60" cy="60" r="54" fill="url(#ic-gold)"/>
+  <g class="turn">${around(9, (i, a) => `<path d="M60 60 L${polar(45, a - 20)} A45 45 0 0 1 ${polar(45, a + 20)}Z" fill="${SLICES[i]}" stroke="#fffaf0" stroke-width="1.6" stroke-linejoin="round"/>`)}
+  ${WHEEL.map((s, i) => `<g transform="rotate(${i * 40} 60 60)">${s.kind === 'steps' ? `<text x="60" y="39" text-anchor="middle" font-size="22" fill="#fff" stroke="#6b2350" stroke-opacity=".55" stroke-width="3" paint-order="stroke">${s.steps}</text>` : GLYPH[s.kind]}</g>`).join('')}</g>
+  <circle cx="60" cy="60" r="45" fill="none" stroke="#7a2a10" stroke-opacity=".22" stroke-width="3"/>${around(12, (i, a) => { const [x, y] = polar(49.6, a + 15).split(' '); return `<circle cx="${x}" cy="${y}" r="3" fill="${i % 2 ? '#fff' : '#ffe9f1'}"/>`; })}
+  <path d="M22 44 A42 42 0 0 1 60 18 A66 60 0 0 0 22 44Z" fill="#fff" fill-opacity=".4"/>
+  <circle cx="60" cy="62" r="14" fill="#a3244f" fill-opacity=".4"/><circle cx="60" cy="60" r="13.5" fill="#fffaf0"/><circle cx="60" cy="60" r="9.5" fill="url(#ic-pink)"/><circle cx="57" cy="57" r="2.8" fill="#fff"/>
+  <path d="M60 27 C54 18 48 12 48 5 A12 12 0 0 1 72 5 C72 12 66 18 60 27Z" fill="url(#ic-pink)" stroke="#fffaf0" stroke-width="4" stroke-linejoin="round"/><circle cx="60" cy="4" r="4" fill="#fff"/>`;
+
+const GEAR = Array.from({ length: 8 }, (_, i) => { const a = i * 45; return `${i ? 'L' : 'M'}${polar(36, a - 17)} L${polar(48, a - 12)} L${polar(48, a + 12)} L${polar(36, a + 17)}`; }).join(' ') + 'Z';
+
+interface Candy {
+  /** Breedte en hoogte; de hoogte is inclusief de dikke zijkant. */
+  w: number; h: number; lip: number;
+  /** Rand van de tekst, zijkant, vol en licht. */
+  tone: [string, string, string, string];
+  ring: string;
   icon: string;
 }
-
-/** Geglazuurde kiezels van het hoofdmenu: elk een eigen vorm, kleurfamilie en handgetekend motief. */
+const small = { w: 384, h: 104, lip: 13, ring: '#fffaf0' };
+/** Snoepknoppen van het hoofdmenu: één bouwwijze, met per knop een eigen kleur en een sticker die eruit springt. */
 export const PEBBLES = {
-  play: {
-    w: 372, h: 150, tone: ['#c22f60', '#f0606a', '#ffb394'],
-    // Schelp op zijn kant: scharnier links, waaier met gelobde rand naar rechts
-    d: 'M44 38 C62 22 96 18 134 21 C152 3 198 0 218 14 C242 -3 290 2 301 22 C332 17 356 38 346 58 C373 66 373 98 346 104 C354 126 328 144 300 134 C286 153 240 154 220 139 C198 153 154 150 136 133 C98 134 64 130 46 114 C20 112 7 95 7 76 C7 56 20 41 44 38Z',
-    veins: 'M96 72 C112 48 124 34 135 21 M100 73 C142 44 184 24 218 14 M102 74 C172 52 246 32 302 22 M104 76 C190 68 280 60 348 58 M104 78 C190 86 280 98 348 104 M102 80 C172 102 246 124 301 134 M100 81 C142 112 184 130 220 139 M96 82 C112 106 124 120 137 133',
-    // Dobbelsteen in een open schelp
-    icon: `<path d="M42 83 L-4.8 73.8 Q-15.8 64.6 -10.2 58.9 Q-11.6 50.8 0.9 49.4 Q-5.7 35.9 1.7 33.0 Q3.7 24.8 16.0 29.0 Q15.1 13.4 23.3 14.0 Q28.3 7.1 38.3 16.6 Q43.6 1.5 51.0 5.7 Q58.4 1.5 63.7 16.6 Q73.7 7.1 78.7 14.0 Q86.9 13.4 86.0 29.0 Q98.3 24.8 100.3 33.0 Q107.7 35.9 101.1 49.4 Q113.6 50.8 112.2 58.9 Q117.8 64.6 106.8 73.8 L60 83 Q51 90 42 83Z" fill="#ffd9c4" stroke="#fff6ea" stroke-width="4" stroke-linejoin="round"/><path d="M37.1 71.5 L2.4 50.3 M41.6 66.3 L17.1 30.5 M47.7 63.4 L38.7 18.5 M54.3 63.4 L63.3 18.5 M60.4 66.3 L84.9 30.5 M64.9 71.5 L99.6 50.3" stroke="#ff8f86" stroke-width="3" stroke-linecap="round" fill="none"/>
-      <g transform="rotate(-9 51 58)"><rect x="29" y="35" width="45" height="45" rx="15" fill="#d9b6ea"/><rect x="29" y="33" width="45" height="43" rx="15" fill="#fffaf2"/><path d="M36 41 Q42 37 52 37" stroke="#fff" stroke-width="3" fill="none"/>
-      <g fill="#7d3aa6"><circle cx="41" cy="44" r="4.4"/><circle cx="62" cy="44" r="4.4"/><circle cx="41" cy="65" r="4.4"/><circle cx="62" cy="65" r="4.4"/></g><circle cx="51.5" cy="54.5" r="5.4" fill="#e2497a"/></g>`,
-  },
+  play: { w: 420, h: 152, lip: 19, ring: 'url(#ic-gold)', tone: ['#9c1048', '#b8124f', '#ff3d74', '#ff8f7d'], icon: PRIZE_WHEEL },
   online: {
-    w: 300, h: 104, tone: ['#12688f', '#1fa3b6', '#86ece0'],
-    // Twee bellen die in elkaar overlopen
-    d: 'M54 6 C82 6 98 18 118 19 C142 19 168 8 210 8 C262 8 293 26 293 53 C293 82 262 97 212 96 C170 95 144 86 118 87 C98 88 82 99 54 98 C26 97 7 77 7 52 C7 27 26 6 54 6Z',
-    // Twee verbonden bellen
-    icon: `<path d="M34 48 Q50 66 68 50" fill="none" stroke="#fff0a8" stroke-width="8" stroke-linecap="round"/>
-      <circle cx="30" cy="42" r="24" fill="#d2fbe6"/><path d="M8 48 A24 24 0 0 0 52 50 A26 20 0 0 1 8 48Z" fill="#8fdcd8"/><circle cx="74" cy="54" r="19" fill="#ffd3e0"/><path d="M56 60 A19 19 0 0 0 92 60 A22 15 0 0 1 56 60Z" fill="#f49bc0"/>
-      <path d="M17 34 Q22 24 32 24 M64 47 Q67 41 74 41" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
-      <g fill="#4a2c5e"><circle cx="24" cy="42" r="3.4"/><circle cx="37" cy="42" r="3.4"/><circle cx="69" cy="54" r="2.9"/><circle cx="80" cy="54" r="2.9"/></g><path d="M27 49 Q31 53 35 49 M72 60 Q75 63 78 60" fill="none" stroke="#4a2c5e" stroke-width="2.6" stroke-linecap="round"/>`,
+    ...small, tone: ['#0b4aa0', '#0f5bbd', '#1b9bff', '#5fd8ff'],
+    // Lachende wereldbol met een ring van medespelers eromheen
+    icon: `<path d="M14 80 C-8 96 24 104 66 86 C108 68 128 40 104 38" fill="none" stroke="#fffaf0" stroke-width="17" stroke-linecap="round"/><circle cx="60" cy="60" r="47" fill="#fffaf0"/><circle cx="60" cy="60" r="41" fill="url(#ic-sea)"/>
+      <path d="M30 32 C38 22 54 18 62 22 C68 27 60 33 52 34 C50 42 40 46 32 44 C26 42 25 37 30 32Z M78 28 C90 34 99 46 100 56 C94 60 86 56 84 49 C78 46 73 34 78 28Z M46 88 C54 82 68 84 72 90 C70 97 62 101 56 100 C50 98 44 94 46 88Z" fill="#8be36b"/><path d="M25 50 A38 38 0 0 1 52 23" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="5" stroke-linecap="round"/>
+      <g fill="#33285e"><ellipse cx="47" cy="60" rx="4.6" ry="6.4"/><ellipse cx="73" cy="60" rx="4.6" ry="6.4"/></g><circle cx="48.5" cy="57.5" r="1.8" fill="#fff"/><circle cx="74.5" cy="57.5" r="1.8" fill="#fff"/><path d="M52 69 Q60 79 68 69Z" fill="#d93a63" stroke="#33285e" stroke-width="3" stroke-linejoin="round"/><g fill="#ff9fc0" fill-opacity=".9"><circle cx="37" cy="69" r="4.6"/><circle cx="83" cy="69" r="4.6"/></g>
+      <path d="M14 80 C-8 96 24 104 66 86 C108 68 128 40 104 38" fill="none" stroke="url(#ic-gold)" stroke-width="7" stroke-linecap="round"/><circle cx="24" cy="94" r="12" fill="#fffaf0"/><circle cx="24" cy="94" r="8.5" fill="url(#ic-pink)"/><circle cx="21.5" cy="91" r="2.4" fill="#fff"/><circle cx="106" cy="50" r="11" fill="#fffaf0"/><circle cx="106" cy="50" r="7.5" fill="url(#ic-gold)"/>`,
   },
   characters: {
-    w: 350, h: 104, tone: ['#157458', '#30a56c', '#b4e986'],
-    // Blad met een krullende punt
-    d: 'M56 9 C120 -2 214 2 274 18 C304 26 322 32 342 25 C349 24 349 32 345 40 C334 66 300 88 250 94 C186 102 108 103 58 97 C26 93 7 76 7 54 C7 30 26 14 56 9Z',
-    veins: 'M92 56 C170 62 262 58 334 34 M150 58 C164 40 184 28 206 20 M200 59 C214 44 234 34 254 28 M250 55 C262 46 274 40 290 35 M138 59 C156 74 176 82 198 87 M190 60 C208 72 226 78 246 80 M240 57 C256 66 270 69 288 69',
-    // Gezichtje met bladerkroon
-    icon: `<path d="M50 30 C36 30 24 22 22 8 C36 6 46 14 50 26 C50 12 56 2 66 0 C72 12 66 24 56 28 C66 16 78 12 88 16 C84 30 70 36 54 32Z" fill="#c4ee8a"/><path d="M27 12 Q40 16 48 27 M64 6 Q60 18 54 27 M82 19 Q68 22 57 29" fill="none" stroke="#5cc77a" stroke-width="3" stroke-linecap="round"/>
-      <path d="M18 58 C18 36 34 27 52 27 C72 27 86 40 85 60 C84 80 70 90 51 90 C32 90 18 80 18 58Z" fill="#ffdcae"/><path d="M19 64 C24 80 38 84 52 84 C68 84 80 78 85 63 C84 81 70 90 51 90 C33 90 21 81 19 64Z" fill="#f2a878"/>
-      <g fill="#4a2c5e"><ellipse cx="41" cy="54" rx="4.4" ry="5.6"/><ellipse cx="63" cy="54" rx="4.4" ry="5.6"/></g><path d="M43 66 Q52 75 61 66" fill="none" stroke="#4a2c5e" stroke-width="3.6" stroke-linecap="round"/><g fill="#ff8fb3"><circle cx="31" cy="64" r="5"/><circle cx="73" cy="64" r="5"/></g>`,
+    ...small, tone: ['#0c6a38', '#0f8a43', '#2fcb5e', '#a8f078'],
+    // Buzz met zijn vliegbril
+    icon: `<path d="M44 26 Q38 10 24 12 M76 26 Q82 10 96 12" fill="none" stroke="#fffaf0" stroke-width="15" stroke-linecap="round"/><circle cx="23" cy="13" r="13" fill="#fffaf0"/><circle cx="97" cy="13" r="13" fill="#fffaf0"/><rect x="9" y="19" width="102" height="98" rx="47" fill="#fffaf0"/>
+      <path d="M44 28 Q38 11 24 13 M76 28 Q82 11 96 13" fill="none" stroke="#7a4a1e" stroke-width="5.5" stroke-linecap="round"/><circle cx="23" cy="13" r="8" fill="url(#ic-pink)"/><circle cx="97" cy="13" r="8" fill="url(#ic-pink)"/><circle cx="20.5" cy="10.5" r="2.4" fill="#fff"/><circle cx="94.5" cy="10.5" r="2.4" fill="#fff"/>
+      <rect x="15" y="25" width="90" height="86" rx="41" fill="#f39a1f"/><rect x="15" y="25" width="90" height="80" rx="40" fill="#ffd23f"/><path d="M15 62 C15 40 32 25 60 25 C88 25 105 40 105 62 C92 50 28 50 15 62Z" fill="#a8622a"/><path d="M27 41 Q38 30 56 29" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="5" stroke-linecap="round"/>
+      <path d="M16 50 Q60 38 104 50" fill="none" stroke="#6b3a17" stroke-width="7"/><g stroke="#ffe9a0" stroke-width="5"><circle cx="43" cy="44" r="13" fill="url(#ic-sea)"/><circle cx="77" cy="44" r="13" fill="url(#ic-sea)"/></g><path d="M36 42 Q39 36 45 36 M70 42 Q73 36 79 36" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/>
+      <g fill="#33285e"><ellipse cx="42" cy="75" rx="6" ry="8"/><ellipse cx="78" cy="75" rx="6" ry="8"/></g><circle cx="44" cy="71.5" r="2.6" fill="#fff"/><circle cx="80" cy="71.5" r="2.6" fill="#fff"/><path d="M50 85 Q60 98 70 85Z" fill="#d93a63" stroke="#33285e" stroke-width="3.4" stroke-linejoin="round"/><g fill="#ff9a6b"><circle cx="30" cy="87" r="6"/><circle cx="90" cy="87" r="6"/></g>`,
   },
   settings: {
-    w: 306, h: 104, tone: ['#6a44b8', '#9a6fdc', '#dcbcff'],
-    // Bloemblad: zachte lobben langs de onderkant
-    d: 'M50 10 C102 2 196 1 254 10 C286 16 302 36 298 58 C295 74 284 82 268 82 C260 97 234 100 219 90 C206 102 177 102 165 92 C152 103 122 102 111 92 C98 102 70 101 60 88 C40 92 15 82 9 60 C5 36 20 15 50 10Z',
-    // Zonnebloem-tandwiel
-    icon: `<g fill="#ffd36a">${Array.from({ length: 8 }, (_, i) => `<ellipse cx="50" cy="19" rx="11.5" ry="15" transform="rotate(${i * 45 + 8} 50 50)"/>`).join('')}</g>
-      <circle cx="50" cy="50" r="25" fill="#fff0a8"/><path d="M26 56 A25 25 0 0 0 74 56 A28 20 0 0 1 26 56Z" fill="#ffc079"/><circle cx="50" cy="50" r="11" fill="#8a5fd0"/><circle cx="47" cy="47" r="4" fill="#ecd8ff"/>`,
+    ...small, tone: ['#4c1f9e', '#5b27b8', '#9450f7', '#dc9dff'],
+    icon: `<path d="${GEAR}" fill="#fffaf0" stroke="#fffaf0" stroke-width="17" stroke-linejoin="round"/><g class="turn"><path d="${GEAR}" transform="translate(0 4)" fill="#d9731a" stroke="#d9731a" stroke-width="8" stroke-linejoin="round"/><path d="${GEAR}" fill="url(#ic-gold)" stroke="url(#ic-gold)" stroke-width="8" stroke-linejoin="round"/></g>
+      <path d="M29 48 A33 33 0 0 1 52 28" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="5.5" stroke-linecap="round"/><circle cx="60" cy="61" r="22" fill="#c25f12"/><circle cx="60" cy="63" r="19" fill="#fffaf0"/><circle cx="60" cy="63" r="14" fill="url(#ic-pink)"/><circle cx="55.5" cy="58" r="4" fill="#fff"/>`,
   },
-} satisfies Record<string, Pebble>;
+} satisfies Record<string, Candy>;
 
-/** Menuknop als geglazuurde kiezel met parelmoeren rand. */
+/** Verlopen die alle stickers delen; één keer in het document, want ids gelden voor de hele pagina. */
+const PAINTS = `<defs><linearGradient id="ic-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset=".5" stop-color="#ffcb3d"/><stop offset="1" stop-color="#ff9a2e"/></linearGradient>
+  <linearGradient id="ic-pink" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8fb0"/><stop offset="1" stop-color="#ec2f68"/></linearGradient><linearGradient id="ic-sea" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#8af0ff"/><stop offset="1" stop-color="#1f8dea"/></linearGradient></defs>`;
+document.body.append(svg('0 0 1 1', 'paints', PAINTS));
+
+/** Menuknop van snoep: dikke zijkant, glanzende bovenkant die indrukt, en een sticker over de linkerrand. */
 export function pebbleButton(kind: keyof typeof PEBBLES, label: string, onClick: () => void) {
-  const { w, h: high, d, veins, tone, icon }: Pebble = PEBBLES[kind], id = `pb-${kind}`;
-  const b = h('button', { type: 'button', class: `pebble ${kind}`, style: `--deep:${tone[0]};--ratio:${w}/${high}`,
+  const { w, h: high, lip, tone, ring, icon }: Candy = PEBBLES[kind], id = `pb-${kind}`, e = 7, W = w - 2 * e, H = high - lip - 2 * e, face = pillow(e, e, W, H), cx = high * 0.44, cy = high * 0.42;
+  const b = h('button', { type: 'button', class: `pebble ${kind}`, style: `--ink:${tone[0]};--ratio:${w}/${high};--lip:${(lip / high).toFixed(3)}`,
     onpointerenter: () => audio.play('hover'), onclick: () => { audio.play('click'); onClick(); } });
-  b.append(svg(`0 0 ${w} ${high}`, 'stone', `<defs>
-      <linearGradient id="${id}-b" x1=".1" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="${tone[2]}"/><stop offset=".42" stop-color="${tone[1]}"/><stop offset="1" stop-color="${tone[0]}"/></linearGradient>
-      <linearGradient id="${id}-r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffdf6"/><stop offset=".4" stop-color="#ffe3d3"/><stop offset=".62" stop-color="#e6d2f7"/><stop offset=".8" stop-color="#d8f5ec"/><stop offset="1" stop-color="#ffe2b0"/></linearGradient>
-      <radialGradient id="${id}-g" cx=".5" cy="1" r=".62" gradientTransform="matrix(1 0 0 .8 0 .3)"><stop offset="0" stop-color="${tone[2]}" stop-opacity=".85"/><stop offset="1" stop-color="${tone[2]}" stop-opacity="0"/></radialGradient>
-      <clipPath id="${id}-c"><path d="${d}"/></clipPath></defs>
-    <path d="${d}" fill="none" stroke="url(#${id}-r)" stroke-width="11" stroke-linejoin="round"/>
-    <path d="${d}" fill="url(#${id}-b)"/>
-    <g clip-path="url(#${id}-c)"><rect width="${w}" height="${high}" fill="url(#${id}-g)"/>
-      ${veins ? `<path d="${veins}" fill="none" stroke="${tone[2]}" stroke-opacity=".42" stroke-width="3.5" stroke-linecap="round"/>` : ''}
-      <path d="${d}" fill="none" stroke="#fff" stroke-opacity=".42" stroke-width="5"/></g>
-    <path d="M${w * 0.62} ${high * 0.135} Q${w * 0.76} ${high * 0.12} ${w * 0.86} ${high * 0.25}" fill="none" stroke="#fff" stroke-opacity=".78" stroke-width="5" stroke-linecap="round"/><circle cx="${w * 0.9}" cy="${high * 0.36}" r="3.4" fill="#fff" fill-opacity=".8"/>`),
-    svg('0 0 102 92', 'motif', icon), h('span', {}, label));
+  b.append(svg(`0 0 ${w} ${high}`, 'base', `<path d="${pillow(0, 0, w, high - lip, lip)}" fill="${ring}"/><path d="${pillow(e, e, W, H, lip)}" fill="${tone[1]}"/><path d="M${w * 0.2} ${high - e - 3} H${w * 0.8}" stroke="${tone[3]}" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/>`),
+    h('span', { class: 'cap' },
+      svg(`0 0 ${w} ${high}`, 'top', `<defs><linearGradient id="${id}-f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tone[3]}"/><stop offset=".5" stop-color="${tone[2]}"/><stop offset=".82" stop-color="${tone[2]}"/><stop offset="1" stop-color="${tone[3]}"/></linearGradient>
+        <linearGradient id="${id}-s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset="1" stop-color="#fff" stop-opacity=".1"/></linearGradient><clipPath id="${id}-c"><path d="${face}"/></clipPath></defs>
+        <path d="${face}" fill="url(#${id}-f)"/><g clip-path="url(#${id}-c)">
+          <path d="${Array.from({ length: 16 }, (_, i) => { const p = (d: number) => `${cx + w * Math.cos(d)} ${cy + w * Math.sin(d)}`, a = i * Math.PI / 8 + 0.1; return `M${cx} ${cy} L${p(a)} L${p(a + 0.2)}Z`; }).join('')}" fill="#fff" fill-opacity=".13"/>
+          <path d="${face}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="5"/></g>
+        <path d="${pillow(e + 9, e + 5, W - 18, H * 0.4)}" fill="url(#${id}-s)"/><path d="M${w * 0.8} ${e + H * 0.17} H${w * 0.88}" stroke="#fff" stroke-width="${high * 0.055}" stroke-linecap="round"/><circle cx="${w * 0.925}" cy="${e + H * 0.26}" r="${high * 0.028}" fill="#fff"/>`),
+      kind === 'play' && h('i', { class: 'shine' }), svg('0 0 120 120', 'motif', icon), h('span', { class: 'label' }, label)));
+  if (kind === 'play') b.append(svg('0 0 420 152', 'confetti', CONFETTI));
   return b;
 }
+/** Slingers en snippers die van de rechterhoek van Play af vliegen. */
+const CONFETTI = `<g stroke-linecap="round" fill="none" stroke-width="6"><path d="M398 -12 q9 -9 4 -19 q-3 -9 6 -15" stroke="#ffd23f"/><path d="M430 22 q11 -3 14 7 q3 8 12 5" stroke="#3ed39a"/></g>
+  <rect x="364" y="-28" width="13" height="13" rx="3.5" transform="rotate(24 370 -22)" fill="#2fb4f5"/><circle cx="432" cy="-8" r="6.5" fill="#ff5c8f"/><rect x="440" y="58" width="12" height="12" rx="3" transform="rotate(-18 446 64)" fill="#a763f2"/><circle cx="338" cy="-14" r="5" fill="#fffaf0"/>`;
 
 const SHELL = 'M50 62 C34 62 24 56 20 50 C6 46 4 30 14 24 C14 12 28 6 36 12 C42 2 58 2 64 12 C72 6 86 12 86 24 C96 30 94 46 80 50 C76 56 66 62 50 62Z';
-/** Paneel van parelmoer met een schelp als sluitsteen; de inhoud scrolt binnen de rand. */
+/** Paneel van parelmoer met een schelp als sluitsteen. Een kop vooraan wordt een vaste luifel; de rest scrolt eronder. */
 export function panel(cls: string, ...children: Child[]) {
+  const head = children[0] instanceof HTMLHeadingElement ? h('div', { class: 'board-head' }, children.shift()) : null;
   return h('div', { class: `board ${cls}` },
     svg('0 0 180 70', 'crest', `<defs><linearGradient id="cr-s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8ee"/><stop offset=".55" stop-color="#ffc0cf"/><stop offset="1" stop-color="#e8789c"/></linearGradient><radialGradient id="cr-p" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#fdeaf0"/><stop offset="1" stop-color="#c9a6e0"/></radialGradient><linearGradient id="cr-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe38f"/><stop offset="1" stop-color="#e59a35"/></linearGradient></defs>
       <path d="M58 50 C40 60 22 58 13 48 C7 40 14 31 22 35 C28 39 23 46 18 43 M122 50 C140 60 158 58 167 48 C173 40 166 31 158 35 C152 39 157 46 162 43" fill="none" stroke="url(#cr-g)" stroke-width="5" stroke-linecap="round"/>
       <g transform="translate(40 2)"><path d="${SHELL}" fill="url(#cr-s)" stroke="url(#cr-g)" stroke-width="3.5"/><path d="M50 56 C44 40 28 30 20 27 M50 56 C47 36 41 22 37 16 M50 56 V10 M50 56 C53 36 59 22 63 16 M50 56 C56 40 72 30 80 27" fill="none" stroke="#fff8ee" stroke-width="3" stroke-linecap="round" opacity=".85"/><circle cx="50" cy="57" r="9.5" fill="url(#cr-p)"/></g>`),
-    h('div', { class: 'board-in' }, ...children));
+    head, h('div', { class: 'board-in' }, ...children));
 }
 
 export function button(label: string, onClick: () => void, cls = '', props: Props = {}) {
   return h('button', { type: 'button', ...props, class: `btn ${cls}`, onclick: () => { audio.play('click'); onClick(); } }, label);
 }
+
+/** Kleine tekens voor in knoppen en kaarten; kleuren mee met de tekst. */
+const ICONS = {
+  back: '<path d="M14 5 L6.5 12 L14 19"/>',
+  swap: '<path d="M5 10 A7.5 7.5 0 0 1 18.5 7.5 M19 3.5 V8.5 H14 M19 14 A7.5 7.5 0 0 1 5.5 16.5 M5 20.5 V15.5 H10"/>',
+  share: '<path d="M12 14 V3.5 M7.5 7.5 L12 3 L16.5 7.5 M5 12 V18 Q5 20.5 7.5 20.5 H16.5 Q19 20.5 19 18 V12"/>',
+  human: '<path d="M8 7.5 H16 C20 7.5 21.5 12 21.5 15.5 C21.5 19.5 18 19.5 16.5 16.5 L15.5 15 H8.5 L7.5 16.5 C6 19.5 2.5 19.5 2.5 15.5 C2.5 12 4 7.5 8 7.5Z M8 10 V13 M6.5 11.5 H9.5 M16 11.5 H16.1"/>',
+  bot: '<rect x="4" y="8" width="16" height="12" rx="4.5"/><path d="M12 8 V4 M9 13 V14.5 M15 13 V14.5 M1.5 13 V15.5 M22.5 13 V15.5"/>',
+  pad: '<path d="M7.500 6.500 H16.500 C20 6.500 22 11 22 15 C22 19 18.500 19.500 16.500 15.500 H7.500 C5.500 19.500 2 19 2 15 C2 11 4 6.500 7.500 6.500Z M8 9.500 V12.500 M6.500 11 H9.500 M16 11 V11.010"/>',
+  flag: '<path d="M6 21 V4 C10 1.5 14 6.5 19 4 V13 C14 15.5 10 10.5 6 13"/>',
+  check: '<path d="M5 12.5 L10 17.5 L19.5 6.5"/>',
+  crown: '<path d="M4 18 L3 7.5 L8.5 11.5 L12 5 L15.5 11.5 L21 7.5 L20 18Z" fill="currentColor"/>',
+  plus: '<path d="M12 5 V19 M5 12 H19"/>',
+  enter: '<path d="M4 12 H15 M10.5 7 L15.5 12 L10.5 17 M14 4 H17.5 Q20 4 20 6.5 V17.5 Q20 20 17.5 20 H14"/>',
+  note: '<path d="M9 18 V5.5 L19 3.5 V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+  sound: '<path d="M4 9.5 H7.5 L12.5 5 V19 L7.5 14.5 H4Z M16 9 Q18 12 16 15 M18.8 6.5 Q22.5 12 18.8 17.5"/>',
+  screen: '<rect x="3" y="4.5" width="18" height="12" rx="3"/><path d="M8.5 20.5 H15.5 M12 16.5 V20.5"/>',
+  speed: '<path d="M13.5 2.5 L5 13.5 H11 L10 21.5 L19 10 H12.5Z"/>',
+  name: '<circle cx="12" cy="8" r="4.5"/><path d="M4 20.5 C5 15.5 19 15.5 20 20.5"/>',
+};
+export const icon = (name: keyof typeof ICONS) => svg('0 0 24 24', 'ic', `<g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</g>`);
+/** Zet een teken voor de tekst van een knop. */
+export const withIcon = <T extends HTMLElement>(b: T, name: keyof typeof ICONS) => { b.prepend(icon(name)); return b; };

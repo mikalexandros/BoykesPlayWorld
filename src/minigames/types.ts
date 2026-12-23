@@ -12,6 +12,9 @@ export interface ControlSpec {
   /** Opschrift van de actieknop, bijvoorbeeld 'Pompen'. Zonder opschrift is er geen knop. */
   a?: string;
   b?: string;
+  /** Opschrift bij het lopen (anders 'Lopen'), en wat de uitdager bij 1 tegen 3 met zijn stick doet als dat iets anders is. */
+  move?: string;
+  boss?: string;
 }
 
 /** Tekst en kleuren die al nodig zijn voordat de game zelf geladen is. */
@@ -33,7 +36,7 @@ export interface GameMeta {
 }
 
 /** Een deelnemer. De plek in de lijst is de `seat` waarmee de simulatie rekent. */
-export interface Cast { seat: number; player: number; def: CharacterDef; human: boolean; team: number; color: string; /** Kleur van het team bij 2v2 en 1v3, anders de eigen kleur. */ teamColor: string }
+export interface Cast { seat: number; player: number; def: CharacterDef; name: string; /** Speelt iemand op dit apparaat deze plek? Bots en medespelers online zijn `false`. */ human: boolean; team: number; color: string; /** Kleur van het team bij 2v2 en 1v3, anders de eigen kleur. */ teamColor: string }
 
 export type StagePhase = 'intro' | 'countdown' | 'play' | 'outro';
 

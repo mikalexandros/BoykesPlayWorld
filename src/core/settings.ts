@@ -8,11 +8,13 @@ export interface Settings {
   minigames: boolean;
   /** Personage-id per spelersplek en wie door een mens wordt bestuurd. */
   characters: string[]; humans: boolean[];
+  /** Naam voor online kamers; leeg = de naam van het personage. */
+  nickname: string;
 }
 const KEY = 'boykesPlayWorld.settings.v1';
 const defaults: Settings = {
   music: 0.5, effects: 0.7, quality: matchMedia('(pointer: coarse)').matches ? 'midden' : 'hoog', speed: 1, tileEffects: true, minigames: true,
-  characters: ROSTER.slice(0, 4).map((c) => c.id), humans: [true, false, false, false],
+  characters: ROSTER.slice(0, 4).map((c) => c.id), humans: [true, false, false, false], nickname: '',
 };
 
 function load(): Settings {

@@ -1,16 +1,23 @@
 import type { Board } from './board';
+import type { MiniId } from './minigames/list';
 
 /** Regels rond minigames: welke game, wie tegen wie, en wat de uitslag op het bord oplevert. Kent geen 3D of DOM. */
+/** De vijf grote minigames uit `src/minigames`. De korte strandspellen met één knop staan in `minigames/list.ts`. */
 export const GAMES = ['color-crash', 'balance-panic', 'balloon-panic', 'block-drop', 'lucky-spin'] as const;
 export type GameId = (typeof GAMES)[number];
+export type AnyGame = GameId | MiniId;
+export const isBig = (game: AnyGame): game is GameId => (GAMES as readonly string[]).includes(game);
 
 /** ffa = iedereen tegen iedereen, duel = 1 tegen 1, teams = 2 tegen 2, onevsthree = 1 tegen 3, coop = samenwerken. */
 export type Mode = 'ffa' | 'duel' | 'teams' | 'onevsthree' | 'coop';
-/** Voor wie de uitslag telt: iedereen die meespeelt, of alleen wie de minigame startte (een gamevak op een rad). */
-export type Stake = 'all' | 'host';
+/**
+ * Wat er te winnen valt. Op een gamevakje op het bord zijn dat stappen voor iedereen. Kwam de game van het rad (`duel` of `party`),
+ * dan telt hij alleen voor wie draaide: die mag na een overwinning een schatschelp openen.
+ */
+export type Prize = 'steps' | 'duel' | 'party';
 
-export interface MinigameSetup {
-  game: GameId;
+export interface MinigameSetup<G extends AnyGame = AnyGame> {
+  game: G;
   mode: Mode;
   /** Spelers uit de wedstrijd die meedoen. De plek in deze lijst heet overal `seat`. */
   players: number[];
@@ -18,7 +25,7 @@ export interface MinigameSetup {
   teams: number[];
   /** Speler die de minigame startte. */
   host: number;
-  stake: Stake;
+  prize: Prize;
   seed: number;
 }
 
@@ -38,6 +45,8 @@ export interface Outcome {
   teamScores: number[];
   /** Winnend team, of null bij gelijkspel en bij samenwerken. */
   winner: number | null;
+  /** Heeft wie de minigame startte gewonnen? Een gedeelde eerste plaats telt mee. */
+  hostWon: boolean;
   success: boolean | null;
 }
 
@@ -55,19 +64,17 @@ function shuffle<T>(list: readonly T[], random: () => number): T[] {
 }
 
 /** Trekt de volgende game uit een zak met alle games, zodat je ze allemaal ziet voordat er één terugkomt. Past `bag` aan. */
-export function drawGame(bag: GameId[], random: () => number, last?: GameId): GameId {
-  if (!bag.length) {
-    bag.push(...shuffle(GAMES, random));
-    // De volgende komt achteraan uit de zak; nooit twee keer dezelfde achter elkaar.
-    if (bag[bag.length - 1] === last) bag.unshift(bag.pop()!);
-  }
-  return bag.pop()!;
+export function drawGame(bag: GameId[], random: () => number, last?: AnyGame | null): GameId {
+  // Nooit twee keer dezelfde achter elkaar, ook niet als het rad er een tussendoor koos.
+  if (bag.every((g) => g === last)) bag.unshift(...shuffle(GAMES, random));
+  let i = bag.length - 1; while (bag[i] === last) i--;
+  return bag.splice(i, 1)[0];
 }
 
-export interface DrawOptions { game: GameId; mode?: Mode; stake?: Stake }
+export interface DrawOptions<G extends AnyGame> { game: G; mode?: Mode; prize?: Prize; /** Gekozen tegenstander bij een duel. */ opponent?: number }
 
 /** Loot de speelvorm, de tegenstanders en de teams. */
-export function drawMinigame(random: () => number, playerCount: number, host: number, { game, mode, stake = 'all' }: DrawOptions): MinigameSetup {
+export function drawMinigame<G extends AnyGame>(random: () => number, playerCount: number, host: number, { game, mode, prize = 'steps', opponent }: DrawOptions<G>): MinigameSetup<G> {
   const modes = modesFor(playerCount);
   if (!mode) {
     let r = random() * modes.reduce((s, m) => s + WEIGHTS[m], 0);
@@ -75,11 +82,22 @@ export function drawMinigame(random: () => number, playerCount: number, host: nu
   } else if (!modes.includes(mode)) mode = modes[0];
   const all = Array.from({ length: playerCount }, (_, i) => i), others = shuffle(all.filter((p) => p !== host), random);
   let players = all, teams = all.map((_, i) => i);
-  if (mode === 'duel') { players = [host, others[0]].sort((a, b) => a - b); teams = [0, 1]; }
+  if (mode === 'duel') { players = [host, opponent ?? others[0]].sort((a, b) => a - b); teams = [0, 1]; }
   if (mode === 'teams') { const mates = [host, others[0]]; teams = players.map((p) => (mates.includes(p) ? 0 : 1)); }
   if (mode === 'onevsthree') teams = players.map((p) => (p === host ? 0 : 1));
   if (mode === 'coop') teams = players.map(() => 0);
-  return { game, mode, players, teams, host, stake, seed: Math.floor(random() * 2 ** 31) };
+  return { game, mode, players, teams, host, prize, seed: Math.floor(random() * 2 ** 31) };
+}
+
+/** Uitslag van een strandspel: die kent alleen een volgorde van seats, van winnaar naar laatste. */
+export const fromRanking = (order: number[]): MiniResult => ({ seats: order.map((_, seat) => ({ score: order.length - order.indexOf(seat), tie: 0 })) });
+
+/** Past deze uitslag bij de minigame? Online kan een ander apparaat van alles sturen. */
+export function validResult({ players, teams, mode }: MinigameSetup, r: MiniResult): boolean {
+  const { isFinite: ok } = Number;
+  return Array.isArray(r?.seats) && r.seats.length === players.length && r.seats.every((s) => ok(s?.score) && ok(s.tie))
+    && (r.teams === undefined || (Array.isArray(r.teams) && r.teams.length === Math.max(...teams) + 1 && r.teams.every(ok)))
+    && (mode !== 'coop' || typeof r.success === 'boolean');
 }
 
 const better = (a: SeatResult, b: SeatResult) => b.score - a.score || b.tie - a.tie;
@@ -89,7 +107,7 @@ const better = (a: SeatResult, b: SeatResult) => b.score - a.score || b.tie - a.
  * Zo is er bij elke speelvorm een eerste, tweede, derde en vierde plaats. Exact gelijk is een gedeelde plaats.
  */
 export function rankMinigame(setup: MinigameSetup, result: MiniResult): Outcome {
-  const { players, teams, mode, stake, host } = setup, { seats } = result, count = Math.max(...teams) + 1;
+  const { players, teams, mode, prize, host } = setup, { seats } = result, count = Math.max(...teams) + 1;
   const teamScores = result.teams ?? Array.from({ length: count }, (_, t) => {
     const own = seats.filter((_, i) => teams[i] === t);
     return own.reduce((s, r) => s + r.score, 0) / own.length;
@@ -98,21 +116,20 @@ export function rankMinigame(setup: MinigameSetup, result: MiniResult): Outcome 
   if (mode === 'coop') {
     const success = !!result.success;
     placings.sort((a, b) => better(seats[a.seat], seats[b.seat]));
-    for (const p of placings) p.steps = stake === 'host' && p.player !== host ? 0 : success ? STEPS[0] : stake === 'host' ? 0 : LAST;
-    return { placings, teamScores, winner: null, success };
+    if (prize === 'steps') for (const p of placings) p.steps = success ? STEPS[0] : LAST;
+    return { placings, teamScores, winner: null, hostWon: success, success };
   }
   const teamGap = (a: Placing, b: Placing) => (mode === 'teams' || mode === 'onevsthree' ? Math.round(teamScores[b.team]) - Math.round(teamScores[a.team]) : 0);
   const order = (a: Placing, b: Placing) => teamGap(a, b) || better(seats[a.seat], seats[b.seat]);
   placings.sort((a, b) => order(a, b) || a.seat - b.seat);
   placings.forEach((p, i) => { p.place = i && order(placings[i - 1], p) === 0 ? placings[i - 1].place : i + 1; });
-  // Een gewonnen gamevak op het rad telt alleen voor wie draaide; een verloren duel kost dan niets.
-  for (const p of placings) p.steps = stake === 'host' && (p.player !== host || (mode === 'duel' && p.place > 1)) ? 0 : STEPS[p.place - 1];
+  if (prize === 'steps') for (const p of placings) p.steps = STEPS[p.place - 1];
   const [first, ...rest] = placings, tied = rest.some((p) => p.team !== first.team && p.place === first.place);
-  return { placings, teamScores, winner: tied ? null : first.team, success: null };
+  return { placings, teamScores, winner: tied ? null : first.team, hostWon: placings.some((p) => p.player === host && (p.place === 1 || p.team === first.team)), success: null };
 }
 
 /** Verdeelt minigamevakjes willekeurig over het bord: nooit op een bijzonder vakje, vlak na de start, vlak voor de finish of naast elkaar. */
-export function placeMinigames(board: Board, distance: number[], random: () => number, share = 0.15): number[] {
+export function placeMinigames(board: Board, distance: number[], random: () => number, share = 0.12): number[] {
   const total = distance[board.start], free = board.tiles.filter((t) => t.kind === 'normal' && distance[t.id] > 3 && distance[t.id] < total - 1);
   const picked = new Set<number>(), goal = Math.round(free.length * share);
   for (const t of shuffle(free, random)) {

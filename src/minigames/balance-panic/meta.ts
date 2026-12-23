@@ -22,7 +22,7 @@ export const balancePanic: GameMeta = {
     onevsthree: 'De uitdager kantelt de plaat met het stuur. Staat er na 40 seconden nog iemand, dan wint het trio.',
     coop: 'Jullie gewicht kantelt de plaat mee, dus verdeel je goed. Er mag er in 40 seconden maar één vallen.',
   },
-  controls: { stick: 'free' },
+  controls: { stick: 'free', boss: 'Plaat kantelen' },
   colors: ['#5a1220', '#c4202b', '#ffd675'],
   emblem: `<defs><clipPath id="${ID}-round"><circle cx="50" cy="50" r="45"/></clipPath><clipPath id="${ID}-ball"><circle cx="50" cy="80" r="26"/></clipPath><radialGradient id="${ID}-glow" cx=".5" cy=".3" r=".75"><stop offset="0" stop-color="#ffe9ad"/><stop offset=".45" stop-color="#ffd675" stop-opacity=".25"/><stop offset="1" stop-color="#3a0a14" stop-opacity=".6"/></radialGradient><linearGradient id="${ID}-gold" x2="0" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".5" stop-color="#f0b03c"/><stop offset="1" stop-color="#a8661a"/></linearGradient></defs>
     <circle cx="50" cy="50" r="49" fill="#3a0a14"/><circle cx="50" cy="50" r="47" fill="url(#${ID}-gold)"/>

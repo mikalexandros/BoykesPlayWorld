@@ -1,7 +1,7 @@
 @import '@fontsource/bangers/latin-400.css';
 
 /* Stripboek: witte tekstvakken met een dikke inktrand en een harde schaduw. */
-.mini[data-game='balloon-panic'] {
+.mg[data-game='balloon-panic'] {
   --mg-font: 'Bangers', Impact, sans-serif; --mg-ink: #120d1c; --mg-panel: #fff; --mg-edge: #120d1c; --mg-a: #ffd91a; --mg-b: #f4213b; --mg-hot: #f4213b; --mg-hot-ink: #fff; --mg-round: 4px; --mg-chip: #fff; --mg-key: #ffd91a; --mg-key-ink: #120d1c; --mg-well: rgb(255 217 26 / .35); --mg-up: #14843f; --mg-down: #d01733; --mg-glow: 6px 7px 0 #120d1c;
   letter-spacing: .01em;
 }
