@@ -1,5 +1,5 @@
 import { reducedMotion } from '../core/settings';
-import type { MinigameSetup, Outcome, Placing } from '../game/minigames';
+import type { MinigameSetup, Outcome, Placing } from '../game/minigame-rules';
 import { button, h, svg } from '../ui/dom';
 import type { Portraits } from '../ui/screens';
 import { CATALOG, MODE_NAME, TEAMS } from './catalog';

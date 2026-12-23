@@ -1,4 +1,4 @@
-import type { MiniResult } from '../../game/minigames';
+import type { MiniResult } from '../../game/minigame-rules';
 import { NO_INPUT, Sim, STEP, type Goal, type LiveSeat, type PlayerInput, type SimConfig } from '../sim';
 
 /**

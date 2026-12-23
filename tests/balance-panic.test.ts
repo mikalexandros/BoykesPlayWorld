@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { rankMinigame, type Mode } from '../src/game/minigames';
+import { rankMinigame, type Mode } from '../src/game/minigame-rules';
 import { balancePanic } from '../src/minigames/balance-panic/meta';
 import { BalancePanicSim, FINALE, LIMIT, SHIFT, size } from '../src/minigames/balance-panic/sim';
 import { TUNE } from '../src/minigames/balance-panic/tune';

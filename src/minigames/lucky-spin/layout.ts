@@ -1,4 +1,4 @@
-import type { Mode } from '../../game/minigames';
+import type { Mode } from '../../game/minigame-rules';
 import type { Cast } from '../types';
 import type { HallPlan } from './hall';
 import { TOP } from './station';

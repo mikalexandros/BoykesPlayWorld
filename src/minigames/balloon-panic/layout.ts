@@ -1,4 +1,4 @@
-import type { Mode } from '../../game/minigames';
+import type { Mode } from '../../game/minigame-rules';
 import { BOX } from './unit';
 
 /** Rekent uit waar elk kader staat en hoe groot het in beeld komt, zonder three.js. Maten in wereldmaat, het beeld in CSS-pixels. */

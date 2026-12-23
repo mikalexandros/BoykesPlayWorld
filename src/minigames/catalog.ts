@@ -1,4 +1,4 @@
-import type { GameId, Mode } from '../game/minigames';
+import type { GameId, Mode } from '../game/minigame-rules';
 import { balancePanic } from './balance-panic/meta';
 import { balloonPanic } from './balloon-panic/meta';
 import { blockDrop } from './block-drop/meta';

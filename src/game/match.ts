@@ -1,6 +1,6 @@
 import { nextRandom } from '../core/rng';
 import { distancesToFinish, type Board } from './board';
-import { drawGame, drawMinigame, placeMinigames, rankMinigame, type GameId, type MiniResult, type MinigameSetup, type Outcome } from './minigames';
+import { drawGame, drawMinigame, placeMinigames, rankMinigame, type GameId, type MiniResult, type MinigameSetup, type Outcome } from './minigame-rules';
 
 export interface PlayerState { id: number; tile: number; rolls: number }
 

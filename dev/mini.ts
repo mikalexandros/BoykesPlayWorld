@@ -10,7 +10,7 @@ import { loadCharacters } from '../src/characters/model';
 import { ROSTER } from '../src/characters/roster';
 import { Engine } from '../src/core/Engine';
 import { makeRandom } from '../src/core/rng';
-import { drawMinigame, type GameId, type Mode, type Stake } from '../src/game/minigames';
+import { drawMinigame, type GameId, type Mode, type Stake } from '../src/game/minigame-rules';
 import { MinigameRun } from '../src/minigames/run';
 import { makePortraits } from '../src/scenes/portraits';
 

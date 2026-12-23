@@ -1,4 +1,4 @@
-import type { GameId, Mode } from '../game/minigames';
+import type { GameId, Mode } from '../game/minigame-rules';
 import { audio } from '../core/audio';
 import { button, h, panel, svg } from '../ui/dom';
 import type { Screen } from '../ui/screens';

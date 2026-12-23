@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { rankMinigame, type MiniResult, type Mode } from '../src/game/minigames';
+import { rankMinigame, type MiniResult, type Mode } from '../src/game/minigame-rules';
 import { BAND, TUNE } from '../src/minigames/balloon-panic/music';
 import { BalloonPanicSim, PUMP_TIME, ROUNDS, ZONES } from '../src/minigames/balloon-panic/sim';
 import { NO_INPUT, runToEnd, STEP, type PlayerInput } from '../src/minigames/sim';

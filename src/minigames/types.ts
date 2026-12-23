@@ -1,7 +1,7 @@
 import type { PerspectiveCamera, Scene, ToneMapping, WebGLRenderer } from 'three';
 import type { CharacterDef } from '../characters/roster';
 import type { Quality } from '../core/settings';
-import type { GameId, MinigameSetup, MiniResult, Mode } from '../game/minigames';
+import type { GameId, MinigameSetup, MiniResult, Mode } from '../game/minigame-rules';
 import type { Sim, SimConfig, SimEvent } from './sim';
 import type { Synth } from './synth';
 

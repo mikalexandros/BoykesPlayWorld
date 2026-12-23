@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Mode } from '../src/game/minigames';
+import type { Mode } from '../src/game/minigame-rules';
 import { NO_INPUT, runToEnd, STEP, type PlayerInput } from '../src/minigames/sim';
 import { CALM, RUSH } from '../src/minigames/block-drop/music';
 import { balance, BASE, bend, FALL, PATIENCE, PLAY, swingX, topX, type Storey } from '../src/minigames/block-drop/rules';

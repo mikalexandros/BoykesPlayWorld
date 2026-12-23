@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { MiniResult, Mode } from '../src/game/minigames';
+import type { MiniResult, Mode } from '../src/game/minigame-rules';
 import { TUNE } from '../src/minigames/color-crash/music';
 import { TINTS } from '../src/minigames/color-crash/palette';
 import { ColorCrashSim, EARLY, gap, RIGHT, ROUNDS, SHOW, tileAt, tileX, tileY, WARN } from '../src/minigames/color-crash/sim';

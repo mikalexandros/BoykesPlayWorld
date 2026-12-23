@@ -1,5 +1,5 @@
 import { nextRandom } from '../core/rng';
-import type { MiniResult, Mode } from '../game/minigames';
+import type { MiniResult, Mode } from '../game/minigame-rules';
 
 /**
  * Basis van elke minigame-simulatie. Een simulatie kent geen 3D, DOM of klok: zij krijgt per vaste tijdstap de invoer van

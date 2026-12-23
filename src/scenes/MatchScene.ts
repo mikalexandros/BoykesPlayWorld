@@ -10,7 +10,7 @@ import { ease, Timeline } from '../core/tween';
 import { chooseRoute } from '../game/ai';
 import { distancesToFinish, type Region } from '../game/board';
 import { DEFAULT_RULES, Match, type GameEvent } from '../game/match';
-import type { MiniResult, MinigameSetup } from '../game/minigames';
+import type { MiniResult, MinigameSetup } from '../game/minigame-rules';
 import { MinigameRun } from '../minigames/run';
 import { Hud, type RouteOption } from '../ui/hud';
 import type { Portraits } from '../ui/screens';

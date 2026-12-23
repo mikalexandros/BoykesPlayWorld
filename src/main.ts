@@ -6,7 +6,7 @@ import { audio } from './core/audio';
 import { Engine } from './core/Engine';
 import { characterById } from './characters/roster';
 import { settings } from './core/settings';
-import { drawMinigame, type GameId, type Mode } from './game/minigames';
+import { drawMinigame, type GameId, type Mode } from './game/minigame-rules';
 import { MinigameRun } from './minigames/run';
 import { practiceScreen } from './minigames/practice';
 import { MatchScene } from './scenes/MatchScene';

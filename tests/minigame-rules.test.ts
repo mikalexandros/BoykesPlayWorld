@@ -3,7 +3,7 @@ import { makeRandom } from '../src/core/rng';
 import { chooseRoute } from '../src/game/ai';
 import { distancesToFinish } from '../src/game/board';
 import { Match, type GameEvent } from '../src/game/match';
-import { drawGame, drawMinigame, GAMES, modesFor, placeMinigames, rankMinigame, STEPS, type GameId, type MiniResult, type MinigameSetup } from '../src/game/minigames';
+import { drawGame, drawMinigame, GAMES, modesFor, placeMinigames, rankMinigame, STEPS, type GameId, type MiniResult, type MinigameSetup } from '../src/game/minigame-rules';
 import { buildWorldMap } from '../src/world/islandMap';
 
 const { board } = buildWorldMap(), dist = distancesToFinish(board);

@@ -4,7 +4,7 @@ import { audio } from '../core/audio';
 import type { Engine } from '../core/Engine';
 import { reducedMotion, settings } from '../core/settings';
 import { Timeline } from '../core/tween';
-import { rankMinigame, type MinigameSetup, type MiniResult, type Outcome } from '../game/minigames';
+import { rankMinigame, type MinigameSetup, type MiniResult, type Outcome } from '../game/minigame-rules';
 import { button } from '../ui/dom';
 import type { Portraits } from '../ui/screens';
 import { shared } from '../world/materials';

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Mode } from '../src/game/minigames';
+import type { Mode } from '../src/game/minigame-rules';
 import { TUNE } from '../src/minigames/lucky-spin/music';
 import { BET, CONSOLATION, LuckySpinSim, RAIN, ROUNDS, THEFT, TOGETHER, type Landing } from '../src/minigames/lucky-spin/sim';
 import { BETS, buildWheel, EMERALD, forRound, gap, GOLDEN, KINDS, middle, segmentAt, under, type Bet } from '../src/minigames/lucky-spin/wheel';
