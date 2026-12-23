@@ -79,7 +79,7 @@ function motes(): Points {
         vec4 mv = viewMatrix * vec4(w, 1.);
         gl_Position = projectionMatrix * mv;
         float d = -mv.z;
-        vA = e.x*e.y*e.z * smoothstep(6., 12., d) * smoothstep(70., 45., cameraPosition.y) * mix(.45+.55*sin(t*1.6+look.z*50.), 1., k);
+        vA = e.x*e.y*e.z * smoothstep(mix(9., 6., k), mix(20., 12., k), d) * smoothstep(70., 45., cameraPosition.y) * mix(.45+.55*sin(t*1.6+look.z*50.), 1., k);
         vKind = k; vSpin = t*(look.z-.5)*3. + look.y*6.28;
         vC = k > .5 ? mix(vec3(1.,.42,.58), vec3(1.,.80,.78), look.y) : mix(vec3(1.,.80,.42), vec3(1.,.70,.86), step(.6,look.y));
         gl_PointSize = mix(.20+.16*look.z, .27+.12*look.z, k) * projectionMatrix[1][1] * uHalf / max(d, 1.);
@@ -101,13 +101,13 @@ function motes(): Points {
   return sized(p);
 }
 
-/** Vuurvliegjes op vaste plekken: goud en cyaan langs de grot, warm goud en roze rond de slotklim. */
+/** Vuurvliegjes op vaste plekken: goud in de jungle, goud en cyaan langs de grot, warm goud en roze rond de slotklim. */
 function fireflies(kit: Kit): Points {
   const r = makeRandom(63), pos: number[] = [], look: number[] = [];
   for (const s of kit.map.samples) {
-    if ((s.region !== 'grot' && s.region !== 'top') || r() > 0.62) continue;
+    if (s.region !== 'grot' && s.region !== 'top' && s.region !== 'jungle' || r() > 0.62) continue;
     const off = (r() > 0.5 ? 1 : -1) * (1.4 + r() * 4.5), x = s.x - s.dz * off, z = s.z + s.dx * off;
-    pos.push(x, Math.max(kit.terrain.height(x, z), s.y - 1) + 0.6 + r() * r() * 3, z); look.push(s.region === 'grot' ? r() * 0.5 : 0.5 + r() * 0.5, r());
+    pos.push(x, Math.max(kit.terrain.height(x, z), s.y - 1) + 0.6 + r() * r() * 3, z); look.push(s.region === 'grot' ? r() * 0.5 : s.region === 'jungle' ? 0.3 + r() * 0.45 : 0.5 + r() * 0.5, r());
   }
   const g = new BufferGeometry();
   g.setAttribute('position', new Float32BufferAttribute(pos, 3)); g.setAttribute('look', new Float32BufferAttribute(look, 2));
