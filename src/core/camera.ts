@@ -179,7 +179,9 @@ export class Rig {
 
   follow(goal: () => Pose, stiffness: number, drift: number) {
     this.stiffness = stiffness; this.drift = reducedMotion() ? 0 : drift;
-    write(A, this.goal()); write(B, goal());
+    write(B, goal());
+    // Een doel dat zelf verspringt (dezelfde functie, kaart aan of uit) geeft nu al zijn nieuwe plek: vergelijk dus met het vorige beeld.
+    if (this.move?.rail) write(A, this.goal()); else A.set(this.g);
     // Is de camera al bij dit doel of ernaar onderweg, dan mag wat hij doet gewoon uitrollen.
     if (!beyond(A, B, LEAP)) { this.goal = goal; this.g0.set(B); this.turn++; } else { this.take(goal); this.aim(); }
   }
@@ -237,7 +239,9 @@ export class Rig {
   }
   /** De veer staat meteen bij het doel; wat de camera daarvan scheelt, in plek, snelheid en versnelling, sterft in `seconds` uit. */
   private settle(seconds: number, speed = 1, dt = 0) {
-    const { c, v, a, g, gv, x0, v0, a0 } = this, calm = Math.min(1, RUN * speed / (Math.hypot(v[0], v[1], v[2]) || 1)); let far = 0, toward = 0;
+    const { c, v, a, g, gv, x0, v0, a0 } = this; let far = 0, toward = 0;
+    // Meer vaart dan het oog bijhoudt gaat niet mee; van ver boven de kaart mag dat veel meer zijn dan vlak bij de grond.
+    const calm = Math.min(1, RUN * speed * Math.max(1, apart(c, c, 0, 3) / 30) / (Math.hypot(v[0], v[1], v[2]) || 1));
     this.g0.set(g); this.s.set(g); this.sv.set(gv);
     for (let i = 0; i < N; i++) { x0[i] = c[i] - g[i] + gv[i] * dt; v0[i] = (v[i] * calm - gv[i]) / speed; a0[i] = a[i] * calm / (speed * speed); }
     x0[1] -= this.up; v0[1] -= this.upV / speed;
