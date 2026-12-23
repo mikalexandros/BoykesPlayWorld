@@ -60,7 +60,7 @@ export class Actor extends Group {
   private last = new Vector3(NaN); private v = new Vector3(); private bend = new Vector3(); private bendV = new Vector3(); private lastAir = 0;
   private limp = { raise: 0, raiseV: 0, fold: 0, foldV: 0, gills: 0, gillsV: 0, tail: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], beat: 0 };
   private leaps = 0; private turning: { from: number; by: number; t: number; time: number; done: () => void } | null = null; private stint: { mood: Mood; before: Mood; left: number; done: () => void } | null = null;
-  private lefty: boolean;
+  private lefty: boolean; private lead = 0;
   readonly dispose: () => void;
 
   constructor(readonly def: CharacterDef) {
@@ -227,8 +227,9 @@ export class Actor extends Group {
     }
     shown.set(out);
 
-    // 5. Leven eroverheen: blik, knipperen, adem.
-    const { look } = this.gaze;
+    // 5. Leven eroverheen: blik, knipperen, adem. Bij omdraaien gaat het hoofd voorop.
+    const { look } = this.gaze, { turning } = this;
+    this.lead = damp(this.lead, turning ? clamp(turning.by * (1 - ease.inOut(turning.t)), -0.85, 0.85) : 0, 15, dt); shown[AT.head + 1] += this.lead * 0.6; shown[AT.chest + 1] += this.lead * 0.22; shown[AT.gaze] += this.lead * 0.3;
     if (!this.still && dt) {
       this.gaze.update(dt, aloft ? 0.3 : this.fidget ? 0.25 : go ? act.alert * 0.6 : act.alert, !!act.free && !this.fidget && !go);
       const { yaw, pitch } = look;

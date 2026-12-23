@@ -52,7 +52,7 @@ export function measure(scene: Object3D, mesh: SkinnedMesh, bones: Bone[], def: 
     kin: on(head, 0.08, my - 0.085, 0.05, 1), mond: on(head, 0.05, my, 0.07, 1), wang: on(head, ex + 0.08, my + 0.03, 0.05, 1), neus: on(head, 0.03, (my + ey) / 2, 0.06, 1),
     slaap: on(head, ex + 0.1, ey + ry * 1.2, 0.04, 1), helm: [aside(head, ey + 0.12, 0.08) + 0.03, ey + 0.12, 0.1, 1],
     buik: on(body, 0.13, hips.y + 0.12, 0.05, -1), heup: [aside(body, hips.y + 0.1, 0.06) + 0.05, hips.y + 0.1, 0.1, -1], riem: on(body, 0.17, chest - 0.04, 0.05, 0), klap: [0.025, chest - 0.06, front(body, 0.05, chest - 0.06) + 0.2, 0],
-    knie: [0.2, at[joints.shinL].y + 0.05, 0.2, -1], pols: [0.02, chest - 0.1, front(body, 0.05, chest - 0.1) + 0.16, 0],
+    knie: [0.2, at[joints.shinL].y + 0.05, 0.2, -1], pols: [0.02, chest - 0.1, front(body, 0.05, chest - 0.1) + 0.16, 0], paal: [0.11, chest, 0.45, 0],
   };
   const { bones: extra = {} } = def, chain = (list?: string[]) => (list ?? []).map(find), fingers = (s: string) => names.flatMap((n, i) => (new RegExp(`${s}Hand(Index|Middle|Ring)[12]$`).test(n) ? [i] : []));
   return {

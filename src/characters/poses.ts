@@ -14,7 +14,7 @@ export const BONES: Record<Joint, string> = {
 };
 
 /** Plekken op het eigen lijf waar een hand naartoe kan; de maten per personage staan in rig.ts. */
-export type Spot = 'kin' | 'wang' | 'mond' | 'neus' | 'helm' | 'slaap' | 'buik' | 'heup' | 'riem' | 'klap' | 'knie' | 'pols';
+export type Spot = 'kin' | 'wang' | 'mond' | 'neus' | 'helm' | 'slaap' | 'buik' | 'heup' | 'riem' | 'klap' | 'knie' | 'pols' | 'paal';
 /** Hand op een plek. `~` ervoor = de plek aan de andere kant van het lijf. `by` schuift de plek op (opzij, omhoog, naar voren). */
 type Reach = Spot | `~${Spot}` | [spot: Spot | `~${Spot}`, by: Angles, weight?: number] | null;
 
