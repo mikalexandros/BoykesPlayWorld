@@ -50,7 +50,7 @@ const ramp = (() => {
   return tex;
 })();
 
-interface ClayOptions { sway?: boolean; cutaway?: boolean; rim?: number; glow?: number; textured?: boolean; colorGLSL?: string; attributesGLSL?: { vertex: string; assign: string; fragment: string } }
+interface ClayOptions { sway?: boolean; cutaway?: boolean; rim?: number; glow?: number; textured?: boolean; /** Schaduw kleurt naar mauve in plaats van grijs. */ mauve?: boolean; colorGLSL?: string; attributesGLSL?: { vertex: string; assign: string; fragment: string } }
 
 /** Basismateriaal van de hele wereld: vertexkleuren + toon-ramp + warme randgloed + optionele wind. */
 export function clay(o: ClayOptions = {}): MeshToonMaterial {
@@ -87,6 +87,8 @@ function enrich<M extends MeshToonMaterial | MeshStandardMaterial>(m: M, o: Clay
           totalEmissiveRadiance += vec3(.55,.42,.62) * exp(-cr*5.) * smoothstep(0.,1.,uCutRadius); }` : ''}
         ${o.colorGLSL ?? `diffuseColor.rgb *= .94 + .12*fbm(vWP.xz*1.7 + vWP.y*1.3);`}`)
       .replace('#include <opaque_fragment>', `
+        ${o.mauve ? `float sunK = dot(reflectedLight.directDiffuse,vec3(1.)) / max(dot(diffuseColor.rgb,vec3(1.)),.02);
+        outgoingLight *= mix(vec3(1.), vec3(1.13,.90,1.24), 1.-smoothstep(.10,.50,sunK));` : ''}
         float rimF = pow(1. - saturate(abs(dot(normalize(normal), normalize(vViewPosition)))), 2.6);
         outgoingLight += (diffuseColor.rgb*.75 + vec3(.16,.13,.07)) * rimF * ${(o.rim ?? 0.45).toFixed(2)} * smoothstep(-.4,.7,vWN.y);
         outgoingLight += diffuseColor.rgb * ${(o.glow ?? 0).toFixed(2)};
@@ -106,6 +108,8 @@ export const MAT = {
   gold: gloss(0.24, 0.9, { rim: 0.3, glow: 0.18 }),
   /** Edelsteen / zeeglas: diepe kleur die van binnenuit licht geeft. */
   jewel: gloss(0.1, 0.05, { rim: 1.1, glow: 0.28 }),
+  /** Kristallen op de grotheuvel: verdwijnen samen met het dak zodra er iemand binnen loopt. */
+  hillJewel: gloss(0.1, 0.05, { rim: 1.1, glow: 0.28, cutaway: true }),
   /** Binnenkant van de grot: indigo met zachte lichtaders. */
   roof: clay({
     cutaway: true, rim: 0.3,

@@ -8,6 +8,7 @@ import { Kit } from './kit';
 import { buildLandmarks } from './landmarks';
 import { shared } from './materials';
 import { buildScatter } from './scatter';
+import { buildSetPieces } from './setpieces';
 import { Sky } from './sky';
 import { Terrain } from './terrain';
 import { buildTiles } from './tiles';
@@ -39,7 +40,7 @@ export class World {
 
     scene.add(this.terrain.mesh, makeSea(this.terrain.depthMap), buildBridges(this.map, h), buildScatter(this.terrain));
     this.kit = new Kit(scene, this.map, this.terrain);
-    for (const build of [buildTiles, buildCave, buildLandmarks, buildFinish, buildAmbience]) build(this.kit);
+    for (const build of [buildTiles, buildCave, buildLandmarks, buildFinish, buildSetPieces, buildAmbience]) build(this.kit);
   }
 
   tilePos(id: number) { return this.map.positions[id].clone().setY(this.map.positions[id].y + 0.24); }

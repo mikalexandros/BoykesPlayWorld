@@ -15,18 +15,20 @@ const aim = (a: number, el: number) => V(Math.cos(a) * Math.cos(el), Math.sin(el
 const arc = (from: Vector3, mid: Vector3, to: Vector3) => (t: number) => from.clone().multiplyScalar((1 - t) ** 2).addScaledVector(mid, 2 * t * (1 - t)).addScaledVector(to, t * t);
 
 /** Bladmateriaal: licht valt door het blad, dus de achterkant wordt nooit donker. */
-function foliage(glow: number, rim: number): MeshToonMaterial {
-  const m = clay({ sway: true, glow, rim, colorGLSL: 'diffuseColor.rgb *= .96 + .08*vn(vWP.xz*1.3 + vWP.y);' }), base = m.onBeforeCompile;
+function foliage(glow: number, rim: number, cutaway = false): MeshToonMaterial {
+  const m = clay({ sway: true, glow, rim, cutaway, colorGLSL: 'diffuseColor.rgb *= .96 + .08*vn(vWP.xz*1.3 + vWP.y);' }), base = m.onBeforeCompile;
   m.onBeforeCompile = (s, r) => {
     base.call(m, s, r);
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
   };
-  m.customProgramCacheKey = () => `flora${glow}${rim}`;
+  m.customProgramCacheKey = () => `flora${glow}${rim}${cutaway}`;
   return m;
 }
 export const FLORA = foliage(0.1, 0.4);
 /** Nachtplanten die van binnenuit licht geven. */
 export const FLORA_GLOW = foliage(0.4, 0.8);
+/** Begroeiing van de grotheuvel, die met het dak mee oplost. */
+export const FLORA_HILL = foliage(0.1, 0.4, true);
 
 // ---------------------------------------------------------------- bomen
 
@@ -345,5 +347,19 @@ export function coral(look: Family, seed: number): BufferGeometry {
     for (let i = 0; i < k; i++) grow(to, d.clone().add(aim(a0 + i / k * TAU, 0.25).multiplyScalar(0.75)).normalize(), len * (0.62 + r() * 0.2), rad * 0.76, depth - 1);
   };
   for (let i = 0; i < 4; i++) grow(V(Math.cos(i * 1.57) * 0.12, -0.1, Math.sin(i * 1.57) * 0.12), aim(i * 1.57 + r() * 0.5, 0.95 + r() * 0.3), 0.42 + r() * 0.12, 0.11, i < 2 ? 2 : 1);
+  return g.build();
+}
+
+/** Hangrank: dunne steel met paren blaadjes en hier en daar een bloempje. Hangt vanaf de oorsprong omlaag. */
+export function vine(length: number, seed: number, flower: Family = PAL.rose): BufferGeometry {
+  const r = makeRandom(seed), g = new Sculpt(), at = (t: number) => V(Math.sin(t * 5 + seed) * 0.13 * t, -length * t, 0.1 + Math.sin(t * 2.6) * 0.16), n = Math.round(length * 3.6), sway = (_: Vector3, t: number) => t * 0.16;
+  g.tube(at, (t) => 0.045 - 0.028 * t, (t) => tone([PAL.leaf[1], PAL.moss[1], PAL.moss[2]], t), 7, 5, sway);
+  // Een toef blad verbergt de aanhechting
+  for (let i = 0; i < 6; i++) g.blade(V(0, -0.02, 0), V(Math.cos(i * 1.05) * 0.9, 0.25 - (i % 2) * 0.4, Math.abs(Math.sin(i * 1.05)) + 0.15), V(0, 1, 0.4), 0.55, 0.2, (q) => tone(JADE, 0.15 + q * 0.75), { n: 4, bend: -1.1, cup: 0.2, flat: true });
+  for (let k = 1; k <= n; k++) {
+    const t = k / n, p = at(t), a = k * 2.2 + r() * 0.5;
+    g.blade(p, V(Math.cos(a), -0.35, 0.45 + Math.sin(a) * 0.5), V(0, 0.5, 1), 0.46 - 0.2 * t, 0.18 - 0.07 * t, (q) => tone(JADE, 0.3 + q * 0.6 + r() * 0.1), { n: 3, bend: -0.7, cup: 0.15, flat: true, sway: () => t * 0.16 });
+    if (k % 4 === 2) g.flower(p.clone().add(V(0, 0, 0.1)), V((r() - 0.5) * 0.6, 0.1, 1), 0.2, 5, (q) => tone(flower, 0.35 + q * 0.65), { open: 0.85, width: 0.46, n: 2, flat: true, heart: golden, heartSize: 0.28, sway: t * 0.16 });
+  }
   return g.build();
 }
