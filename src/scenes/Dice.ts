@@ -16,14 +16,26 @@ const normal = (p: Vector3) => new Vector3(...p.toArray().map((v) => Math.sign(v
 /** Zet een inlegstuk (kijkt naar +z) op het oppervlak bij `p`. */
 const inlay = (g: BufferGeometry, p: Vector3, depth = 0) => g.applyQuaternion(new Quaternion().setFromUnitVectors(FRONT, normal(p))).translate(...p.clone().multiplyScalar(HALF).addScaledVector(normal(p), depth).toArray());
 
-function build() {
-  const box = new BoxGeometry(2, 2, 2, 18, 18, 18), pos = box.attributes.position, nor = box.attributes.normal, v = new Vector3();
+/** De bolle kubus zelf; `n` = verfijning. */
+function cube(n: number) {
+  const box = new BoxGeometry(2, 2, 2, n, n, n), pos = box.attributes.position, nor = box.attributes.normal, v = new Vector3();
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i).set(Math.tan(v.x * 0.785), Math.tan(v.y * 0.785), Math.tan(v.z * 0.785));
     v.multiplyScalar((Math.abs(v.x) ** POW + Math.abs(v.y) ** POW + Math.abs(v.z) ** POW) ** (-1 / POW));
-    const n = normal(v); nor.setXYZ(i, n.x, n.y, n.z); pos.setXYZ(i, v.x * HALF, v.y * HALF, v.z * HALF);
+    const m = normal(v); nor.setXYZ(i, m.x, m.y, m.z); pos.setXYZ(i, v.x * HALF, v.y * HALF, v.z * HALF);
   }
-  const glass = [part(box, 0xffffff, 0xffffff, { sharp: true })], gold: BufferGeometry[] = [], berry = 0x7a1f5c, deep = 0x43144a;
+  return box;
+}
+
+/** Eenvoudige dobbelsteen met grote ogen, voor pictogrammen. `faces` = de kanten die in beeld zijn; `size` is de ribbe. */
+export function miniDie(size: number, faces: readonly number[], body: readonly [number, number], pip: number): BufferGeometry {
+  const parts = [part(cube(7), body[0], body[1], { sharp: true })], ball = new SphereGeometry(1, 12, 8);
+  for (const f of faces) for (const [x, y] of PIPS[f]) parts.push(inlay(part(ball, pip, pip, { s: [0.18, 0.18, 0.05] }), lift(x * 0.44, y * 0.44)).applyQuaternion(new Quaternion().setFromUnitVectors(FRONT, NORMAL[f])));
+  return merge(parts).scale(size / HALF / 2, size / HALF / 2, size / HALF / 2);
+}
+
+function build() {
+  const glass = [part(cube(18), 0xffffff, 0xffffff, { sharp: true })], gold: BufferGeometry[] = [], berry = 0x7a1f5c, deep = 0x43144a;
   for (let f = 1; f <= 6; f++) {
     const q = new Quaternion().setFromUnitVectors(FRONT, NORMAL[f]), onFace = (g: BufferGeometry) => g.applyQuaternion(q);
     // Dun gouden kader, ingelegd rond elk vlak
@@ -78,7 +90,9 @@ export class Dice extends Group {
   /** Wordt aangeroepen op het moment dat de worp zichtbaar tot stilstand komt. */
   onSettle: () => void = () => {};
   private cube = new Group(); private sparks = new SoftSprites(SPARKS + 1);
-  private rolling = false; private time = 0; private energy = 1; private base = 0;
+  /** Twee stenen naast elkaar tuimelen en deinen elk op hun eigen maat. */
+  private static made = 0; private readonly odd = Dice.made++ % 2;
+  private rolling = false; private time = this.odd * 1.7; private energy = 1; private base = 0;
   private axis = new Vector3(); private turn = new Quaternion(); private p = new Vector3();
   constructor() {
     super();
@@ -91,7 +105,7 @@ export class Dice extends Group {
 
   async appear(tl: Timeline, at: Vector3) {
     this.position.copy(at); this.base = at.y; this.visible = true; this.rolling = false; this.energy = 1; this.cube.scale.setScalar(1); this.cube.position.y = 0;
-    this.cube.rotation.set(0.45, -0.6, 0.12);
+    this.cube.rotation.set(0.45, this.odd ? 0.75 : -0.6, this.odd ? -0.2 : 0.12);
     await tl.tween(0.35, (t) => this.scale.setScalar(Math.max(0.01, t)), ease.back);
   }
 
