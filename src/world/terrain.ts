@@ -38,7 +38,7 @@ export class Terrain {
   private grid = new Map<number, Mark[]>();
   private out: Probe = { near: null, nearD: 0, ground: null, groundD: 0, pathY: 0, level: 0, mood: new Float32Array(REGIONS.length) };
 
-  constructor(private world: WorldMap) {
+  constructor(readonly world: WorldMap) {
     let at = 0;
     world.samples.forEach((s, i, all) => {
       const a = all[i - 1]?.route === s.route ? all[i - 1] : s, b = all[i + 1]?.route === s.route ? all[i + 1] : s;
@@ -266,7 +266,7 @@ export function landMaterial(cutaway = false): MeshToonMaterial {
       cc = mix(cc, mix(mix(vec3(.93,.47,.63),vec3(1.,.68,.76),fract(sp.w*3.3)), vec3(1.,.84,.86), smoothstep(.1,.42,lobe)), aa(bed0)*.86);
       cc = mix(cc, fc, flower*(1.-smoothstep(.12,.45,px)));
       // Strand: perzikzand met zachte windribbels en een natte parelrand
-      vec3 sand = mix(vec3(.93,.62,.42), vec3(.98,.79,.57), smoothstep(.25,.75,n*.6+fine*.4));
+      vec3 sand = mix(vec3(.98,.75,.54), vec3(1.,.89,.70), smoothstep(.25,.75,n*.6+fine*.4));
       float rip = sin((q.y*1.5 + q.x*.5 + n*11.)*2.6); sand *= 1. + .06*rip*near;
       float grit = (1.-smoothstep(-px-.01,px+.01,sp.z-.05-.05*fract(sp.w*9.1)))*step(.80,fract(sp.w*5.7))*near; sand = mix(sand, mix(vec3(1.,.95,.90),vec3(.96,.52,.50),step(.5,fract(sp.w*19.))), grit*.8);
       sand = mix(sand, sand*vec3(.86,.72,.80), 1.-smoothstep(.10,.34,y+(n-.5)*.4));

@@ -45,7 +45,7 @@ export class MenuScene {
       return { pos: new Vector3(this.spot.x + side * 0.8, y + 2, this.spot.z + 6.4 * Math.min(fit, 1.5)), look: new Vector3(this.spot.x + side, y + (tall ? 1.35 : 0.85), this.spot.z) };
     }
     if (this.screen === 'menu') return tall
-      ? { pos: new Vector3(STAGE.x, 5, STAGE.z + 27), look: new Vector3(STAGE.x, 1.6, STAGE.z) }
+      ? { pos: new Vector3(STAGE.x, 7, STAGE.z + 2 + 18 / camera.aspect), look: new Vector3(STAGE.x, 1.2, STAGE.z) } // de hele rij past in de breedte
       : { pos: new Vector3(STAGE.x - 4.4, 4.4, STAGE.z + 18), look: new Vector3(STAGE.x - 2.9, 4.5, STAGE.z - 4) };
     return { pos: new Vector3(STAGE.x + 6, 15, STAGE.z + 14), look: new Vector3(STAGE.x + 14, 5, STAGE.z - 30) };
   };

@@ -6,7 +6,6 @@ import * as F from './flora';
 import { MAT } from './materials';
 import { PAL } from './palette';
 import type { Family } from './sculpt';
-
 import { BOUNDS, type Terrain } from './terrain';
 
 /** `size`: 3 = boom, 2 = manshoog, 1 = laag bij de grond. `foot`: straal waarbinnen de grond vlak moet zijn, `reach`: hoe ver de plant voor de camera naar het noorden afdekt. */
@@ -55,7 +54,7 @@ const SAND = new Set(['palmA', 'palmB', 'pebble', 'cairn', 'star', 'shell', 'tuf
 
 /** Plekken waar al iets staat of waar het zicht vrij moet blijven: [x, z, straal]. */
 const KEEP: [number, number, number][] = [
-  [-30, 68, 9.5], [-58, 35.5, 6], [-54.5, 42.5, 4], [-46.5, 47.2, 2.4], [-33.5, 31, 2.4], [-12, 45.6, 2.4], [5.5, 27.6, 1.8], [18.5, 30, 1.8], [38.2, 29.4, 1.8], [-47, -41, 1.8], [6, -55, 8.5], [51, 15, 4], [-30, -20, 3], [-22, -48, 3.5],
+  [-30, 68, 9.5], [-59.2, 30.9, 5], [-52, 38.5, 7], [-46.5, 47.2, 2.4], [-33.5, 31, 2.4], [-12, 45.6, 2.4], [5.5, 27.6, 2.2], [18.5, 30, 2.2], [38.2, 29.4, 2.2], [-47, -41, 2.2], [6, -55, 12], [51, 15, 4], [-30, -20, 3], [-22, -48, 3.5],
 ];
 
 /** Tuiniert de archipel: eerst bomen en bloemranden langs het pad, dan groepen met ademruimte ertussen, dan het strand. */
@@ -74,7 +73,7 @@ export function buildScatter(terrain: Terrain): Group {
     const e = terrain.height(x + foot, z), w = terrain.height(x - foot, z), a = terrain.height(x, z + foot), b = terrain.height(x, z - foot), steep = Math.max(Math.abs(e - w), Math.abs(a - b)) / (2 * foot);
     if (o2.sea ? steep > 1.3 : steep > (o2.shrink ? 0.7 : k.size === 1 ? 0.5 : 0.45) || Math.abs(e + w - 2 * y) + Math.abs(a + b - 2 * y) > 0.4 * foot + 0.1) return false;
     if (!o2.sea && [[0, 1.1], [1.1, 0], [-1.1, 0], [0, -1.1]].some(([u, v]) => Math.abs(terrain.height(x + u * room, z + v * room) - y) > (k.size > 1 ? 0.8 : 0.6))) return false;
-    const near = terrain.nearest(x, z), clear = o2.clear ?? [0, 2.35, 3.0, 3.9][k.size];
+    const near = terrain.nearest(x, z), clear = o2.clear ?? [0, 2.65, 3.1, 3.9][k.size];
     if (near && near.d < clear + (k.size === 2 ? foot * 0.5 : 0)) return false;
     // Vrij zicht: niets hoogs direct ten zuiden van een pad.
     if (k.size > 1 && [0.25, 0.5, 0.75, 1].some((f) => { const n = terrain.nearest(x, z - f * (k.reach ?? (k.size === 3 ? 10 * s : 2.4))); return n && n.d < (k.size === 3 ? 2.9 : 1.9) && y > n.s.y - 4; })) return false;
@@ -94,7 +93,7 @@ export function buildScatter(terrain: Terrain): Group {
 
   // 1. Bomen vlak langs het pad, ook (kleiner) op de smalle eilandjes.
   const heroes: { x: number; z: number }[] = [];
-  for (const s of terrain['world'].samples) {
+  for (const s of terrain.world.samples) {
     if (s.style !== 'ground' || r() > 0.5) continue;
     const small = s.region === 'eilanden', off = (small ? 2.9 + r() * 1.4 : 3.5 + r() * 1.6) * (r() > 0.5 ? 1 : -1), x = s.x - s.dz * off, z = s.z + s.dx * off;
     if (heroes.some((h) => Math.hypot(h.x - x, h.z - z) < (small ? 4.5 : 6.5))) continue;
@@ -102,12 +101,12 @@ export function buildScatter(terrain: Terrain): Group {
   }
   // 2. Bloemranden: dichte stukken afgewisseld met rust, nooit in de maat.
   let skip = 0;
-  for (const s of terrain['world'].samples) {
+  for (const s of terrain.world.samples) {
     if (s.style !== 'ground') continue;
     for (const side of [-1, 1]) {
       const lush = noise2(s.x * 0.16 + side * 9, s.z * 0.16 + 3) + 0.12;
       if (r() > 0.42 + lush * 0.8 || (skip = (skip + 1) % 7) === 0) continue;
-      const off = 2.4 + r() ** 1.7 * 1.9;
+      const off = 2.7 + r() ** 1.7 * 1.9;
       plant(pick(GARDENS[s.region].edge), s.x - s.dz * off * side + (r() - 0.5) * 0.7, s.z + s.dx * off * side + (r() - 0.5) * 0.7, { gap: 0.75 });
     }
   }

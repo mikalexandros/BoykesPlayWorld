@@ -274,7 +274,8 @@ export class MatchScene {
     shared.uCut.value.lerp(p, 1 - Math.exp(-dt * 6));
     shared.uCutRadius.value = lerp(shared.uCutRadius.value, inCave ? 9.5 : 0, 1 - Math.exp(-dt * 4));
     this.world.dim = lerp(this.world.dim, inCave ? 1 : 0, 1 - Math.exp(-dt * 3));
-    const fog = this.world.scene.fog as Fog; fog.near = lerp(fog.near, this.overview || this.intro ? 190 : 95, 1 - Math.exp(-dt * 3));
+    const fog = this.world.scene.fog as Fog; fog.near = lerp(fog.near, this.overview ? 190 * this.engine.fit : this.intro ? 190 : 95, 1 - Math.exp(-dt * 3));
+    fog.far = fog.near + 305; // op smalle schermen hangt de kaartcamera hoger
 
     if (this.counting !== null && !this.overview) {
       const v = this.tmp.copy(p).setY(p.y + 2.75).project(this.engine.camera);
@@ -288,7 +289,7 @@ export class MatchScene {
     this.alive = false; this.tl.clear(); this.engine.cancelFlight();
     this.offs.forEach((f) => f());
     if (this.overview) this.world.setOverview(false);
-    this.world.dim = 0; shared.uCutRadius.value = 0; (this.world.scene.fog as Fog).near = 95;
+    this.world.dim = 0; shared.uCutRadius.value = 0; Object.assign(this.world.scene.fog as Fog, { near: 95, far: 400 });
     this.world.scene.remove(this.group); this.fx.dispose(); this.auras.dispose(); this.dice.dispose(); this.hud.root.remove();
   }
 }

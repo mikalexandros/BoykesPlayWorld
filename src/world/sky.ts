@@ -60,7 +60,7 @@ export class Sky extends Group {
     const r = makeRandom(5);
     heaps.forEach((heap, k) => {
       const count = k ? 12 : 11;
-      const g = merge(heap.map(([x, y, z, s], i) => part(new IcosahedronGeometry(1, 4), 0xffffff, 0xffffff, { p: [x, y, z], s: [s * 1.08, s * 0.94, s], wob: 0.09, freq: 1.3, seed: i + k * 20 })));
+      const g = merge(heap.map(([x, y, z, s], i) => part(new IcosahedronGeometry(1, 3), 0xffffff, 0xffffff, { p: [x, y, z], s: [s * 1.08, s * 0.94, s], wob: 0.09, freq: 1.3, seed: i + k * 20 })));
       const mesh = new InstancedMesh(g, cloud, count), spots: Drift[] = [];
       for (let i = 0; i < count; i++) {
         const low = i % 3 === 0;

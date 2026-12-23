@@ -5,7 +5,7 @@ import { merge, part, placed } from './geo';
 import type { Kit } from './kit';
 import { MAT, shared } from './materials';
 import { PAL } from './palette';
-import * as P from './props';
+import * as F from './flora';
 import { landMaterial } from './terrain';
 
 /** Bloesemheuvel over het pad met een indigo grot erin; hij lost op rond de actieve speler (zie uCut in materials). */
@@ -43,7 +43,7 @@ export function buildCave(kit: Kit) {
 
   // Trossen zeeglas: één grote druppel met kleinere eromheen, plus een paar lichtgevende paddenstoelen
   const glass: BufferGeometry[] = [], glow: BufferGeometry[] = [], motes: number[] = [], tint: number[] = [], r = makeRandom(77);
-  const looks = [cluster(PAL.lagoon, PAL.mint, 1), cluster(PAL.lilac, PAL.orchid, 2), cluster(PAL.peri, PAL.lagoon, 3), cluster(PAL.mint, PAL.sky, 4)], shroom = P.mushroom(PAL.lilac[0], PAL.lagoon[2]);
+  const looks = [cluster(PAL.lagoon, PAL.mint, 1), cluster(PAL.lilac, PAL.orchid, 2), cluster(PAL.peri, PAL.lagoon, 3), cluster(PAL.mint, PAL.sky, 4)], shroom = F.mushroom(PAL.lilac[0], PAL.lagoon[2]);
   for (let i = 0; i < 22; i++) {
     const t = from + 0.5 + (to - from - 1) * (i / 21), p = at(t), side = i % 2 ? 1 : -1, // +1 = noordwand; aan de camerakant blijft alles laag
       d = at(Math.min(to, t + 0.1)).sub(p).setY(0).normalize();

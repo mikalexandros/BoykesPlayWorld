@@ -73,13 +73,13 @@ export function blossomTree(look: TreeLook, seed: number, shape = 0): BufferGeom
   for (const [i, [x, y, z, q]] of crown.entries()) {
     const c = V(x, y, z);
     g.blob(c, [q * 0.94, q * 0.8, q * 0.94], (_, p) => tone(look.bloom, shade(p, p.clone().sub(c).normalize()) - 0.1), { n: 6, m: 11, wob: 0.06, seed: seed + i, sway: 0.09, proxy: mid, soft: 0.4 });
-    const count = Math.round(q * q * 84);
+    const count = Math.round(q * q * 66);
     for (let k = 0; k < count; k++) {
       const h = 1 - (k + 0.5) / count * 1.72, a = k * 2.39996, w = Math.sqrt(1 - h * h), n = V(w * Math.cos(a), h, w * Math.sin(a)), p = V(x + n.x * q * 0.97, y + n.y * q * 0.84, z + n.z * q * 0.97);
       if (crown.some(([u, v, e, f], j) => j !== i && Math.hypot(p.x - u, (p.y - v) / 0.86, p.z - e) < f * 0.92)) continue;
       const lift = n.clone().addScaledVector(V(r() - 0.5, r() * 0.3, r() - 0.5), 0.9).normalize(), fall = V((r() - 0.5) * 0.9 + n.x * 0.5, -0.8, (r() - 0.5) * 0.9 + n.z * 0.5), light = n.clone().lerp(p.clone().sub(mid).normalize(), 0.45).addScaledVector(lift, 0.25).normalize();
       const odd = r(), c2 = odd > 0.93 ? tone(look.accent, 0.45 + shade(p, n) * 0.6) : tone(look.bloom, shade(p, n) + (odd - 0.4) * 0.24);
-      g.dab(p, lift, fall, 0.33 + r() * 0.13, c2, light, 0.1);
+      g.dab(p, lift, fall, 0.37 + r() * 0.14, c2, light, 0.1);
     }
   }
   // Een handvol grote, leesbare bloemen op de zonkant
