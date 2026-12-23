@@ -173,7 +173,7 @@ export const ACTS: Record<Act, Routine> = {
       // Schoolslag: rustig uitdrijven na elke haal.
       const c = frac(m.t * 0.46), pull = ease(c / 0.3) * ease((1 - c) / 0.5), glide = ease((c - 0.25) / 0.2) * ease((1 - c) / 0.3);
       p[P.y] = -m.deep + Math.sin(m.t * 1.7) * 0.03 + pull * 0.05; p[P.lean] = 0.1 - glide * 0.12; p[P.roll] = Math.sin(m.t * 1.1) * 0.06; p[P.nod] = -0.12; p[P.squash] = pull * 0.06;
-      p[P.upL] = p[P.upR] = 1.35 + 0.2 * pull; p[P.foreL] = p[P.foreR] = 1.35 - pull * 1.7; p[P.longL] = p[P.longR] = 0.15 * (1 - pull); p[P.smile] = 0.7; p[P.gape] = pull * 0.3; p[P.stepL] = Math.sin(m.t * 5) * 0.08; p[P.stepR] = -p[P.stepL]; p[P.liftL] = p[P.liftR] = p[P.y]; p[P.toeL] = p[P.toeR] = 0.8;
+      p[P.upL] = p[P.upR] = 1.35 + 0.2 * pull; p[P.foreL] = p[P.foreR] = 1.35 - pull * 1.7; p[P.longL] = p[P.longR] = 0.15 * (1 - pull); p[P.smile] = 0.7; p[P.gape] = pull * 0.3; p[P.stepL] = Math.sin(m.t * 5) * 0.08; p[P.stepR] = -p[P.stepL]; p[P.liftL] = p[P.liftR] = p[P.y]; p[P.toeL] = p[P.toeR] = 0.8; p[P.wet] = 1;
     },
     gestures: ['zwaai', 'wip'], rest: [6, 14], planted: false,
   },

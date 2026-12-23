@@ -27,9 +27,11 @@ export const P = {
   tuft: 33, sway: 34,
   /** Wat er in de hand zit: voorover en opzij. */
   dip: 35, swing: 36,
+  /** Ligt in het water (1): wol plakt, vuur sist. */
+  wet: 37,
 } as const;
 export type Knob = keyof typeof P;
-export const KNOBS = 37;
+export const KNOBS = 38;
 export type Pose = Float32Array;
 export const newPose = (): Pose => new Float32Array(KNOBS);
 

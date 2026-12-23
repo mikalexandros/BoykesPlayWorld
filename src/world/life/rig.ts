@@ -1,4 +1,5 @@
 import { BONE, BONES, type Body, type P3 } from './body';
+import type { Moment } from './acts';
 import { P, type Pose } from './pose';
 
 /** Waar ogen of mond zitten: op bol `at` met straal `r` aan bot `on`, `yaw` en `pitch` vanuit recht vooruit; `roam` = hoe ver ze over de bol schuiven. */
@@ -22,11 +23,11 @@ export interface Kind {
   seat: number; deep: number; shade: number;
   /** Slaapt staand in plaats van zittend. */
   upright?: boolean;
-  /** Waar een hoed staat (en welk bot daaronder verdwijnt als hij de kruin bedekt), en waar iets op de buik hangt. */
-  hat: { on: number; at: P3; tilt: number; size: number; hides?: number }; front: P3;
+  /** Waar een hoed staat (en welke botten daaronder verdwijnen als hij de kruin bedekt), en waar iets op de buik hangt. */
+  hat: { on: number; at: P3; tilt: number; size: number; hides?: number | readonly number[] }; front: P3;
   build(b: Body): void;
-  /** Zet een houding om in botten. `r.stand(p)` doet het gewone werk voor iemand met een hoofd, twee armen en twee voeten. */
-  pose(r: Rig, p: Pose): void;
+  /** Zet een houding om in botten. `r.stand(p)` doet het gewone werk voor iemand met een hoofd, twee armen en twee voeten. `m` heeft de klok en de maat. */
+  pose(r: Rig, p: Pose, m: Moment): void;
 }
 
 export const ROOT = BONES;
@@ -107,8 +108,14 @@ export class Rig {
 
   hat(covers: boolean) {
     const { on, at, tilt, size, hides } = this.kind.hat;
-    if (covers && hides !== undefined) for (let i = hides * 12; i < hides * 12 + 12; i += 4) { const { b } = this; b[i + 3] = b[on * 12 + i % 12] * at[0] + b[on * 12 + i % 12 + 1] * at[1] + b[on * 12 + i % 12 + 2] * at[2] + b[on * 12 + i % 12 + 3]; b[i] = b[i + 1] = b[i + 2] = 0; }
+    if (covers && hides !== undefined) if (typeof hides === 'number') this.tuck(hides, on, at); else for (const bone of hides) this.tuck(bone, on, at);
     SHOULDER[0] = 0; SHOULDER[1] = 0; SHOULDER[2] = 0; this.joint(BONE.hat, on, SHOULDER, tilt, 0, 0, at[0], at[1], at[2], size, size, size);
+  }
+
+  /** Laat een bot verdwijnen in punt `at` van bot `on`. */
+  private tuck(bone: number, on: number, at: P3) {
+    const { b } = this, o = bone * 12, q = on * 12;
+    for (let i = 0; i < 12; i += 4) { b[o + i + 3] = b[q + i] * at[0] + b[q + i + 1] * at[1] + b[q + i + 2] * at[2] + b[q + i + 3]; b[o + i] = b[o + i + 1] = b[o + i + 2] = 0; }
   }
 
   /** Hand die iets vasthoudt. Rechtop volgt het de romp, met `dip` en `swing`; `mee` steekt het haaks uit de vuist. */
