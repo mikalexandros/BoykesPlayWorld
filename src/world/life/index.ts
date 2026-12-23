@@ -115,7 +115,7 @@ export class Life {
       for (const d of who) {
         d.locate(); const w = d.world; d.px = d.tall / Math.max(0.5, Math.hypot(w.x - e[12], w.y - e[13], w.z - e[14])) * lens; d.close = d.px > (low ? 90 : 26);
         BALL.center.set(w.x, w.y + d.tall * 0.5, w.z); BALL.radius = d.tall * 0.8 + 0.5; const seen = d.visible && d.px > (low ? 12 : 3) && this.frustum.intersectsSphere(BALL) && onStage(d.on);
-        if (seen && !d.seen) { d.enter(stage); d.debt = 1; } d.seen = seen;
+        if (seen && !d.seen) d.enter(stage); else if (!seen && d.seen) d.leave();
       }
       row = this.pack(near, this.wares!.near, who, true, row); row = this.pack(far, this.wares!.far, who, false, row);
     }

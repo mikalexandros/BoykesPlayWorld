@@ -67,6 +67,9 @@ class Emotes {
     b.on = on; b.height = height; b.age = 0; b.seconds = seconds + 0.18; b.cell = KINDS.indexOf(kind); b.tilt = (Math.random() - 0.5) * 0.12;
   }
 
+  /** Haalt het ballonnetje van `on` meteen weg, bijvoorbeeld omdat hij zelf verdwijnt. */
+  hide(on: Object3D | Vector3) { for (const b of this.pool) if (b.on === on) b.on = null; }
+
   update(dt: number, camera: PerspectiveCamera) {
     if (!this.mesh) return;
     let n = 0; const zoom = Math.tan(camera.fov * Math.PI / 360) / 0.325;
@@ -76,8 +79,8 @@ class Emotes {
       if (left <= 0) { b.on = null; continue; }
       if ('isVector3' in b.on) HERE.copy(b.on); else { if (!b.on.parent) { b.on = null; continue; } if (!onStage(b.on)) continue; b.on.getWorldPosition(HERE); }
       HERE.y += b.height;
-      // Groeit mee met de afstand, zodat het op elk scherm en vanaf elke camera leesbaar blijft.
-      const far = HERE.distanceTo(camera.position), size = (0.34 + 0.043 * far) * zoom;
+      // Groeit mee met de afstand, zodat het op elk scherm leesbaar blijft. Vanaf de kaart geldt dat alleen voor helden: anders hangt die vol met ballonnen.
+      const away = HERE.distanceTo(camera.position), far = 'isVector3' in b.on ? Math.min(away, 40) : away, size = (0.34 + 0.043 * far) * zoom;
       const pop = age < 0.3 ? 1 + 2.4 * (age / 0.3 - 1) ** 3 + 1.4 * (age / 0.3 - 1) ** 2 : 1, out = left < 0.16 ? (left / 0.16) * (1 + 1.6 * (1 - left / 0.16) * (left / 0.16)) : 1;
       const wiggle = Math.sin((age - 0.42) * 19) * 0.16 * Math.exp(-Math.max(0, age - 0.42) * 5) * (age > 0.42 ? 1 : 0);
       this.at.setXYZW(n, HERE.x, HERE.y, HERE.z, size); this.how.setXYZW(n, b.cell, Math.max(0, pop * out), b.tilt + wiggle, Math.max(0, 1 - age / 0.22)); n++;

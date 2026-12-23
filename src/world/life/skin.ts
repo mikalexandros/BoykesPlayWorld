@@ -98,7 +98,7 @@ class Drawn extends Mesh<InstancedBufferGeometry> {
     super(g, look);
     this.customDepthMaterial = depth; this.castShadow = close; this.receiveShadow = true;
     // Het lijf staat niet waar de geometrie staat; `Life` kiest zelf wie er in beeld is.
-    this.frustumCulled = false; this.matrixAutoUpdate = false; this.visible = false;
+    this.frustumCulled = false; this.matrixAutoUpdate = false; this.visible = false; this.renderOrder = 2;
   }
   draw(count: number) { this.geometry.instanceCount = count; this.visible = count > 0; }
 }
@@ -131,18 +131,22 @@ export class Wardrobe extends Drawn {
   show() { this.draw(this.worn); if (this.worn) this.item.needsUpdate = true; this.worn = 0; }
 }
 
-/** Zachte vlek onder iedereen die op de grond staat, zodat niemand zweeft, ook zonder zonneschaduw. */
+/**
+ * Zachte vlek onder iedereen die op de grond staat, zodat niemand zweeft, ook zonder zonneschaduw.
+ * Wordt na de wereld en vóór de bewoners getekend en staat iets dichter bij de camera dan de grond: zo verdwijnt hij nooit
+ * in een hobbel, en valt hij niet over hun eigen voeten.
+ */
 export function footprints(): Mesh<InstancedBufferGeometry> {
   const g = new InstancedBufferGeometry();
   g.setAttribute('position', new BufferAttribute(new Float32Array([-1, 0, 1, 1, 0, 1, 1, 0, -1, -1, 0, -1]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
   const m = new Mesh(g, new ShaderMaterial({
-    transparent: true, depthWrite: false, premultipliedAlpha: true, blending: MultiplyBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { uLife },
+    depthWrite: false, premultipliedAlpha: true, blending: MultiplyBlending, toneMapped: false, uniforms: { uLife },
     vertexShader: /* glsl */ `${READ} varying vec2 vP; varying float vK;
       void main() { vec4 s = lifeAt(${TEXELS - 1}, gl_InstanceID); vP = position.xz; vK = step(.001, s.w);
         vec2 p = position.xz * vec2(1.25, 1.) * s.w, slope = vec2(lifeAt(${BONES * 3 + 2}, gl_InstanceID).w, lifeAt(${BONES * 3 + 3}, gl_InstanceID).w);
-        gl_Position = projectionMatrix * viewMatrix * vec4(s.xyz + vec3(p.x, dot(p, slope) + .035 * s.w, p.y), 1.); }`,
+        vec4 v = viewMatrix * vec4(s.xyz + vec3(p.x, dot(p, slope), p.y), 1.), n = projectionMatrix * vec4(v.xy, v.z + .35, 1.); gl_Position = projectionMatrix * v; gl_Position.z = n.z / n.w * gl_Position.w; }`,
     fragmentShader: /* glsl */ `varying vec2 vP; varying float vK;
-      void main() { float a = smoothstep(1., .15, length(vP)) * .42 * vK; gl_FragColor = vec4(mix(vec3(1.), vec3(.36, .3, .62), a), 1.); }`,
+      void main() { float a = pow(max(0., 1. - dot(vP, vP)), 1.3) * .62 * vK; gl_FragColor = vec4(mix(vec3(1.), vec3(.36, .3, .62), a), 1.); }`,
   }));
   m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 1; m.visible = false;
   return m;

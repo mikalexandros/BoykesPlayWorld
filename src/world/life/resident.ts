@@ -86,7 +86,7 @@ export class Dweller implements Resident {
   get act() { return this.doing; }
   set act(a: Act) { if (a === this.doing) return; this.doing = a; this.cut(); this.clip = this.next = null; this.rest = between(0.2, 1.4); }
   get tall() { return this.kind.tall * this.scale; }
-  remove() { if (!this.gone) { this.gone = true; this.bye(this); } }
+  remove() { if (!this.gone) { this.gone = true; this.leave(); this.bye(this); } }
   emote(kind: Emote, seconds = 1.4) { emotes.show(kind, this.world, this.tall + 0.28, seconds); }
   hop(height = 0.3) { if (this.crouch <= 0 && this.air <= 0) { this.crouch = 0.09; this.leap = height; } }
   /** Verrast door een tik op het scherm. */
@@ -114,8 +114,11 @@ export class Dweller implements Resident {
   }
   /** Komt net in beeld: niemand zag hem aankomen, dus hij staat er gewoon. */
   enter(stage: Stage) {
-    this.aim = this.yaw; this.plant(stage.ground); this.clip = this.next = null; this.air = this.vy = this.crouch = this.q = this.qv = this.blend = this.headYaw = this.headNod = this.headYawV = this.headNodV = 0; this.grounded = 1; this.lastBeat = Math.floor(stage.beat);
+    this.aim = this.yaw; this.plant(stage.ground); this.clip = this.next = null; this.air = this.vy = this.crouch = this.q = this.qv = this.blend = this.headYaw = this.headNod = this.headYawV = this.headNodV = 0; this.grounded = this.debt = 1; this.lastBeat = Math.floor(stage.beat); this.seen = true;
   }
+
+  /** Verdwijnt uit beeld, en zijn ballonnetje gaat mee. */
+  leave() { this.seen = false; emotes.hide(this.world); }
 
   /** Is hij even afgeleid van zijn bezigheid? Zitten, slapen en zwemmen gaat gewoon door. */
   private get mode(): Act { return !this.news || this.newsIn > 0 || !ACTS[this.doing].planted ? this.doing : this.news === 'good' || this.news === 'win' ? 'cheer' : 'idle'; }
@@ -169,11 +172,11 @@ export class Dweller implements Resident {
   private job() { return this.doing === 'work' || this.doing === 'idle' || this.doing === 'walk' ? JOBS[this.hold] : undefined; }
   /** Muzikanten en slapers laten af en toe iets van zich horen. */
   private murmur(dt: number, stage: Stage) {
-    if (this.px < 26 || this.news || Math.random() > dt * 0.34) return;
+    if (this.news || Math.random() > dt * 0.34) return;
     if (this.doing === 'sleep') this.say('zzz', stage, 2.2); else if (this.doing === 'music') this.say('noot', stage);
   }
   /** Ballonnetje uit zichzelf: om de beurt, zodat een groep er nooit vol mee hangt. */
-  private say(kind: Emote, stage: Stage, seconds = 1.5) { if (stage.hush > 0) return; stage.hush = this.news ? 0.35 : 1.3; this.emote(kind, seconds); }
+  private say(kind: Emote, stage: Stage, seconds = 1.5) { if (stage.hush > 0 || this.px < 16) return; stage.hush = this.news ? 0.35 : 1.3; this.emote(kind, seconds); }
 
   // --- lopen ---
   private measure() {
