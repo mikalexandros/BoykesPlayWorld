@@ -1,9 +1,12 @@
-import { NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Vector3, WebGLRenderer, type Scene } from 'three';
+import { CatmullRomCurve3, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Vector3, WebGLRenderer, type Scene } from 'three';
 import { ease, Timeline } from './tween';
 import { onSettings, reducedMotion, settings } from './settings';
 import { makeEnvironment } from '../world/materials';
 
-export interface Pose { pos: Vector3; look: Vector3 }
+/** Camerastand. `fov` (graden) en `roll` (radialen) mogen weg: dan geldt de gewone lens, waterpas. */
+export interface Pose { pos: Vector3; look: Vector3; fov?: number; roll?: number }
+/** Eén doorlopende camerabeweging langs punten. Zonder `cut` begint die waar de camera nu is. */
+export interface Shot { pos: Vector3[]; look: Vector3[]; fov?: number[]; cut?: boolean; easing?: (t: number) => number }
 const PIXELS = { laag: 1, midden: 1.5, hoog: 2 }, SHADOW = { laag: 0, midden: 1024, hoog: 2048 };
 
 /** Renderer, camera en hoofdlus. Scènes hangen hun update-functie aan `onUpdate`. */
@@ -69,6 +72,22 @@ export class Engine {
     this.goal = goal;
     return true;
   }
+  /** Filmische beweging over een vloeiende kromme; blijft op het laatste punt staan. Geeft false als een andere camerabeweging het overnam. */
+  async path(duration: number, { pos, look, cut, easing = ease.inOut }: Shot, tl = this.timeline): Promise<boolean> {
+    const from = cut ? [] : [this.pos.clone()], to = cut ? [] : [this.look.clone()], a = [...from, ...pos], b = [...to, ...look];
+    const end = { pos: a[a.length - 1], look: b[b.length - 1] };
+    if (reducedMotion()) { this.snap(end); return true; }
+    const id = ++this.flight, p = new CatmullRomCurve3(a, false, 'centripetal'), l = new CatmullRomCurve3(b, false, 'centripetal');
+    this.goal = () => ({ pos: this.pos, look: this.look });
+    await tl.tween(duration, (t) => { if (id === this.flight) { p.getPoint(t, this.pos); l.getPoint(t, this.look); } }, easing);
+    if (id !== this.flight) return false;
+    this.goal = () => end;
+    return true;
+  }
+  /** Korte trilling van de camera, bijvoorbeeld bij een klap. */
+  shake(_strength = 0.3, _seconds = 0.4) {}
+  /** Kleine stoot in de lens: positief zoomt even in, negatief geeft vaart. */
+  kick(_degrees = 3) {}
   cancelFlight() { this.flight++; }
   snap(pose: Pose) { this.flight++; this.pos.copy(pose.pos); this.look.copy(pose.look); this.goal = () => pose; }
 

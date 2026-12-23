@@ -6,6 +6,7 @@ import './ui/mini.css';
 import { loadCharacters } from './characters/model';
 import { audio } from './core/audio';
 import { Engine } from './core/Engine';
+import { startPad } from './core/pad';
 import { MatchScene } from './scenes/MatchScene';
 import { MenuScene } from './scenes/MenuScene';
 import { makePortraits } from './scenes/portraits';
@@ -75,7 +76,7 @@ async function boot() {
   let invite = cleanCode(new URLSearchParams(location.search).get('kamer') ?? '');
   if (invite) { const url = new URL(location.href); url.searchParams.delete('kamer'); history.replaceState(null, '', url); }
 
-  engine.onUpdate = (dt, time) => { menu.update(dt, time); match?.update(dt, time); world.update(dt, time, engine.focus); };
+  engine.onUpdate = (dt, time) => { menu.update(dt, time); match?.update(dt, time); world.update(dt, time, engine.focus, engine.camera); };
   for (const type of ['pointerdown', 'click']) addEventListener(type, () => audio.unlock());
   addEventListener('keydown', (e) => {
     audio.unlock();
@@ -84,6 +85,7 @@ async function boot() {
     if (e.code === 'Space' && !live?.matches('.mapmode') && !live?.querySelector('.overlay') && !(e.target as HTMLElement).closest('button, input')) { const b = live?.querySelector<HTMLElement>('.roll'); if (b) { e.preventDefault(); b.click(); } }
   });
 
+  startPad();
   audio.scene('menu');
   menu.enter();
   if (invite) go('online'); else swap(menuScreen(go));

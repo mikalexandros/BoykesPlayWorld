@@ -2,7 +2,7 @@ import type { CharacterDef } from '../characters/roster';
 import { audio } from '../core/audio';
 import type { MiniId, MiniInfo } from '../game/minigames/list';
 import { button, h, svg } from './dom';
-import { CROWN, SHELL, dots, fit, star, versus } from './hud';
+import { CROWN, dots, fit, star, versus } from './hud';
 import type { Portraits } from './screens';
 
 export interface MiniSeat { def: CharacterDef; name: string; /** Drukt iemand op dit apparaat zelf? */ local: boolean }
@@ -86,15 +86,4 @@ export class MiniHud {
   }
 
   dispose() { this.offs.forEach((f) => f()); this.root.remove(); }
-}
-
-/** Gordijn van geschulpte golven dat dichtgaat voor een wissel van decor. `open` haalt het weer weg. */
-export async function curtain(): Promise<() => void> {
-  const waves = [0, 1, 2, 3].map((i) => h('i', { style: `--i:${i}` }));
-  const el = h('div', { class: 'curtain', 'aria-hidden': 'true' }, ...waves);
-  waves[3].append(svg('0 0 120 122', 'emblem', SHELL));
-  document.body.append(el);
-  // Wachten tot de laatste golf echt boven is; de klok is er voor een tabblad op de achtergrond, waar animaties stilstaan.
-  await Promise.race([Promise.all(waves.map((w) => w.getAnimations()[0]?.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 900))]);
-  return () => { el.classList.add('out'); setTimeout(() => el.remove(), 600); };
 }

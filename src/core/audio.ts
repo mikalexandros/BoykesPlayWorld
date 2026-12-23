@@ -10,7 +10,20 @@ export type Sound = 'hover' | 'click' | 'hop' | 'dice' | 'hit' | 'boost' | 'slip
   /** Minigames: aftellen, start, sprong, plons, klimtik (pitch 0-1 = hoogte), dreun, gemikt (pitch 0-3 = punten), gevangen, goud, uitslag. */
   | 'count' | 'go' | 'jump' | 'splash' | 'climb' | 'bonk' | 'aim' | 'catch' | 'gold' | 'fanfare'
   /** Schatschelp open, iemand komt de kamer binnen, iemand valt weg. */
-  | 'chest' | 'join' | 'leave';
+  | 'chest' | 'join' | 'leave'
+  /** Overgang dicht en open, menu terug, titel valt op zijn plek, race begint, naambord van een nieuw gebied. */
+  | 'wipe' | 'unwipe' | 'back' | 'title' | 'start' | 'region'
+  /** Zeetrein: fluit en stoompuf; kaartje knippen. */
+  | 'whistle' | 'chug' | 'punch'
+  /** Publiek (pitch 0-1 = hoe groot): juichen, teleurgesteld, schrikken; en één bewoner die iets zegt (pitch = soort, 0-9). */
+  | 'crowd' | 'aww' | 'gasp' | 'chirp'
+  /** Voetstap (pitch: 0 zand, 1 gras, 2 hout, 3 steen), ballonnetje, vuurpijl, knal, tromgeroffel, trede van het podium. */
+  | 'step' | 'pop' | 'rocket' | 'firework' | 'roll' | 'podium'
+  /** Laatste seconden, en het eindsein van een minigame. */
+  | 'hurry' | 'finish';
+
+/** Een plek: bepaalt het omgevingsgeluid, en met welke instrumenten het bordlied speelt. */
+export type Place = 'strand' | 'jungle' | 'kloof' | 'grot' | 'eilanden' | 'top' | 'onderwater' | 'feest';
 
 const FADE = 0.8;
 /** Muziek ligt op de standaardinstelling duidelijk onder de effecten. */
@@ -41,6 +54,11 @@ class Audio {
     // Voor de eerste aanraking kan er al gerekend worden; pas na de laadanimatie, zodat die soepel blijft.
     if (this.ctx) this.follow(); else setTimeout(() => this.prepare(), 1500);
   }
+  /** Waar we zijn: golfjes, krekels, druppels of een feestende menigte, en het bordlied in de klank van dat gebied. */
+  place(_where: Place | null) {}
+  /** Oplopende spanning in een minigame, van 0 tot 1. */
+  tension(_level: number) {}
+
   /** Zet het rekenwerk klaar, het belangrijkste vooraan. Na de eerste aanraking volgen ook de nummers van later. */
   private prepare() {
     if (settings.music > 0 && this.ctx) for (const t of ['win', 'mini', 'board', 'menu'] as const) this.bank.want(songVoices(t));

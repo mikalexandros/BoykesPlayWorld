@@ -1,11 +1,14 @@
-import { DirectionalLight, Fog, HemisphereLight, Scene, Vector3 } from 'three';
+import { DirectionalLight, Fog, HemisphereLight, Scene, type PerspectiveCamera, type Vector3 } from 'three';
 import { buildAmbience } from './ambience';
 import { buildBridges } from './bridges';
 import { buildCave } from './cave';
+import { Daylight } from './daylight';
 import { buildFinish } from './finish';
 import { buildWorldMap, type WorldMap } from './islandMap';
 import { Kit } from './kit';
 import { buildLandmarks } from './landmarks';
+import { Life } from './life';
+import { emotes } from './life/emotes';
 import { shared } from './materials';
 import { buildScatter } from './scatter';
 import { buildSetPieces } from './setpieces';
@@ -21,9 +24,11 @@ export class World {
   readonly map: WorldMap;
   readonly terrain: Terrain;
   readonly sun = new DirectionalLight(0xffe0b4, 2.95);
-  /** 0 = volle zon, 1 = schemer (in de grot). */
-  dim = 0;
   private hemi = new HemisphereLight(0xcfd4ff, 0xe0a8d8, 1.65);
+  /** Moment van de dag. */
+  readonly light = new Daylight(this.sun, this.hemi);
+  /** De bewoners. */
+  readonly life: Life;
   private sky = new Sky();
   private kit: Kit;
 
@@ -39,7 +44,8 @@ export class World {
     this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.05;
 
     scene.add(this.terrain.mesh, makeSea(this.terrain.depthMap), buildBridges(this.map, h), buildScatter(this.terrain));
-    this.kit = new Kit(scene, this.map, this.terrain);
+    this.life = new Life(scene, h); scene.add(emotes.group);
+    this.kit = new Kit(scene, this.map, this.terrain, this.life, this.light);
     for (const build of [buildTiles, buildCave, buildLandmarks, buildFinish, buildSetPieces, buildAmbience]) build(this.kit);
   }
 
@@ -55,9 +61,9 @@ export class World {
   private reach = 1;
 
   /** `focus` stuurt de schaduwkaart mee met de camera. */
-  update(dt: number, time: number, focus: Vector3) {
+  update(dt: number, time: number, focus: Vector3, camera: PerspectiveCamera) {
     shared.uTime.value = time;
-    this.sun.intensity = 2.95 - this.dim * 1.5; this.hemi.intensity = 1.65 - this.dim * 0.3;
+    this.light.update(dt); this.life.update(dt, time, camera); emotes.update(dt, camera);
     this.sky.update(time);
     for (const fn of this.kit.animations) fn(dt, time);
     const snap = 2, x = Math.round(focus.x / snap) * snap, z = Math.round(focus.z / snap) * snap;

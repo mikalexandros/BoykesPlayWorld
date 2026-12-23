@@ -14,9 +14,9 @@ import { simulateMini } from '../game/minigames';
 import { miniInfo } from '../game/minigames/list';
 import { WHEEL } from '../game/wheel';
 import type { Link } from '../net/link';
-import { curtain } from '../ui/minihud';
 import { Hud, type RouteOption } from '../ui/hud';
 import type { Portraits } from '../ui/screens';
+import { wipe } from '../ui/wipe';
 import { merge, part } from '../world/geo';
 import { gloss, MAT, shared } from '../world/materials';
 import { PAL } from '../world/palette';
@@ -389,7 +389,7 @@ export class MatchScene {
     }
     this.hud.say(miniInfo(round.game).name, '#c59bf5', 1200); await tl.wait(0.8);
     if (this.overview) this.toggleMap();
-    const reveal = await curtain();
+    const reveal = await wipe('golf');
     if (!this.alive) return reveal();
     audio.scene('mini'); this.daylight();
     const mini = this.mini = new MiniScene(this.engine, this.world, link, round, key, this.portraits);
@@ -401,7 +401,7 @@ export class MatchScene {
     this.settled = async (final) => {
       await mini.showResult(final);
       if (!this.alive) return;
-      const back = await curtain();
+      const back = await wipe('golf');
       if (this.alive) this.endMini();
       back();
     };
@@ -463,12 +463,12 @@ export class MatchScene {
     const p = this.actors[this.active].position, inCave = !this.overview && p.x > -6 && p.x < 32 && p.z > -11.5 && p.z < 1, k = (rate: number) => 1 - Math.exp(-dt * rate);
     shared.uCut.value.lerp(p, k(6));
     shared.uCutRadius.value = lerp(shared.uCutRadius.value, inCave ? 26 : 0, k(4));
-    this.world.dim = lerp(this.world.dim, inCave ? 1 : 0, k(3));
+    this.world.light.dim = lerp(this.world.light.dim, inCave ? 1 : 0, k(3));
     const fog = this.world.scene.fog as Fog; fog.near = lerp(fog.near, this.overview ? 190 * this.engine.fit : this.intro ? 190 : 95, k(3));
     fog.far = fog.near + 305; // op smalle schermen hangt de kaartcamera hoger
   }
   /** Gewoon daglicht, voor alles buiten het speelbord. */
-  private daylight() { this.world.dim = 0; shared.uCutRadius.value = 0; Object.assign(this.world.scene.fog as Fog, { near: 95, far: 400 }); }
+  private daylight() { this.world.light.dim = 0; shared.uCutRadius.value = 0; Object.assign(this.world.scene.fog as Fog, { near: 95, far: 400 }); }
 
   private spin(a: number) { return TURNED.setFromAxisAngle(UP, a).multiply(FLAT); }
 

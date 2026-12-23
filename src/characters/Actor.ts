@@ -1,10 +1,14 @@
 import { Group, Quaternion, Vector3, type Bone } from 'three';
 import { ease, type Timeline } from '../core/tween';
+import type { Emote } from '../world/life';
+import { emotes } from '../world/life/emotes';
 import { spawn, type FlexUniforms, type Template } from './model';
 import { JUMP, type Joint, type PoseName } from './poses';
 import type { CharacterDef } from './roster';
 
-export type Mood = 'idle' | 'cheer' | 'sad' | 'ready' | 'slip';
+export type Mood = 'idle' | 'cheer' | 'sad' | 'ready' | 'slip'
+  /** Zwaaien, zitten, eigen overwinningsdans, nadenken, schrikken, klimmen, zwemmen, applaudisseren. */
+  | 'wave' | 'sit' | 'dance' | 'think' | 'scared' | 'climb' | 'swim' | 'clap';
 export type Gait = 'none' | 'walk' | 'run';
 interface LeapOptions { to?: Vector3; height?: number; crouch?: number; air?: number; spin?: number; yaw?: number }
 
@@ -44,6 +48,10 @@ export class Actor extends Group {
     s.model.scale.setScalar(SIZE); this.body.add(s.model); this.add(this.body);
   }
 
+  /** Kijkt met hoofd en ogen naar een punt in de wereld, tot er `null` komt. */
+  watch(_target: Vector3 | null) {}
+  /** Tekstloos ballonnetje boven het hoofd. */
+  emote(kind: Emote, seconds = 1.4) { emotes.show(kind, this, 2.6, seconds); }
   /** Veerkrachtige impuls, bijvoorbeeld bij een landing. */
   bump(strength = 4) { this.squashV -= strength * 0.6; }
 

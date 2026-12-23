@@ -20,7 +20,7 @@ export interface Blob { x: number; z: number; r: number; h: number }
 export interface MapDef {
   name: string;
   main: P3[]; tileCount: number;
-  regions: { region: Region; until: number; radius: number }[];
+  regions: { region: Region; until: number; radius: number; name: string }[];
   mainNames: Record<string, { name: string; hint: string }>;
   spans: Span[]; branches: BranchDef[]; blobs: Blob[];
 }
@@ -37,12 +37,12 @@ export const KOKOS: MapDef = {
   ],
   tileCount: 72,
   regions: [
-    { region: 'strand', until: 13, radius: 11 },
-    { region: 'jungle', until: 25, radius: 13 },
-    { region: 'kloof', until: 32, radius: 8 },
-    { region: 'grot', until: 41, radius: 10 },
-    { region: 'eilanden', until: 55, radius: 6.5 },
-    { region: 'top', until: 72, radius: 11 },
+    { region: 'strand', until: 13, radius: 11, name: 'Zonnestrand' },
+    { region: 'jungle', until: 25, radius: 13, name: 'Slingerjungle' },
+    { region: 'kloof', until: 32, radius: 8, name: 'Donderkloof' },
+    { region: 'grot', until: 41, radius: 10, name: 'Kristalgrot' },
+    { region: 'eilanden', until: 55, radius: 6.5, name: 'Stroomeilanden' },
+    { region: 'top', until: 72, radius: 11, name: 'Kokosberg' },
   ],
   mainNames: {
     lagune: { name: 'Strandpad', hint: 'Recht over het zand' },
