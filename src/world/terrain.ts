@@ -315,7 +315,7 @@ export function landMaterial(cutaway = false): MeshToonMaterial {
         float ma = atan(mv.y,mv.x), tong = 2.2+10.5*pow(.5+.5*cos(ma-1.95),26.)+7.*pow(.5+.5*cos(ma-1.22),44.)+8.*pow(.5+.5*cos(ma-3.0),34.)+7.*pow(.5+.5*cos(ma+.35),36.)+9.*pow(.5+.5*cos(ma+1.7),18.);
         float flow = y-39.6+tong+.35*sin(ma*9.), fd = flow*px/max(fwidth(flow),1e-4), hot = crisp(flow);
         vec3 lava = mix(vec3(.93,.16,.03), vec3(1.,.36,.03), crisp(fd-.35)); lava = mix(lava, vec3(1.,.66,.10), crisp(fd-1.1-.3*sin(y*1.3+uTime*.8)));
-        cc = mix(cc*(1.-vec3(.35,.45,.25)*smoothstep(-.9,-.1,fd)), lava, hot); totalEmissiveRadiance += lava*hot*(.18+.75*uDusk);
+        cc = mix(cc*(1.-vec3(.35,.45,.25)*smoothstep(-.9,-.1,fd)), lava*.55, hot); totalEmissiveRadiance += lava*hot*(.48+.42*uDusk);
       }
       // Grot: violette vloer en wanden
       float cave = vWay.z; cc = mix(cc, mix(strata(vWP, uTones[27], uTones[28], uTones[29]), mix(uTones[28], uTones[29], .25+.35*crisp(swell-.1)), smoothstep(.75,.45,vShape.y)), cave);

@@ -32,10 +32,11 @@ export function makeSea(coast: DataTexture): Mesh {
         vec3 V = cameraPosition-vP; float dist = length(V); V /= dist;
         float swell = sin(vP.x*.045+uTime*.05)*sin(vP.z*.06-uTime*.04), e = s+swell*1.6*smoothstep(3.,14.,s);
         vec3 c = mix(shallow, lagoon, smoothstep(.1,2.6,e)); c = mix(c, open, smoothstep(2.6,11.,e)); c = mix(c, deep, smoothstep(12.,40.,e)*(.82+.18*swell));
-        // Deining: spiegelt laag over het water de lucht, en hoog bekeken bijna niets.
-        float calm = 1./(1.+dist*.02); vec2 w = vec2(sin(vP.x*.9+vP.z*.35+uTime*.9)+sin(vP.x*.43-vP.z*.71-uTime*.6), sin(vP.z*1.1-vP.x*.3+uTime*.8)+sin(vP.z*.52+vP.x*.62+uTime*.5))*.035*calm*(1.-smoothstep(60.,170.,dist));
-        vec3 N = normalize(vec3(w.x,1.,w.y)); float fres = 1.-max(dot(N,V),0.); fres *= fres; fres *= fres;
-        vec3 R = reflect(-V,N); c = mix(c, mix(horizon,low,smoothstep(.0,.22,R.y)), fres*uMirror);
+        // Deining: laag over het water spiegelt de lucht, van boven bijna niets. Ver weg blijft alleen de brede golf over.
+        float ripple = .028*(1.-smoothstep(14.,48.,dist)), wideW = .016*(1.-smoothstep(70.,190.,dist));
+        vec2 w = vec2(sin(vP.x*.9+vP.z*.35+uTime*.9), sin(vP.z*1.1-vP.x*.3+uTime*.8))*ripple + vec2(sin(vP.x*.23-vP.z*.31-uTime*.5), sin(vP.z*.27+vP.x*.16+uTime*.4))*wideW;
+        float fres = 1.-max(dot(normalize(vec3(w.x,1.,w.y)),V),0.); fres *= fres; fres *= fres;
+        c = mix(c, mix(low,horizon,.2), fres*uMirror);
         // Witte streken, op grote afstand een maat groter zodat ze leesbaar blijven.
         float fine = 1.-smoothstep(.05,.09,px), wide = smoothstep(.05,.09,px)*(1.-smoothstep(.28,.45,px)), st = 0.;
         if (fine > 0.) st = strokes(vP.xz, px, .24)*fine; if (wide > 0.) st = max(st, strokes(vP.xz*.36, px*.36, .20)*wide);
