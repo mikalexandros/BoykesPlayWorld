@@ -52,6 +52,7 @@ export class Engine {
   private applyQuality() {
     const q = this.quality = settings.quality, size = SHADOW[q];
     this.power = q === 'laag' || !this.effects ? 0 : 1;
+    if (!this.power) this.post.release();
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, PIXELS[q]) * this.scale);
     this.renderer.setSize(innerWidth, innerHeight);
     this.camera.aspect = innerWidth / innerHeight;
