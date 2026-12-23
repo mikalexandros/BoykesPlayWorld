@@ -130,7 +130,7 @@ export class Life {
       troupe.from(from); troupe.show(row - from, near);
     }
     const first = this.worn, { later } = this; for (let i = 0; i < this.waiting; i += 3) this.wardrobe!.put(this.worn++, later[i], later[i + 1], later[i + 2]);
-    this.wardrobe?.show(this.worn, first); this.prints.geometry.instanceCount = row; this.prints.visible = row > 0; if (row) upload(this.dusk);
+    this.wardrobe?.show(this.worn, first); this.prints.geometry.instanceCount = row; this.prints.visible = row > 0; if (row) upload();
   }
   private wear(name: Hat | Hold, row: number, close: boolean) {
     const ware = name === 'geen' ? undefined : this.wares.get(name); if (!ware) return;

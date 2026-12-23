@@ -12,8 +12,8 @@ export const CROWD = 192;
 const data = new DataTexture(new Float32Array(CROWD * STRIDE), TEXELS, CROWD, RGBAFormat, FloatType);
 data.magFilter = data.minFilter = NearestFilter; data.needsUpdate = true;
 export const rows = data.image.data as unknown as Float32Array;
-const uLife = { value: data }, uDusk = { value: 0 };
-export const upload = (dusk: number) => { data.needsUpdate = true; uDusk.value = dusk; };
+const uLife = { value: data };
+export const upload = () => { data.needsUpdate = true; };
 
 const READ = /* glsl */ `uniform sampler2D uLife; vec4 lifeAt(int i, int row) { return texelFetch(uLife, ivec2(i, row), 0); }`;
 /** Oogleden, glimlicht, mond en tong: vormen op een schijf van 1 bij 1, die pas daarna op hun bot komen. */
@@ -64,7 +64,7 @@ const WORN = {
  * dus wat het materiaal er zelf mee doet blijft kloppen, ook als dat later verandert.
  */
 function hook(s: WebGLProgramParametersWithUniforms, how: typeof OWN, depth: boolean, extra: object) {
-  Object.assign(s.uniforms, { uLife, uDusk }, extra);
+  Object.assign(s.uniforms, { uLife }, extra);
   s.vertexShader = s.vertexShader.replace('void main() {', `${depth ? '#define LIFE_DEPTH' : 'varying float vGlow;'}
     ${READ} ${how.head}
     void main() {
@@ -77,7 +77,7 @@ function hook(s: WebGLProgramParametersWithUniforms, how: typeof OWN, depth: boo
     #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
       { mat4 m = directionalShadowMatrix[0]; vDirectionalShadowCoord[0].z -= .8 * length(vec3(m[0].z, m[1].z, m[2].z)); }
     #endif`);
-  s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying float vGlow; uniform float uDusk;\nvoid main() {')
+  s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying float vGlow;\nvoid main() {')
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vGlow * (1. + uDusk);');
 }
 
