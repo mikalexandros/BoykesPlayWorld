@@ -85,7 +85,10 @@ export class Hud {
       h('div', { class: 'tools' }, this.mapBtn, menu), this.toast, this.count, ...this.markers, this.action);
   }
 
-  setMap(on: boolean) { this.mapBtn.setAttribute('aria-pressed', String(on)); this.mapBtn.replaceChildren(icon(on ? 'back' : 'map'), h('span', {}, on ? 'Terug' : 'Kaart')); this.root.classList.toggle('mapmode', on); }
+  setMap(on: boolean) { this.mapBtn.setAttribute('aria-pressed', String(on)); this.mapBtn.replaceChildren(icon(on ? 'back' : 'map'), h('span', {}, on ? 'Terug' : 'Kaart')); this.root.classList.toggle('mapmode', on); if (!on && !this.paused) this.refocus(); }
+
+  /** Terug naar de vraag die openstaat, zodat spatie weer aan het rad draait. */
+  private refocus(otherwise?: HTMLElement | null) { (this.action.querySelector<HTMLElement>('button:not(:disabled)') ?? otherwise)?.focus({ preventScroll: true }); }
 
   setPlayers(active: number, left: number[]) {
     this.active = active; this.whole ||= Math.max(...left);
@@ -123,7 +126,9 @@ export class Hud {
   }
 
   /** De race is gelopen: de knoppen bovenin verdwijnen. */
-  finish() { this.root.classList.add('won'); }
+  finish() { this.dismiss?.(); this.root.classList.add('won'); }
+  /** Sluit 'Race verlaten?' als dat openstaat. */
+  private dismiss: (() => void) | null = null;
 
   private ask(...nodes: HTMLElement[]) { this.action.replaceChildren(...nodes); this.action.classList.add('on'); if (!this.paused) (nodes[0].matches('button') ? nodes[0] : nodes[0].querySelector<HTMLElement>('button:not(:disabled)'))?.focus({ preventScroll: true }); }
   clear() { this.action.classList.remove('on'); this.action.replaceChildren(); }
@@ -177,7 +182,7 @@ export class Hud {
 
   confirm(leave: () => void) {
     const back = [...this.root.children], from = document.activeElement as HTMLElement | null;
-    const close = () => { this.paused = false; this.root.classList.remove('asking'); back.forEach((el) => el.removeAttribute('inert')); box.remove(); from?.focus({ preventScroll: true }); };
+    const close = this.dismiss = () => { this.dismiss = null; this.paused = false; this.root.classList.remove('asking'); back.forEach((el) => el.removeAttribute('inert')); box.remove(); this.refocus(from); };
     const box = h('div', { class: 'overlay leave' }, panel('', h('h2', {}, 'Race verlaten?'), h('p', {}, 'De tussenstand gaat verloren.'), h('div', { class: 'row' }, button('Doorspelen', close, 'primary large', { 'data-back': true }), button('Verlaten', leave))));
     // Tijdens een minigame is dit scherm niet het bovenste, dus Escape hier zelf afhandelen.
     box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });

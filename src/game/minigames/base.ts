@@ -37,7 +37,9 @@ export abstract class MiniGame {
   /** Wil de bot op deze plek nu drukken? Aanroepen na elke `advance`. */
   abstract bot(seat: number, skill: number, random: () => number): boolean;
   abstract snapshot(seat: number): number[];
-  abstract restore(seat: number, data: number[]): void;
+  /** Neemt een stand van een ander apparaat over. Onzin wordt genegeerd. */
+  restore(seat: number, data: number[]) { if (data.length === this.snapshot(seat).length && data.every(Number.isFinite)) this.accept(seat, data); }
+  protected abstract accept(seat: number, data: number[]): void;
 
   advance(dt: number) {
     for (let left = Math.min(dt, 0.5); left > 1e-6 && !this.done;) { const h = Math.min(left, 1 / 60); this.time += h; this.step(h); left -= h; }
@@ -54,6 +56,8 @@ export abstract class MiniGame {
 
   protected fill<T>(v: () => T): T[] { return Array.from({ length: this.seats }, v); }
 }
+
+export const within = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
 /** Ongeveer normaal verdeeld rond 0 met spreiding 1. */
 export const wobble = (r: () => number) => (r() + r() + r() + r() - 2) * Math.sqrt(3);

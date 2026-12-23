@@ -48,8 +48,9 @@ export class MiniScene {
   async run(): Promise<number[]> {
     const { hud, tl } = this;
     this.labels();
-    await hud.intro();
-    await this.link.ready(this.key);
+    // Wie te lang wacht met 'Klaar!' houdt online de rest niet tegen: het sein gaat dan vanzelf.
+    void hud.intro().then(() => { if (this.alive) this.link.ready(this.key); });
+    await this.link.opened(this.key);
     if (!this.alive) return [];
     hud.clearCenter();
     for (const n of ['3', '2', '1']) { hud.shout(n); audio.play('count'); await tl.wait(0.75); }

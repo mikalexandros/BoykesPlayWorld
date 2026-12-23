@@ -142,7 +142,7 @@ export class PalmView implements MiniView {
   }
 
   pose() {
-    const { engine } = this.s, first = this.climbers.findIndex((c) => c.top), key = innerWidth * 1e4 + innerHeight + (first + 1) / 10;
+    const { engine } = this.s, first = this.climbers.some((c) => c.top) ? this.s.game.ranking()[0] : -1, key = innerWidth * 1e4 + innerHeight + (first + 1) / 10;
     if (key === this.framed) return this.cam;
     this.framed = key;
     return first < 0 ? frame(this.cam, engine.camera, this.points, 0.13) : spotlight(this.cam, engine, [this.climbers[first].x, SAND + this.H, 0], 0.1);

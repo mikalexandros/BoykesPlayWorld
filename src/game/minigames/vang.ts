@@ -1,4 +1,4 @@
-import { MiniGame } from './base';
+import { MiniGame, within } from './base';
 
 export interface Drop {
   /** Moment van landen en de plek op de strook (-1 tot 1). */
@@ -80,8 +80,9 @@ export class Vang extends MiniGame {
   }
 
   snapshot(seat: number) { return [this.x[seat], this.dir[seat], this.stun[seat], this.points[seat], this.gained[seat]]; }
-  restore(seat: number, [x, dir, stun, points, gained]: number[]) {
+  protected accept(seat: number, [at, dir, stun, points, gained]: number[]) {
+    const x = within(at, -EDGE, EDGE);
     this.x[seat] = Math.abs(x - this.x[seat]) > 0.35 ? x : this.x[seat] + (x - this.x[seat]) * 0.4;
-    this.dir[seat] = dir < 0 ? -1 : 1; this.stun[seat] = stun; this.points[seat] = points; this.gained[seat] = gained;
+    this.dir[seat] = dir < 0 ? -1 : 1; this.stun[seat] = within(stun, 0, STUN); this.points[seat] = Math.round(within(points, 0, 3 * this.drops.length)); this.gained[seat] = within(gained, 0, LENGTH);
   }
 }

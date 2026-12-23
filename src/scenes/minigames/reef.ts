@@ -19,7 +19,7 @@ export function hues(color: string): Hues {
 /** Randen van het scherm (in pixels) waar niets belangrijks mag staan. */
 interface Insets { top: number; bottom: number; left?: number; right?: number }
 /** Vrij gebied tussen de standen bovenaan en de knoppen onderaan. */
-export const playArea = (): Insets => ({ top: Math.min(84, innerHeight * 0.18), bottom: Math.min(128, innerHeight * 0.28), left: 6, right: 6 });
+export const playArea = (): Insets => ({ top: Math.min(84, innerHeight * 0.18), bottom: Math.min(innerWidth < innerHeight ? 158 : 128, innerHeight * 0.28), left: 6, right: 6 });
 
 /** Dichtstbijzijnde camera met vaste hoek die alle punten binnen het vrije gebied houdt, op elk schermformaat. */
 export function frame(camera: PerspectiveCamera, points: readonly Vector3[], pitch: number, { top, bottom, left = 0, right = 0 }: Insets): Pose {

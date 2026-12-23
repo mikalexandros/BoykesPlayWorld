@@ -45,3 +45,21 @@ describe.each(MINIGAMES)('$name', ({ id }) => {
     }
   });
 });
+
+describe('stand van een ander apparaat', () => {
+  it.each(MINIGAMES)('$name houdt onzin buiten de deur', ({ id }) => {
+    const g = createMini(id, 2, 5), before = g.snapshot(1);
+    for (const junk of [[], [NaN, NaN, NaN, NaN, NaN], [1], before.concat(0)]) g.restore(1, junk);
+    expect(g.snapshot(1)).toEqual(before);
+    g.restore(1, before.map(() => 99));
+    for (const v of g.snapshot(1)) expect(Math.abs(v)).toBeLessThanOrEqual(99);
+    expect(g.drain().every((c) => c.kind !== 'stop' || c.value <= 3)).toBe(true);
+  });
+  it('laat bij een verlaat bericht geen tweede kokosnoot vallen en niet nog eens springen', () => {
+    const palm = createMini('palm', 2, 5), golf = createMini('golf', 2, 5);
+    palm.restore(1, [0.4, 0.75, -1]); palm.advance(0.5); palm.advance(0.4); palm.restore(1, [0.4, 0.03, -1]);
+    expect(palm.drain().filter((c) => c.kind === 'bonk')).toHaveLength(1);
+    golf.restore(1, [0, -1]); golf.advance(0.4); golf.advance(0.4); golf.restore(1, [0.95, -1]);
+    expect(golf.drain().filter((c) => c.kind === 'jump')).toHaveLength(1);
+  });
+});

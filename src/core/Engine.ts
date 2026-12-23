@@ -72,8 +72,30 @@ export class Engine {
   cancelFlight() { this.flight++; }
   snap(pose: Pose) { this.flight++; this.pos.copy(pose.pos); this.look.copy(pose.look); this.goal = () => pose; }
 
+  /** Online moet het spel doorlopen als dit tabblad even niet in beeld is: anderen wachten op dit apparaat. */
+  set background(on: boolean) { this.inBackground = on; this.onVisibility(); }
+  private inBackground = false;
+  private ticker: Worker | null = null;
+  private onVisibility = () => {
+    if (!document.hidden || !this.inBackground) { this.ticker?.terminate(); this.ticker = null; return this.loop(); }
+    if (this.ticker) return;
+    // Browsers knijpen timers van een verborgen tabblad af, maar niet die van een worker.
+    this.renderer.setAnimationLoop(null);
+    const url = URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'], { type: 'text/javascript' }));
+    this.ticker = new Worker(url); URL.revokeObjectURL(url);
+    this.ticker.onmessage = () => {
+      const now = performance.now(); let left = Math.min(2, (now - this.last) / 1000);
+      for (this.last = now; left > 0; left -= 0.05) this.frame(Math.min(left, 0.05));
+    };
+  };
+
   start() {
     this.last = performance.now();
+    document.addEventListener('visibilitychange', this.onVisibility);
+    this.loop();
+  }
+
+  private loop() {
     this.renderer.setAnimationLoop((now) => {
       // De tijd van het eerste beeld kan vóór de start liggen; terugspoelen mag nooit.
       const raw = Math.max(0, now - this.last) / 1000;

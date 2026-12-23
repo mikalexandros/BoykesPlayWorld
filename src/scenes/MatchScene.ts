@@ -88,6 +88,7 @@ export class MatchScene {
     const fit = () => this.wheel.layout(engine.camera);
     engine.onResize.add(fit); this.offs.push(() => engine.onResize.delete(fit));
     link.onSeat = (player) => this.seatLost(player);
+    engine.background = link.online;
     audio.scene('board');
     this.actors.forEach((a, i) => { a.position.copy(this.slot(i)); a.rotation.y = 1.2; });
     this.group.add(...this.actors, ...this.dice, this.auras, this.fx, ...this.arrows);
@@ -123,7 +124,8 @@ export class MatchScene {
     const f = this.engine.fit;
     if (this.overview) return { pos: new Vector3(this.pan.x, 158 * f, this.pan.z + 92 * f), look: this.pan.clone() };
     const a = this.actors[this.active].position, ahead = this.world.map.board.tiles[this.match.state.players[this.active].tile].next[0];
-    const lead = ahead === undefined ? new Vector3() : this.world.tilePos(ahead).sub(a).setY(0).clampLength(0, 1.8);
+    // Het rad hangt op brede schermen rechts in beeld; wie aan de beurt is staat er dan links naast.
+    const lead = this.wheel.visible && this.engine.camera.aspect >= 1.15 ? new Vector3(3, 0, 0) : ahead === undefined ? new Vector3() : this.world.tilePos(ahead).sub(a).setY(0).clampLength(0, 1.8);
     // Bij een routekeuze zoomt de camera uit en schuift het personage omhoog, vrij van de keuzekaarten.
     const c = this.choosing ? 1 : 0, look = a.clone().add(lead.multiplyScalar(1 - c)).add(new Vector3(0, 0.9, -1.2 + c * 4));
     return { pos: look.clone().add(new Vector3(0, (11.5 + c * 4.5) * f, (16.5 + c * 3) * f)), look };
@@ -134,7 +136,7 @@ export class MatchScene {
     this.overview = !this.overview;
     if (this.overview) this.pan.set(this.actors[this.active].position.x * (this.engine.camera.aspect < 1.15 ? 0.75 : 0.35), 0, clamp(this.actors[this.active].position.z, -40, 20) * 0.3 - 8);
     this.world.setOverview(this.overview);
-    this.hud.setMap(this.overview);
+    this.hud.setMap(this.overview); this.wheel.cover(this.overview);
     this.engine.follow(this.pose, this.overview ? 3.5 : 3);
   }
   back() { if (this.overview) this.toggleMap(); }
@@ -375,19 +377,21 @@ export class MatchScene {
   private async playMini(round: MiniRound) {
     const { link, tl } = this, player = this.match.state.current, key = `mini-${++this.rounds}`;
     const report = (ranking: number[]) => { if (link.host) link.send({ type: 'result', player, ranking }); };
-    if (!round.players.some((p) => link.human(p))) {
+    // Alle apparaten moeten hier hetzelfde kiezen, dus telt wie er was toen dit spel werd vastgelegd.
+    if (!round.players.some((p) => link.crowd[p])) {
       // Alleen bots: niemand hoeft te wachten op een spel waar niemand aan meedoet.
-      this.hud.say(`${this.name(round.players[0])} tegen ${this.name(round.players[1])}: ${miniInfo(round.game).name}`, '#c59bf5', 2200);
+      const duel = round.prize === 'duel';
+      this.hud.say(`${duel ? `${this.name(round.players[0])} tegen ${this.name(round.players[1])}` : 'Ieder voor zich'}: ${miniInfo(round.game).name}`, '#c59bf5', 2200);
       await tl.wait(1.9);
       report(simulateMini(round.game, round.players, round.seed, Math.random));
-      this.settled = async (ranking) => { this.hud.say(`${this.name(ranking[0])} wint het duel!`, this.actors[ranking[0]].def.color); await tl.wait(1.2); };
+      this.settled = async (ranking) => { this.hud.say(`${this.name(ranking[0])} wint${duel ? ' het duel' : ''}!`, this.actors[ranking[0]].def.color); await tl.wait(1.2); };
       return;
     }
     this.hud.say(miniInfo(round.game).name, '#c59bf5', 1200); await tl.wait(0.8);
     if (this.overview) this.toggleMap();
     const reveal = await curtain();
     if (!this.alive) return reveal();
-    audio.scene('mini');
+    audio.scene('mini'); this.daylight();
     const mini = this.mini = new MiniScene(this.engine, this.world, link, round, key, this.portraits);
     this.group.visible = false; this.hud.root.classList.add('away'); this.hud.root.after(mini.hud.root);
     reveal();
@@ -405,7 +409,7 @@ export class MatchScene {
   private settled: ((ranking: number[]) => Promise<void>) | null = null;
   private endMini() {
     this.mini?.dispose(); this.mini = null; this.group.visible = true; this.hud.root.classList.remove('away');
-    audio.scene('board'); this.engine.snap(this.pose()); this.engine.follow(this.pose, 3);
+    audio.scene('board'); this.surroundings(Infinity); this.engine.snap(this.pose()); this.engine.follow(this.pose, 3);
   }
 
   private async celebrate(winner: number) {
@@ -445,13 +449,7 @@ export class MatchScene {
     const me = this.actors[this.active].position;
     if (this.glow > 0.02) this.auras.put(ACTIVE, SHAPE.aura, this.tmp.set(me.x, this.ground + 0.09, me.z), this.spin(time * 0.3), 2.3 + Math.sin(time * 2.4) * 0.08, this.glow * 0.9); else this.auras.hide(ACTIVE);
 
-    // Grotdak openen rond de actieve speler
-    const p = this.actors[this.active].position, inCave = !this.overview && p.x > -6 && p.x < 32 && p.z > -11.5 && p.z < 1;
-    shared.uCut.value.lerp(p, 1 - Math.exp(-dt * 6));
-    shared.uCutRadius.value = lerp(shared.uCutRadius.value, inCave ? 26 : 0, 1 - Math.exp(-dt * 4));
-    this.world.dim = lerp(this.world.dim, inCave ? 1 : 0, 1 - Math.exp(-dt * 3));
-    const fog = this.world.scene.fog as Fog; fog.near = lerp(fog.near, this.overview ? 190 * this.engine.fit : this.intro ? 190 : 95, 1 - Math.exp(-dt * 3));
-    fog.far = fog.near + 305; // op smalle schermen hangt de kaartcamera hoger
+    this.surroundings(dt); const p = me;
 
     if (this.counting !== null && !this.overview && !this.choosing) {
       const v = this.tmp.copy(p).setY(p.y + 2.5).project(this.engine.camera);
@@ -459,6 +457,18 @@ export class MatchScene {
     } else this.hud.setCount(null);
     this.hud.setMarkers(this.overview ? this.actors.map((a) => { const v = this.tmp.copy(a.position).project(this.engine.camera); return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight }; }) : null, this.active);
   }
+
+  /** Opent het grotdak rond de actieve speler en past licht en mist aan. Met `Infinity` meteen, zonder overgang. */
+  private surroundings(dt: number) {
+    const p = this.actors[this.active].position, inCave = !this.overview && p.x > -6 && p.x < 32 && p.z > -11.5 && p.z < 1, k = (rate: number) => 1 - Math.exp(-dt * rate);
+    shared.uCut.value.lerp(p, k(6));
+    shared.uCutRadius.value = lerp(shared.uCutRadius.value, inCave ? 26 : 0, k(4));
+    this.world.dim = lerp(this.world.dim, inCave ? 1 : 0, k(3));
+    const fog = this.world.scene.fog as Fog; fog.near = lerp(fog.near, this.overview ? 190 * this.engine.fit : this.intro ? 190 : 95, k(3));
+    fog.far = fog.near + 305; // op smalle schermen hangt de kaartcamera hoger
+  }
+  /** Gewoon daglicht, voor alles buiten het speelbord. */
+  private daylight() { this.world.dim = 0; shared.uCutRadius.value = 0; Object.assign(this.world.scene.fog as Fog, { near: 95, far: 400 }); }
 
   private spin(a: number) { return TURNED.setFromAxisAngle(UP, a).multiply(FLAT); }
 
@@ -468,7 +478,7 @@ export class MatchScene {
     this.engine.camera.remove(this.wheel); this.wheel.dispose();
     this.offs.forEach((f) => f());
     if (this.overview) this.world.setOverview(false);
-    this.world.dim = 0; shared.uCutRadius.value = 0; Object.assign(this.world.scene.fog as Fog, { near: 95, far: 400 });
+    this.daylight(); this.engine.background = false;
     this.world.scene.remove(this.group); this.fx.dispose(); this.auras.dispose(); this.dice.forEach((d) => d.dispose()); this.actors.forEach((a) => a.dispose()); this.hud.root.remove();
   }
 }

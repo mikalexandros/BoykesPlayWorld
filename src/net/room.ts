@@ -2,12 +2,14 @@ import { characterById, ROSTER } from '../characters/roster';
 import { settings } from '../core/settings';
 import type { Board } from '../game/board';
 import type { Command } from '../game/match';
-import { Log, Referee, type Link, type LiveMessage, type RaceConfig } from './link';
+import { Gates, Log, Referee, type Link, type LiveMessage, type RaceConfig } from './link';
 import { joinRoom, openRoom, type Hosting, type NetError, type Wire } from './wire';
 
 /** Verhoog dit als oude en nieuwe versies elkaar niet meer begrijpen. */
 const VERSION = 1;
 const SEATS = 4, READY_LIMIT = 45_000, TURN_LIMIT = 75_000;
+/** Zo lang mag een gast het slot van de vorige race nog afkijken als de host al een nieuwe start. */
+const ENDING = 15_000;
 
 /** Plek in de wachtkamer. Zonder `human` speelt een bot. */
 export interface RoomSeat { character: string; name: string; human: boolean }
@@ -27,7 +29,7 @@ type ToGuest =
   | { t: 'room'; state: RoomState; you: number }
   | { t: 'refused'; reason: 'vol' | 'bezig' | 'versie' }
   | { t: 'start'; seed: number }
-  | { t: 'log'; cmd: Command } | { t: 'live'; msg: LiveMessage } | { t: 'go'; key: string } | { t: 'bot'; player: number }
+  | { t: 'log'; cmd: Command; last: boolean } | { t: 'live'; msg: LiveMessage } | { t: 'go'; key: string } | { t: 'bot'; player: number }
   | { t: 'end' };
 
 const nickname = (text: unknown) => String(text ?? '').replace(/[\p{C}<>]/gu, '').trim().slice(0, 12);
@@ -78,21 +80,20 @@ abstract class NetLink implements Link {
   abstract readonly host: boolean;
   onLive: (msg: LiveMessage) => void = () => {};
   onSeat: (player: number) => void = () => {};
-  onEnd: (reason: string) => void = () => {};
-  protected log = new Log();
-  private gates = new Map<string, () => void>();
-  private opened = new Set<string>();
-  constructor(readonly config: RaceConfig, protected you: number) {}
+  crowd: readonly boolean[];
+  private log = new Log<{ cmd: Command; crowd: boolean[] }>();
+  private gates = new Gates();
+  constructor(readonly config: RaceConfig, protected you: number) { this.crowd = this.humans(); }
+  private humans() { return this.config.seats.map((s) => s.human); }
   owns(player: number) { return player === this.you; }
   human(player: number) { return this.config.seats[player].human; }
-  next() { return this.log.next(); }
-  ready(key: string) {
-    this.arrive(key);
-    return this.opened.has(key) ? Promise.resolve() : new Promise<void>((r) => this.gates.set(key, r));
-  }
-  protected abstract arrive(key: string): void;
+  /** Commando's en vertrekkende spelers komen overal in dezelfde volgorde binnen, dus deze foto is overal gelijk. */
+  protected record(cmd: Command) { this.log.push({ cmd, crowd: this.humans() }); }
+  async next() { const { cmd, crowd } = await this.log.next(); this.crowd = crowd; return cmd; }
+  abstract ready(key: string): void;
+  opened(key: string) { return this.gates.opened(key); }
   /** Iedereen is er: door. */
-  go(key: string) { this.opened.add(key); this.gates.get(key)?.(); this.gates.delete(key); }
+  go(key: string) { this.gates.open(key); }
   abstract send(cmd: Command): void;
   abstract live(msg: LiveMessage): void;
   takeOver(player: number) { this.config.seats[player].human = false; this.onSeat(player); }
@@ -194,7 +195,7 @@ class HostLink extends NetLink {
   send(cmd: Command) {
     if (!this.referee.allows(cmd)) return;
     clearTimeout(this.idle);
-    this.tell({ t: 'log', cmd }); this.log.push(cmd);
+    this.tell({ t: 'log', cmd, last: this.referee.over }); this.record(cmd);
   }
   /** Reageert een medespeler heel lang niet, dan mag een bot deze ene zet doen. */
   whenIdle(act: () => void) { clearTimeout(this.idle); this.idle = setTimeout(act, TURN_LIMIT); }
@@ -207,9 +208,11 @@ class HostLink extends NetLink {
       case 'ready': if (typeof m.key === 'string') this.mark(m.key, seat); break;
     }
   }
-  protected arrive(key: string) {
-    this.mark(key, 0);
+  ready(key: string) { this.mark(key, 0); }
+  /** De klok loopt zodra de host zelf zover is, ook als de speler achter dit apparaat niets doet. */
+  override opened(key: string) {
     if (!this.passed.has(key)) this.timers.add(setTimeout(() => this.pass(key), READY_LIMIT));
+    return super.opened(key);
   }
   private mark(key: string, seat: number) { (this.arrived.get(key) ?? this.arrived.set(key, new Set()).get(key)!).add(seat); this.check(key); }
   private check(key: string) { const here = this.arrived.get(key)!; if (here.has(0) && this.guests().every((g) => here.has(g.seat))) this.pass(key); }
@@ -251,8 +254,12 @@ class GuestRoom extends Room {
   private receive(m: ToGuest) {
     switch (m.t) {
       case 'room': this.state = m.state; this.you = m.you; this.onChange(); break;
-      case 'start': this.link = new GuestLink(this.race(m.seed), this.you, (msg) => this.wire.send(msg)); this.onStart(this.link); break;
-      case 'log': this.link?.receive(m.cmd); break;
+      case 'start': {
+        const before = this.link, link = this.link = new GuestLink(this.race(m.seed), this.you, (msg) => this.wire.send(msg));
+        this.afterEnding(before, () => { if (!this.over && this.link === link) this.onStart(link); }, ENDING);
+        break;
+      }
+      case 'log': this.link?.receive(m.cmd, m.last); break;
       case 'live': this.link?.onLive(m.msg); break;
       case 'go': this.link?.go(m.key); break;
       case 'bot': this.link?.takeOver(m.player); break;
@@ -262,15 +269,26 @@ class GuestRoom extends Room {
   change(me: { name: string; character: string }) { this.wire.send({ t: 'me', name: nickname(me.name), character: me.character } satisfies ToHost); }
   setEffects() {} start() {}
   leave() { this.over = true; this.wire.close(); }
-  private shut() { if (this.over) return; this.leave(); this.link?.onEnd(ROOM_ERRORS.weg); this.onClosed(ROOM_ERRORS.weg); }
+  private shut() { if (this.over) return; this.leave(); this.afterEnding(this.link, () => this.onClosed(ROOM_ERRORS.weg)); }
+  /** Is de race beslist maar kijkt deze speler nog naar de uitslag, dan wacht `act` tot die klaar is. */
+  private afterEnding(link: GuestLink | null, act: () => void, limit?: number) {
+    if (!link?.decided || link.closed) return act();
+    let done = false; const once = () => { if (!done) { done = true; act(); } };
+    link.onClose = () => queueMicrotask(once);
+    if (limit) setTimeout(once, limit);
+  }
 }
 
 class GuestLink extends NetLink {
   readonly host = false;
   constructor(config: RaceConfig, you: number, private post: (m: ToHost) => void) { super(config, you); }
   send(cmd: Command) { this.post({ t: 'cmd', cmd }); }
-  receive(cmd: Command) { this.log.push(cmd); }
+  /** Alle commando's tot en met de finish zijn binnen; daarna is de host niet meer nodig. */
+  decided = false;
+  closed = false;
+  onClose = () => {};
+  receive(cmd: Command, last: boolean) { this.decided ||= last; this.record(cmd); }
   live(msg: LiveMessage) { this.post({ t: 'live', msg }); }
-  protected arrive(key: string) { this.post({ t: 'ready', key }); }
-  close() {}
+  ready(key: string) { this.post({ t: 'ready', key }); }
+  close() { if (this.closed) return; this.closed = true; this.onClose(); }
 }

@@ -1,4 +1,4 @@
-import { MiniGame } from './base';
+import { MiniGame, within } from './base';
 
 const STEP = 1 / 64, SLIDE = 0.018, STUN = 0.75, LIMIT = 32;
 /** Eerst een waarschuwing, dan even echt gevaar. */
@@ -65,8 +65,10 @@ export class Palm extends MiniGame {
   }
 
   snapshot(seat: number) { return [this.height[seat], this.stun[seat], this.topAt[seat] ?? -1]; }
-  restore(seat: number, [height, stun, top]: number[]) {
-    if (stun > 0 && this.stun[seat] <= 0) this.cue('bonk', seat); else if (height > this.height[seat] + STEP / 2) this.cue('climb', seat, height);
+  protected accept(seat: number, [h, s, top]: number[]) {
+    const height = within(h, 0, 1), stun = within(s, 0, STUN);
+    // Een verlate stand met een restje duizeligheid is geen nieuwe kokosnoot.
+    if (stun > this.stun[seat] + 0.3) this.cue('bonk', seat); else if (height > this.height[seat] + STEP / 2) this.cue('climb', seat, height);
     this.height[seat] = height; this.stun[seat] = stun;
     if (top >= 0 && this.topAt[seat] === null) { this.topAt[seat] = top; this.cue('top', seat); }
   }

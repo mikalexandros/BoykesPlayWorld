@@ -113,7 +113,10 @@ describe('spelregels', () => {
     expect(() => m.dispatch({ type: 'spin', player: 2 })).toThrow();
     expect(() => m.dispatch({ type: 'choose', player: 0, to: 1 })).toThrow();
     expect(() => m.dispatch({ type: 'open', player: 0, shell: 0 })).toThrow();
+    expect(() => m.dispatch({ type: 'dans', player: 0 } as never)).toThrow();
     expect(JSON.stringify(m.state)).toBe(before);
+    const duel = spinTo(slotOf('duel')).m;
+    expect(() => duel.dispatch({ type: 'challenge', player: 0, opponent: '1' as never })).toThrow();
   });
   it('duurt lang genoeg en houdt beide routes aantrekkelijk', () => {
     let rounds = 0;

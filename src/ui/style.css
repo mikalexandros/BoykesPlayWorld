@@ -43,7 +43,7 @@ h2 { justify-self: start; padding-bottom: .2em; margin-bottom: -.14em; font: 400
 .pebble.play .cap { padding-left: calc(var(--h) * 1.12); }
 .pebble .label { position: relative; white-space: nowrap; letter-spacing: .012em; paint-order: stroke fill; -webkit-text-stroke: .17em var(--ink); text-shadow: 0 .075em 0 var(--ink); }
 .pebble .motif { position: absolute; left: 0; top: 50%; height: calc(var(--h) * 1.12); aspect-ratio: 1; translate: -6% calc(-50% - var(--h) * var(--lip) * .5); overflow: visible; filter: drop-shadow(0 .06em .04em rgb(60 14 70 / .42)); transition: transform .5s var(--pop); animation: wiggle 5.5s 2.4s infinite ease-in-out; }
-.pebble.play .motif { height: calc(var(--h) * 1.1); translate: -8% calc(-50% - var(--h) * var(--lip) * .5); animation: none; } .pebble.characters .motif { animation-delay: 4.2s; } .pebble.settings .motif { animation: none; }
+.pebble.play .motif { height: calc(var(--h) * 1.1); translate: -8% calc(-50% - var(--h) * var(--lip) * .5); animation: none; } .pebble.characters .motif { animation-delay: 4.2s; height: calc(var(--h) * .98); translate: 0 calc(-60% - var(--h) * var(--lip) * .5); } .pebble.settings .motif { height: calc(var(--h) * .94); translate: 2% calc(-46% - var(--h) * var(--lip) * .5); animation: none; }
 @keyframes wiggle { 0%, 82%, 100% { rotate: 0deg; } 86% { rotate: -9deg; } 90% { rotate: 8deg; } 94% { rotate: -5deg; } }
 .turn { transform-box: view-box; transform-origin: 60px 60px; } .play .turn { animation: whirl 24s infinite linear; } .settings .turn { transition: transform .9s var(--pop); }
 @keyframes whirl { to { transform: rotate(1turn); } }

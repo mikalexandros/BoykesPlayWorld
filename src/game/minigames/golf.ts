@@ -62,9 +62,11 @@ export class Golf extends MiniGame {
   }
 
   snapshot(seat: number) { return [this.hop[seat] ?? -1, this.outAt[seat] ?? -1]; }
-  restore(seat: number, [hop, out]: number[]) {
+  protected accept(seat: number, [hop, out]: number[]) {
     if (out >= 0) { if (this.outAt[seat] === null) this.fall(seat, out); return; }
+    // Een verlaat staartje van een sprong die hier al geland is, telt niet als nieuwe sprong.
+    if (hop > 0.6 && this.hop[seat] === null) return;
     if (hop >= 0 && this.hop[seat] === null) this.cue('jump', seat);
-    this.hop[seat] = hop >= 0 ? hop : null;
+    this.hop[seat] = hop >= 0 && hop < 1 ? hop : null;
   }
 }

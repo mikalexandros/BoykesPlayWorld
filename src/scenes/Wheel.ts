@@ -67,7 +67,7 @@ export class Wheel extends Group {
     const [s, x, y] = a < 1.15 ? [Math.min(0.4 * a, 0.2), 0, -0.035]
       : innerHeight <= 520 ? [Math.min(0.315, 0.17 * a), Math.min(a / 2 - 0.38, 0.8), -0.12]
       : innerHeight <= 660 ? [Math.min(0.27, 0.17 * a), Math.min(a / 2 - 0.35, 0.62), -0.02]
-      : [Math.min(0.3, 0.17 * a), Math.min(a / 2 - 0.4, 0.62), 0.04];
+      : [Math.min(0.3, 0.17 * a), Math.min(a / 2 - 0.4, 0.62), 0.025];
     this.position.set(x * h, y * h, -d); this.scale.setScalar(s * h);
     // Naar de camera gekeerd, met een klein beetje kanteling voor de diepte
     this.rotation.set(Math.atan(y * h / d) - 0.05, -Math.atan(x * h / d) * 0.8, 0);
@@ -79,6 +79,8 @@ export class Wheel extends Group {
     const a = glow.uWin.value * SLOT, r = MID + 0.02 * t;
     this.frame.position.set(Math.sin(a) * r, Math.cos(a) * r, 0.1 * t); this.frame.rotation.z = -a; this.frame.scale.setScalar(0.94 + 0.17 * t);
   }
+  /** Verborgen zolang de kaart open is; het draaien loopt gewoon door. */
+  cover(on: boolean) { this.body.visible = !on; }
   private pop(t: number) { this.body.scale.setScalar(Math.max(0.001, t)); }
 
   async appear(tl: Timeline) {

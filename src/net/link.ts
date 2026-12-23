@@ -24,43 +24,63 @@ export interface Link {
   next(): Promise<Command>;
   /** Alleen online op de host: roept `act` aan als er heel lang geen commando komt. */
   whenIdle?(act: () => void): void;
-  /** Wacht tot elk apparaat hier is (of te lang op zich laat wachten). */
-  ready(key: string): Promise<void>;
+  /**
+   * Wie er een mens was toen het laatste commando uit `next` werd vastgelegd. Anders dan `human` is dit op elk apparaat
+   * gelijk, ook als iemand wegvalt terwijl het ene apparaat al verder is met afspelen dan het andere.
+   */
+  readonly crowd: readonly boolean[];
+  /** Dit apparaat is klaar om te beginnen. */
+  ready(key: string): void;
+  /** Klaar zodra elk apparaat `ready` is, of te lang op zich laat wachten. */
+  opened(key: string): Promise<void>;
   live(msg: LiveMessage): void;
   onLive: (msg: LiveMessage) => void;
   /** Iemand is weggevallen: een bot neemt de plek over. */
   onSeat: (player: number) => void;
-  /** De host is weg; de race stopt. */
-  onEnd: (reason: string) => void;
   close(): void;
 }
 
-/** Houdt de vastgestelde reeks commando's bij en geeft ze een voor een af. */
-export class Log {
-  private queue: Command[] = [];
-  private wake: ((c: Command) => void) | null = null;
-  push(cmd: Command) { if (this.wake) { const w = this.wake; this.wake = null; w(cmd); } else this.queue.push(cmd); }
-  next(): Promise<Command> { const c = this.queue.shift(); return c ? Promise.resolve(c) : new Promise((r) => { this.wake = r; }); }
+/** Startseinen: `opened` wacht op `open`, in welke volgorde ze ook komen. */
+export class Gates {
+  private all = new Map<string, { wait: Promise<void>; open: () => void }>();
+  private gate(key: string) {
+    let g = this.all.get(key);
+    if (!g) { let open = () => {}; const wait = new Promise<void>((r) => { open = r; }); this.all.set(key, g = { wait, open }); }
+    return g;
+  }
+  open(key: string) { this.gate(key).open(); }
+  opened(key: string) { return this.gate(key).wait; }
+}
+
+/** Houdt een vastgestelde reeks bij, zoals de commando's, en geeft die een voor een af. */
+export class Log<T = Command> {
+  private queue: T[] = [];
+  private wake: ((item: T) => void) | null = null;
+  push(item: T) { if (this.wake) { const w = this.wake; this.wake = null; w(item); } else this.queue.push(item); }
+  next(): Promise<T> { return this.queue.length ? Promise.resolve(this.queue.shift()!) : new Promise((r) => { this.wake = r; }); }
 }
 
 /** Scheidsrechter: speelt de race zonder beeld mee en laat alleen geldige commando's door. */
 export class Referee {
   private match: Match;
   constructor(board: Board, config: RaceConfig) { this.match = new Match(board, config.seats.length, config.seed, { ...DEFAULT_RULES, tileEffects: config.tileEffects }); }
+  get over() { return this.match.state.phase === 'over'; }
   allows(cmd: Command) { try { this.match.dispatch(cmd); return true; } catch { return false; } }
 }
 
 /** Alles op één apparaat. */
 export class LocalLink implements Link {
   readonly online = false; readonly host = true;
-  onLive = () => {}; onSeat = () => {}; onEnd = () => {};
-  private log = new Log();
-  constructor(readonly config: RaceConfig) {}
+  onLive = () => {}; onSeat = () => {};
+  readonly crowd: boolean[];
+  private log = new Log(); private gates = new Gates();
+  constructor(readonly config: RaceConfig) { this.crowd = config.seats.map((s) => s.human); }
   owns() { return true; }
   human(player: number) { return this.config.seats[player].human; }
   send(cmd: Command) { this.log.push(cmd); }
   next() { return this.log.next(); }
-  ready() { return Promise.resolve(); }
+  ready(key: string) { this.gates.open(key); }
+  opened(key: string) { return this.gates.opened(key); }
   live() {}
   close() {}
 }

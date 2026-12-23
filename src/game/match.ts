@@ -111,7 +111,7 @@ export class Match {
         this.advance(events);
         break;
       case 'challenge':
-        need('opponent', cmd.opponent !== p.id && !!s.players[cmd.opponent]);
+        need('opponent', Number.isInteger(cmd.opponent) && cmd.opponent !== p.id && !!s.players[cmd.opponent]);
         this.startMini('duel', [p.id, cmd.opponent], events);
         break;
       case 'result': {
@@ -131,6 +131,8 @@ export class Match {
         this.advance(events);
         break;
       }
+      // Online kan een ander apparaat van alles sturen.
+      default: throw new Error('Onbekend commando');
     }
     return events;
   }

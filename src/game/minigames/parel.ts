@@ -1,4 +1,4 @@
-import { MiniGame, wobble } from './base';
+import { MiniGame, within, wobble } from './base';
 
 export const ROUNDS = 5, ROUND = 3.4, PAUSE = 1.1;
 export interface Shot {
@@ -60,10 +60,10 @@ export class Parel extends MiniGame {
   }
 
   snapshot(seat: number) { return [this.round, this.stopped[seat] ?? -1, this.points[seat], this.last[seat], this.exact[seat]]; }
-  restore(seat: number, [round, stopped, points, last, exact]: number[]) {
-    this.points[seat] = points; this.exact[seat] = exact;
+  protected accept(seat: number, [round, stopped, points, last, exact]: number[]) {
+    this.points[seat] = Math.round(within(points, 0, 3 * ROUNDS)); this.exact[seat] = within(exact, 0, 1);
     // Klokken lopen niet precies gelijk: een stand uit een andere ronde telt alleen voor de punten.
     if (round !== this.round || stopped < 0 || this.stopped[seat] !== null) return;
-    this.stopped[seat] = stopped; this.last[seat] = last; this.cue('stop', seat, last);
+    this.stopped[seat] = Math.min(1, stopped); this.last[seat] = Math.round(within(last, 0, 3)); this.cue('stop', seat, this.last[seat]);
   }
 }
