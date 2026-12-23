@@ -95,6 +95,8 @@ export class Title extends Group {
   private ray = new Raycaster();
   private shown = false; private runs = 0; private rest = 4;
   private unit = 1;
+  /** Een zware letter dreunt neer (alleen bij de eerste keer). */
+  onThud = () => {};
 
   constructor() {
     super();
@@ -125,7 +127,7 @@ export class Title extends Group {
     this.unit = 2 * d * Math.tan(camera.fov * Math.PI / 360) / H; this.scale.setScalar(this.unit); this.position.z = -d;
     let bottom: number;
     if (tall) { this.fit('hoog', 'titel', { x: W * 0.08, y: H * 0.055, w: W * 0.84, h: H * 0.4 }); bottom = this.fit('breed', 'menu', { x: 14, y: Math.max(14, H * 0.022), w: W - 28, h: H * 0.2 }); }
-    else { this.fit('breed', 'titel', { x: W * 0.1, y: H * 0.03, w: W * 0.8, h: H * (low ? 0.44 : 0.41) }); bottom = this.fit('breed', 'menu', { x: low ? 14 : W * 0.022, y: H * 0.03, w: Math.min(W * 0.43, H * 0.8), h: H * (low ? 0.24 : 0.275), left: true }); }
+    else { this.fit('breed', 'titel', { x: W * 0.1, y: H * 0.022, w: W * 0.8, h: H * (low ? 0.42 : 0.395) }); bottom = this.fit('breed', 'menu', { x: low ? 14 : W * 0.022, y: H * 0.03, w: Math.min(W * 0.43, H * 0.8), h: H * (low ? 0.24 : 0.275), left: true }); }
     document.documentElement.style.setProperty('--logo', `${Math.round(bottom)}px`);
   }
 
@@ -138,17 +140,17 @@ export class Title extends Group {
       l.run = run;
       if (!fresh) return this.slide(tl, l, spot, run);
       l.k = spot === 'menu' ? 1 : 0; const from = (innerHeight / 2 - l.at.y) / l.at.s + 0.6; l.hop = from;
-      await tl.wait(grand ? 0.075 * l.i + (l.heavy ? 0.06 * (l.i - 5) : l.word > 1 ? 0.24 : 0) : 0.022 * l.i);
+      await tl.wait(grand ? 0.45 + 0.075 * l.i + (l.heavy ? 0.06 * (l.i - 5) : l.word > 1 ? 0.24 : 0) : 0.022 * l.i);
       await tl.tween(grand ? 0.34 : 0.26, (t) => { if (l.run === run) l.hop = from * (1 - t * t); }, ease.linear);
       if (l.run !== run) return;
       l.bump(l.heavy ? 11 : 8); if (grand || l.i % 4 === 0) audio.play('letter', l.i % 5);
       if (grand) this.dust(l);
       // Het zware woord laat de rest even meedeuken
-      if (grand && l.heavy) for (const o of this.letters) if (o !== l && o.hop === 0) o.bump(2.2);
+      if (grand && l.heavy) { this.onThud(); for (const o of this.letters) if (o !== l && o.hop === 0) o.bump(2.2); }
     }));
     if (grand && run === this.runs) audio.play('title');
   }
-  private dust(l: Letter) { const { x, y, s } = l.at; this.puffs.burst(new Vector3(x, y + s * 0.02, s * 0.2), { count: l.heavy ? 7 : 5, size: s * (l.heavy ? 0.12 : 0.13), speed: s * 2.3, up: s * 0.5, ring: s * 0.2, life: 0.42, upright: true }); }
+  private dust(l: Letter) { const { x, y, s } = l.at; this.puffs.burst(new Vector3(x, y - s * 0.06, -s * 0.9), { count: l.heavy ? 9 : 6, size: s * (l.heavy ? 0.19 : 0.13), speed: s * (l.heavy ? 3.4 : 2.7), up: s * 0.25, ring: s * 0.3, life: 0.42, upright: true }); }
 
   /** Van titelplek naar menuplek of terug: elke letter neemt zijn eigen boogje. */
   private async slide(tl: Timeline, l: Letter, spot: TitleSpot, run: number) {

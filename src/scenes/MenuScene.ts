@@ -15,11 +15,11 @@ const TAN = Math.tan(18 * Math.PI / 180), HERO = 2.4, DEG = Math.PI / 180;
 /** Losse groepsfoto voor titel en menu, en waar de anderen wachten als één held in de schijnwerper staat. */
 const PHOTO = [[-3.05, 1.75, 0.2], [-1.05, 2.5, 0.06], [1.05, 1.9, -0.08], [2.95, 2.45, -0.24]], SMALL = [[-2.45, 1.7, 0.16], [-0.85, 2.6, 0.05], [0.85, 1.8, -0.06], [2.4, 2.5, -0.18]];
 /** In de schijnwerper, met de anderen wachtend bij het loket. */
-const STAR = [-0.4, 2.2], BEHIND = [[0.9, -1.7, -0.7], [2.3, -2.1, -0.95], [3.7, -1.5, -1.1]];
+const STAR = [-0.4, 2.2], BEHIND = [[0.9, -1.7, -0.7], [2.3, -2.1, -0.95], [0.55, -3, -0.6]], BEHIND_TALL = [[3.9, 1.4, -1.3], [2.4, -2, -0.95], [3.6, -1.6, -1.1]];
 /** Aan het loket: de eerste koopt kaartjes, de rest kijkt om. */
-const QUEUE = [[4, -2.7, 2.5], [2.1, -3.1, -0.45], [0.5, -3.3, -0.35], [4.3, -0.5, -0.8]];
+const QUEUE = [[4, -2.7, 2.5], [1.8, -3.1, -0.4], [3.1, -3.8, -0.5], [4.3, -0.5, -0.8]];
 /** Rond de klok, waar je aan de knoppen draait. */
-const CLOCK = [[-6.2, -4.3, 0.25], [-3.3, -4.6, -0.25], [-7.7, -5, 0.5], [-2, -5.5, -0.5]];
+const CLOCK = [[-5.3, -5, 0.3], [-4.05, -4.2, 0.12], [-2.8, -5, -0.12], [-1.65, -4.3, -0.3]];
 /** Waar iedereen zich mee bezighoudt op het perron: één held tegelijk, dan weer rust. */
 const PASTIME: [Mood, number][] = [['wave', 1.7], ['think', 2.6], ['dance', 2.4], ['clap', 1.5], ['wave', 1.7]];
 
@@ -53,6 +53,7 @@ export class MenuScene implements Stage {
     this.group.add(...this.cast, this.puffs, this.light);
     world.scene.add(this.group);
     engine.camera.add(this.title); world.scene.add(engine.camera);
+    this.title.onThud = () => { engine.shake(0.07, 0.16); this.cast.forEach((a) => a.bump(2.4)); };
     const measure = () => { this.title.layout(engine.camera); document.documentElement.style.setProperty('--slot', `${Math.floor(this.row().size * this.row().gap)}px`); if (this.group.visible) this.arrange('zet'); };
     engine.onResize.add(measure); measure();
     engine.renderer.domElement.addEventListener('pointerdown', (e) => {
@@ -84,19 +85,19 @@ export class MenuScene implements Stage {
   private get low() { return innerHeight < 520 && !this.tall; }
   /** De rij helden met kaartjes: zo groot als de breedte toelaat, maar altijd met plaats voor kop en kaartje. */
   private row() {
-    const W = innerWidth, H = innerHeight, gap = W < 560 ? 1.72 : this.low ? 2.75 : 2.3;
+    const W = innerWidth, H = innerHeight, gap = W < 560 ? 1.5 : this.low ? 2.75 : 2.3;
     return { gap, size: Math.min((this.tall ? W * 0.97 / 4 : W * 0.215) / gap, H * 0.4 / HERO) };
   }
 
   private pose = (): Pose => {
     const W = innerWidth, H = innerHeight, { tall, low } = this, feet = onDeck(0, 2.15);
     switch (this.screen) {
-      case 'title': return this.shot(tall ? { at: feet, x: 0.5, y: 0.8, size: Math.min(W / 6.6, H * 0.27 / HERO), pitch: -1 } : { at: feet, x: 0.5, y: 0.83, size: Math.min(W * 0.66 / 8, H * 0.3 / HERO), pitch: -6 });
-      case 'menu': return this.shot(tall ? { at: feet, x: 0.5, y: 0.525, size: Math.min(W / 6.5, H * 0.24 / HERO), pitch: 4 } : { at: feet, x: low ? 0.7 : 0.685, y: 0.88, size: Math.min(W * 0.55 / 8, H * 0.35 / HERO), pitch: -5 });
-      case 'characters': return this.shot({ at: onDeck(STAR[0], STAR[1]), yaw: 1, ...(tall ? { x: 0.5, y: 0.62, size: H * 0.34 / HERO, pitch: 3 } : { x: low ? 0.3 : 0.33, y: low ? 0.8 : 0.85, size: H * 0.6 / HERO, pitch: -1 }) });
-      case 'online': return this.shot({ at: OFFICE, yaw: 0.7, pitch: 2, ...(tall ? { x: 0.5, y: 0.34, size: Math.min(W * 0.72 / 4.2, H * 0.24 / 4.2) } : { x: 0.24, y: 0.66, size: H * 0.54 / 4.2 }) });
-      case 'settings': return this.shot({ at: onDeck(-4.75, -6.9), yaw: -0.12, ...(tall ? { x: 0.5, y: 0.4, size: H * 0.27 / 5, pitch: -7 } : { x: 0.2, y: 0.86, size: H * 0.72 / 5.6, pitch: -9 }) });
-      default: { const { size } = this.row(), room = this.screen === 'room'; return this.shot({ at: onDeck(0, 2.35), x: 0.5, y: tall ? (room ? 0.49 : 0.47) : low ? 0.6 : 0.56, size, pitch: tall ? 4 : 9 }); }
+      case 'title': return this.shot(tall ? { at: feet, x: 0.5, y: 0.8, size: Math.min(W / 6.6, H * 0.27 / HERO), pitch: -1 } : { at: feet, x: 0.5, y: 0.85, size: Math.min(W * 0.66 / 8, H * 0.3 / HERO), pitch: -8 });
+      case 'menu': return this.shot(tall ? { at: feet, x: 0.5, y: 0.525, size: Math.min(W / 6.5, H * 0.24 / HERO), pitch: 4 } : { at: feet, x: low ? 0.7 : 0.695, y: 0.88, size: Math.min(W * 0.55 / 8, H * 0.35 / HERO), pitch: -5 });
+      case 'characters': return this.shot({ at: onDeck(STAR[0], STAR[1]), yaw: 1, ...(tall ? { x: 0.5, y: 0.585, size: H * 0.315 / HERO, pitch: 3 } : { x: low ? 0.3 : 0.33, y: low ? 0.77 : 0.85, size: H * (low ? 0.57 : 0.6) / HERO, pitch: -1 }) });
+      case 'online': return this.shot({ at: OFFICE, yaw: 0.7, ...(tall ? W < 620 ? { x: 0.5, y: 0.272, size: H * 0.19 / 4.2, pitch: 7 } : { x: 0.5, y: 0.47, size: H * 0.3 / 4.2, pitch: 5 } : { x: 0.265, y: 0.66, size: H * 0.54 / 4.2, pitch: 2 }) });
+      case 'settings': return this.shot({ at: onDeck(-4.75, -6.9), yaw: -0.12, ...(tall ? { x: 0.5, y: 0.4, size: H * 0.05, pitch: -2 } : { x: 0.2, y: 0.84, size: H * 0.72 / 5.6, pitch: -9 }) });
+      default: { const { size } = this.row(); return this.shot({ at: onDeck(0, 2.35), x: 0.5, y: tall ? 0.52 : low ? 0.565 : 0.56, size, pitch: tall ? 4 : 13 }); }
     }
   };
 
@@ -112,6 +113,8 @@ export class MenuScene implements Stage {
     this.group.visible = true; this.screen = screen; this.tagged = [];
     if (screen === 'title') void this.title.show(tl, 'titel', true); else if (screen === 'menu') void this.title.show(tl, 'menu'); else void this.title.hide(tl);
     if (from === 'title' && screen === 'menu') this.title.bounce(tl);
+    // Iedereen kijkt omhoog zolang er letters uit de lucht vallen
+    if (screen === 'title') { this.cast.forEach((a) => a.watch(onDeck(0, 6).setY(DECK + 9))); void tl.wait(2).then(() => this.cast.forEach((a) => a.watch(null))); }
     this.fresh = screen === 'setup' || screen === 'room';
     if (!this.fresh) { this.order = [...settings.characters]; this.arrange('loop'); }
     // Boven de hoofden langs als het doel achter de helden ligt
@@ -123,11 +126,11 @@ export class MenuScene implements Stage {
 
   private spotOf(id: string): Spot {
     const i = this.order.indexOf(id);
-    if (this.screen === 'characters') return id === this.star ? [STAR[0], STAR[1], this.tall ? -1 : -0.84] : BEHIND[this.order.filter((o) => o !== this.star).indexOf(id)];
+    if (this.screen === 'characters') return id === this.star ? [STAR[0], STAR[1], this.tall ? -1 : -0.84] : (this.tall ? BEHIND_TALL : BEHIND)[this.order.filter((o) => o !== this.star).indexOf(id)];
     if (this.screen === 'online') return QUEUE[i];
     if (this.screen === 'settings') return CLOCK[i];
     if (this.screen === 'setup' || this.screen === 'room') return [(i - 1.5) * this.row().gap, 2.35, (1.5 - i) * 0.09];
-    return (innerWidth < 700 ? SMALL : PHOTO)[i];
+    return (this.tall ? SMALL : PHOTO)[i];
   }
 
   /** Stuurt iedereen naar zijn plek voor dit scherm; wie er al staat blijft staan. */
