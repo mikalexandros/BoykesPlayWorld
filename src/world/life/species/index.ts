@@ -3,6 +3,9 @@ import type { Kind } from '../rig';
 import { kokko } from './kokko';
 import { krab } from './krab';
 import { pinguin } from './pinguin';
+import { slak } from './slak';
+import { toekan } from './toekan';
+import { zaadje } from './zaadje';
 
 /**
  * Eén bestand per soort, met één `Kind`. Het systeem doet de rest: bezigheden, gebaren, lopen, kijken, knipperen, hoeden en spullen.
@@ -33,4 +36,4 @@ import { pinguin } from './pinguin';
  * NAKIJKEN: elke bezigheid, elk gebaar uit `gestures.ts`, alle hoeden (`hat`), iets in de hand (`arm.hand`), op de buik (`front`) en voor de mond, en `seat` en `deep`:
  * zit hij op de grond, en drijft hij tot zijn middel?
  */
-export const KINDS: Partial<Record<Species, Kind>> = { kokko, krab, pinguin };
+export const KINDS: Partial<Record<Species, Kind>> = { kokko, krab, pinguin, zaadje, slak, toekan };

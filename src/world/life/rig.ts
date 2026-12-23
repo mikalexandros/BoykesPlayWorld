@@ -1,5 +1,7 @@
 import { BONE, BONES, type Body, type P3 } from './body';
+import type { Moment } from './acts';
 import { P, type Pose } from './pose';
+import type { G } from './gestures';
 
 /** Waar ogen of mond zitten: op bol `at` met straal `r` aan bot `on`, `yaw` en `pitch` vanuit recht vooruit; `roam` = hoe ver ze over de bol schuiven. */
 export interface Feature { on: number; at: P3; r: number; yaw: number; pitch: number; w: number; h: number; roam: number }
@@ -18,6 +20,12 @@ export interface Kind {
   foot: { x: number; z: number; lift: number; seconds: number; reach: number; roll: number; bob: number } | null;
   /** Hoe hij vooruitkomt: stap voor stap, zijwaarts met het gezicht naar de camera, of in sprongetjes. Glijden als `foot` ontbreekt. */
   gait: 'stap' | 'zij' | 'wip';
+  /** Hoe snel hij leeft en loopt vergeleken met de rest (1 = gewoon). Een slak doet alles in slow motion. */
+  tempo?: number; pace?: number;
+  /** Zakt na een sprong nooit harder dan dit: een blad als parachute, een paar vleugels. */
+  glide?: number;
+  /** Gebaren die hij op zijn eigen manier doet; de rest doet hij zoals iedereen. */
+  own?: Partial<typeof G>;
   /** Hoe ver het lijf zakt om op de grond te zitten, en om te drijven; straal van de schaduwvlek. */
   seat: number; deep: number; shade: number;
   /** Slaapt staand in plaats van zittend. */
@@ -25,8 +33,8 @@ export interface Kind {
   /** Waar een hoed staat (en welk bot daaronder verdwijnt als hij de kruin bedekt), en waar iets op de buik hangt. */
   hat: { on: number; at: P3; tilt: number; size: number; hides?: number }; front: P3;
   build(b: Body): void;
-  /** Zet een houding om in botten. `r.stand(p)` doet het gewone werk voor iemand met een hoofd, twee armen en twee voeten. */
-  pose(r: Rig, p: Pose): void;
+  /** Zet een houding om in botten. `r.stand(p)` doet het gewone werk voor iemand met een hoofd, twee armen en twee voeten. `m` heeft de klok en de maat. */
+  pose(r: Rig, p: Pose, m: Moment): void;
 }
 
 export const ROOT = BONES;
