@@ -1,4 +1,4 @@
-import { BackSide, BufferAttribute, BufferGeometry, Color, DataTexture, DataUtils, Group, HalfFloatType, LinearFilter, Mesh, RGFormat, type MeshToonMaterial } from 'three';
+import { BackSide, BufferAttribute, BufferGeometry, Color, DataTexture, DataUtils, FrontSide, Group, HalfFloatType, LinearFilter, Mesh, RGFormat, type MeshToonMaterial } from 'three';
 import { clamp, lerp, noise2, smoothstep } from '../core/noise';
 import type { Region } from '../game/board';
 import { STAGE } from './kit';
@@ -235,8 +235,8 @@ export class Terrain {
       nor.set([-gx / len, 2 * GRID / len, -gz / len], k * 3);
     }
     const mat = landMaterial(), id = new Int32Array(h.length), owner = new Int8Array(h.length).fill(-1), cut = (n: number, c: number) => Math.round((n - 1) * c / CHUNKS);
-    // Alleen vlakken die van de zon af liggen werpen schaduw: geen rafels op de lichte kant van kliffen.
-    mat.shadowSide = BackSide;
+    // Alleen vlakken die van de zon af liggen werpen schaduw, en alleen de buitenkant is te zien: geen rafels op en langs kliffen.
+    mat.shadowSide = BackSide; mat.side = FrontSide;
     // In stukken, zodat land buiten beeld niets kost.
     for (let c = 0; c < CHUNKS * CHUNKS; c++) {
       const from: number[] = [], idx: number[] = [], v = (k: number) => { if (owner[k] !== c) { owner[k] = c; id[k] = from.push(k) - 1; } return id[k]; };

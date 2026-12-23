@@ -91,7 +91,7 @@ export function makeWaterfall(width: number, drop: number, reach = 3): Group {
       void main(){ float x = vUv.x, y = vUv.y*uSize.y, e = min(x,1.-x)*uSize.x, wave = .16*sin(y*1.7-uTime*5.+(x > .5 ? 2. : 0.))+.08*sin(y*3.9-uTime*8.);
         float n = floor(uSize.x*.8+.5), b = x+.10/uSize.x*sin(y*1.3-uTime*3.6); vec3 c = mix(open, lagoon, .30);
         c = mix(c, lagoon, streaks(b, y, n, 1.0, 7.5, .85, 1.1));
-        c = mix(c, mix(lagoon,glint,.62), streaks(b+.37, y, floor(n*1.5), 1.5, 5.4, .62, .95));
+        c = mix(c, mix(lagoon,foam,.55), streaks(b+.37, y, floor(n*1.5), 1.5, 5.4, .62, .95));
         c = mix(c, foam, streaks(b+.11, y, floor(n*2.4), 2.1, 4.2, .46, .72));
         c = mix(c, foam, smoothstep(-1.,1.,(.26+wave-e)/fwidth(e)));
         c = mix(c, foam, smoothstep(-1.,1.,(y-uSize.y+1.0+.75*abs(sin(x*uSize.x*1.5+uTime*1.4))+.25*sin(x*uSize.x*3.7-uTime*2.))/fwidth(y)));
