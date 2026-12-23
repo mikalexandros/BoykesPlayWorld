@@ -43,6 +43,9 @@ export type Channel = keyof typeof LAYOUT;
 export const AT = {} as Record<Channel, number>;
 const names: Channel[] = [];
 for (const [k, n] of Object.entries(LAYOUT) as [Channel, number][]) { AT[k] = names.length; for (let i = 0; i < n; i++) names.push(k); }
+const sided = (s: 'L' | 'R') => ({ shoulder: AT[`shoulder${s}`], arm: AT[`arm${s}`], forearm: AT[`forearm${s}`], hand: AT[`hand${s}`], foot: AT[`foot${s}`], sole: AT[`sole${s}`], knee: AT[`knee${s}`], reach: AT[`reach${s}`], fist: AT[`fist${s}`] });
+/** Plek van de kanalen van één kant. */
+export const LIMBS = { L: sided('L'), R: sided('R') };
 /** Volledige houding van één personage op één moment. */
 export type Frame = Float32Array;
 export const newFrame = (): Frame => new Float32Array(names.length);
@@ -118,8 +121,6 @@ interface Track { c: number; lag: number; time: number[]; /** Per stuk: begin- e
 export class Clip {
   readonly length: number; readonly loop: number | null; readonly hits: [number, number][]; readonly free: boolean;
   private tracks: Track[] = [];
-  /** Kanalen waar deze beweging over gaat. */
-  readonly touches: boolean[] = names.map(() => false);
 
   /** `other` speelt de beweging in spiegelbeeld, zodat twee personages niet hetzelfde doen. */
   constructor(def: ClipDef, spots: Spots, other = false) {
@@ -137,7 +138,6 @@ export class Clip {
         if (at(from) < 0) { const next = on.findIndex((k) => k.time > from); on.splice(next < 0 ? on.length : next, 0, { time: from, ease: 'soft', v: on[next < 0 ? on.length - 1 : next].v }); }
         if (at(this.length) < 0) { const v = on[at(from)].v, last = on[on.length - 1].v; on.push({ time: this.length, ease: 'soft', v: v === null || last === null ? v : near(v, last) }); }
       }
-      this.touches[c] = true;
       const val = on.map((k) => k.v), t: Track = { c, lag: (LAG[names[c]] ?? 0) * (def.drag ?? 1), time: on.map((k) => k.time), v0: [], v1: [], w0: [], w1: [], m0: [], m1: [], ease: [] };
       // Helling in een sleutel: alleen als de beweging daar in dezelfde richting doorgaat, zodat uiterste standen even blijven hangen.
       const slope = on.map((_, i) => {
@@ -176,8 +176,9 @@ export class Clip {
 
 /** Hoeken die een hele slag rond kunnen: daarvan telt alleen het verschil binnen één draai. */
 export const ROUND: boolean[] = names.map((n) => n === 'armL' || n === 'armR' || n === 'spin');
-/** Welke kanalen veren na bij een overgang, en hoe: [stijfheid, demping]. Voeten en ogen gaan recht op hun doel af. */
-export const SPRING: [k: number, d: number][] = names.map((c) => {
-  const [w, z] = /^(foot|sole|knee|air|reach)/.test(c) ? [19, 1] : /^(lids|gaze|lips)/.test(c) ? [26, 1] : /^(hips|move|lean|spin)/.test(c) ? [17, 0.72] : c === 'head' || c === 'neck' ? [13, 0.62] : /^(hand|fist)/.test(c) ? [14, 0.5] : /^(tail|wings|gills)/.test(c) ? [11, 0.45] : [15, 0.62];
-  return [w * w, 2 * z * w];
-});
+/** Hoe strak en gedempt een kanaal naveert bij een overgang. Voeten en ogen gaan recht op hun doel af, het hoofd is zwaar. */
+const WEIGHT: [part: RegExp, w: number, z: number][] = [
+  [/^(foot|sole|knee|air|reach)/, 19, 1], [/^(lids|gaze|lips)/, 26, 1], [/^(hips|move|lean|spin)/, 17, 0.72], [/^(head|neck)/, 13, 0.62], [/^(hand|fist)/, 14, 0.5], [/^(tail|wings|gills)/, 11, 0.45], [/./, 15, 0.62],
+];
+const weight = names.map((n) => WEIGHT.find(([part]) => part.test(n))!);
+export const STIFF = weight.map(([, w]) => w * w), DRAG = weight.map(([, w, z]) => 2 * z * w);

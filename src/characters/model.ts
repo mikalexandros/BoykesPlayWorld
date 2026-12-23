@@ -18,12 +18,26 @@ const FLEX: Record<Flex, string> = {
 /** Zwaai van de losse onderdelen per exemplaar: opzij, naar voren, omhoog. */
 export interface FlexUniforms { uLife: { value: number }; uBend: { value: Vector3 } }
 
+/** De textuur is wat donker en grijzig: iets meer licht in het midden en vollere kleuren. */
+const PAINT = `{ float y = max(dot(diffuseColor.rgb, vec3(.3, .59, .11)), 1e-4); diffuseColor.rgb = max(mix(vec3(y), diffuseColor.rgb, 1.1), 0.) * pow(y, -.06); }`;
+/** Zacht licht van schuin boven de camera, alleen voor de helden: zo blijven ze helder en rond, ook met de zon in hun rug. */
+const LAMP = `{ vec3 lamp = normalize(normalize(vViewPosition) + .75 * (viewMatrix * vec4(0., 1., 0., 0.)).xyz); float soft = .5 + .5 * dot(normal, lamp);
+  reflectedLight.indirectDiffuse += diffuseColor.rgb * mix(-.1, .56, soft * soft); }`;
+/** Slagschaduw van wat vlak voor hem zit, ook van zijn eigen lijf, vangt een held niet: op een gezicht worden dat vlekken. */
+const UNSPOTTED = `#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+  { mat4 m = directionalShadowMatrix[0]; vDirectionalShadowCoord[0].z -= 1.4 * length(vec3(m[0].z, m[1].z, m[2].z)); }
+#endif`;
+
 function material(def: CharacterDef, map: Texture, normalMap: Texture | null): MeshToonMaterial {
   map.anisotropy = 8;
   const m = clay({ rim: 0.55, glow: 0.34, textured: true, colorGLSL: faceGLSL(def.face), attributesGLSL: { vertex: `uniform float uLife; uniform vec3 uBend; ${FACE_VERTEX.pars}`, assign: FACE_VERTEX.assign + def.flex.map((f) => FLEX[f]).join('\n'), fragment: FACE_PARS } });
-  m.map = map; m.normalMap = normalMap;
-  const base = m.onBeforeCompile;
-  m.onBeforeCompile = (s, r) => { base(s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FACE_NORMAL}`); };
+  m.map = map; m.normalMap = normalMap; m.normalScale.setScalar(0.42);
+  const base = m.onBeforeCompile, after = (src: string, chunk: string, code: string) => src.replace(`#include <${chunk}>`, `#include <${chunk}>\n${code}`);
+  m.onBeforeCompile = (s, r) => {
+    base(s, r);
+    s.vertexShader = after(s.vertexShader, 'shadowmap_vertex', UNSPOTTED);
+    s.fragmentShader = after(after(after(s.fragmentShader, 'normal_fragment_maps', FACE_NORMAL), 'alphamap_fragment', PAINT), 'aomap_fragment', LAMP);
+  };
   return m;
 }
 
