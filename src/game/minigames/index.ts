@@ -1,8 +1,12 @@
+import { Ballon } from './ballon';
 import type { MiniGame } from './base';
 import { Golf } from './golf';
+import { Koffer } from './koffer';
 import type { MiniId } from './list';
 import { Palm } from './palm';
 import { Parel } from './parel';
+import { Perron } from './perron';
+import { Trommel } from './trommel';
 import { Vang } from './vang';
 
 export function createMini(id: MiniId, seats: number, seed: number): MiniGame {
@@ -11,6 +15,10 @@ export function createMini(id: MiniId, seats: number, seed: number): MiniGame {
     case 'palm': return new Palm(seats, seed);
     case 'parel': return new Parel(seats, seed);
     case 'vang': return new Vang(seats, seed);
+    case 'perron': return new Perron(seats, seed);
+    case 'koffer': return new Koffer(seats, seed);
+    case 'trommel': return new Trommel(seats, seed);
+    case 'ballon': return new Ballon(seats, seed);
   }
 }
 

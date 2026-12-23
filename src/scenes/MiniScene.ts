@@ -16,7 +16,7 @@ import { createView } from './minigames';
 import type { MiniView } from './minigames/view';
 import { Particles } from './Particles';
 
-const SOUND: Partial<Record<MiniCue['kind'], Sound>> = { jump: 'jump', out: 'splash', climb: 'climb', bonk: 'bonk', top: 'boost', stop: 'aim', round: 'count', turn: 'hop', catch: 'catch', gold: 'gold', hurt: 'bonk' };
+const SOUND: Partial<Record<MiniCue['kind'], Sound>> = { jump: 'jump', out: 'splash', climb: 'climb', bonk: 'bonk', top: 'boost', stop: 'aim', round: 'count', turn: 'hop', catch: 'catch', gold: 'gold', hurt: 'bonk', warn: 'gasp', look: 'whistle', drop: 'aim', hit: 'hit', tok: 'tick', puff: 'pop' };
 /** Hoe vaak de eigen stand naar de anderen gaat, en hoelang we op een stil apparaat wachten. */
 const SEND_EVERY = 0.1, SILENT = 5;
 

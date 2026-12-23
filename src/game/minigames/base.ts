@@ -3,7 +3,8 @@ import type { MiniId } from './list';
 
 /** Moment waarop beeld en geluid reageren. `seat` = plek in de minigame, of -1 voor iedereen. */
 export interface MiniCue {
-  kind: 'jump' | 'clear' | 'out' | 'climb' | 'bonk' | 'top' | 'stop' | 'round' | 'turn' | 'catch' | 'gold' | 'hurt';
+  kind: 'jump' | 'clear' | 'out' | 'climb' | 'bonk' | 'top' | 'stop' | 'round' | 'turn' | 'catch' | 'gold' | 'hurt'
+    | 'warn' | 'look' | 'away' | 'drop' | 'hit' | 'miss' | 'tok' | 'beat' | 'puff';
   seat: number;
   value: number;
 }
