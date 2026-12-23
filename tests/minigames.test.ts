@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeRandom } from '../src/core/rng';
 import { createMini, simulateMini } from '../src/game/minigames';
+import { validPlaces } from '../src/game/minigames/base';
 import { MINIGAMES } from '../src/game/minigames/list';
 
 describe.each(MINIGAMES)('$name', ({ id }) => {
@@ -10,12 +11,15 @@ describe.each(MINIGAMES)('$name', ({ id }) => {
       let t = 0;
       while (!g.done && t < 120) { g.advance(1 / 30); t += 1 / 30; }
       expect(t).toBeLessThan(60);
-      expect([...g.ranking()].sort()).toEqual([0, 1, 2, 3]);
+      const { ranking, places } = g.outcome([4, 5, 6, 7]);
+      expect([...ranking].sort()).toEqual([4, 5, 6, 7]); expect(validPlaces(places, 4)).toBe(true);
+      // Niemand drukte: wie dan dezelfde stand heeft, deelt een plaats.
+      ranking.forEach((p, i) => { if (i) expect(places[i] === places[i - 1]).toBe(Math.abs(g.score(p - 4) - g.score(ranking[i - 1] - 4)) < 1e-3); });
     }
   });
   it('geeft elke plek met bots ongeveer evenveel kans', () => {
     const wins = [0, 0, 0, 0], random = makeRandom(3);
-    for (let seed = 1; seed <= 600; seed++) wins[simulateMini(id, [0, 1, 2, 3], seed, random)[0]]++;
+    for (let seed = 1; seed <= 600; seed++) wins[simulateMini(id, [0, 1, 2, 3], seed, random).ranking[0]]++;
     for (const w of wins) { expect(w / 600).toBeGreaterThan(0.17); expect(w / 600).toBeLessThan(0.36); }
   });
   it('beloont een betere bot', () => {

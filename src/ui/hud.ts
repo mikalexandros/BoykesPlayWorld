@@ -1,15 +1,16 @@
 import type { CharacterDef } from '../characters/roster';
 import { audio } from '../core/audio';
 import { reducedMotion } from '../core/settings';
-import { itemInfo, type ItemId } from '../game/items';
+import { gemCount, itemInfo, type ItemId } from '../game/items';
 import type { GoodsIcons } from '../world/goods';
 import { button, h, panel, svg } from './dom';
 import type { Portraits } from './screens';
 import { bagRow, counter, gemTag, itemCard, type BagItem, type Counter } from './shop';
 
-export interface RouteOption { to: number; name: string; hint: string; steps: number; color: string }
+export interface RouteOption { to: number; name: string; hint: string; steps: number; /** Gems die er groeien, en of er een winkel aan ligt. */ gems: number; shop: boolean; color: string }
 export interface Result { def: CharacterDef; name: string; human: boolean; left: number; spins: number }
-export interface Contender { player: number; def: CharacterDef; name: string; left: number }
+/** Iemand om uit te kiezen. `note` is de regel onder de naam, `loot` wat er in de tas zit. */
+export interface Contender { player: number; def: CharacterDef; name: string; note: string; loot?: readonly ItemId[] }
 /** Keuze aan het begin van een beurt: draaien, of eerst een voorwerp gebruiken. */
 export type TurnChoice = { item: ItemId; target?: number; steps?: number } | null;
 
@@ -159,9 +160,10 @@ export class Hud {
     return new Promise((done) => {
       const choose = (c: TurnChoice) => { audio.play('click'); this.clear(); done(c); };
       const open = (id: ItemId) => {
-        const { ask } = itemInfo(id);
-        this.ask(itemCard(this.icons, id, ask === 'getal' ? [1, 2, 3, 4, 5].map((n) => button(String(n), () => choose({ item: id, steps: n }), 'small number'))
-          : ask === 'speler' ? rivals(id).map((c) => h('button', { type: 'button', class: 'target', style: `--c:${c.def.color}`, onclick: () => choose({ item: id, target: c.player }) }, h('img', { src: this.portraits[c.def.id], alt: '' }), h('strong', {}, c.name)))
+        const { ask, off } = itemInfo(id);
+        if (!bag.some((b) => b.id === id && b.usable)) return this.ask(itemCard(this.icons, id, off ?? '', [], start));
+        this.ask(itemCard(this.icons, id, id === 'slinger' ? 'In plaats van draaien.' : 'Daarna draai je gewoon.', ask === 'getal' ? [1, 2, 3, 4, 5].map((n) => button(String(n), () => choose({ item: id, steps: n }), 'small number'))
+          : ask === 'speler' ? rivals(id).map((c) => h('button', { type: 'button', class: 'target', style: `--c:${c.def.color}`, onclick: () => choose({ item: id, target: c.player }) }, h('img', { src: this.portraits[c.def.id], alt: '' }), h('span', {}, h('strong', {}, c.name), h('small', {}, c.note, ...(c.loot ?? []).map((i) => h('img', { class: 'good', src: this.icons[i], alt: itemInfo(i).name }))))))
           : [button('Gebruik', () => choose({ item: id }), 'primary')], start));
       };
       const start = () => this.ask(h('div', { class: 'turn' }, this.press(label, () => done(null)), bag.length ? bagRow(this.icons, bag, open) : null));
@@ -169,8 +171,25 @@ export class Hud {
     });
   }
 
-  /** In de winkel: iets kopen, of niets en weer verder. */
-  waitShop(c: Counter): Promise<ItemId | null> { return new Promise((done) => this.ask(counter(this.icons, c, (id) => { this.clear(); done(id); }))); }
+  /**
+   * In de winkel: iets kopen, of niets en weer verder. Kopen gaat in twee tikken, en pas als er even niet getikt is:
+   * wie nog op de draaiknop stond te hameren, staat anders meteen weer buiten of heeft iets gekocht.
+   */
+  waitShop(c: Counter): Promise<ItemId | null> {
+    return new Promise((done) => {
+      let since = performance.now(), calm = false;
+      const rest = () => { const now = performance.now(); calm ||= now - since > 700; since = now; return calm; };
+      const leave = (id: ItemId | null) => { audio.play('click'); this.clear(); done(id); };
+      const look = (id: ItemId) => {
+        const shown = performance.now(), { price } = itemInfo(id);
+        audio.play('click');
+        this.ask(itemCard(this.icons, id, c.bag.includes(id) ? 'Je hebt er al een in je tas.' : '', [button(`Koop voor ${price} gems`, () => { if (performance.now() - shown > 350) leave(id); }, 'primary buy')], shelf));
+        this.action.querySelector<HTMLElement>('[data-back]')?.focus({ preventScroll: true });
+      };
+      const shelf = () => this.ask(counter(this.icons, c, (id) => { if (rest()) { if (id) look(id); else leave(null); } }));
+      shelf();
+    });
+  }
   /** Iemand op een ander apparaat is aan zet. Staan er al schelpen in beeld, dan vertellen die genoeg. */
   waiting(text: string) {
     if (this.action.querySelector('.treasure')) return;
@@ -181,7 +200,7 @@ export class Hud {
   waitOpponent(list: Contender[]): Promise<number> {
     return new Promise((done) => this.ask(h('div', { class: 'rivals' }, h('p', { class: 'asks' }, h('span', { class: 'medal' }, this.cards[this.active].el.querySelector('img')!.cloneNode()), versus(), h('span', {}, h('strong', {}, 'Duel!'), ' Wie daag je uit?')),
       ...list.map((c, i) => h('button', { type: 'button', class: 'rival', style: `--c:${c.def.color};--i:${i};${fit(c.name)}`, onclick: () => { audio.play('click'); this.clear(); done(c.player); } },
-        h('span', { class: 'medal' }, h('img', { src: this.portraits[c.def.id], alt: '' })), h('strong', {}, c.name), h('small', {}, `nog ${c.left}`))))));
+        h('span', { class: 'medal' }, h('img', { src: this.portraits[c.def.id], alt: '' })), h('strong', {}, c.name), h('small', {}, c.note))))));
   }
 
   private shells: HTMLButtonElement[] = [];
@@ -197,14 +216,14 @@ export class Hud {
   keepShells() { this.ask(h('div', { class: 'treasure kept' }, h('p', { class: 'asks' }, 'En erin zit…'), ...this.shells)); }
   /** De gekozen schelp gaat open; daarna laten de andere twee zien wat erin zat. */
   revealShells(shell: number, values: number[]) {
-    this.shells.forEach((s, i) => { s.disabled = true; s.querySelector('b')!.textContent = `+${values[i]}`; s.classList.add(i === shell ? 'picked' : 'other'); });
+    this.shells.forEach((s, i) => { s.disabled = true; s.querySelector('b')!.replaceChildren(String(values[i]), h('small', {}, 'stappen')); s.classList.add(i === shell ? 'picked' : 'other'); });
   }
   waitSkip(onSkip: () => void) { this.ask(button('Overslaan', () => { this.clear(); onSkip(); }, 'small skip')); }
 
   waitRoute(options: RouteOption[], remaining: number): Promise<number> {
     return new Promise((done) => this.ask(h('div', { class: 'routes' }, h('p', { class: 'asks' }, h('strong', {}, 'Kies je route'), ` nog ${remaining} ${remaining === 1 ? 'stap' : 'stappen'}`),
       ...options.map((o) => h('button', { type: 'button', class: 'route', style: `--c:${o.color}`, onclick: () => { audio.play('click'); this.clear(); done(o.to); } },
-        h('strong', {}, o.name), h('span', {}, o.hint), h('small', {}, `${o.steps} vakjes`))))));
+        h('strong', {}, o.name), h('span', {}, o.hint), h('small', {}, [`${o.steps} vakjes`, o.gems ? gemCount(o.gems) : '', o.shop ? 'winkel' : ''].filter(Boolean).join(' · ')))))));
   }
 
   confirm(leave: () => void) {

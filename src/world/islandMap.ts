@@ -21,8 +21,8 @@ export interface BranchDef {
 }
 export interface ShopDef extends Shop {
   name: string;
-  /** Wie er achter de toonbank staat. */
-  keeper: Species;
+  /** Wie er achter de toonbank staat, en wat die roept als je binnenloopt. */
+  keeper: Species; hello: string;
   /** Vakjes voor de deur: nummers op de route, of op het hoofdpad zonder route. */
   route?: string; tiles: number[];
   /** Plek van de winkel; de toonbank kijkt naar het zuiden, naar het pad en de camera. */
@@ -88,15 +88,15 @@ export const KOKOS: MapDef = {
     { x: -30, z: 68, r: 11, h: 1.5 }, { x: 8, z: 58, r: 8, h: 2 }, { x: -70, z: -2, r: 9, h: 4 }, { x: 66, z: 50, r: 9, h: 4 },
   ],
   shops: [
-    { id: 'schaar', name: 'De Gouden Schaar', keeper: 'krab', special: 'krab', tiles: [10, 11], at: [-10.7, 1.76, 35.2] },
-    { id: 'boot', name: 'Boot & Buit', keeper: 'kokko', special: 'meeuw', route: 'lagune', tiles: [2, 3], at: [-24.5, 0, 48.4] },
-    { id: 'toko', name: 'Toekan Toko', keeper: 'toekan', special: 'slinger', tiles: [20, 21], at: [30.9, 5.3, 31] },
-    { id: 'ballon', name: 'Luchtkasteel', keeper: 'pinguin', special: 'wissel', tiles: [28, 29], at: [37.4, 6.4, 8.2] },
-    { id: 'gat', name: 'Het Gat in de Markt', keeper: 'mol', special: 'raket', tiles: [38, 39], at: [3.4, 4.45, -8.5] },
-    { id: 'wol', name: 'Wol & Wind', keeper: 'schaap', special: 'wolk', route: 'richel', tiles: [5, 6], at: [17.6, 12.78, -24.8] },
-    { id: 'neus', name: 'De Natte Neus', keeper: 'zeehond', special: 'bel', tiles: [48, 49], at: [-35.4, 2.1, -11.6] },
-    { id: 'spoed', name: 'Haast & Spoed', keeper: 'slak', special: 'karamel', tiles: [58, 59], at: [-43.2, 5.16, -42.8] },
-    { id: 'naald', name: 'Heet van de Naald', keeper: 'vonk', special: 'duel', tiles: [66, 67], at: [-7.9, 10, -45.2] },
+    { id: 'schaar', name: 'De Gouden Schaar', keeper: 'krab', hello: 'Knip, knip! Wie zullen we eens knijpen?', special: 'krab', tiles: [10, 11], at: [-10.7, 1.76, 35.2] },
+    { id: 'boot', name: 'Boot & Buit', keeper: 'kokko', hello: 'Ahoi! Wat de meeuw pikt, mag jij houden.', special: 'meeuw', route: 'lagune', tiles: [2, 3], at: [-24.5, 0, 48.4] },
+    { id: 'toko', name: 'Toekan Toko', keeper: 'toekan', hello: 'Draai er niet omheen, koop een slinger!', special: 'slinger', tiles: [20, 21], at: [30.9, 5.3, 31] },
+    { id: 'ballon', name: 'Luchtkasteel', keeper: 'pinguin', hello: 'Niet omlaag kijken! Wel naar mijn spullen.', special: 'wissel', tiles: [28, 29], at: [37.4, 6.4, 8.2] },
+    { id: 'gat', name: 'Het Gat in de Markt', keeper: 'mol', hello: 'Ik zie bijna niks, maar mijn prijzen zijn scherp.', special: 'raket', tiles: [38, 39], at: [3.4, 4.45, -8.5] },
+    { id: 'wol', name: 'Wol & Wind', keeper: 'schaap', hello: 'Bèèèst weer vandaag. Zal ik dat veranderen?', special: 'wolk', route: 'richel', tiles: [5, 6], at: [17.6, 12.78, -24.8] },
+    { id: 'neus', name: 'De Natte Neus', keeper: 'zeehond', hello: 'Fris gewassen! Wie wil er in een zeepbel?', special: 'bel', tiles: [48, 49], at: [-35.4, 2.1, -11.6] },
+    { id: 'spoed', name: 'Haast & Spoed', keeper: 'slak', hello: 'Ogenblikje… ik kom er… bijna… aan.', special: 'karamel', tiles: [58, 59], at: [-43.2, 5.16, -42.8] },
+    { id: 'naald', name: 'Heet van de Naald', keeper: 'vonk', hello: 'Pas op, heet! Wie durft er een duel aan?', special: 'duel', tiles: [66, 67], at: [-7.9, 10, -45.2] },
   ],
   gems: [2, 6, 8, 13, 15, 18, 23, 26, 33, 36, 41, 43, 46, 51, 54, 57, 61, 64, 69],
 };

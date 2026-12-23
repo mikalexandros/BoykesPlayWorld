@@ -11,6 +11,8 @@ import { buildWorldMap } from '../src/world/islandMap';
 const map = buildWorldMap();
 const { board } = map;
 
+/** Uitslag zonder gelijke plekken. */
+const inOrder = (...ranking: number[]) => ({ ranking, places: ranking.map((_, i) => i) });
 /** Speelt een hele race uit; minigames hebben een willekeurige winnaar. */
 function play(seed: number, pick?: (m: Match, options: number[]) => number) {
   const m = new Match(board, 4, seed), rand = makeRandom(seed), log: GameEvent[] = [];
@@ -18,7 +20,7 @@ function play(seed: number, pick?: (m: Match, options: number[]) => number) {
     const s = m.state, player = s.current;
     if (s.phase === 'minigame') {
       const ranking = [...s.mini!.players]; ranking.unshift(...ranking.splice(Math.floor(rand() * ranking.length), 1));
-      log.push(...m.dispatch({ type: 'result', player, ranking }));
+      log.push(...m.dispatch({ type: 'result', player, ...inOrder(...ranking) }));
     } else if (s.phase === 'choose' && pick) log.push(...m.dispatch({ type: 'choose', player, to: pick(m, board.tiles[s.players[player].tile].next) }));
     else log.push(...m.dispatch(botCommand(m, rand)));
   }
@@ -108,8 +110,9 @@ describe('spelregels', () => {
       expect(() => m.dispatch({ type: 'challenge', player: 0, opponent: 0 })).toThrow();
       m.dispatch({ type: 'challenge', player: 0, opponent: 2 });
       expect(m.state.mini!.players).toEqual([0, 2]);
-      expect(() => m.dispatch({ type: 'result', player: 0, ranking: [0, 1] })).toThrow();
-      m.dispatch({ type: 'result', player: 0, ranking: wins ? [0, 2] : [2, 0] });
+      expect(() => m.dispatch({ type: 'result', player: 0, ...inOrder(0, 1) })).toThrow();
+      for (const places of [undefined, [0], [1, 0], [0, 2], [0, 0.5], [1, 1]]) expect(() => m.dispatch({ type: 'result', player: 0, ranking: [0, 2], places } as never), String(places)).toThrow();
+      m.dispatch({ type: 'result', player: 0, ...(wins ? inOrder(0, 2) : inOrder(2, 0)) });
       expect(m.state.phase).toBe(wins ? 'treasure' : 'spin');
       if (wins) { const e = m.dispatch({ type: 'open', player: 0, shell: 1 })[0]; expect(e.type === 'treasure' && [...e.values].sort()).toEqual([...TREASURE.duel].sort()); }
       expect(m.state.players[2].tile).toBe(0);
@@ -173,13 +176,19 @@ describe('gems', () => {
   });
   it('gaan na een minigame naar iedereen die meedeed, de winnaar het meest', () => {
     const { m } = spinTo(slotOf('party'));
-    const events = m.dispatch({ type: 'result', player: 0, ranking: [2, 0, 3, 1] });
+    const events = m.dispatch({ type: 'result', player: 0, ...inOrder(2, 0, 3, 1) });
     expect(m.state.players.map((p) => p.gems - START_GEMS)).toEqual([PRIZE_GEMS.party[1], PRIZE_GEMS.party[3], PRIZE_GEMS.party[0], PRIZE_GEMS.party[2]]);
     expect(events.filter((e) => e.type === 'gems')).toHaveLength(4);
     const duel = spinTo(slotOf('duel')).m;
     duel.dispatch({ type: 'challenge', player: 0, opponent: 3 });
-    duel.dispatch({ type: 'result', player: 0, ranking: [3, 0] });
+    duel.dispatch({ type: 'result', player: 0, ...inOrder(3, 0) });
     expect(duel.state.players.map((p) => p.gems - START_GEMS)).toEqual([PRIZE_GEMS.duel[1], 0, 0, PRIZE_GEMS.duel[0]]);
+  });
+  it('zijn gelijk voor wie even goed was, en de schelp is dan voor wie draaide', () => {
+    const { m } = spinTo(slotOf('party')), [a, b] = PRIZE_GEMS.party;
+    m.dispatch({ type: 'result', player: 0, ranking: [0, 2, 1, 3], places: [0, 0, 2, 2] });
+    expect(m.state.players.map((p) => p.gems - START_GEMS)).toEqual([a, PRIZE_GEMS.party[2], a, PRIZE_GEMS.party[2]]);
+    expect(m.state.phase).toBe('treasure'); expect(b).toBeLessThan(a);
   });
   it('kloppen altijd met wat er is verdiend, uitgegeven en gepikt', () => {
     for (let seed = 1; seed <= 60; seed++) {
@@ -262,7 +271,7 @@ describe('winkels', () => {
     expect(kinds(back.dispatch({ type: 'roll', player: 0 }))).toEqual(['rolled', 'back', 'shop']);
     const { m } = spinTo(slotOf('duel')); place(m.state.players[0], 10); m.state.players[0].gems = 50;
     m.dispatch({ type: 'challenge', player: 0, opponent: 1 });
-    expect(kinds(m.dispatch({ type: 'result', player: 0, ranking: [1, 0] }))).not.toContain('shop');
+    expect(kinds(m.dispatch({ type: 'result', player: 0, ...inOrder(1, 0) }))).not.toContain('shop');
   });
 });
 
@@ -287,11 +296,16 @@ describe('voorwerpen', () => {
       expect(m.state.players[0].tile).toBe(54 + steps);
     }
   });
-  it('kokosraket: vliegt over karamel en langs winkels, en daarna draai je nog', () => {
+  it('kokosraket: vliegt over karamel, mag bij een winkel naar binnen, en daarna draai je nog', () => {
     const m = holding(['raket'], [6, 0, 0, 0]); m.state.traps = [{ tile: 8, by: 2 }]; m.state.players[0].gems = 60;
-    expect(kinds(m.dispatch({ type: 'use', player: 0, item: 'raket' }))).toEqual(['used', ...Array(ROCKET).fill('step')]);
-    expect(board.tiles[m.state.players[0].tile].shop).toBe('schaar');
-    expect(m.state).toMatchObject({ phase: 'spin', current: 0, extra: null, used: true, traps: [{ tile: 8, by: 2 }] });
+    expect(kinds(m.dispatch({ type: 'use', player: 0, item: 'raket' }))).toEqual(['used', ...Array(ROCKET).fill('step'), 'shop']);
+    expect(m.state).toMatchObject({ phase: 'shop', current: 0, traps: [{ tile: 8, by: 2 }] });
+    expect(kinds(m.dispatch({ type: 'leave', player: 0 }))).toEqual(['left']);
+    expect(m.state).toMatchObject({ phase: 'spin', current: 0, extra: null, used: true });
+    // Niets te kopen? Dan een handje gems en ook gewoon verder.
+    const poor = holding(['raket'], [6, 0, 0, 0]); poor.state.players[0].gems = 0;
+    expect(kinds(poor.dispatch({ type: 'use', player: 0, item: 'raket' })).slice(-2)).toEqual(['shop', 'gems']);
+    expect(poor.state).toMatchObject({ phase: 'spin', current: 0, extra: null, used: true });
     const split = holding(['raket'], [14, 0, 0, 0]);
     split.dispatch({ type: 'use', player: 0, item: 'raket' });
     expect(split.state.phase).toBe('choose');
@@ -316,7 +330,7 @@ describe('voorwerpen', () => {
       const m = holding(['duel'], [54, 30, 30, 30]);
       m.dispatch({ type: 'use', player: 0, item: 'duel', target: 2 });
       expect(m.state.mini).toMatchObject({ prize: 'duel', players: [0, 2] });
-      m.dispatch({ type: 'result', player: 0, ranking: wins ? [0, 2] : [2, 0] });
+      m.dispatch({ type: 'result', player: 0, ...(wins ? inOrder(0, 2) : inOrder(2, 0)) });
       if (wins) m.dispatch({ type: 'open', player: 0, shell: 0 });
       expect(m.state).toMatchObject({ phase: 'spin', current: 0, used: true, extra: null, mini: null });
       if (wins) expect(TREASURE.duel).toContain(m.state.players[0].tile - 54); else expect(m.state.players[0].tile).toBe(54);
@@ -347,6 +361,13 @@ describe('voorwerpen', () => {
     const events = m.dispatch({ type: 'use', player: 0, item: 'slinger', steps: 1 });
     expect(events.slice(-2)).toEqual([{ type: 'skipped', player: 1 }, { type: 'turn', player: 2, round: 1 }]);
     expect(m.state.players[1].cloud).toBe(false);
+    // Wie net oversloeg is nog nat en krijgt er niet meteen weer een; na de eigen beurt mag het wel.
+    expect(m.targets('wolk')).toEqual([0, 3]);
+    m.state.current = 0; m.state.players[0].bag = ['slinger']; m.state.used = false; m.state.phase = 'spin';
+    m.dispatch({ type: 'use', player: 0, item: 'slinger', steps: 1 }); if (m.state.phase !== 'spin') m.state.phase = 'spin';
+    expect(m.state.current).toBe(1); expect(m.state.players[1].wet).toBe(false);
+    m.state.current = 2;
+    expect(m.targets('wolk')).toContain(1);
   });
   it('brutale meeuw: pikt een voorwerp, en anders gems', () => {
     const m = holding(['meeuw', 'meeuw', 'bel']); m.state.players[1].bag = ['raket']; m.state.players[1].gems = 6;
@@ -389,7 +410,7 @@ describe('prijzen na de finish', () => {
       if (list.length === 3) three++;
       if (new Set(list.map((a) => a.player)).size === list.length) apart++;
       for (const a of list) {
-        if (a.id === 'kampioen') expect(a.text).toContain(String(log.filter((e) => e.type === 'minigameWon' && e.ranking[0] === a.player).length));
+        if (a.id === 'kampioen') expect(a.text).toContain(String(log.filter((e) => e.type === 'minigameWon' && e.places[e.ranking.indexOf(a.player)] === 0).length));
         if (a.id === 'rijk') expect(a.text).toContain(String(Math.max(...m.state.players.map((p) => p.gems))));
         if (a.id === 'schavuit') expect(a.text).toContain(String(log.filter((e) => e.type === 'used' && e.player === a.player && itemInfo(e.item).kind === 'streek').length));
       }
@@ -397,7 +418,7 @@ describe('prijzen na de finish', () => {
     expect(three).toBeGreaterThan(55); expect(apart).toBeGreaterThan(50);
   });
   it('slaan de winnaar van de race over zolang een ander ook iets bijzonders deed', () => {
-    const book = new Scorebook(4), won = (player: number): GameEvent => ({ type: 'minigameWon', player, ranking: [player], prize: true });
+    const book = new Scorebook(4), won = (player: number): GameEvent => ({ type: 'minigameWon', player, ...inOrder(player), prize: true });
     // Speler 0 is overal de beste in, behalve in pech, uitgeven en gems overhouden.
     book.add([won(0), won(0), won(0), ...Array.from({ length: 4 }, (): GameEvent => ({ type: 'used', player: 0, item: 'krab', target: 1, blocked: false })),
       { type: 'back', player: 1, amount: 6, path: [6, 5, 4, 3, 2, 1] }, { type: 'bought', player: 2, item: 'wissel', price: 25 }, { type: 'effect', player: 0, amount: 12, path: Array<number>(12).fill(1), gems: [] }]);

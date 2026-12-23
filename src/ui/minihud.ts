@@ -1,10 +1,14 @@
 import type { CharacterDef } from '../characters/roster';
 import { audio } from '../core/audio';
 import type { MiniId, MiniInfo } from '../game/minigames/list';
+import type { GoodsIcons } from '../world/goods';
 import { button, h, svg } from './dom';
 import { CROWN, dots, fit, star, versus } from './hud';
 import type { Portraits } from './screens';
+import { gemTag } from './shop';
 
+/** Eén regel van de uitslag: `place` telt vanaf 0, en wie even goed was deelt een plaats. */
+export interface MiniScore { seat: number; place: number; gems: number }
 export interface MiniSeat { def: CharacterDef; name: string; /** Drukt iemand op dit apparaat zelf? */ local: boolean }
 
 /** Toets per speler op dit apparaat. Fysieke plekken, dus ook goed op AZERTY. */
@@ -35,7 +39,7 @@ export class MiniHud {
   /** Toets per zitplaats, alleen voor wie op dit apparaat speelt. */
   private keys: (string | undefined)[];
 
-  constructor(private info: MiniInfo, private seats: MiniSeat[], private portraits: Portraits, private duel: boolean) {
+  constructor(private info: MiniInfo, private seats: MiniSeat[], private portraits: Portraits, private icons: GoodsIcons, private duel: boolean) {
     this.pills = seats.map((s) => { const text = h('b', {}); return { text, el: h('div', { class: 'mini-pill', style: `--c:${s.def.color};${fit(s.name)}` }, h('img', { src: portraits[s.def.id], alt: '' }), h('div', {}, h('span', {}, s.name), text)) }; });
     const mine = seats.flatMap((s, i) => (s.local ? [i] : []));
     this.keys = seats.map((_, i) => KEYS[mine.indexOf(i)]?.[1]);
@@ -81,12 +85,16 @@ export class MiniHud {
 
   setLabel(seat: number, text: string) { const t = this.pills[seat].text; if (t.textContent !== text) t.textContent = text; }
 
-  /** Uitslag: winnaar bovenaan. */
-  result(order: number[], line: string) {
+  /** Uitslag van winnaar naar laatste, met wat iedereen verdient. Meer winnaars staan samen op het bord. */
+  result(scores: MiniScore[], title: string, line: string) {
     audio.play('fanfare');
-    this.pills.forEach((p, i) => { p.el.classList.toggle('winner', i === order[0]); p.el.dataset.place = String(order.indexOf(i) + 1); });
-    const w = this.seats[order[0]], title = `${w.name} wint!`;
-    this.center.replaceChildren(h('div', { class: 'mini-win', style: `--c:${w.def.color};${fit(title)}` }, h('div', { class: 'medal' }, h('span', { class: 'burst' }), h('img', { src: this.portraits[w.def.id], alt: '' }), svg('0 0 100 44', 'crown', CROWN)), h('h2', {}, title), h('p', {}, line)));
+    for (const { seat, place, gems } of scores) {
+      const { el } = this.pills[seat];
+      el.classList.toggle('winner', !place); el.dataset.place = String(place + 1); el.append(gemTag(this.icons, `+${gems}`, 'won'));
+    }
+    const best = scores.filter((s) => !s.place).map((s) => this.seats[s.seat].def);
+    this.center.replaceChildren(h('div', { class: 'mini-win', style: `--c:${best[0].color};${fit(title)}` },
+      h('div', { class: 'medals' }, ...best.map((def, i) => h('div', { class: 'medal' }, i ? null : h('span', { class: 'burst' }), h('img', { src: this.portraits[def.id], alt: '' }), svg('0 0 100 44', 'crown', CROWN)))), h('h2', {}, title), h('p', {}, line)));
   }
 
   dispose() { this.offs.forEach((f) => f()); this.root.remove(); }

@@ -3,7 +3,7 @@ import type { Actor } from '../characters/Actor';
 import { audio } from '../core/audio';
 import { ease, type Timeline } from '../core/tween';
 import type { GameEvent } from '../game/match';
-import { itemInfo } from '../game/items';
+import { gemCount, itemInfo } from '../game/items';
 import type { Hud } from '../ui/hud';
 import { goods } from '../world/goods';
 import { part } from '../world/geo';
@@ -63,7 +63,7 @@ export class ItemShow {
         actor.mood = 'sad'; await tl.wait(0.7); actor.mood = 'idle';
         break;
       case 'robbed':
-        hud.say(e.item ? `${itemInfo(e.item).name} gepikt!` : `${e.gems} gems gepikt!`, '#7db8ff'); audio.play('bonk');
+        hud.say(e.item ? `${itemInfo(e.item).name} gepikt!` : `${gemCount(e.gems)} gepikt!`, '#7db8ff'); audio.play('bonk');
         actor.mood = 'sad'; await tl.wait(1); actor.mood = 'idle';
         break;
       case 'swapped': {
@@ -75,7 +75,7 @@ export class ItemShow {
       case 'stuck':
         this.traps.get(e.tile)?.removeFromParent(); this.traps.delete(e.tile);
         if (e.blocked) { this.bubbles[e.player].visible = false; audio.play('pop'); fx.bubbles(actor.position); hud.say('De zeepbel hield het tegen!', '#7db8ff'); }
-        else { hud.say(`${name(e.player)} zit vast in de karamel!`, '#ffb070'); audio.play('splash'); actor.mood = 'slip'; fx.bubbles(world.tilePos(e.tile)); }
+        else { hud.say(e.by === e.player ? `${name(e.player)} plakt in de eigen karamel!` : e.gems ? `${name(e.player)} plakt vast! ${gemCount(e.gems)} voor ${name(e.by)}.` : `${name(e.player)} plakt vast!`, '#ffb070'); audio.play('splash'); actor.mood = 'slip'; fx.bubbles(world.tilePos(e.tile)); }
         await tl.wait(0.9); actor.mood = 'idle';
         break;
       case 'skipped':

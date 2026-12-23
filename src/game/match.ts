@@ -1,6 +1,7 @@
 import { nextRandom } from '../core/rng';
 import { distancesToFinish, type Board } from './board';
-import { BAG, GIFT, itemInfo, ITEMS, LOOT, PINCH, PRIZE_GEMS, RARE, ROCKET, START_GEMS, STICKY, type ItemId } from './items';
+import { BAG, GIFT, itemInfo, ITEMS, LOOT, PINCH, prizeGems, RARE, ROCKET, START_GEMS, STICKY, type ItemId } from './items';
+import { validPlaces, type Outcome } from './minigames/base';
 import { MINIGAMES, type MiniId } from './minigames/list';
 import { TREASURE, WHEEL } from './wheel';
 
@@ -14,6 +15,8 @@ export interface PlayerState {
   bubble: boolean;
   /** Er hangt een donderwolk boven: de volgende beurt gaat voorbij. */
   cloud: boolean;
+  /** Sloeg net een beurt over: tot de eigen beurt kan er geen nieuwe donderwolk bij. */
+  wet: boolean;
 }
 export interface MiniRound { game: MiniId; prize: keyof typeof TREASURE; players: number[]; seed: number }
 
@@ -57,7 +60,7 @@ export type Command =
   | { type: 'roll'; player: number }
   | { type: 'choose'; player: number; to: number }
   | { type: 'challenge'; player: number; opponent: number }
-  | { type: 'result'; player: number; ranking: number[] }
+  | { type: 'result'; player: number } & Outcome
   | { type: 'open'; player: number; shell: number }
   /** `target` is een speler, `steps` het getal voor de toverslinger. */
   | { type: 'use'; player: number; item: ItemId; target?: number; steps?: number }
@@ -89,7 +92,7 @@ export type GameEvent =
   | { type: 'choice'; player: number; options: number[]; remaining: number }
   | { type: 'effect'; player: number; amount: number; path: number[]; gems: number[] }
   | { type: 'minigame'; player: number; round: MiniRound }
-  | { type: 'minigameWon'; player: number; ranking: number[]; prize: boolean }
+  | { type: 'minigameWon'; player: number; prize: boolean } & Outcome
   | { type: 'treasure'; player: number; shell: number; values: number[] }
   | { type: 'won'; player: number }
   | { type: 'turn'; player: number; round: number };
@@ -114,7 +117,7 @@ export class Match {
   constructor(readonly board: Board, playerCount: number, seed: number, readonly rules: Rules = DEFAULT_RULES) {
     this.dist = distancesToFinish(board);
     this.state = {
-      players: Array.from({ length: playerCount }, (_, id) => ({ id, tile: board.start, spins: 0, trail: [board.start], gems: START_GEMS, bag: [], bubble: false, cloud: false })),
+      players: Array.from({ length: playerCount }, (_, id) => ({ id, tile: board.start, spins: 0, trail: [board.start], gems: START_GEMS, bag: [], bubble: false, cloud: false, wet: false })),
       current: 0, phase: 'spin', remaining: 0, dice: null, mini: null, lastGame: null, used: false, extra: null, stock: [], traps: [], round: 1, winner: null, rng: seed | 0,
     };
   }
@@ -156,11 +159,11 @@ export class Match {
         break;
       case 'result': {
         const seats = s.mini?.players ?? [];
-        need('minigame', Array.isArray(cmd.ranking) && cmd.ranking.length === seats.length && seats.every((i) => cmd.ranking.includes(i)));
-        const prize = cmd.ranking[0] === p.id, gems = PRIZE_GEMS[s.mini!.prize];
-        events.push({ type: 'minigameWon', player: p.id, ranking: [...cmd.ranking], prize });
-        // Iedereen die meedeed krijgt gems; stappen zijn er alleen voor wie aan de beurt is.
-        cmd.ranking.forEach((id, place) => this.reward(s.players[id], gems[Math.min(place, gems.length - 1)], 'spel', events));
+        need('minigame', Array.isArray(cmd.ranking) && cmd.ranking.length === seats.length && seats.every((i) => cmd.ranking.includes(i)) && validPlaces(cmd.places, seats.length));
+        const prize = cmd.ranking[0] === p.id;
+        events.push({ type: 'minigameWon', player: p.id, ranking: [...cmd.ranking], places: [...cmd.places], prize });
+        // Iedereen die meedeed krijgt gems, en wie even goed was evenveel; stappen zijn er alleen voor wie aan de beurt is.
+        cmd.ranking.forEach((id, i) => this.reward(s.players[id], prizeGems(s.mini!.prize, cmd.places[i]), 'spel', events));
         if (prize) s.phase = 'treasure'; else { s.mini = null; this.finishMove(events); }
         break;
       }
@@ -210,7 +213,7 @@ export class Match {
       switch (item) {
         case 'duel': return true;
         case 'krab': return q.trail.length > 1;
-        case 'wolk': return !q.cloud;
+        case 'wolk': return !q.cloud && !q.wet;
         case 'meeuw': return q.bag.length + q.gems > 0;
         case 'wissel': return left(q) === next;
         default: return false;
@@ -289,12 +292,12 @@ export class Match {
     if (open) { s.phase = 'shop'; return; }
     s.stock = [];
     if (p.bag.length < BAG) this.reward(p, GIFT, 'winkel', events);
-    this.endTurn(events);
+    this.finishMove(events);
   }
   private leave(p: PlayerState, events: GameEvent[]) {
     this.state.stock = [];
     events.push({ type: 'left', player: p.id });
-    this.endTurn(events);
+    this.finishMove(events);
   }
 
   // ---------------------------------------------------------------- beurten en stappen
@@ -349,13 +352,13 @@ export class Match {
     this.arrive(p, events);
   }
 
-  /** De zet is klaar. Eindigt je beurt voor een winkel, dan loop je naar binnen. */
+  /** De zet is klaar. Sta je voor een winkel, dan loop je naar binnen. */
   private arrive(p: PlayerState, events: GameEvent[]) {
     const s = this.state, { shop } = this.board.tiles[p.tile];
     if (p.tile === this.board.finish) {
       s.phase = 'over'; s.winner = p.id;
       events.push({ type: 'won', player: p.id });
-    } else if (shop && !s.extra) this.enter(p, shop, events);
+    } else if (shop) this.enter(p, shop, events);
     else this.finishMove(events);
   }
 
@@ -372,8 +375,8 @@ export class Match {
       s.current = (s.current + 1) % s.players.length;
       if (s.current === 0) s.round++;
       const p = s.players[s.current];
-      if (!p.cloud) break;
-      p.cloud = false; events.push({ type: 'skipped', player: p.id });
+      if (!p.cloud) { p.wet = false; break; }
+      p.cloud = false; p.wet = true; events.push({ type: 'skipped', player: p.id });
     }
     s.phase = 'spin'; s.used = false;
     events.push({ type: 'turn', player: s.current, round: s.round });

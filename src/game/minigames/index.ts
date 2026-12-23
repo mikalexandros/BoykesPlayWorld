@@ -1,5 +1,5 @@
 import { Ballon } from './ballon';
-import type { MiniGame } from './base';
+import type { MiniGame, Outcome } from './base';
 import { Golf } from './golf';
 import { Koffer } from './koffer';
 import type { MiniId } from './list';
@@ -22,9 +22,9 @@ export function createMini(id: MiniId, seats: number, seed: number): MiniGame {
   }
 }
 
-/** Speelt een minigame met alleen bots in één keer uit. Geeft de spelers van winnaar naar laatste. */
-export function simulateMini(id: MiniId, players: number[], seed: number, random: () => number): number[] {
+/** Speelt een minigame met alleen bots in één keer uit. */
+export function simulateMini(id: MiniId, players: number[], seed: number, random: () => number): Outcome {
   const game = createMini(id, players.length, seed), skill = players.map(() => 0.35 + random() * 0.5);
   while (!game.done) { game.advance(1 / 60); players.forEach((_, i) => { if (game.bot(i, skill[i], random)) game.press(i); }); }
-  return game.ranking().map((seat) => players[seat]);
+  return game.outcome(players);
 }

@@ -9,6 +9,9 @@ export interface MiniCue {
   value: number;
 }
 
+/** Uitslag: de spelers van winnaar naar laatste, met bij elk de plaats. Wie even goed was, deelt een plaats. */
+export interface Outcome { ranking: number[]; places: number[] }
+
 /**
  * Regels van een minigame, zonder beeld. Plek 0 is altijd wie aan het rad draaide.
  * Elk apparaat rekent alles mee, maar beslist alleen over zijn eigen plekken (`owned`); van de andere plekken komt de
@@ -46,9 +49,15 @@ export abstract class MiniGame {
     for (let left = Math.min(dt, 0.5); left > 1e-6 && !this.done;) { const h = Math.min(left, 1 / 60); this.time += h; this.step(h); left -= h; }
   }
 
-  /** Plekken van winnaar naar laatste. Bij gelijke stand wint wie aan het rad draaide. */
+  /** Plekken van winnaar naar laatste. Bij gelijke stand staat wie aan het rad draaide voorop. */
   ranking(): number[] {
     return Array.from({ length: this.seats }, (_, i) => i).sort((a, b) => this.score(b) - this.score(a) || a - b);
+  }
+  /** De uitslag voor `players`, de spelers op deze plekken. Wie even goed was, deelt een plaats. */
+  outcome(players: readonly number[]): Outcome {
+    const order = this.ranking(), places: number[] = [];
+    order.forEach((seat, i) => places.push(i && this.score(order[i - 1]) - this.score(seat) < 1e-3 ? places[i - 1] : i));
+    return { ranking: order.map((seat) => players[seat]), places };
   }
 
   protected cue(kind: MiniCue['kind'], seat: number, value = 0) { this.cues.push({ kind, seat, value }); }
@@ -57,6 +66,9 @@ export abstract class MiniGame {
 
   protected fill<T>(v: () => T): T[] { return Array.from({ length: this.seats }, v); }
 }
+
+/** Klopt de lijst met plaatsen? Oplopend vanaf 0, en alleen wie gelijk eindigt deelt een plaats. */
+export const validPlaces = (places: unknown, n: number): places is number[] => Array.isArray(places) && places.length === n && places.every((p, i) => p === i || (i > 0 && p === places[i - 1]));
 
 export const within = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
