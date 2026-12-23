@@ -59,8 +59,6 @@ const COARSE = 0.4;
 
 /** Alle bijkarakters: één tekenopdracht per soort en één voor zijn soortgenoten in de verte, met botjes die in de shader bewegen. */
 export class Life {
-  /** 0 = overdag, 1 = avond: dan branden de lampionnen feller. */
-  dusk = 0;
   private readonly crowd: Dweller[] = []; private readonly casts: Cast[] = [];
   private readonly group = new Late(() => this.show()); private readonly rig = new Rig(); private readonly prints = footprints();
   private wares: { near: Wardrobe; far: Wardrobe } | null = null;
