@@ -15,7 +15,7 @@ const DIALS = ['beam', 'fill', 'shadeR', 'shadeG', 'shadeB', 'dirX', 'dirY', 'di
 type Tint = (typeof TINTS)[number]; type Dial = (typeof DIALS)[number];
 type Mood = Record<Tint, number> & Record<Dial, number>;
 
-const MOODS: Record<LightName | 'grot', Mood> = {
+const MOODS: Record<LightName | 'schemer' | 'grot', Mood> = {
   ochtend: {
     zenith: 0x4fa9ee, high: 0x79c2f4, low: 0xb4e0f6, horizon: 0xffefc9, disc: 0xfffbe6, glare: 0xffe08a, cloudLit: 0xfffaec, cloudMid: 0xdfe9f7, cloudShade: 0xadc4e8,
     shallow: 0x8ceede, lagoon: 0x3bd2d6, open: 0x2f9fe4, deep: 0x2b74cc, far: 0x74bdea, foam: 0xffffff, glint: 0xd8fbff, fog: 0xbfe3f5, sun: 0xffe3a6, sky: 0xc9defd, ground: 0xa79cd6, veil: 0xffffff,
@@ -30,6 +30,12 @@ const MOODS: Record<LightName | 'grot', Mood> = {
     zenith: 0x2a83d0, high: 0x55b6dc, low: 0xc6e6cb, horizon: 0xffcf73, disc: 0xfff4c4, glare: 0xffb93e, cloudLit: 0xfff1c6, cloudMid: 0xf8c98a, cloudShade: 0x9aa0d6,
     shallow: 0x8fe9cc, lagoon: 0x36cbc6, open: 0x2391d2, deep: 0x2465b6, far: 0x5fb0d0, foam: 0xfffbe8, glint: 0xffeeb0, fog: 0xc6e2cf, sun: 0xffd084, sky: 0xc6d2f4, ground: 0xa48cc8, veil: 0xffd9a8,
     beam: 2.75, fill: 1.5, shadeR: 1.0, shadeG: 0.93, shadeB: 1.18, dirX: -0.74, dirY: 0.52, dirZ: 0.44, sunAz: -28, sunEl: 9, moonAz: 24, moonEl: -10, stars: 0, dusk: 0.35, near: 75, reachTo: 420, mirror: 0.55, trail: 1, deepLight: 0, veiled: 0.06,
+  },
+  // Zonsondergang, alleen onderweg van goud naar avond: rechtstreeks gemengd wordt die lucht grijs.
+  schemer: {
+    zenith: 0x2c4cb2, high: 0x5b74d2, low: 0xf2bba6, horizon: 0xffb450, disc: 0xffe6ae, glare: 0xff9c46, cloudLit: 0xffdcb2, cloudMid: 0xdb9fba, cloudShade: 0x7f7bd0,
+    shallow: 0x7fdccc, lagoon: 0x36b6ca, open: 0x2882c8, deep: 0x2a59b0, far: 0x6a8acb, foam: 0xfff2e8, glint: 0xffdfbe, fog: 0x9aa6da, sun: 0xffd29c, sky: 0xb7b8fc, ground: 0x8a76d0, veil: 0xc9a8ff,
+    beam: 2.1, fill: 1.5, shadeR: 0.98, shadeG: 0.93, shadeB: 1.16, dirX: -0.62, dirY: 0.6, dirZ: 0.48, sunAz: -36, sunEl: 2, moonAz: 22, moonEl: 4, stars: 0.3, dusk: 0.7, near: 68, reachTo: 410, mirror: 0.58, trail: 1, deepLight: 0, veiled: 0.05,
   },
   avond: {
     zenith: 0x182064, high: 0x2a3a9c, low: 0x5552ba, horizon: 0xffa94f, disc: 0xffc46a, glare: 0xff8a3c, cloudLit: 0x8f86dc, cloudMid: 0x5e58b8, cloudShade: 0x3d3a92,
@@ -48,7 +54,7 @@ const MOODS: Record<LightName | 'grot', Mood> = {
   },
 };
 /** De dag als opeenvolging van standen, met hun plek op de schaal van 0 tot 1. */
-const DAY: readonly (readonly [number, LightName])[] = [[0, 'ochtend'], [0.35, 'dag'], [0.7, 'goud'], [1, 'avond']];
+const DAY: readonly (readonly [number, keyof typeof MOODS])[] = [[0, 'ochtend'], [0.35, 'dag'], [0.7, 'goud'], [0.86, 'schemer'], [1, 'avond']];
 
 /** Uniforms voor lucht, wolken en zee. */
 export const day = {

@@ -46,7 +46,7 @@ export function makeSea(coast: DataTexture): Mesh {
         if (fine > 0.) st = strokes(vP.xz, px, .24)*fine; if (wide > 0.) st = max(st, strokes(vP.xz*.36, px*.36, .20)*wide);
         c = mix(c, glint, st*smoothstep(2.2,3.6,s)*(.80-.35*smoothstep(12.,40.,s)));
         // Baan van losse lichtstreken onder een lage zon of de maan; van boven gezien is die er niet.
-        float low0 = uTrail*smoothstep(.40,.14,V.y);
+        float low0 = uTrail*smoothstep(.40,.14,V.y)*smoothstep(.02,.2,abs(uStars-.5));
         if (low0 > .01) {
           vec2 to = normalize(uStars > .5 ? uMoon.xz : uSun.xz), v = vP.xz-cameraPosition.xz, b = vec2(dot(v,vec2(-to.y,to.x)), dot(v,to));
           if (b.y > 6.) {
