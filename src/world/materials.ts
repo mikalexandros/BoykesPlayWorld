@@ -40,11 +40,11 @@ const ramp = (() => {
   return tex;
 })();
 
-interface ClayOptions { sway?: boolean; cutaway?: boolean; rim?: number; glow?: number; colorGLSL?: string; attributesGLSL?: { vertex: string; assign: string; fragment: string } }
+interface ClayOptions { sway?: boolean; cutaway?: boolean; rim?: number; glow?: number; textured?: boolean; colorGLSL?: string; attributesGLSL?: { vertex: string; assign: string; fragment: string } }
 
 /** Basismateriaal van de hele wereld: vertexkleuren + toon-ramp + warme randgloed + optionele wind. */
 export function clay(o: ClayOptions = {}): MeshToonMaterial {
-  const m = new MeshToonMaterial({ vertexColors: true, gradientMap: ramp, side: DoubleSide });
+  const m = new MeshToonMaterial({ vertexColors: !o.textured, gradientMap: ramp, side: DoubleSide });
   m.onBeforeCompile = (s: WebGLProgramParametersWithUniforms) => {
     Object.assign(s.uniforms, shared);
     s.vertexShader = s.vertexShader
@@ -80,7 +80,7 @@ export function clay(o: ClayOptions = {}): MeshToonMaterial {
 export const MAT = {
   prop: clay({ sway: true }),
   solid: clay(),
-  character: clay({ rim: 0.7 }),
+  dice: clay({ rim: 0.7 }),
   glow: clay({ glow: 0.75 }),
   roof: clay({
     cutaway: true,

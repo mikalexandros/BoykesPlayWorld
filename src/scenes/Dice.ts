@@ -20,7 +20,7 @@ let geometry: ReturnType<typeof build> | undefined;
 
 /** Dobbelsteen die boven de speler zweeft. `reveal` laat hem landen op de worp die de spelregels bepaalden. */
 export class Dice extends Group {
-  private cube = new Mesh((geometry ??= build()), MAT.character);
+  private cube = new Mesh((geometry ??= build()), MAT.dice);
   private spin = 0; private target: Quaternion | null = null;
   constructor() { super(); this.add(this.cube); this.visible = false; }
 

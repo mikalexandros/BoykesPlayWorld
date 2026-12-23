@@ -2,6 +2,7 @@ import '@fontsource/chango/400.css';
 import '@fontsource-variable/grandstander/wght.css';
 import './ui/style.css';
 import { audio } from './core/audio';
+import { loadCharacters } from './characters/model';
 import { Engine } from './core/Engine';
 import { MatchScene } from './scenes/MatchScene';
 import { MenuScene } from './scenes/MenuScene';
@@ -14,11 +15,14 @@ const loader = document.querySelector<HTMLElement>('#loader')!;
 const nextFrame = () => new Promise((r) => setTimeout(r, 30));
 
 async function boot() {
+  const characters = loadCharacters().catch((cause: unknown) => { throw new Error('modellen', { cause }); });
+  characters.catch(() => {});
   // De borden in de wereld tekenen tekst op canvas, dus het lettertype moet er eerst zijn.
   await Promise.race([document.fonts.load('40px Chango'), new Promise((r) => setTimeout(r, 2500))]);
   await nextFrame();
   const world = new World();
   const engine = new Engine(document.querySelector('canvas')!, world.scene, world.sun.shadow, (on) => { world.sun.castShadow = on; });
+  await characters;
   const portraits = makePortraits(engine.renderer);
   const menu = new MenuScene(engine, world);
   let match: MatchScene | null = null;
@@ -63,5 +67,7 @@ async function boot() {
 boot().catch((err) => {
   console.error(err);
   loader.classList.add('failed');
-  loader.querySelector('p')!.textContent = 'De 3D-wereld kon niet starten. Controleer of WebGL aanstaat in je browser en laad de pagina opnieuw.';
+  loader.querySelector('p')!.textContent = err instanceof Error && err.message === 'modellen'
+    ? 'De personages konden niet laden. Controleer je internetverbinding en laad de pagina opnieuw.'
+    : 'De 3D-wereld kon niet starten. Controleer of WebGL aanstaat in je browser en laad de pagina opnieuw.';
 });
