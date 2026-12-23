@@ -5,46 +5,46 @@ import { shared } from './materials';
 /** Vaste lichtstanden. Eén race is één dag: van `ochtend` bij de start tot `avond` op het Kokosfeest. */
 export type LightName = 'ochtend' | 'dag' | 'goud' | 'avond' | 'onderwater';
 
-/** Lucht van boven naar de horizon, zonneschijf en gloed, wolken van licht naar donker, zee van strand naar einder, mist en lampen. */
-const TINTS = ['zenith', 'high', 'low', 'horizon', 'disc', 'glare', 'cloudLit', 'cloudMid', 'cloudShade', 'shallow', 'lagoon', 'open', 'deep', 'far', 'foam', 'glint', 'fog', 'sun', 'sky', 'ground'] as const;
+/** Lucht van boven naar de horizon, zonneschijf en gloed, wolken van licht naar donker, zee van strand naar einder, mist, licht, en de kleur waar alles 's avonds naartoe trekt. */
+const TINTS = ['zenith', 'high', 'low', 'horizon', 'disc', 'glare', 'cloudLit', 'cloudMid', 'cloudShade', 'shallow', 'lagoon', 'open', 'deep', 'far', 'foam', 'glint', 'fog', 'sun', 'sky', 'ground', 'veil'] as const;
 /**
  * Getallen: sterkte van zon en hemellicht, schaduwtint, richting van het zonlicht, plek van de schijf aan de hemel (graden vanaf het noorden, hoogte),
- * plek van de maan, sterren, lampen, begin en eind van de mist, spiegeling, baan van licht over het water en golvend licht.
+ * plek van de maan, sterren, lampen, begin en eind van de mist, spiegeling, baan van licht over het water, golvend licht en hoe sterk `veil` meetelt.
  */
-const DIALS = ['beam', 'fill', 'shadeR', 'shadeG', 'shadeB', 'dirX', 'dirY', 'dirZ', 'sunAz', 'sunEl', 'moonAz', 'moonEl', 'stars', 'dusk', 'near', 'reachTo', 'mirror', 'trail', 'deepLight'] as const;
+const DIALS = ['beam', 'fill', 'shadeR', 'shadeG', 'shadeB', 'dirX', 'dirY', 'dirZ', 'sunAz', 'sunEl', 'moonAz', 'moonEl', 'stars', 'dusk', 'near', 'reachTo', 'mirror', 'trail', 'deepLight', 'veiled'] as const;
 type Tint = (typeof TINTS)[number]; type Dial = (typeof DIALS)[number];
 type Mood = Record<Tint, number> & Record<Dial, number>;
 
 const MOODS: Record<LightName | 'grot', Mood> = {
   ochtend: {
     zenith: 0x4fa9ee, high: 0x79c2f4, low: 0xb4e0f6, horizon: 0xffefc9, disc: 0xfffbe6, glare: 0xffe08a, cloudLit: 0xfffaec, cloudMid: 0xdfe9f7, cloudShade: 0xadc4e8,
-    shallow: 0x8ceede, lagoon: 0x3bd2d6, open: 0x2f9fe4, deep: 0x2b74cc, far: 0x74bdea, foam: 0xffffff, glint: 0xd8fbff, fog: 0xbfe3f5, sun: 0xffe3a6, sky: 0xc9defd, ground: 0xa79cd6,
-    beam: 2.5, fill: 1.6, shadeR: 0.98, shadeG: 0.96, shadeB: 1.12, dirX: 0.62, dirY: 0.62, dirZ: 0.5, sunAz: 36, sunEl: 11, moonAz: -20, moonEl: -14, stars: 0, dusk: 0, near: 70, reachTo: 420, mirror: 0.5, trail: 0.35, deepLight: 0,
+    shallow: 0x8ceede, lagoon: 0x3bd2d6, open: 0x2f9fe4, deep: 0x2b74cc, far: 0x74bdea, foam: 0xffffff, glint: 0xd8fbff, fog: 0xbfe3f5, sun: 0xffe3a6, sky: 0xc9defd, ground: 0xa79cd6, veil: 0xffffff,
+    beam: 2.5, fill: 1.6, shadeR: 0.98, shadeG: 0.96, shadeB: 1.12, dirX: 0.62, dirY: 0.62, dirZ: 0.5, sunAz: 36, sunEl: 11, moonAz: -20, moonEl: -14, stars: 0, dusk: 0, near: 70, reachTo: 420, mirror: 0.5, trail: 0.35, deepLight: 0, veiled: 0,
   },
   dag: {
     zenith: 0x2b8cec, high: 0x3fa3f3, low: 0x7fcbfb, horizon: 0xb9e7ff, disc: 0xffffff, glare: 0xfff6cf, cloudLit: 0xffffff, cloudMid: 0xdbebfc, cloudShade: 0xa3c3ef,
-    shallow: 0x7deadb, lagoon: 0x2fd0d6, open: 0x1c8fe0, deep: 0x1f63c4, far: 0x3a94e2, foam: 0xffffff, glint: 0xbdf6ff, fog: 0xa8dcfb, sun: 0xfff0d2, sky: 0xc4dcff, ground: 0x9d98d8,
-    beam: 2.55, fill: 1.62, shadeR: 0.98, shadeG: 0.96, shadeB: 1.14, dirX: -0.36, dirY: 0.8, dirZ: 0.48, sunAz: 8, sunEl: 52, moonAz: -20, moonEl: -14, stars: 0, dusk: 0, near: 80, reachTo: 440, mirror: 0.45, trail: 0, deepLight: 0,
+    shallow: 0x7deadb, lagoon: 0x2fd0d6, open: 0x1c8fe0, deep: 0x1f63c4, far: 0x3a94e2, foam: 0xffffff, glint: 0xbdf6ff, fog: 0xa8dcfb, sun: 0xfff0d2, sky: 0xc4dcff, ground: 0x9d98d8, veil: 0xffffff,
+    beam: 2.55, fill: 1.62, shadeR: 0.98, shadeG: 0.96, shadeB: 1.14, dirX: -0.36, dirY: 0.8, dirZ: 0.48, sunAz: 8, sunEl: 52, moonAz: -20, moonEl: -14, stars: 0, dusk: 0, near: 80, reachTo: 440, mirror: 0.45, trail: 0, deepLight: 0, veiled: 0,
   },
   goud: {
     zenith: 0x2a83d0, high: 0x4fb0d8, low: 0xa6dcc4, horizon: 0xffcf73, disc: 0xfff4c4, glare: 0xffb93e, cloudLit: 0xfff1c6, cloudMid: 0xf8c98a, cloudShade: 0x9aa0d6,
-    shallow: 0x8fe9cc, lagoon: 0x36cbc6, open: 0x2391d2, deep: 0x2465b6, far: 0x6db6cc, foam: 0xfffbe8, glint: 0xffeeb0, fog: 0xc6e2cf, sun: 0xffc774, sky: 0xc6d2f4, ground: 0xa48cc8,
-    beam: 2.75, fill: 1.5, shadeR: 1.0, shadeG: 0.93, shadeB: 1.18, dirX: -0.74, dirY: 0.52, dirZ: 0.44, sunAz: -28, sunEl: 9, moonAz: 24, moonEl: -10, stars: 0, dusk: 0.35, near: 75, reachTo: 420, mirror: 0.55, trail: 1, deepLight: 0,
+    shallow: 0x8fe9cc, lagoon: 0x36cbc6, open: 0x2391d2, deep: 0x2465b6, far: 0x6db6cc, foam: 0xfffbe8, glint: 0xffeeb0, fog: 0xc6e2cf, sun: 0xffc774, sky: 0xc6d2f4, ground: 0xa48cc8, veil: 0xffd9a8,
+    beam: 2.75, fill: 1.5, shadeR: 1.0, shadeG: 0.93, shadeB: 1.18, dirX: -0.74, dirY: 0.52, dirZ: 0.44, sunAz: -28, sunEl: 9, moonAz: 24, moonEl: -10, stars: 0, dusk: 0.35, near: 75, reachTo: 420, mirror: 0.55, trail: 1, deepLight: 0, veiled: 0.06,
   },
   avond: {
     zenith: 0x1b2168, high: 0x2f3798, low: 0x5b50b6, horizon: 0xffa94f, disc: 0xffc46a, glare: 0xff8a3c, cloudLit: 0x8f86dc, cloudMid: 0x5e58b8, cloudShade: 0x3d3a92,
-    shallow: 0x58cfca, lagoon: 0x2fa2c4, open: 0x2a6cbc, deep: 0x27459c, far: 0x55509f, foam: 0xdfe6ff, glint: 0xc9d2ff, fog: 0x4a4aa2, sun: 0xcfdcff, sky: 0x9fb0ff, ground: 0x6c5cc0,
-    beam: 1.35, fill: 1.5, shadeR: 0.96, shadeG: 0.95, shadeB: 1.12, dirX: -0.42, dirY: 0.74, dirZ: 0.52, sunAz: -44, sunEl: -7, moonAz: 21, moonEl: 15, stars: 1, dusk: 1, near: 60, reachTo: 400, mirror: 0.6, trail: 0.9, deepLight: 0,
+    shallow: 0x58cfca, lagoon: 0x2fa2c4, open: 0x2a6cbc, deep: 0x27459c, far: 0x55509f, foam: 0xdfe6ff, glint: 0xc9d2ff, fog: 0x4a4aa2, sun: 0xcfdcff, sky: 0x9fb0ff, ground: 0x6c5cc0, veil: 0x8f9dff,
+    beam: 1.45, fill: 1.62, shadeR: 0.96, shadeG: 0.95, shadeB: 1.12, dirX: -0.42, dirY: 0.74, dirZ: 0.52, sunAz: -44, sunEl: -7, moonAz: 21, moonEl: 15, stars: 1, dusk: 1, near: 60, reachTo: 400, mirror: 0.6, trail: 0.9, deepLight: 0, veiled: 0.16,
   },
   onderwater: {
     zenith: 0x7ff0e0, high: 0x35c8cf, low: 0x1c9cc0, horizon: 0x167fae, disc: 0xe8fff4, glare: 0xb8fff0, cloudLit: 0x35c8cf, cloudMid: 0x2ab4c6, cloudShade: 0x1c9cc0,
-    shallow: 0x6fe6d8, lagoon: 0x2fd0d6, open: 0x1ea2cc, deep: 0x15689e, far: 0x167fae, foam: 0xd9fff6, glint: 0xb8fff0, fog: 0x1c8fb6, sun: 0xd2fff0, sky: 0x9af0f0, ground: 0x2a62ae,
-    beam: 1.7, fill: 1.7, shadeR: 0.9, shadeG: 1.0, shadeB: 1.1, dirX: -0.18, dirY: 0.95, dirZ: 0.26, sunAz: 0, sunEl: 80, moonAz: -20, moonEl: -40, stars: 0, dusk: 0.25, near: 12, reachTo: 78, mirror: 0.2, trail: 0, deepLight: 1,
+    shallow: 0x6fe6d8, lagoon: 0x2fd0d6, open: 0x1ea2cc, deep: 0x15689e, far: 0x167fae, foam: 0xd9fff6, glint: 0xb8fff0, fog: 0x1c8fb6, sun: 0xd2fff0, sky: 0x9af0f0, ground: 0x2a62ae, veil: 0x6fe0ff,
+    beam: 1.7, fill: 1.7, shadeR: 0.9, shadeG: 1.0, shadeB: 1.1, dirX: -0.18, dirY: 0.95, dirZ: 0.26, sunAz: 0, sunEl: 80, moonAz: -20, moonEl: -40, stars: 0, dusk: 0.25, near: 12, reachTo: 78, mirror: 0.2, trail: 0, deepLight: 1, veiled: 0.22,
   },
   grot: {
     zenith: 0x1b2168, high: 0x2f3798, low: 0x4a48ae, horizon: 0x5e5cc4, disc: 0xffffff, glare: 0x8f86dc, cloudLit: 0x8f86dc, cloudMid: 0x5e58b8, cloudShade: 0x3d3a92,
-    shallow: 0x4cc6cc, lagoon: 0x2a96bc, open: 0x2560b0, deep: 0x243f94, far: 0x3d4aa0, foam: 0xd8e4ff, glint: 0xb0d8ff, fog: 0x3f46a4, sun: 0xb8e6ff, sky: 0xa4b4ff, ground: 0x7a62dc,
-    beam: 1.3, fill: 1.55, shadeR: 0.96, shadeG: 0.92, shadeB: 1.14, dirX: -0.3, dirY: 0.88, dirZ: 0.36, sunAz: 0, sunEl: 52, moonAz: -20, moonEl: -14, stars: 0, dusk: 1, near: 45, reachTo: 260, mirror: 0.4, trail: 0, deepLight: 0,
+    shallow: 0x4cc6cc, lagoon: 0x2a96bc, open: 0x2560b0, deep: 0x243f94, far: 0x3d4aa0, foam: 0xd8e4ff, glint: 0xb0d8ff, fog: 0x3f46a4, sun: 0xb8e6ff, sky: 0xa4b4ff, ground: 0x7a62dc, veil: 0x8c90ff,
+    beam: 1.3, fill: 1.55, shadeR: 0.96, shadeG: 0.92, shadeB: 1.14, dirX: -0.3, dirY: 0.88, dirZ: 0.36, sunAz: 0, sunEl: 52, moonAz: -20, moonEl: -14, stars: 0, dusk: 1, near: 45, reachTo: 260, mirror: 0.4, trail: 0, deepLight: 0, veiled: 0.1,
   },
 };
 /** De dag als opeenvolging van standen, met hun plek op de schaal van 0 tot 1. */
@@ -128,6 +128,8 @@ export class Daylight {
     day.uStars.value = at(12); this.dusk = shared.uDusk.value = at(13);
     fog.color.copy(day.fog.value); fog.near = at(14) * this.reach; fog.far = at(15) * this.reach;
     day.uMirror.value = at(16); day.uTrail.value = at(17); shared.uDeep.value = at(18);
+    // Alleen de tint telt: de helderheid van het beeld blijft gelijk.
+    const { r, g, b } = day.veil.value; shared.uVeil.value.set(r, g, b).multiplyScalar(1 / Math.max(0.01, r * 0.3 + g * 0.6 + b * 0.1)); shared.uVeiled.value = at(19);
     this.scene.environmentIntensity = 0.32 * at(1);
   }
 }

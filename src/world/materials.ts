@@ -14,6 +14,8 @@ export const shared = {
   uShade: { value: new Color(1, 1, 1) },
   /** 1 = onder water: dan speelt er golvend licht over alles heen. */
   uDeep: { value: 0 },
+  /** Kleur waar de hele wereld 's avonds en in de grot een beetje naartoe trekt, zodat geel in blauw licht niet grijs wordt. */
+  uVeil: { value: new Vector3(1, 1, 1) }, uVeiled: { value: 0 },
 };
 
 /** Lichtpuntjes die altijd in beeld horen en met de schermhoogte meeschalen. */
@@ -37,11 +39,11 @@ float fbm(vec2 p){ return vn(p)*.55 + vn(p*2.1+7.)*.3 + vn(p*4.3+3.)*.15; }
 export const GLSL_ROCK = /* glsl */ `
 float crisp(float e){ float w = max(fwidth(e)*.75, 1e-4); return smoothstep(-w, w, e); }
 vec3 strata(vec3 p, vec3 light, vec3 full, vec3 dark){
-  float s = p.y*.62 + sin(p.x*.21 + 1.3*sin(p.z*.13))*.42 + sin(p.z*.27 + p.x*.09)*.36, i = floor(s), f = s - i, h = fract(sin(i*12.9898)*437.5453);
+  float s = p.y*.62 + sin(p.x*.21 + 1.3*sin(p.z*.13))*.42 + sin(p.z*.27 + p.x*.09)*.36; s += .13*sin(s*4.1);
+  float i = floor(s), f = s - i, h = fract(sin(i*12.9898)*437.5453), w = max(fwidth(s), 1e-4), near = 1. - smoothstep(.12, .45, w);
   vec3 c = h < .30 ? mix(full, light, .55) : h < .62 ? full : h < .84 ? mix(full, dark, .45) : light;
-  float w = max(fwidth(s), 1e-4), near = 1. - smoothstep(.12, .45, w);
-  c = mix(c, mix(c, light, .6), smoothstep(.70-w, .70+w, f)*near);
-  return mix(c, mix(c, dark, .72), (1.-smoothstep(.10-w, .10+w, f))*near);
+  c = mix(c, mix(c, light, .6), smoothstep(.72-w, .72+w, f)*near);
+  return mix(c, mix(full, dark, .8), smoothstep(.445-w, .445+w, abs(f-.5))*near);
 }
 vec3 rockColor(vec3 p, float fine){ return strata(p, vec3(.205,.158,.672), vec3(.102,.070,.479), vec3(.042,.028,.238))*(.94+.12*fine); }`;
 
@@ -90,7 +92,7 @@ function enrich<M extends MeshToonMaterial | MeshStandardMaterial>(m: M, o: Clay
         vWP = (wm * vec4(transformed,1.)).xyz; vWN = normalize(mat3(wm) * normal); ${o.attributesGLSL?.assign ?? ''}`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vWP; varying vec3 vWN; uniform float uTime, uCutRadius, uDusk, uDeep; uniform vec3 uCut, uShade; ${GLSL_NOISE} ${GLSL_ROCK} ${o.attributesGLSL?.fragment ?? ''}`)
+        varying vec3 vWP; varying vec3 vWN; uniform float uTime, uCutRadius, uDusk, uDeep, uVeiled; uniform vec3 uCut, uShade, uVeil; ${GLSL_NOISE} ${GLSL_ROCK} ${o.attributesGLSL?.fragment ?? ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${o.cutaway ? `{ vec2 cd = (vWP.xz - uCut.xz - vec2(0., 1.5)) * vec2(.72, 1.);
           float cr = length(cd) + vn(vWP.xy*.5)*1.4 - uCutRadius; if (cr < 0.) discard;
@@ -102,12 +104,15 @@ function enrich<M extends MeshToonMaterial | MeshStandardMaterial>(m: M, o: Clay
           float sunK = dot(reflectedLight.directDiffuse, vec3(PI)) / max(dot(diffuseColor.rgb*directionalLights[0].color, vec3(1.)), .01);
           outgoingLight *= mix(vec3(1.), uShade*(.78+.44*diffuseColor.rgb), 1.-smoothstep(.08,.62,sunK));
         #endif
+        ${o.textured ? '' : '{ vec3 lit = outgoingLight-totalEmissiveRadiance; outgoingLight += (dot(lit, vec3(.3,.6,.1))*uVeil-lit)*uVeiled; }'}
         if (uDeep > .0) { vec2 cq = vWP.xz*.85 + vWP.y*.3; float ca = sin(cq.x*1.3+uTime*.9+1.7*sin(cq.y*.9-uTime*.5)), cb = sin(cq.y*1.5-uTime*.7+1.6*sin(cq.x*.8+uTime*.6));
           outgoingLight += diffuseColor.rgb*vec3(.55,.95,.85)*pow(1.-.5*abs(ca+cb),7.)*max(vWN.y,0.)*uDeep; }
         float rimF = 1. - saturate(abs(dot(normalize(normal), normalize(vViewPosition)))); rimF *= rimF*rimF;
         outgoingLight += (diffuseColor.rgb*.8 + vec3(.05,.06,.08)) * rimF * ${((o.rim ?? 0.45) * 0.55).toFixed(3)} * smoothstep(-.3,.7,vWN.y);
         outgoingLight += diffuseColor.rgb * ${(o.glow ?? 0).toFixed(3)} * (.45+.55*uDusk);
         ${o.lamp ? 'outgoingLight = mix(outgoingLight, diffuseColor.rgb*.95 + dot(diffuseColor.rgb,vec3(.3,.6,.1))*vec3(.95,.52,.12), uDusk);' : ''}
+        ${m instanceof MeshToonMaterial ? `// De toonmapping trekt bij elke kleur het beetje wit van een glansvlak af. Matte klei heeft geen glans: geef dat terug, dan klopt de geschilderde kleur.
+        { float lo = max(min(outgoingLight.r,min(outgoingLight.g,outgoingLight.b)),0.)*1.08; outgoingLight += (lo < .04 ? sqrt(lo*.16)-lo : .04)/1.08; }` : ''}
         #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => m.type + JSON.stringify(o);

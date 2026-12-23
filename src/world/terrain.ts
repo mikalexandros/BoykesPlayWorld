@@ -17,6 +17,15 @@ const SAND = [2.35, 1.3, 1.1, 1.1, 1.25, 1.1];
 /** Nissen waarin de watervallen vrij omlaag vallen: x, zuidgrens, lip, breedte en bodem (null = padhoogte ter plaatse). */
 const FALLS: [number, number, number, number, number | null][] = [[50, 18, 15.4, 8, -1.2], [-30, -18, 5.2, 4.5, -1.2], [4, -58, 24, 5, null], [-22, -44, 11.4, 3.5, null]];
 
+/** Plekken met vast decor: daar en langs de paden houdt de grond zijn eigen hoogte. x, z, straal. */
+const FIXED: readonly (readonly [number, number, number])[] = [
+  [8, 58, 6], [-6.8, 42.7, 4], [-43.6, 27.6, 4], [-59.2, 30.9, 5.5], [-30, 68, 14], [6, -55, 12.5], [-47, -41, 3], [51, 7, 9], [-30, -19, 6], [15, -62, 9], [-22, -45, 6], [13, -8, 22.5], [5.5, 27.6, 2], [18.5, 30, 2.4], [35.2, 27, 2.2], [-25.5, 40.7, 2.8], [-33.5, 31, 2.2], [-20, 33.6, 2.2],
+];
+/** Klifprofiel: een strandje, een steile wand en een vlakke top. `inland` = afstand tot de waterlijn. */
+const mesa = (inland: number, top: number) => { const foot = Math.min(0.9, top * 0.22), wall = clamp(top * 0.17, 0.9, 2.4); return foot * smoothstep(0, 1.9, inland) + (top - foot) * (0.95 * smoothstep(1.6, 1.6 + wall, inland) + 0.05 * smoothstep(1.6 + wall, 9, inland)); };
+/** Hoe ver in de overgang van zeebodem naar `top` de waterlijn ligt (0-1). */
+const waterline = (top: number) => 0.5 - Math.sin(Math.asin(1 + 2 * SEA_FLOOR / (top - SEA_FLOOR)) / 3);
+
 const smax = (a: number, b: number, k: number) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * 0.25; };
 /** Kussenprofiel: steil aan de voet, bol en rustig naar boven toe. */
 const pillow = (f: number) => 1 - (1 - Math.min(1, f / 0.9)) ** 2;
@@ -99,7 +108,7 @@ export class Terrain {
   height(x: number, z: number): number {
     const { near: n, nearD, ground: g, groundD, pathY, level, sight } = this.probe(x, z), near = n?.s, ground = g?.s;
     const coast = noise2(x * 0.1, z * 0.1) * 2.4 + noise2(x * 0.26, z * 0.26) * 0.7;
-    let h = SEA_FLOOR, peak = SEA_FLOOR;
+    let h = SEA_FLOOR, peak = SEA_FLOOR, cliff = SEA_FLOOR;
     for (const b of this.world.def.blobs) {
       const d = (Math.hypot(x - b.x, z - b.z) + coast) / b.r;
       if (d > 1.2) continue;
@@ -109,9 +118,15 @@ export class Terrain {
         const q = clamp(1.12 - (d + fold * smoothstep(0.15, 0.6, d)) * 1.02);
         peak = lerp(SEA_FLOOR, b.h, 1 - (1 - q) ** 2.1 * (1 + 0.35 * q));
         peak = Math.min(peak, b.h - 0.6 + noise2(x * 0.2, z * 0.2) * 0.3);
-      } else h = smax(h, lerp(SEA_FLOOR, b.h, smoothstep(1.12, 0.3, d)), 2.5);
+      } else {
+        const v = lerp(SEA_FLOOR, b.h, smoothstep(1.12, 0.3, d)); h = smax(h, v, 2.5);
+        cliff = smax(cliff, v > 0 && b.h > 3 ? mesa((1.12 - 0.82 * waterline(b.h) - d) * b.r, b.h) : v, 1.2);
+      }
     }
-    if (ground) h = smax(h, lerp(SEA_FLOOR, ground.y + 0.2, smoothstep(ground.radius + 1.5, ground.radius * 0.38, groundD + coast)), 1.8);
+    if (ground) {
+      const R = ground.radius, v = lerp(SEA_FLOOR, ground.y + 0.2, smoothstep(R + 1.5, R * 0.38, groundD + coast)); h = smax(h, v, 1.8);
+      cliff = smax(cliff, v > 0 && ground.y > 3 ? mesa(R + 1.5 - (R * 0.62 + 1.5) * waterline(ground.y + 0.2) - groundD - coast, ground.y + 0.6) : v, 1.2);
+    }
     // Zandrichel onder de grotheuvel, zodat die niet als muur in zee staat maar een strandje met schuimrand heeft.
     if (ground && ground.region === 'grot' && !ground.route) h = Math.max(h, lerp(SEA_FLOOR, 0.95, smoothstep(14.4, 11.2, groundD + coast * 0.35) * smoothstep(31.4, 33.8, ground.t + coast * 0.2) * smoothstep(40.8, 37.6, ground.t + coast * 0.3)));
     if (h > 1) h += Math.max(0, noise2(x * 0.15 + 4, z * 0.15)) * Math.min(0.9, (h - 1) * 0.4);
@@ -121,6 +136,9 @@ export class Terrain {
       h = lerp(h, level + 0.75 + (i + pillow(f - i)) * STEP, smoothstep(1.6, 3.2, h) * 0.94);
       h += noise2(x * 0.22 + 31, z * 0.22) * 0.28;
     }
+    // Verder weg van pad en decor staan strakke tafelbergen in plaats van kussens.
+    const free = FIXED.reduce((k, [fx, fz, r]) => Math.min(k, smoothstep(r, r + 3.5, Math.hypot(x - fx, z - fz))), smoothstep(3.2, 6.5, nearD));
+    if (free > 0) h = lerp(h, cliff + noise2(x * 0.12 + 7, z * 0.12) * 0.22 * smoothstep(1, 3, cliff), free);
     h = smax(h, peak, 3);
     for (const [fx, fz, lip, w, base] of FALLS) {
       const side = Math.abs(x - fx) - w / 2;
@@ -270,7 +288,7 @@ export function landMaterial(cutaway = false): MeshToonMaterial {
       // Twee goedkope golfpatronen: brede deining voor vlakken en ronde lobben voor randen.
       float swell = sin(q.x*.31+1.7*sin(q.y*.19+.4))*sin(q.y*.36+1.4*sin(q.x*.16)+.6);
       vec2 w = q + .5*sin(q.yx*.83+vec2(0.,1.7)); float lobe = (cos(w.x*2.2)+cos(w.y*1.9-w.x*1.1)+cos(w.y*1.9+w.x*1.1))*.3333;
-      float rg = clamp(vPlace.x+swell*.18+lobe*.05,0.,5.), rf = crisp(fract(rg)-.5); int r0 = int(rg)*7, r1 = min(r0+7,35);
+      float rg = clamp(vPlace.x+swell*.18+lobe*.05,0.,5.), rw = max(fwidth(rg),1e-4), rf = smoothstep(-rw,rw,fract(rg)-.5); int r0 = int(rg)*7, r1 = min(r0+7,35);
       #define TONE(k) mix(uTones[r0+k], uTones[r1+k], rf)
       vec3 grassA = TONE(0), sand = TONE(2), rockL = TONE(3), rockM = TONE(4), rockD = TONE(5);
       float hollow = clamp(vShape.z,0.,1.), lip = smoothstep(.05,.45,vShape.w);
@@ -305,7 +323,9 @@ export function landMaterial(cutaway = false): MeshToonMaterial {
       curb *= mix(.93, 1.06, sh); curb = mix(curb*vec3(.80,.79,.88), curb, 1.-crisp(kd+.075));
       cc *= 1.-vec3(.30,.30,.20)*onWay*(1.-smoothstep(2.42,2.80,d));
       cc = mix(cc, way, onWay*(1.-crisp(d-2.2))); cc = mix(cc, curb, onWay*stoneK);
-      totalEmissiveRadiance += onWay*(1.-crisp(d-2.5))*(way*.10*uDusk + curb*stoneK*cave*.22);
+      // In het donker blijft de route een warm lint: lampjes langs het pad verlichten ook de berm.
+      float lamps = uDusk*(1.-cave)*onWay*exp(-max(d-2.1,0.)*.62); cc *= mix(vec3(1.), vec3(1.04,.93,.52), lamps);
+      totalEmissiveRadiance += cc*vec3(.80,.66,.42)*lamps + curb*stoneK*onWay*cave*.25;
       // Onder water blijft het zand zichtbaar
       cc = mix(cc, sand*vec3(.86,1.02,1.), smoothstep(-.05,-.5,y));
       diffuseColor.rgb = cc;`,

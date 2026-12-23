@@ -40,11 +40,14 @@ export function makeSea(coast: DataTexture): Mesh {
         float fine = 1.-smoothstep(.05,.09,px), wide = smoothstep(.05,.09,px)*(1.-smoothstep(.28,.45,px)), st = 0.;
         if (fine > 0.) st = strokes(vP.xz, px, .24)*fine; if (wide > 0.) st = max(st, strokes(vP.xz*.36, px*.36, .20)*wide);
         c = mix(c, glint, st*smoothstep(2.2,3.6,s)*(.80-.35*smoothstep(12.,40.,s)));
-        // Baan van losse lichtplekken onder een lage zon of de maan
-        if (uTrail > .01) {
-          vec3 L = uStars > .5 ? uMoon : uSun, T = uStars > .5 ? disc : disc; vec2 to = normalize(L.xz), v = vP.xz-cameraPosition.xz; float along = dot(v,to), side = abs(dot(v,vec2(-to.y,to.x)));
-          float k = (1.-side/(3.+along*.10))*step(0.,along)*smoothstep(8.,60.,along); if (k > 0.) { vec2 b = vec2(dot(v,vec2(-to.y,to.x))/(1.+along*.03), log(max(along,1.))*22.); float row = floor(b.y), h = h21(vec2(row,7.));
-            float bar = abs(b.x+sin(uTime*(.5+h)+h*30.)*1.2)-(2.6*k+.4)*(.35+.65*h); c = mix(c, mix(glare,T,.5), cut(-bar, fwidth(b.x)*1.5)*step(.36,fract(b.y))*uTrail*smoothstep(0.,.25,k)*.85); }
+        // Baan van losse lichtstreken onder een lage zon of de maan; van boven gezien is die er niet.
+        float low0 = uTrail*smoothstep(.40,.14,V.y);
+        if (low0 > .01) {
+          vec2 to = normalize(uStars > .5 ? uMoon.xz : uSun.xz), v = vP.xz-cameraPosition.xz, b = vec2(dot(v,vec2(-to.y,to.x)), dot(v,to));
+          if (b.y > 6.) {
+            float row = log(b.y)*17., i = floor(row), h = h21(vec2(i,7.)), h2 = fract(h*57.), wide = (1.2+b.y*.05)*(.45+.9*h), x = b.x+(h2-.5)*wide*1.3+sin(uTime*(.4+.5*h)+h*30.)*wide*.18, t = 1.-x*x/(wide*wide);
+            if (t > 0.) c = mix(c, mix(glare,disc,.6), cut(.34*sqrt(t)-abs(fract(row)-.5), max(fwidth(row),.02))*low0*smoothstep(6.,22.,b.y)*.9);
+          }
         }
         c = mix(c, far, smoothstep(110.,460.,dist)*(1.-smoothstep(.35,.75,V.y)));
         // Schuim: een ademende rand tegen het land en een dunner golfje dat naar de kust rolt.
