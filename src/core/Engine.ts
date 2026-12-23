@@ -72,24 +72,59 @@ export class Engine {
   cancelFlight() { this.flight++; }
   snap(pose: Pose) { this.flight++; this.pos.copy(pose.pos); this.look.copy(pose.look); this.goal = () => pose; }
 
+  /** Online moet het spel doorlopen als dit tabblad even niet in beeld is: anderen wachten op dit apparaat. */
+  set background(on: boolean) { this.inBackground = on; this.onVisibility(); }
+  private inBackground = false;
+  private ticker: Worker | null = null;
+  private onVisibility = () => {
+    if (!document.hidden || !this.inBackground) { this.ticker?.terminate(); this.ticker = null; return this.loop(); }
+    if (this.ticker) return;
+    // Browsers knijpen timers van een verborgen tabblad af, maar niet die van een worker.
+    this.renderer.setAnimationLoop(null);
+    const url = URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'], { type: 'text/javascript' }));
+    this.ticker = new Worker(url); URL.revokeObjectURL(url);
+    this.ticker.onmessage = () => {
+      const now = performance.now(); let left = Math.min(2, (now - this.last) / 1000);
+      for (this.last = now; left > 0; left -= 0.05) this.frame(Math.min(left, 0.05));
+    };
+  };
+
   start() {
     this.last = performance.now();
+    document.addEventListener('visibilitychange', this.onVisibility);
+    this.loop();
+  }
+
+  private loop() {
     this.renderer.setAnimationLoop((now) => {
       // De tijd van het eerste beeld kan vóór de start liggen; terugspoelen mag nooit.
-      const raw = Math.max(0, now - this.last) / 1000, dt = Math.min(raw, 0.1);
-      this.last = now; this.time += dt;
-      this.timeline.update(dt);
-      this.onUpdate(dt, this.time);
-      const g = this.goal(), k = 1 - Math.exp(-dt * this.stiffness);
-      this.pos.lerp(g.pos, k); this.look.lerp(g.look, k);
-      this.camera.position.copy(this.pos);
-      this.camera.position.x += Math.sin(this.time * 0.23) * this.drift; this.camera.position.y += Math.sin(this.time * 0.31) * this.drift * 0.35;
-      this.camera.lookAt(this.look);
-      this.focus.copy(this.look);
+      const raw = Math.max(0, now - this.last) / 1000;
+      this.last = now;
+      this.frame(Math.min(raw, 0.1));
       // Eerst eventueel schalen, dan tekenen: setSize wist het canvas.
       this.adapt(raw);
       this.renderer.render(this.scene, this.camera);
     });
+  }
+
+  /** Eén stap van de hele wereld, zonder te tekenen. */
+  private frame(dt: number) {
+    this.time += dt;
+    this.timeline.update(dt);
+    this.onUpdate(dt, this.time);
+    const g = this.goal(), k = 1 - Math.exp(-dt * this.stiffness);
+    this.pos.lerp(g.pos, k); this.look.lerp(g.look, k);
+    this.camera.position.copy(this.pos);
+    this.camera.position.x += Math.sin(this.time * 0.23) * this.drift; this.camera.position.y += Math.sin(this.time * 0.31) * this.drift * 0.35;
+    this.camera.lookAt(this.look);
+    this.focus.copy(this.look);
+  }
+
+  /** Voor controle tijdens ontwikkelen: zet de lus stil en speelt `seconds` af in vaste stappen, met één beeld aan het eind. */
+  async step(seconds: number, dt = 1 / 30) {
+    this.renderer.setAnimationLoop(null);
+    for (let t = 0; t < seconds; t += dt) { this.frame(dt); await new Promise((r) => setTimeout(r)); }
+    this.renderer.render(this.scene, this.camera);
   }
 
   /** Verlaagt de resolutie stapsgewijs als het apparaat het niet bijhoudt. */

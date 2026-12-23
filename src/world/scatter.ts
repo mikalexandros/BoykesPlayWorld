@@ -5,6 +5,7 @@ import { onSettings, settings } from '../core/settings';
 import type { Region } from '../game/board';
 import * as F from './flora';
 import { lampSpots } from './landmarks';
+import { SPOTS } from './setpieces';
 import { MAT } from './materials';
 import { PAL } from './palette';
 import type { Family } from './sculpt';
@@ -55,8 +56,8 @@ function makeKinds(): Record<string, Kind> {
 const SAND = new Set(['palmA', 'palmB', 'pebble', 'cairn', 'star', 'shell', 'tuft', 'bloomCoral']);
 
 /** Plekken waar al iets staat of waar het zicht vrij moet blijven: [x, z, straal]. */
-const KEEP: [number, number, number][] = [
-  [-30, 68, 9.5], [-59.2, 30.9, 5], [-52, 38.5, 7], [-46.5, 47.2, 2.4], [-33.5, 31, 2.4], [-20, 33.6, 2.4], [5.5, 27.6, 2.2], [18.5, 30, 2.2], [35.2, 27, 2.2], [47, 31, 4], [-47, -41, 2.2], [6, -55, 12], [51, 15, 4], [-30, -20, 3], [-22, -48, 3.5],
+const KEEP: readonly (readonly [number, number, number])[] = [
+  [-30, 68, 9.5], ...Object.values(SPOTS), [-59.2, 30.9, 5], [-52, 38.5, 7], [-46.5, 47.2, 2.4], [-33.5, 31, 2.4], [-20, 33.6, 2.4], [5.5, 27.6, 2.2], [18.5, 30, 2.2], [35.2, 27, 2.2], [47, 31, 4], [-47, -41, 2.2], [6, -55, 12], [51, 15, 4], [-30, -20, 3], [-22, -48, 3.5],
 ];
 
 /** Tuiniert de archipel: eerst bomen en bloemranden langs het pad, dan groepen met ademruimte ertussen, dan het strand. */
@@ -71,7 +72,7 @@ export function buildScatter(terrain: Terrain): Group {
     const k = kinds[name], y = terrain.height(x, z), s = (k.scale[0] + r() ** 1.4 * (k.scale[1] - k.scale[0])) * (o2.shrink ?? 1), foot = k.foot * s, room = k.size === 1 ? 0.65 : (o2.shrink ?? 1) ** 2;
     if (y < (o2.sea ? -1 : SAND.has(name) ? 0.85 : 1.25)) return false;
     // Vulkaan, grottunnel en vaste decorstukken
-    if (Math.hypot(x - 14, z + 92) < 32 || (x > -12 && x < 28 && z > -14 && z < 3) || keep.some(([u, v, d]) => Math.hypot(x - u, z - v) < d + (k.size - 1) * 0.6)) return false;
+    if (Math.hypot(x - 14, z + 92) < 32 || (x > 0 && x < 30 && z > -16 && z < 5) || keep.some(([u, v, d]) => Math.hypot(x - u, z - v) < d + (k.size - 1) * 0.6)) return false;
     const e = terrain.height(x + foot, z), w = terrain.height(x - foot, z), a = terrain.height(x, z + foot), b = terrain.height(x, z - foot), steep = Math.max(Math.abs(e - w), Math.abs(a - b)) / (2 * foot);
     if (o2.sea ? steep > 1.3 : steep > (o2.shrink ? 0.7 : k.size === 1 ? 0.5 : 0.45) || Math.abs(e + w - 2 * y) + Math.abs(a + b - 2 * y) > 0.4 * foot + 0.1) return false;
     if (!o2.sea && [[0, 1.1], [1.1, 0], [-1.1, 0], [0, -1.1]].some(([u, v]) => Math.abs(terrain.height(x + u * room, z + v * room) - y) > (k.size > 1 ? 0.8 : 0.6))) return false;

@@ -21,7 +21,7 @@ const REGIONS = Object.keys(MOOD) as Region[];
 const TINT = REGIONS.map((r) => ({ ...MOOD[r], deep: new Color(MOOD[r].deep), light: new Color(MOOD[r].light), rock: new Color(MOOD[r].rock) }));
 
 /** Nissen waarin de watervallen vrij omlaag vallen: x, zuidgrens, lip, breedte en bodem (null = padhoogte ter plaatse). */
-const FALLS: [number, number, number, number, number | null][] = [[51, 18, 15.4, 6, -1.2], [-30, -18, 5.2, 4.5, -1.2], [4, -58, 24, 5, null], [-22, -44, 11.4, 3.5, null]];
+const FALLS: [number, number, number, number, number | null][] = [[50, 18, 15.4, 8, -1.2], [-30, -18, 5.2, 4.5, -1.2], [4, -58, 24, 5, null], [-22, -44, 11.4, 3.5, null]];
 
 const smax = (a: number, b: number, k: number) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * 0.25; };
 /** Kussenprofiel: steil aan de voet, bol en rustig naar boven toe. */
@@ -30,13 +30,13 @@ const pillow = (f: number) => 1 - (1 - Math.min(1, f / 0.9)) ** 2;
 /** Padpunt met doorlopende maat langs het pad (in eenheden), helling en gebiedsnummer. */
 interface Mark { s: PathSample; at: number; rise: number; region: number }
 /** Alles wat het land van de omliggende paden moet weten, in één rondgang verzameld. */
-interface Probe { near: Mark | null; nearD: number; ground: Mark | null; groundD: number; pathY: number; level: number; mood: Float32Array }
+interface Probe { near: Mark | null; nearD: number; ground: Mark | null; groundD: number; pathY: number; level: number; /** Hoogste land dat het pad erachter nog niet voor de camera verstopt. */ sight: number; /** 0 = hier komen twee paden samen. */ calm: number; mood: Float32Array }
 
 export class Terrain {
   readonly mesh: Mesh;
   readonly depthMap: DataTexture;
   private grid = new Map<number, Mark[]>();
-  private out: Probe = { near: null, nearD: 0, ground: null, groundD: 0, pathY: 0, level: 0, mood: new Float32Array(REGIONS.length) };
+  private out: Probe = { near: null, nearD: 0, ground: null, groundD: 0, pathY: 0, level: 0, sight: 99, calm: 1, mood: new Float32Array(REGIONS.length) };
 
   constructor(readonly world: WorldMap) {
     let at = 0;
@@ -72,7 +72,7 @@ export class Terrain {
   /** Vloeiend gewogen omgeving: gewichten lopen naar nul binnen het zoekbereik, dus nergens een naad. */
   private probe(x: number, z: number): Probe {
     const o = this.out, m = o.mood.fill(0);
-    let nd = Infinity, gd = Infinity, w = 0.012, level = w * 1.4, pw = 0, py = 0;
+    let nd = Infinity, gd = Infinity, w = 0.012, level = w * 1.4, pw = 0, py = 0, sight = 99, other = Infinity;
     o.near = o.ground = null;
     m[REGIONS.indexOf(z < -34 ? 'top' : z < 0 ? 'grot' : x > 0 && z < 50 ? 'jungle' : 'strand')] = w;
     for (const mark of this.grid.get(Math.floor(x / 8) * 1000 + Math.floor(z / 8)) ?? []) {
@@ -82,6 +82,8 @@ export class Terrain {
       if (d < 256) {
         const e = 1 - d / 256, k = e * e * e * e * e;
         m[mark.region] += k;
+        const south = z - s.z;
+        if (south > 2) sight = Math.min(sight, s.y + 0.6 + (south - 2) * 0.32 + Math.max(0, Math.abs(x - s.x) - 1.5) * 0.45);
         if (s.style === 'ground') {
           w += k; level += k * s.y;
           // Padhoogte: vloeiend tussen meetpunten én tussen routes die bij elkaar komen.
@@ -89,6 +91,10 @@ export class Terrain {
         }
       }
     }
+    if (o.ground && gd < 36) for (const { s, at } of this.grid.get(Math.floor(x / 8) * 1000 + Math.floor(z / 8)) ?? []) {
+      if (s.style === 'ground' && (s.route !== o.ground.s.route || Math.abs(at - o.ground.at) > 9)) other = Math.min(other, (s.x - x) ** 2 + (s.z - z) ** 2);
+    }
+    o.sight = sight; o.calm = smoothstep(0.3, 1.5, Math.sqrt(other) - Math.sqrt(gd));
     let sum = 0; for (const v of m) sum += v;
     for (let i = 0; i < m.length; i++) m[i] /= sum;
     o.nearD = Math.sqrt(nd); o.groundD = Math.sqrt(gd); o.level = level / w; o.pathY = pw ? py / pw : 0;
@@ -96,7 +102,7 @@ export class Terrain {
   }
 
   height(x: number, z: number): number {
-    const { near: n, nearD, ground: g, groundD, pathY, level } = this.probe(x, z), near = n?.s, ground = g?.s;
+    const { near: n, nearD, ground: g, groundD, pathY, level, sight } = this.probe(x, z), near = n?.s, ground = g?.s;
     const coast = noise2(x * 0.1, z * 0.1) * 2.4 + noise2(x * 0.26, z * 0.26) * 0.7;
     let h = SEA_FLOOR, peak = SEA_FLOOR;
     for (const b of this.world.def.blobs) {
@@ -111,6 +117,8 @@ export class Terrain {
       } else h = smax(h, lerp(SEA_FLOOR, b.h, smoothstep(1.12, 0.3, d)), 2.5);
     }
     if (ground) h = smax(h, lerp(SEA_FLOOR, ground.y + 0.2, smoothstep(ground.radius + 1.5, ground.radius * 0.38, groundD + coast)), 1.8);
+    // Zandrichel onder de grotheuvel, zodat die niet als muur in zee staat maar een strandje met schuimrand heeft.
+    if (ground && ground.region === 'grot' && !ground.route) h = Math.max(h, lerp(SEA_FLOOR, 0.95, smoothstep(14.4, 11.2, groundD + coast * 0.35) * smoothstep(31.4, 33.8, ground.t + coast * 0.2) * smoothstep(40.8, 37.6, ground.t + coast * 0.3)));
     if (h > 1) h += Math.max(0, noise2(x * 0.15 + 4, z * 0.15)) * Math.min(0.9, (h - 1) * 0.4);
     // Mollige treden: het pad ligt altijd boven op zo'n kussen.
     if (h > 1.6) {
@@ -121,8 +129,10 @@ export class Terrain {
     h = smax(h, peak, 3);
     for (const [fx, fz, lip, w, base] of FALLS) {
       const side = Math.abs(x - fx) - w / 2;
-      if (side < 1.8 && z < fz + 2 && z > fz - 26 && h < lip) h = lerp(h, Math.min(h, base ?? level + 0.3), smoothstep(1.8, 0.2, side) * smoothstep(lip - 0.2, lip - 1.8, h));
+      if (side < 2.8 && z < fz + 2 && z > fz - 26 && h < lip) h = lerp(h, Math.min(h, base ?? level + 0.3), smoothstep(2.8, 0.1, side) * smoothstep(lip - 0.2, lip - 1.8, h));
     }
+    // Niets steekt voor een pad langs omhoog: de camera kijkt vanuit het zuiden mee.
+    if (h > sight - 1.5) h = -smax(-h, -sight, 1.5);
     if (near) {
       if (near.style === 'ground') h = lerp(h, pathY - 0.12, smoothstep(5.6, 2.6, nearD));
       else if (nearD < 4) h = Math.min(h, lerp(near.y - 1.5, h, smoothstep(2.2, 4, nearD)));
@@ -134,7 +144,7 @@ export class Terrain {
   /** Schildert een landoppervlak: gebiedskleuren, padmaten en vorm. `form` geeft per punt steilte en bolling. */
   paint(g: BufferGeometry, form: (i: number) => [slope: number, bulge: number, shade: number], path = true) {
     const pos = g.attributes.position, n = pos.count, c = new Color();
-    const light = new Float32Array(n * 3), deep = new Float32Array(n * 3), rock = new Float32Array(n * 3), way = new Float32Array(n * 4), shape = new Float32Array(n * 4), sand = new Float32Array(n);
+    const light = new Float32Array(n * 3), deep = new Float32Array(n * 3), rock = new Float32Array(n * 3), way = new Float32Array(n * 4), shape = new Float32Array(n * 4), sand = new Float32Array(n * 2).fill(1);
     const mix = (key: 'light' | 'deep' | 'rock', mood: Float32Array, to: Float32Array, i: number) => {
       c.setRGB(0, 0, 0);
       TINT.forEach((t, k) => { c.r += t[key].r * mood[k]; c.g += t[key].g * mood[k]; c.b += t[key].b * mood[k]; });
@@ -142,7 +152,7 @@ export class Terrain {
     };
     for (let i = 0; i < n; i++) {
       if (pos.getY(i) < -5) continue; // diepe zeebodem komt niet in beeld
-      const x = pos.getX(i), z = pos.getZ(i), { ground, groundD, pathY, mood } = this.probe(x, z), s = ground?.s;
+      const x = pos.getX(i), z = pos.getZ(i), { ground, groundD, pathY, mood, calm } = this.probe(x, z), s = ground?.s;
       mix('light', mood, light, i); mix('deep', mood, deep, i); mix('rock', mood, rock, i);
       let at = 0, d = 9, side = 1, cave = 0;
       if (s && path) {
@@ -154,12 +164,12 @@ export class Terrain {
       }
       way.set([at, d, side, cave], i * 4);
       shape.set([...form(i), TINT.reduce((a, t, k) => a + t.bloom * mood[k], 0)], i * 4);
-      sand[i] = TINT.reduce((a, t, k) => a + t.sand * mood[k], 0);
+      sand[i * 2 + 1] = s && path ? calm : 1;
       // Het podiumeilandje krijgt een bloemenweitje met een strandje eromheen.
-      sand[i] = lerp(0.7, sand[i], smoothstep(5, 9, Math.hypot(x - STAGE.x, z - STAGE.z)));
+      sand[i * 2] = lerp(0.7, TINT.reduce((a, t, k) => a + t.sand * mood[k], 0), smoothstep(5, 9, Math.hypot(x - STAGE.x, z - STAGE.z)));
     }
     g.setAttribute('color', new Float32BufferAttribute(light, 3)); g.setAttribute('aDeep', new Float32BufferAttribute(deep, 3)); g.setAttribute('aRock', new Float32BufferAttribute(rock, 3));
-    g.setAttribute('aWay', new Float32BufferAttribute(way, 4)); g.setAttribute('aShape', new Float32BufferAttribute(shape, 4)); g.setAttribute('aSand', new Float32BufferAttribute(sand, 1));
+    g.setAttribute('aWay', new Float32BufferAttribute(way, 4)); g.setAttribute('aShape', new Float32BufferAttribute(shape, 4)); g.setAttribute('aSand', new Float32BufferAttribute(sand, 2));
   }
 
   /** Zacht gemiddelde van de hoogte: het verschil met het echte land geeft bolling (rand van een klif) en luwte (voet). */
@@ -242,11 +252,11 @@ function compact(g: BufferGeometry): BufferGeometry {
 /** Het geschilderde land: gras, bloesem, strand, rots en het ingelegde parelpad. Grotdak gebruikt hetzelfde materiaal met kijkgat. */
 export function landMaterial(cutaway = false): MeshToonMaterial {
   return clay({
-    rim: 0.14, cutaway,
+    rim: 0.14, cutaway, mauve: true,
     attributesGLSL: {
-      vertex: 'attribute vec3 aDeep, aRock; attribute vec4 aWay, aShape; attribute float aSand; varying vec3 vDeep, vRock; varying vec4 vWay, vShape; varying float vSand;',
+      vertex: 'attribute vec3 aDeep, aRock; attribute vec4 aWay, aShape; attribute vec2 aSand; varying vec3 vDeep, vRock; varying vec4 vWay, vShape; varying vec2 vSand;',
       assign: 'vDeep=aDeep; vRock=aRock; vWay=aWay; vShape=aShape; vSand=aSand;',
-      fragment: /* glsl */ `varying vec3 vDeep, vRock; varying vec4 vWay, vShape; varying float vSand;
+      fragment: /* glsl */ `varying vec3 vDeep, vRock; varying vec4 vWay, vShape; varying vec2 vSand;
         // Dichtstbijzijnde celpunt: xy = richting, z = afstand, w = willekeurig getal.
         vec4 spot(vec2 p){ vec2 i=floor(p), f=fract(p); vec4 r=vec4(0.,0.,9.,0.);
           for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 o=vec2(x,y); float h=h21(i+o); vec2 q=o+.5+.36*sin(6.28*vec2(h,fract(h*17.3)))-f; float d=dot(q,q); if(d<r.z) r=vec4(q,d,h); }
@@ -283,13 +293,13 @@ export function landMaterial(cutaway = false): MeshToonMaterial {
       float rip = sin((q.y*1.5 + q.x*.5 + n*11.)*2.6); sand *= 1. + .06*rip*near;
       float grit = (1.-smoothstep(-px-.01,px+.01,sp.z-.05-.05*fract(sp.w*9.1)))*step(.80,fract(sp.w*5.7))*near; sand = mix(sand, mix(vec3(1.,.95,.90),vec3(.96,.52,.50),step(.5,fract(sp.w*19.))), grit*.8);
       sand = mix(sand, sand*vec3(.86,.72,.80), 1.-smoothstep(.10,.34,y+(n-.5)*.4));
-      float ge = (y - vSand)*.8 - (n-.5)*1.5 + lobe*.30;
+      float ge = (y - vSand.x)*.8 - (n-.5)*1.5 + lobe*.30;
       float grass = aa(ge);
       sand *= 1. - vec3(.10,.17,.10)*(1.-grass)*smoothstep(-.20,0.,ge);
       cc = mix(cc, mix(pale,vec3(.92,1.,.62),.4), (1.-smoothstep(.02,.15,ge))*.6);
       cc = mix(sand, cc, grass);
       // Rots onder een geschulpte grasrand
-      float lip = smoothstep(-.05,.25,vShape.y), re = vShape.x - 1.12 - lobe*(.15+.75*lip) - 1.4*(1.-smoothstep(vSand-.9,vSand+.3,y))*step(1.5,vSand);
+      float lip = smoothstep(-.05,.25,vShape.y), re = vShape.x - 1.12 - lobe*(.15+.75*lip) - 1.4*(1.-smoothstep(vSand.x-.9,vSand.x+.3,y))*smoothstep(1.35,2.05,vSand.x+lobe*.5);
       float rockM = aa(re)*smoothstep(.0,.8,y+(fine-.5)*.5);
       vec3 rock = rockColor(vWP, fine)*vRock*.90;
       rock *= mix(vec3(1.), vec3(.66,.52,.80), smoothstep(.0,.9,vShape.z)*.75 + (1.-smoothstep(.0,.55,re))*lip*.55);
@@ -307,10 +317,10 @@ export function landMaterial(cutaway = false): MeshToonMaterial {
       cc = mix(cc, mix(vec3(.17,.13,.42),vec3(.34,.24,.62),fine) , cave);
       // Het pad: parelzand, een ingelegde rand van gladde kiezels, schelpen en gouden kralen
       float d = vWay.y, onWay = (1.-rockM*smoothstep(2.,2.4,d))*(1.-smoothstep(.6,1.0,vShape.x)*smoothstep(1.3,1.7,d));
-      float strain = length(vec2(dFdx(vWay.x),dFdy(vWay.x)))/max(px,1e-4), calm = 1.-smoothstep(1.6,3.,strain);
+      float strain = length(vec2(dFdx(vWay.x),dFdy(vWay.x)))/max(px,1e-4), calm = (1.-smoothstep(1.6,3.,strain))*smoothstep(.35,.95,vSand.y);
       float L = vWay.x, bed = 1.-aa(d-2.40);
       cc *= 1. - vec3(.20,.24,.12)*onWay*(1.-smoothstep(2.35,2.8,d))*(1.-bed);
-      vec3 pearl = mix(vec3(.96,.84,.66), vec3(1.,.95,.82), smoothstep(.3,.7,vn(vec2(L*.35,d*1.4))));
+      vec3 pearl = mix(vec3(.96,.84,.66), vec3(1.,.95,.82), mix(.6,smoothstep(.3,.7,vn(vec2(L*.35,d*1.4))),calm));
       pearl += .05*cos(6.28*(n*2.+d*.35+vec3(0.,.33,.67)));
       float comb = sin((d*3.6 + vn(vec2(L*.28,3.))*2.6)*4.); pearl *= 1.+.022*comb*near*calm;
       vec3 way = mix(pearl, vec3(.95,.76,.62), smoothstep(1.25,1.70,d)*.6);
