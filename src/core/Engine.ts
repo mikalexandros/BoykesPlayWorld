@@ -1,26 +1,23 @@
-import { CatmullRomCurve3, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Vector3, WebGLRenderer, type Scene } from 'three';
-import { ease, Timeline } from './tween';
-import { onSettings, reducedMotion, settings } from './settings';
+import { NeutralToneMapping, PCFShadowMap, PerspectiveCamera, WebGLRenderer, type Scene } from 'three';
+import { Timeline } from './tween';
+import { LENS, Rig, type Pose, type Shot } from './camera';
+import { onSettings, settings } from './settings';
 import { makeEnvironment } from '../world/materials';
 
-/** Camerastand. `fov` (graden) en `roll` (radialen) mogen weg: dan geldt de gewone lens, waterpas. */
-export interface Pose { pos: Vector3; look: Vector3; fov?: number; roll?: number }
-/** Eén doorlopende camerabeweging langs punten. Zonder `cut` begint die waar de camera nu is. */
-export interface Shot { pos: Vector3[]; look: Vector3[]; fov?: number[]; cut?: boolean; easing?: (t: number) => number }
+export type { Pose, Shot } from './camera';
 const PIXELS = { laag: 1, midden: 1.5, hoog: 2 }, SHADOW = { laag: 0, midden: 1024, hoog: 2048 };
 
 /** Renderer, camera en hoofdlus. Scènes hangen hun update-functie aan `onUpdate`. */
 export class Engine {
   readonly renderer: WebGLRenderer;
-  readonly camera = new PerspectiveCamera(36, 1, 0.3, 900);
+  readonly camera = new PerspectiveCamera(LENS, 1, 0.3, 900);
   readonly timeline = new Timeline();
-  readonly focus = new Vector3();
+  private rig = new Rig();
+  /** Waar de camera naar kijkt. */
+  readonly focus = this.rig.look;
   onUpdate: (dt: number, time: number) => void = () => {};
   onResize = new Set<() => void>();
   time = 0;
-  private pos = new Vector3(); private look = new Vector3();
-  private goal: () => Pose = () => ({ pos: this.pos, look: this.look });
-  private stiffness = 3; private flight = 0; private drift = 0;
   private slow = 0; private scale = 1; private last = 0;
   private shadowSize = -1;
 
@@ -30,7 +27,7 @@ export class Engine {
     this.renderer.toneMappingExposure = 1.08;
     this.renderer.shadowMap.type = PCFShadowMap;
     this.scene.environment = makeEnvironment(this.renderer);
-    addEventListener('resize', () => { this.applyQuality(); this.renderer.render(this.scene, this.camera); });
+    addEventListener('resize', () => { this.applyQuality(); this.rig.apply(this.camera, this.time); this.renderer.render(this.scene, this.camera); });
     onSettings(() => { this.scale = 1; this.applyQuality(); });
     this.applyQuality();
   }
@@ -54,42 +51,24 @@ export class Engine {
     this.onResize.forEach((fn) => fn());
   }
 
-  /** Camera volgt een (bewegend) doel met demping. */
-  follow(goal: () => Pose, stiffness = 3, drift = 0) { this.flight++; this.goal = goal; this.stiffness = stiffness; this.drift = reducedMotion() ? 0 : drift; }
+  /** Doel van de camera op dit moment. */
+  get goal() { return this.rig.goal; }
+  set goal(goal: () => Pose) { this.rig.goal = goal; }
+  /** Hoogte van grond of water op (x, z). Zolang die er is gaat geen vlucht door land of zee. */
+  set floor(floor: (x: number, z: number) => number) { this.rig.floor = floor; }
 
-  /** Vlucht naar een pose en blijft die daarna volgen. Geeft false als een andere camerabeweging het overnam. */
-  async fly(duration: number, goal: () => Pose, lift = 0, tl = this.timeline): Promise<boolean> {
-    if (reducedMotion()) { this.snap(goal()); this.goal = goal; return true; }
-    const id = ++this.flight, p0 = this.pos.clone(), l0 = this.look.clone();
-    this.goal = () => ({ pos: this.pos, look: this.look });
-    await tl.tween(duration, (t) => {
-      if (id !== this.flight) return;
-      const g = goal();
-      this.pos.lerpVectors(p0, g.pos, t); this.pos.y += Math.sin(t * Math.PI) * lift;
-      this.look.lerpVectors(l0, g.look, t);
-    }, ease.inOut);
-    if (id !== this.flight) return false;
-    this.goal = goal;
-    return true;
-  }
-  /** Filmische beweging over een vloeiende kromme; blijft op het laatste punt staan. Geeft false als een andere camerabeweging het overnam. */
-  async path(duration: number, { pos, look, cut, easing = ease.inOut }: Shot, tl = this.timeline): Promise<boolean> {
-    const from = cut ? [] : [this.pos.clone()], to = cut ? [] : [this.look.clone()], a = [...from, ...pos], b = [...to, ...look];
-    const end = { pos: a[a.length - 1], look: b[b.length - 1] };
-    if (reducedMotion()) { this.snap(end); return true; }
-    const id = ++this.flight, p = new CatmullRomCurve3(a, false, 'centripetal'), l = new CatmullRomCurve3(b, false, 'centripetal');
-    this.goal = () => ({ pos: this.pos, look: this.look });
-    await tl.tween(duration, (t) => { if (id === this.flight) { p.getPoint(t, this.pos); l.getPoint(t, this.look); } }, easing);
-    if (id !== this.flight) return false;
-    this.goal = () => end;
-    return true;
-  }
+  /** Camera volgt een (bewegend) doel. Een hogere `stiffness` zit er dichter op; verspringt het doel, dan volgt een korte vlucht. */
+  follow(goal: () => Pose, stiffness = 3, drift = 0) { this.rig.follow(goal, stiffness, drift); }
+  /** Vlucht naar een (bewegende) pose en blijft die daarna volgen; `lift` is de boog omhoog. Geeft false als een andere camerabeweging het overnam. */
+  fly(duration: number, goal: () => Pose, lift = 0, tl = this.timeline) { return this.rig.fly(duration, goal, lift, tl); }
+  /** Filmshot langs punten of achter iets aan; blijft op het eind staan. Geeft false als een andere camerabeweging het overnam. */
+  path(duration: number, shot: Shot, tl = this.timeline) { return this.rig.path(duration, shot, tl); }
   /** Korte trilling van de camera, bijvoorbeeld bij een klap. */
-  shake(_strength = 0.3, _seconds = 0.4) {}
+  shake(strength = 0.3, seconds = 0.4) { this.rig.shake(strength, seconds); }
   /** Kleine stoot in de lens: positief zoomt even in, negatief geeft vaart. */
-  kick(_degrees = 3) {}
-  cancelFlight() { this.flight++; }
-  snap(pose: Pose) { this.flight++; this.pos.copy(pose.pos); this.look.copy(pose.look); this.goal = () => pose; }
+  kick(degrees = 3) { this.rig.kick(degrees); }
+  cancelFlight() { this.rig.release(); }
+  snap(pose: Pose) { this.rig.snap(pose); }
 
   /** Online moet het spel doorlopen als dit tabblad even niet in beeld is: anderen wachten op dit apparaat. */
   set background(on: boolean) { this.inBackground = on; this.onVisibility(); }
@@ -131,12 +110,7 @@ export class Engine {
     this.time += dt;
     this.timeline.update(dt);
     this.onUpdate(dt, this.time);
-    const g = this.goal(), k = 1 - Math.exp(-dt * this.stiffness);
-    this.pos.lerp(g.pos, k); this.look.lerp(g.look, k);
-    this.camera.position.copy(this.pos);
-    this.camera.position.x += Math.sin(this.time * 0.23) * this.drift; this.camera.position.y += Math.sin(this.time * 0.31) * this.drift * 0.35;
-    this.camera.lookAt(this.look);
-    this.focus.copy(this.look);
+    this.rig.update(dt); this.rig.apply(this.camera, this.time);
   }
 
   /** Voor controle tijdens ontwikkelen: zet de lus stil en speelt `seconds` af in vaste stappen, met één beeld aan het eind. */
