@@ -1,0 +1,65 @@
+@import '@fontsource/bangers/latin-400.css';
+
+/* Stripboek: witte tekstvakken met een dikke inktrand en een harde schaduw. */
+.mg[data-game='balloon-panic'] {
+  --mg-font: 'Bangers', Impact, sans-serif; --mg-ink: #120d1c; --mg-panel: #fff; --mg-edge: #120d1c; --mg-a: #ffd91a; --mg-b: #f4213b; --mg-hot: #f4213b; --mg-hot-ink: #fff; --mg-round: 4px; --mg-chip: #fff; --mg-key: #ffd91a; --mg-key-ink: #120d1c; --mg-well: rgb(255 217 26 / .35); --mg-up: #14843f; --mg-down: #d01733; --mg-glow: 6px 7px 0 #120d1c;
+  letter-spacing: .01em;
+}
+[data-game='balloon-panic'] :is(h2, .mg-clock, .mg-label, .mg-say, .mg-count, .mg-team header, .bp-plate, .bp-now, .mg-modeline strong, .mg-place, .btn, .mg-key) { letter-spacing: .035em; }
+
+/* Vensters */
+[data-game='balloon-panic'] :is(.mg-card, .mg-results) { border-width: 5px; background: radial-gradient(circle, rgb(24 193 242 / .3) 28%, transparent 31%) 0 0 / 11px 11px, linear-gradient(#fff, #fff); background-clip: padding-box; }
+[data-game='balloon-panic'] .mg-card > *, [data-game='balloon-panic'] .mg-results > * { position: relative; }
+[data-game='balloon-panic'] h2 { color: #f4213b; -webkit-text-stroke: .09em #120d1c; paint-order: stroke fill; text-shadow: .06em .07em 0 #120d1c; transform: rotate(-1.5deg); transform-origin: 0 50%; font-size: clamp(38px, 6vw, 66px); padding: .06em .1em 0 .04em; }
+[data-game='balloon-panic'] .btn { font-family: var(--mg-font); color: #120d1c; background: #fff; border: 4px solid #120d1c; border-radius: 4px; box-shadow: 4px 5px 0 #120d1c; }
+[data-game='balloon-panic'] .btn.primary { background: #f4213b; color: #fff; }
+[data-game='balloon-panic'] .btn:active:not(:disabled) { transform: translate(3px, 4px); box-shadow: 1px 1px 0 #120d1c; }
+[data-game='balloon-panic'] .mg-keys kbd { border: 3px solid #120d1c; border-radius: 4px; background: #ffd91a; box-shadow: 2px 3px 0 #120d1c; }
+[data-game='balloon-panic'] :is(.mg-versus img, .mg-results li img) { border-color: #120d1c; background: var(--c); }
+[data-game='balloon-panic'] .mg-score { height: 16px; border: 3px solid #120d1c; border-radius: 0; background: #fff; }
+[data-game='balloon-panic'] .mg-steps { border: 3px solid #120d1c; border-radius: 4px; }
+
+/* Klok, ronde en ploegen */
+[data-game='balloon-panic'] :is(.mg-label, .mg-goal, .mg-team header, .mg-tools .btn.btn) { border-radius: 4px; }
+[data-game='balloon-panic'] .mg-chip { display: none; }
+[data-game='balloon-panic'] .mg-hud { padding-top: max(10px, env(safe-area-inset-top)); }
+@media (min-aspect-ratio: 1.15) { [data-game='balloon-panic'] .mg-mid { grid-column: 2; grid-auto-flow: column; align-items: center; gap: 12px; } [data-game='balloon-panic'] .mg-label { order: -1; } }
+[data-game='balloon-panic'] .mg-clock { min-width: 66px; padding: 5px 12px 2px; border-width: 4px; background: #ffd91a; box-shadow: 4px 5px 0 #120d1c; }
+[data-game='balloon-panic'] .mg-clock[hidden] { display: block; visibility: hidden; } [data-game='balloon-panic'] .mg-clock.low { background: #f4213b; color: #fff; }
+[data-game='balloon-panic'] .mg-label { padding: 5px 12px 3px; color: #120d1c; text-shadow: none; background: #fff; border: 3px solid #120d1c; box-shadow: 3px 4px 0 #120d1c; }
+[data-game='balloon-panic'] .mg-hud .mg-goal { width: min(300px, 40vw); }
+[data-game='balloon-panic'] .mg-goal { color: #120d1c; text-shadow: none; font: 400 17px/1 var(--mg-font); padding: 6px 10px 8px; background: #fff; border: 3px solid #120d1c; box-shadow: 3px 4px 0 #120d1c; }
+[data-game='balloon-panic'] .mg-bar { height: 15px; border-radius: 0; border-width: 3px; background: #fff; } [data-game='balloon-panic'] .mg-bar i { border-radius: 0; background: repeating-linear-gradient(115deg, #f4213b 0 12px, #ffd91a 12px 24px); } [data-game='balloon-panic'] .mg-bar b { background: #120d1c; width: 5px; } [data-game='balloon-panic'] .mg-goal.met { background: #ffd91a; }
+[data-game='balloon-panic'] .mg-seats { display: flex; gap: 10px; } [data-game='balloon-panic'] .mg-team:not(:has(header)) { display: none; }
+[data-game='balloon-panic'] .mg-team header { padding: 5px 12px 3px; font-size: 20px; border: 3px solid #120d1c; box-shadow: 3px 4px 0 #120d1c; }
+[data-game='balloon-panic'][data-game] .mg-say { top: 74px; padding: .16em .5em .08em; color: #120d1c; -webkit-text-stroke: 0; background: #ffd91a; border: 5px solid #120d1c; box-shadow: 7px 8px 0 #120d1c; font-size: clamp(22px, min(3.3vw, 7vh), 50px); } [data-game='balloon-panic'][data-mode='coop'] .mg-say { top: 38%; }
+[data-game='balloon-panic'] .mg-count { color: #ffd91a; -webkit-text-stroke: .1em #120d1c; text-shadow: .05em .06em 0 #120d1c; }
+
+/* Eigen laag: naambordjes en tellers. --k = pixels per wereldmaat. */
+[data-game='balloon-panic'] .mg-layer { opacity: 0; transition: opacity .25s; font: 400 calc(max(12px, var(--k, 50) * .42px))/1 var(--mg-font); } [data-game='balloon-panic'] .mg-layer.on { opacity: 1; }
+.bp-plate, .bp-now { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; }
+.bp-plate { display: flex; align-items: center; justify-content: space-between; gap: .3em; box-sizing: border-box; width: calc(var(--k, 50) * 4.5px); padding: .22em .4em .14em; background: #fff; border: 3px solid #120d1c; box-shadow: 3px 4px 0 #120d1c; }
+.bp-plate.human { background: #ffd91a; } .bp-plate em { position: absolute; left: -.5em; bottom: 78%; padding: .18em .4em .06em; font-style: normal; color: #fff; background: #f4213b; border: 3px solid #120d1c; rotate: -6deg; } .bp-plate b { min-width: 1.3em; text-align: right; font-weight: 400; font-size: 1.22em; font-variant-numeric: tabular-nums; }
+.bp-plate div { display: flex; gap: .16em; margin-left: auto; } .bp-plate i { width: .62em; height: .72em; border: 2px solid #120d1c; border-radius: 50% 50% 50% 50% / 45% 45% 55% 55%; background: #fff; }
+.bp-plate i.full { background: var(--c); } .bp-plate i.now { background: #fff; animation: bp-blink .5s infinite alternate; } .bp-plate i.burst { border: 0; border-radius: 0; width: .8em; height: .8em; background: #120d1c; clip-path: polygon(50% 0, 62% 30%, 95% 12%, 74% 42%, 100% 60%, 70% 64%, 76% 98%, 50% 74%, 22% 98%, 30% 64%, 0 58%, 28% 42%, 6% 10%, 38% 30%); }
+@keyframes bp-blink { to { background: #18c1f2; } }
+.bp-now b { display: block; padding: .14em .36em .04em; font-weight: 400; font-size: 1.3em; background: #fff; border: 3px solid #120d1c; box-shadow: 3px 3px 0 #120d1c; font-variant-numeric: tabular-nums; } .bp-now.none { visibility: hidden; } .bp-now.s1 b, .bp-now.note b { background: #ffd91a; } .bp-now.s2 b { background: #f4213b; color: #fff; } .bp-now.note b { font-size: .92em; }
+.bp-now b.hit { animation: bp-hit .22s; } @keyframes bp-hit { from { scale: 1.35; } }
+
+/* Knoppen */
+[data-game='balloon-panic'] .mg-key { min-width: 108px; height: 62px; border: 4px solid #120d1c; border-radius: 6px; font-size: 23px; color: #120d1c; background: #ffd91a; box-shadow: 4px 5px 0 #120d1c; opacity: 1; } [data-game='balloon-panic'] .mg-key.b { background: #f4213b; color: #fff; } [data-game='balloon-panic'] .mg-key.down { translate: 3px 4px; scale: 1; box-shadow: 1px 1px 0 #120d1c; }
+[data-game='balloon-panic'] .mg-pad.at-solo { bottom: max(4px, env(safe-area-inset-bottom)); gap: 18px; }
+[data-game='balloon-panic'] .mg-pad:is(.at-0, .at-1, .at-2, .at-3) { right: auto; bottom: auto; width: var(--w); flex-wrap: nowrap; translate: -50%; padding: 13px 0 0; gap: 6px; } [data-game='balloon-panic'] :is(.at-0, .at-1, .at-2, .at-3) > span { display: none; }
+[data-game='balloon-panic'] .at-0 { left: var(--x0); top: var(--y0); } [data-game='balloon-panic'] .at-1 { left: var(--x1); top: var(--y1); } [data-game='balloon-panic'] .at-2 { left: var(--x2); top: var(--y2); } [data-game='balloon-panic'] .at-3 { left: var(--x3); top: var(--y3); }
+[data-game='balloon-panic'] :is(.at-0, .at-1, .at-2, .at-3) .mg-key { flex: 1; order: 0; min-width: 0; height: 60px; padding: 0; border-width: 3px; font-size: clamp(12px, calc(var(--w) * .12), 21px); }
+
+@media (max-height: 520px) and (min-aspect-ratio: 1.15) {
+  [data-game='balloon-panic'] .mg-clock { font-size: 26px; min-width: 50px; padding: 4px 8px 1px; } [data-game='balloon-panic'] .mg-label { font-size: 15px; padding: 4px 8px 2px; } [data-game='balloon-panic'] .mg-hud { padding-top: 6px; } [data-game='balloon-panic'] .mg-tools .btn { min-height: 36px; padding: 5px 12px 3px; font-size: 16px; } [data-game='balloon-panic'] .mg-team header { font-size: 15px; }
+  [data-game='balloon-panic'] .mg-pad.at-solo { left: 0; right: 0; translate: none; bottom: 12px; padding: 8px max(8px, env(safe-area-inset-left)); justify-content: space-between; } [data-game='balloon-panic'] .at-solo .b { order: -1; } [data-game='balloon-panic'] .mg-key kbd { display: none; } [data-game='balloon-panic'] .at-solo .mg-key { min-width: 0; width: 82px; height: 82px; padding: 0; font-size: 18px; border-radius: 50%; }
+  [data-game='balloon-panic'] :is(.at-0, .at-1, .at-2, .at-3) .mg-key { height: 46px; }
+  [data-game='balloon-panic'] .mg-hud .mg-goal { font-size: 14px; padding: 3px 8px 5px; width: 210px; } [data-game='balloon-panic'] .mg-bar { height: 9px; }
+}
+@media (max-aspect-ratio: 1.15) {
+  [data-game='balloon-panic'] .mg-hud .mg-goal { width: 100%; font-size: 15px; padding: 5px 8px 7px; } [data-game='balloon-panic'] .mg-seats .mg-team header { font-size: 16px; } [data-game='balloon-panic'][data-mode] .mg-seats .mg-team header b { display: block; }
+}
+@media (prefers-reduced-motion: reduce) { .bp-plate i.now, .bp-now b.hit { animation: none; } }

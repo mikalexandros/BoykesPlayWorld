@@ -14,8 +14,10 @@ const MAIN = ['[data-main]', '.roll', '.skip', '[data-start]', '.primary.large',
 
 const page = document.documentElement, ui = () => document.querySelector<HTMLElement>('#ui')!;
 const shown = (el: Element) => !el.closest('[inert], .out') && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+/** Een grote minigame is bezig. Die leest de controllers zelf, met stick en twee knoppen. */
+const arcade = () => !!document.querySelector('.mg.playing') && !document.querySelector('.mg-pause');
 /** Tijdens een minigame zijn de toetsen van de spelers, behalve als het venster 'Race verlaten?' openstaat. */
-const playing = () => !!document.querySelector('.mini.live') && !document.querySelector('.hud.asking');
+const playing = () => (!!document.querySelector('.mini.live') || arcade()) && !document.querySelector('.hud.asking');
 /** Een dichte overgang: wat eronder ligt, is nog niet of niet meer te kiezen. */
 const covered = () => !!document.querySelector('.wipe:not(.open)');
 
@@ -92,7 +94,7 @@ function press() {
 const key = (type: 'keydown' | 'keyup', code: string) => (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent(type, { code, key: code === 'Space' ? ' ' : code === 'KeyX' ? 'x' : code, bubbles: true, cancelable: true }));
 /** Start: het menu van de race, of daarbuiten hetzelfde als A. */
 function menu() {
-  const b = document.querySelector<HTMLElement>('.hud [data-menu], .hud .tools .btn:last-child');
+  const b = document.querySelector<HTMLElement>('.mg-tools [data-back]') ?? document.querySelector<HTMLElement>('.hud [data-menu], .hud .tools .btn:last-child');
   if (document.querySelector('.hud.asking')) key('keydown', 'Escape'); else if (b && shown(b)) b.click(); else press();
 }
 
@@ -113,7 +115,7 @@ function poll(now: number) {
       const is = !!pad.buttons[b]?.pressed, was = !!h.down[b]; h.down[b] = is;
       if (is === was) continue;
       if (is) audio.unlock();
-      if (live && b < 4) { if (PLAYER_KEYS[k]) key(is ? 'keydown' : 'keyup', PLAYER_KEYS[k]); } else if (is && !covered()) { if (b === 9) menu(); else if (now > quiet) { if (b === 0) press(); else if (b === 1) key('keydown', 'Escape'); } }
+      if (live && b < 4) { if (PLAYER_KEYS[k] && !arcade()) key(is ? 'keydown' : 'keyup', PLAYER_KEYS[k]); } else if (is && !covered()) { if (b === 9) menu(); else if (now > quiet) { if (b === 0) press(); else if (b === 1) key('keydown', 'Escape'); } }
     }
     // De stick moet verder uit om te beginnen dan om vast te houden, anders trilt de keuze op de grens.
     const [x = 0, y = 0] = pad.axes, need = h.way ? 0.35 : 0.55, stick: Way | null = Math.max(Math.abs(x), Math.abs(y)) < need ? null : Math.abs(x) > Math.abs(y) ? (x < 0 ? 'left' : 'right') : y < 0 ? 'up' : 'down';

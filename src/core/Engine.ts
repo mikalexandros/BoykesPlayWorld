@@ -1,4 +1,4 @@
-import { NeutralToneMapping, PCFShadowMap, PerspectiveCamera, WebGLRenderer, type Scene } from 'three';
+import { NeutralToneMapping, PCFShadowMap, PerspectiveCamera, WebGLRenderer, type Scene, type ToneMapping } from 'three';
 import { Timeline } from './tween';
 import { LENS, Rig, type Pose, type Shot } from './camera';
 import { Post, type Look } from './post';
@@ -6,6 +6,8 @@ import { onSettings, settings } from './settings';
 import { makeEnvironment } from '../world/materials';
 
 export type { Pose, Shot } from './camera';
+/** Een eigen scène die tijdelijk de wereld vervangt, zoals een grote minigame. */
+export interface Stage { scene: Scene; camera: PerspectiveCamera; toneMapping: ToneMapping; exposure: number; update(dt: number, time: number): void }
 const PIXELS = { laag: 1, midden: 1.5, hoog: 2 }, SHADOW = { laag: 0, midden: 1024, hoog: 2048 };
 
 /** Renderer, camera en hoofdlus. Scènes hangen hun update-functie aan `onUpdate`. */
@@ -23,9 +25,9 @@ export class Engine {
   /** Sterkte van alle beeldeffecten samen, en of ze nog aan mogen. */
   private power = 0; private effects = true; private quality = settings.quality;
   private slow = 0; private mean = 0; private before = 0; private scale = 1; private last = 0;
-  private shadowSize = -1;
+  private shadowSize = -1; private stage: Stage | null = null;
 
-  constructor(canvas: HTMLCanvasElement, private scene: Scene, private sunShadow: { mapSize: { set(x: number, y: number): void }; map: { dispose(): void } | null }, private setShadow: (on: boolean) => void) {
+  constructor(canvas: HTMLCanvasElement, readonly scene: Scene, private sunShadow: { mapSize: { set(x: number, y: number): void }; map: { dispose(): void } | null }, private setShadow: (on: boolean) => void) {
     this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.toneMapping = NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.08;
@@ -57,6 +59,7 @@ export class Engine {
     this.renderer.setSize(innerWidth, innerHeight);
     this.camera.aspect = innerWidth / innerHeight;
     this.camera.updateProjectionMatrix();
+    if (this.stage) { this.stage.camera.aspect = this.camera.aspect; this.stage.camera.updateProjectionMatrix(); }
     if (size !== this.shadowSize) {
       this.shadowSize = size;
       this.renderer.shadowMap.enabled = size > 0;
@@ -65,6 +68,15 @@ export class Engine {
       this.sunShadow.map?.dispose(); this.sunShadow.map = null;
     }
     this.onResize.forEach((fn) => fn());
+  }
+
+  /** Zet een andere scène in beeld; null brengt de wereld terug. De wereld staat zolang stil. */
+  show(stage: Stage | null) {
+    this.stage = stage;
+    this.renderer.toneMapping = stage?.toneMapping ?? NeutralToneMapping;
+    this.renderer.toneMappingExposure = stage?.exposure ?? 1.08;
+    if (stage) { stage.camera.aspect = this.camera.aspect; stage.camera.updateProjectionMatrix(); }
+    this.slow = this.before = 0;
   }
 
   /** Doel van de camera op dit moment. */
@@ -121,17 +133,18 @@ export class Engine {
     });
   }
 
-  /** Eén stap van de hele wereld, zonder te tekenen. */
-  private frame(dt: number) {
+  /** Eén stap van de hele wereld (of van de scène die ervoor in de plaats staat), zonder te tekenen. */
+  frame(dt: number) {
     this.time += dt;
     this.timeline.update(dt);
+    if (this.stage) return this.stage.update(dt, this.time);
     this.onUpdate(dt, this.time);
     this.rig.update(dt); this.rig.apply(this.camera, this.time); this.post.look.update(dt);
   }
 
-  private draw() {
-    this.renderer.info.reset();
-    if (this.power > 0) this.post.draw(this.scene, this.camera, this.power, settings.quality === 'hoog', this.time); else this.renderer.render(this.scene, this.camera);
+  draw() {
+    const { stage } = this; this.renderer.info.reset();
+    if (stage) this.renderer.render(stage.scene, stage.camera); else if (this.power > 0) this.post.draw(this.scene, this.camera, this.power, settings.quality === 'hoog', this.time); else this.renderer.render(this.scene, this.camera);
   }
 
   /** Voor controle tijdens ontwikkelen: zet de lus stil en speelt `seconds` af in vaste stappen, met één beeld aan het eind. */

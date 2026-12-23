@@ -2,12 +2,13 @@ import { ROSTER, characterById } from '../characters/roster';
 import { changeSettings, reducedMotion, settings, type Quality } from '../core/settings';
 import { audio } from '../core/audio';
 import type { Board } from '../game/board';
+import type { RaceRules } from '../net/link';
 import { Room, ROOM_ERRORS } from '../net/room';
 import { cleanCode } from '../net/wire';
 import { backButton, button, h, icon, panel, pebbleButton, sign, svg, ticket, withIcon, type IconName } from './dom';
 import { fit } from './hud';
 
-export type Screen = 'title' | 'menu' | 'characters' | 'online' | 'settings' | 'setup' | 'room';
+export type Screen = 'title' | 'menu' | 'minigames' | 'characters' | 'online' | 'settings' | 'setup' | 'room';
 export type Portraits = Record<string, string>;
 type Go = (s: Screen) => void;
 
@@ -30,8 +31,14 @@ function paint(color: string) {
 }
 /** Drie stuiterende stippen: er wordt op iets gewacht. */
 const dots = () => h('span', { class: 'dots', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'));
-const effectsLabel = 'Stroming en gladde plekken';
-const effectsSwitch = (checked: boolean, onchange: (on: boolean) => void) => h('label', { class: 'check', title: 'Op de zijroutes' }, h('input', { type: 'checkbox', checked, onchange: (e) => { audio.play('letter', 1); onchange((e.target as HTMLInputElement).checked); } }), h('span', {}, effectsLabel));
+const RULES = [['minigames', 'Vakjes met minigames', 'Elke race op andere plekken'], ['tileEffects', 'Stroming en gladheid', 'Op de zijroutes']] as const;
+/** Schakelaars voor de spelregels, bij het vertrek en in de wachtkamer. `show` zet ze op de stand van nu. */
+function rules(now: RaceRules, set: (rules: Partial<RaceRules>) => void) {
+  const boxes = RULES.map(([key]) => h('input', { type: 'checkbox', onchange: (e) => { audio.play('letter', 1); set({ [key]: (e.target as HTMLInputElement).checked }); } }));
+  const show = (r: RaceRules) => RULES.forEach(([key], i) => { boxes[i].checked = r[key]; });
+  show(now);
+  return { show, el: h('div', { class: 'checks' }, ...RULES.map(([, label, where], i) => h('label', { class: 'check', title: where }, boxes[i], h('span', {}, label)))) };
+}
 /** Rond afdrukje, half weggesleten: geldig tot het feest afgelopen is. */
 const stamp = () => svg('0 0 120 120', 'stempel', `<defs><path id="st-r" d="M60 60 m-41 0 a41 41 0 1 1 82 0 a41 41 0 1 1 -82 0"/></defs><g fill="none" stroke="currentColor"><circle cx="60" cy="60" r="56" stroke-width="4"/><circle cx="60" cy="60" r="31" stroke-width="3"/></g><text font-size="13.5" fill="currentColor"><textPath href="#st-r" textLength="252">GELDIG TOT HET FEEST AFGELOPEN IS •</textPath></text><g fill="currentColor"><circle cx="60" cy="63" r="16"/><path d="M60 48 C52 40 44 42 40 48 C47 47 53 49 60 52 C67 49 73 47 80 48 C76 42 68 40 60 48Z"/></g><g fill="var(--papier)"><circle cx="55" cy="60" r="2.6"/><circle cx="65" cy="60" r="2.6"/><circle cx="60" cy="68" r="3"/></g>`);
 
@@ -46,7 +53,7 @@ export function menuScreen(go: Go) {
   const board = (kind: Parameters<typeof pebbleButton>[0], label: string, to: Screen) => { const b = pebbleButton(kind, label, () => { last = to; go(to); }); if (last === to) b.setAttribute('data-focus', ''); return b; };
   return h('section', { class: 'screen menu', 'aria-label': 'Hoofdmenu' },
     h('h1', { class: 'sr' }, 'boykesPlayWorld'),
-    h('nav', { class: 'pebbles' }, board('play', 'Play', 'setup'), board('online', 'Online', 'online'), board('characters', 'Characters', 'characters'), board('settings', 'Settings', 'settings')));
+    h('nav', { class: 'pebbles' }, board('play', 'Play', 'setup'), board('games', 'Minigames', 'minigames'), board('online', 'Online', 'online'), board('characters', 'Characters', 'characters'), board('settings', 'Settings', 'settings')));
 }
 
 const errorText = (e: unknown) => (typeof e === 'string' && e in ROOM_ERRORS ? ROOM_ERRORS[e as keyof typeof ROOM_ERRORS] : ROOM_ERRORS['geen-verbinding']);
@@ -120,7 +127,7 @@ export function roomScreen(go: Go, stage: Stage, room: Room) {
     catch { /* delen afgebroken */ }
   }, 'primary share');
   share.append(icon('share'), shareText);
-  const tick = effectsSwitch(room.state.tileEffects, (on) => room.setEffects(on)), box = tick.querySelector('input')!, status = h('p', { class: 'note', role: 'status' });
+  const choice = rules(room.state, (r) => room.setRules(r)), status = h('p', { class: 'note', role: 'status' });
   const start = withStart('Vertrek!', () => room.start());
   const turn = (step: number) => {
     const { seats } = room.state, mine = seats[room.you];
@@ -132,7 +139,7 @@ export function roomScreen(go: Go, stage: Stage, room: Room) {
   const slots = room.state.seats.map((_, i) => { const role = h('small', { class: 'rol' }), t = seat(i, role, turn), crown = h('em', { class: 'host', title: 'Host' }, icon('crown')); t.after.classList.add('face'); t.el.append(crown); return { ...t, role, crown }; });
   let humans: boolean[] | null = null;
   const draw = () => {
-    const { seats, tileEffects, playing } = room.state, before = humans; humans = seats.map((s) => s.human);
+    const { seats, playing } = room.state, before = humans; humans = seats.map((s) => s.human);
     const joined = before ? humans.findIndex((on, i) => on && !before[i]) : -1, count = (l: boolean[]) => l.filter(Boolean).length;
     if (before && count(humans) !== count(before)) audio.play(count(humans) > count(before) ? 'join' : 'leave');
     seats.forEach((s, i) => {
@@ -144,13 +151,13 @@ export function roomScreen(go: Go, stage: Stage, room: Room) {
       for (const [b, text] of [[t.before, 'Vorige'], [t.after, 'Volgende']] as const) { b.hidden = !me; b.setAttribute('aria-label', `Jij bent ${c.name}. ${text} personage kiezen`); }
     });
     stage.line(seats.map((s) => s.character), joined);
-    box.checked = tileEffects; tick.hidden = start.hidden = !room.host; status.hidden = room.host;
+    choice.show(room.state); choice.el.hidden = start.hidden = !room.host; status.hidden = room.host;
     if (!room.host) status.replaceChildren(dots(), playing ? 'De vorige race loopt nog bij de host.' : 'De host start de race.');
   };
   room.onChange = draw; draw(); stage.tags(slots.map((s) => s.el));
   return h('section', { class: 'screen lineup room' },
     h('div', { class: 'kaart dwars blauw roomcode' }, h('div', { class: 'romp' }, h('header', {}, h('h2', {}, 'Kamer')), h('b', { role: 'img', 'aria-label': [...code].join(' ') }, ...[...code].map((c) => h('i', {}, c)))), h('div', { class: 'strook' }, share)),
-    ...slots.map((s) => s.el), h('div', { class: 'voet' }, backButton('Kamer verlaten', () => go('menu')), tick, status, start));
+    ...slots.map((s) => s.el), h('div', { class: 'voet' }, backButton('Kamer verlaten', () => go('menu')), choice.el, status, start));
 }
 /** Grote rode vertrekknop: de enige die een race kan starten. */
 const withStart = (label: string, start: () => void) => withIcon(h('button', { type: 'button', class: 'btn primary large vertrek', 'data-start': true, 'data-focus': true, onclick: start }, label), 'whistle');
@@ -213,5 +220,5 @@ export function setupScreen(go: Go, stage: Stage, start: () => void) {
   };
   draw(); stage.tags(slots.map((s) => s.el));
   return h('section', { class: 'screen lineup setup' }, sign('inkt', h('h2', {}, 'Wie gaat er mee?')), ...slots.map((s) => s.el),
-    h('div', { class: 'voet' }, backButton('Terug', () => go('menu')), effectsSwitch(settings.tileEffects, (tileEffects) => changeSettings({ tileEffects })), withStart('Vertrek!', start)));
+    h('div', { class: 'voet' }, backButton('Terug', () => go('menu')), rules(settings, changeSettings).el, withStart('Vertrek!', start)));
 }

@@ -1,5 +1,6 @@
 import type { CharacterDef } from '../characters/roster';
 import { audio } from '../core/audio';
+import type { Placing } from '../game/minigame-rules';
 import type { MiniId, MiniInfo } from '../game/minigames/list';
 import type { GoodsIcons } from '../world/goods';
 import { button, h, svg } from './dom';
@@ -7,8 +8,6 @@ import { CROWN, dots, fit, star, versus } from './hud';
 import type { Portraits } from './screens';
 import { gemTag } from './shop';
 
-/** Eén regel van de uitslag: `place` telt vanaf 0, en wie even goed was deelt een plaats. */
-export interface MiniScore { seat: number; place: number; gems: number }
 export interface MiniSeat { def: CharacterDef; name: string; /** Drukt iemand op dit apparaat zelf? */ local: boolean }
 
 /** Toets per speler op dit apparaat. Fysieke plekken, dus ook goed op AZERTY. */
@@ -20,10 +19,6 @@ const LOOK: Record<MiniId, { color: string; art: string }> = {
   palm: { color: '#3fae5c', art: `<path d="M46 94 C44 74 48 56 56 40 L66 44 C58 60 56 76 60 94Z" fill="#e9a765"/><path d="M48 80 L59 82 M49 68 L60 70 M52 56 L62 59" stroke="#b9713c" stroke-width="4" stroke-linecap="round"/><g fill="#d9f79a" stroke="#fffbe6" stroke-width="2.500" stroke-linejoin="round"><path d="M60 38 C42 22 22 24 10 42 C28 38 44 40 60 44Z"/><path d="M60 38 C52 16 34 6 18 12 C34 18 46 28 58 42Z"/><path d="M60 38 C66 16 82 8 94 16 C80 20 70 30 63 43Z"/><path d="M60 38 C78 26 94 32 98 50 C84 42 72 42 61 45Z"/></g><circle cx="54" cy="46" r="7" fill="#a8623c"/><circle cx="67" cy="48" r="7" fill="#c07a4a"/><circle cx="52" cy="44" r="2" fill="#ffe1bd"/><circle cx="65" cy="46" r="2" fill="#ffe1bd"/>` },
   parel: { color: '#9a6fdc', art: `<circle cx="50" cy="52" r="42" fill="#fff3e2"/><circle cx="50" cy="52" r="33" fill="#ff9fb8"/><circle cx="50" cy="52" r="24" fill="#fff3e2"/><circle cx="50" cy="52" r="16" fill="#ffc94d"/><circle cx="55" cy="47" r="14" fill="#c9a6e0"/><circle cx="54" cy="46" r="13" fill="#fdeef4"/><circle cx="49" cy="41" r="4.500" fill="#fff"/><path d="M76 24 L93 7 M84 32 L98 22 M68 16 L77 3" stroke="#fff" stroke-width="5" stroke-linecap="round"/>` },
   vang: { color: '#f28a3c', art: `<path d="M26 8 V24 M50 2 V16 M74 8 V24" stroke="#fff" stroke-opacity=".85" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="42" r="22" fill="#a8623c"/><path d="M29 46 A22 22 0 0 0 71 46 A24 17 0 0 1 29 46Z" fill="#7c4230"/><path d="M36 34 Q40 27 49 26" fill="none" stroke="#e9b184" stroke-width="5" stroke-linecap="round"/><g fill="#5a2c28"><circle cx="45" cy="42" r="2.800"/><circle cx="56" cy="42" r="2.800"/><circle cx="50.500" cy="50" r="2.800"/></g><path d="M8 58 H92 C90 82 76 96 50 96 C24 96 10 82 8 58Z" fill="#ffd36a"/><path d="M8 58 H92" stroke="#fff6cf" stroke-width="8" stroke-linecap="round"/><path d="M24 70 L34 92 M42 68 L46 94 M60 68 L56 94 M77 70 L68 92 M14 76 H86" stroke="#d98a2e" stroke-width="3.500" stroke-linecap="round" fill="none"/>` },
-  perron: { color: '#2f6fd0', art: `<rect x="8" y="70" width="84" height="18" rx="4" fill="#ffd98a"/><path d="M8 78 H92" stroke="#e0a04a" stroke-width="4"/><path d="M40 70 V46 a14 14 0 0 1 28 0 V70Z" fill="#1d2b53"/><ellipse cx="54" cy="56" rx="8" ry="12" fill="#fff6e0"/><path d="M36 34 H72 L68 22 H40Z" fill="#ef3e36"/><circle cx="49" cy="42" r="3.4" fill="#fff"/><circle cx="59" cy="42" r="3.4" fill="#fff"/><path d="M50 47 H58 L54 52Z" fill="#ff8a1f"/>` },
-  koffer: { color: '#e8793a', art: `<rect x="22" y="66" width="56" height="22" rx="5" fill="#1789e6"/><rect x="28" y="42" width="50" height="22" rx="5" fill="#ffc61a"/><rect x="20" y="18" width="48" height="22" rx="5" fill="#ef3e36"/><path d="M36 18 V13 h16 V18 M45 42 V38 h16 V42 M42 66 V62 h16 V66" stroke="#1d2b53" stroke-width="4" fill="none" stroke-linecap="round"/>` },
-  trommel: { color: '#d8433a', art: `<ellipse cx="50" cy="48" rx="36" ry="13" fill="#fff6e0"/><path d="M14 48 V74 a36 13 0 0 0 72 0 V48 a36 13 0 0 1 -72 0Z" fill="#ffc61a"/><path d="M18 58 L34 82 L50 62 L66 82 L82 58" stroke="#1d2b53" stroke-width="4" fill="none" stroke-linejoin="round"/><path d="M20 14 L46 42 M84 10 L58 40" stroke="#b9713c" stroke-width="6" stroke-linecap="round"/><circle cx="47" cy="43" r="6" fill="#fff"/><circle cx="57" cy="41" r="6" fill="#fff"/>` },
-  ballon: { color: '#17a3b8', art: `<path d="M50 6 C76 6 86 26 80 44 C75 58 62 66 58 74 H42 C38 66 25 58 20 44 C14 26 24 6 50 6Z" fill="#ef3e36"/><path d="M50 6 C62 6 66 26 63 44 C61 58 56 66 54 74 H46 C44 66 39 58 37 44 C34 26 38 6 50 6Z" fill="#fff6e0"/><path d="M43 78 V84 M57 78 V84" stroke="#1d2b53" stroke-width="3"/><rect x="40" y="83" width="20" height="13" rx="4" fill="#b9713c"/>` },
 };
 /** Elke tel van het aftellen een eigen kleur. */
 const SHOUT: Record<string, string> = { 3: '#e2497a', 2: '#f29a2e', 1: '#1fa3b6' };
@@ -86,13 +81,13 @@ export class MiniHud {
   setLabel(seat: number, text: string) { const t = this.pills[seat].text; if (t.textContent !== text) t.textContent = text; }
 
   /** Uitslag van winnaar naar laatste, met wat iedereen verdient. Meer winnaars staan samen op het bord. */
-  result(scores: MiniScore[], title: string, line: string) {
+  result(placings: Placing[], title: string, line: string) {
     audio.play('fanfare');
-    for (const { seat, place, gems } of scores) {
+    for (const { seat, place, gems } of placings) {
       const { el } = this.pills[seat];
-      el.classList.toggle('winner', !place); el.dataset.place = String(place + 1); el.append(gemTag(this.icons, `+${gems}`, 'won'));
+      el.classList.toggle('winner', place === 1); el.dataset.place = String(place); el.append(gemTag(this.icons, `+${gems}`, 'won'));
     }
-    const best = scores.filter((s) => !s.place).map((s) => this.seats[s.seat].def);
+    const best = placings.filter((s) => s.place === 1).map((s) => this.seats[s.seat].def);
     this.center.replaceChildren(h('div', { class: 'mini-win', style: `--c:${best[0].color};${fit(title)}` },
       h('div', { class: 'medals' }, ...best.map((def, i) => h('div', { class: 'medal' }, i ? null : h('span', { class: 'burst' }), h('img', { src: this.portraits[def.id], alt: '' }), svg('0 0 100 44', 'crown', CROWN)))), h('h2', {}, title), h('p', {}, line)));
   }

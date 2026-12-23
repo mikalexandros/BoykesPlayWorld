@@ -48,6 +48,8 @@ class Audio {
   private visits: Record<string, number> = {}; private mark = { pass: 0, part: 0 };
   /** Waar we zijn, waar we op het bord waren, en wat er het laatst is gevraagd. */
   private where: Place | null = 'strand'; private home: Place | null = 'strand'; private asked: Place | null = null; private cave = false;
+  /** Een grote minigame speelt zijn eigen muziek: dan zwijgt de wereld, en gaan zijn klanken door `live`. */
+  private held = false; private live: { ctx: AudioContext; music: GainNode; fx: GainNode; noise: AudioBuffer } | null = null;
 
   /** Browsers staan geluid pas toe na een aanraking of toets. */
   unlock() {
@@ -67,6 +69,22 @@ class Audio {
     const loud = () => this.mixer.volume(settings.music * MUSIC_LEVEL, settings.effects * EFFECTS_LEVEL, settings.effects * AMBIENCE_LEVEL);
     this.bank.hall(c.sampleRate, (data) => this.mixer.build(data)); loud(); onSettings(() => { loud(); if (this.awake) { this.prepare(); this.follow(); } });
     document.addEventListener('visibilitychange', () => { if (this.awake) void (document.hidden ? c.suspend() : c.resume()); });
+  }
+
+  /** Zolang dit aanstaat zwijgt de wereld; de grote minigames in `src/minigames` spelen hun eigen muziek via `bus`. */
+  set hold(on: boolean) { this.held = on; if (this.awake) this.follow(); }
+  /** Ingangen voor klanken die live gemaakt worden, of null zolang er nog geen geluid mag zijn. */
+  get bus() {
+    const { ctx, mixer } = this;
+    if (ctx?.state !== 'running') return null;
+    if (!this.live) {
+      const music = ctx.createGain(), fx = ctx.createGain(), noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = noise.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      // Live klanken zijn voller dan de opnamen van de wereld; zo klinken ze samen even hard.
+      music.gain.value = 0.52; fx.gain.value = 0.6; music.connect(mixer.music); fx.connect(mixer.effects);
+      this.live = { ctx, music, fx, noise };
+    }
+    return this.live;
   }
 
   /** Welke muziek er speelt; mag al voor de eerste aanraking worden gekozen. Elke minigame heeft zijn eigen nummer: `scene('mini', 'golf')`. */
@@ -105,7 +123,7 @@ class Audio {
 
   /** Brengt de muziek in lijn met waar we zijn. Staat de muziek uit, dan wordt er ook niets berekend. */
   private follow() {
-    const now = this.ctx!.currentTime, want = settings.music > 0 && this.track ? this.track + (this.track === 'mini' ? this.game : '') : null;
+    const now = this.ctx!.currentTime, want = settings.music > 0 && this.track && !this.held ? this.track + (this.track === 'mini' ? this.game : '') : null;
     if (want !== this.playing) {
       if (this.playing === 'board' && this.player) this.mark = this.player.bookmark;
       this.player?.stop(now, want === 'win' ? 0.3 : FADE); this.player = null; this.playing = want;
@@ -121,7 +139,7 @@ class Audio {
   private tick() {
     const { player } = this, c = this.ctx!, now = c.currentTime;
     if (c.state !== 'running') return;
-    const place = settings.effects > 0 && this.track ? this.where : null, cave = this.where === 'grot' || this.where === 'onderwater';
+    const place = settings.effects > 0 && this.track && !this.held ? this.where : null, cave = this.where === 'grot' || this.where === 'onderwater';
     if (cave !== this.cave) this.mixer.enter(this.cave = cave);
     this.ambience.tick(place, now, this.key(now), player);
     if (!player) return;

@@ -1,0 +1,79 @@
+import type { PerspectiveCamera, Scene, ToneMapping, WebGLRenderer } from 'three';
+import type { CharacterDef } from '../characters/roster';
+import type { Quality } from '../core/settings';
+import type { GameId, MinigameSetup, MiniResult, Mode } from '../game/minigame-rules';
+import type { Sim, SimConfig, SimEvent } from './sim';
+import type { Synth } from './synth';
+
+/** Welke bediening een game nodig heeft. */
+export interface ControlSpec {
+  /** 'free' = vrij lopen, 'sides' = alleen links en rechts, 'none' = alleen knoppen. */
+  stick: 'free' | 'sides' | 'none';
+  /** Opschrift van de actieknop, bijvoorbeeld 'Pompen'. Zonder opschrift is er geen knop. */
+  a?: string;
+  b?: string;
+  /** Opschrift bij het lopen (anders 'Lopen'), en wat de uitdager bij 1 tegen 3 met zijn stick doet als dat iets anders is. */
+  move?: string;
+  boss?: string;
+}
+
+/** Tekst en kleuren die al nodig zijn voordat de game zelf geladen is. */
+export interface GameMeta {
+  id: GameId;
+  title: string;
+  tagline: string;
+  /** Het doel in één zin. */
+  goal: string;
+  /** Twee of drie korte spelregels. */
+  how: string[];
+  /** Wat er per speelvorm anders is, in één zin. */
+  modes: Record<Mode, string>;
+  controls: ControlSpec;
+  /** Donker, vol en licht; voor de aankondiging, de lijst met games en het geladen scherm. */
+  colors: [string, string, string];
+  /** Embleem: inhoud van een SVG met viewBox 0 0 100 100. Gebruik ids die beginnen met de game-id. */
+  emblem: string;
+}
+
+/** Een deelnemer. De plek in de lijst is de `seat` waarmee de simulatie rekent. */
+export interface Cast { seat: number; player: number; def: CharacterDef; name: string; /** Speelt iemand op dit apparaat deze plek? Bots en medespelers online zijn `false`. */ human: boolean; team: number; color: string; /** Kleur van het team bij 2v2 en 1v3, anders de eigen kleur. */ teamColor: string }
+
+export type StagePhase = 'intro' | 'countdown' | 'play' | 'outro';
+
+export interface ViewContext<S extends Sim = Sim> {
+  sim: S;
+  setup: MinigameSetup;
+  cast: Cast[];
+  camera: PerspectiveCamera;
+  renderer: WebGLRenderer;
+  synth: Synth;
+  quality: Quality;
+  /** De speler wil weinig beweging: geen camerageschud of snelle vluchten. */
+  still: boolean;
+  /** Eigen laag voor extra HUD van deze game, onder de gedeelde onderdelen. */
+  layer: HTMLElement;
+  /** Omroeper: grote tekst midden boven in beeld. */
+  say(text: string, color?: string, ms?: number): void;
+}
+
+/** Het beeld van een minigame. Leest de simulatie, maar verandert er nooit iets aan. */
+export interface MiniView {
+  scene: Scene;
+  toneMapping: ToneMapping;
+  exposure: number;
+  /** Gebeurtenissen uit de simulatie, voor deeltjes, geluid en reacties van personages. */
+  handle(event: SimEvent): void;
+  /** Elk beeld. `t` = seconden in deze fase. Zet ook de camera. */
+  update(dt: number, time: number, phase: StagePhase, t: number): void;
+  /** De uitslag is bekend; `winners` zijn seats. */
+  finish(winners: number[]): void;
+  dispose(): void;
+}
+
+/** Wat elke game-map als `default` exporteert. */
+export interface GameModule<S extends Sim = Sim> {
+  createSim(config: SimConfig): S;
+  createView(ctx: ViewContext<S>): MiniView;
+}
+
+export type { MiniResult };

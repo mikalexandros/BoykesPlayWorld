@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Scorebook } from '../src/game/awards';
 import { distancesToFinish } from '../src/game/board';
-import { Match, type GameEvent, type PlayerState } from '../src/game/match';
+import { DEFAULT_RULES, Match, type GameEvent, type PlayerState } from '../src/game/match';
+import { fromRanking, rankMinigame, type MinigameSetup } from '../src/game/minigame-rules';
 import { botCommand } from '../src/game/ai';
 import { BAG, GIFT, itemInfo, ITEMS, LOOT, PINCH, PRIZE_GEMS, RARE, ROCKET, START_GEMS, STICKY, type ItemId } from '../src/game/items';
 import { TREASURE, WHEEL } from '../src/game/wheel';
@@ -11,16 +12,18 @@ import { buildWorldMap } from '../src/world/islandMap';
 const map = buildWorldMap();
 const { board } = map;
 
-/** Uitslag zonder gelijke plekken. */
-const inOrder = (...ranking: number[]) => ({ ranking, places: ranking.map((_, i) => i) });
-/** Speelt een hele race uit; minigames hebben een willekeurige winnaar. */
-function play(seed: number, pick?: (m: Match, options: number[]) => number) {
-  const m = new Match(board, 4, seed), rand = makeRandom(seed), log: GameEvent[] = [];
+/** Alleen draaien, lopen, winkels en voorwerpen: de minigamevakjes staan uit, die hebben hun eigen tests in minigame-rules.test.ts. */
+const PLAIN = { ...DEFAULT_RULES, minigames: false };
+/** Uitslag waarin deze spelers in deze volgorde eindigen. */
+const inOrder = (m: Match, ...ranking: number[]) => fromRanking(ranking.map((p) => m.state.mini!.players.indexOf(p)));
+/** Speelt een hele race uit; minigames eindigen in een willekeurige volgorde. */
+function play(seed: number, pick?: (m: Match, options: number[]) => number, rules = PLAIN) {
+  const m = new Match(board, 4, seed, rules), rand = makeRandom(seed), log: GameEvent[] = [];
   for (let guard = 0; m.state.phase !== 'over' && guard < 4000; guard++) {
     const s = m.state, player = s.current;
     if (s.phase === 'minigame') {
-      const ranking = [...s.mini!.players]; ranking.unshift(...ranking.splice(Math.floor(rand() * ranking.length), 1));
-      log.push(...m.dispatch({ type: 'result', player, ...inOrder(...ranking) }));
+      const order = s.mini!.players.map((_, i) => ({ i, v: rand() })).sort((a, b) => a.v - b.v).map((o) => o.i);
+      log.push(...m.dispatch({ type: 'result', player, result: { ...fromRanking(order), success: rand() < 0.6 } }));
     } else if (s.phase === 'choose' && pick) log.push(...m.dispatch({ type: 'choose', player, to: pick(m, board.tiles[s.players[player].tile].next) }));
     else log.push(...m.dispatch(botCommand(m, rand)));
   }
@@ -28,7 +31,7 @@ function play(seed: number, pick?: (m: Match, options: number[]) => number) {
 }
 /** Zoekt een seed waarvan de eerste draai op `slot` uitkomt. */
 function spinTo(slot: number) {
-  for (let seed = 1; ; seed++) { const m = new Match(board, 4, seed), [e] = m.dispatch({ type: 'spin', player: 0 }); if (e.type === 'spun' && e.slot === slot) return { m, seed }; }
+  for (let seed = 1; ; seed++) { const m = new Match(board, 4, seed, PLAIN), [e] = m.dispatch({ type: 'spin', player: 0 }); if (e.type === 'spun' && e.slot === slot) return { m, seed }; }
 }
 const slotOf = (kind: string) => WHEEL.findIndex((s) => s.kind === kind);
 
@@ -58,7 +61,7 @@ describe('rad', () => {
   });
   it('geeft elk vak evenveel kans', () => {
     const hits = WHEEL.map(() => 0), n = 90_000;
-    for (let seed = 0; seed < n; seed++) { const [e] = new Match(board, 4, seed * 7919).dispatch({ type: 'spin', player: 0 }); if (e.type === 'spun') hits[e.slot]++; }
+    for (let seed = 0; seed < n; seed++) { const [e] = new Match(board, 4, seed * 7919, PLAIN).dispatch({ type: 'spin', player: 0 }); if (e.type === 'spun') hits[e.slot]++; }
     for (const h of hits) expect(h / n).toBeCloseTo(1 / WHEEL.length, 2);
   });
 });
@@ -109,10 +112,9 @@ describe('spelregels', () => {
       expect(m.state.phase).toBe('opponent');
       expect(() => m.dispatch({ type: 'challenge', player: 0, opponent: 0 })).toThrow();
       m.dispatch({ type: 'challenge', player: 0, opponent: 2 });
-      expect(m.state.mini!.players).toEqual([0, 2]);
-      expect(() => m.dispatch({ type: 'result', player: 0, ...inOrder(0, 1) })).toThrow();
-      for (const places of [undefined, [0], [1, 0], [0, 2], [0, 0.5], [1, 1]]) expect(() => m.dispatch({ type: 'result', player: 0, ranking: [0, 2], places } as never), String(places)).toThrow();
-      m.dispatch({ type: 'result', player: 0, ...(wins ? inOrder(0, 2) : inOrder(2, 0)) });
+      expect([...m.state.mini!.players].sort()).toEqual([0, 2]);
+      expect(() => m.dispatch({ type: 'result', player: 0, result: fromRanking([0, 1, 2]) })).toThrow();
+      m.dispatch({ type: 'result', player: 0, result: wins ? inOrder(m, 0, 2) : inOrder(m, 2, 0) });
       expect(m.state.phase).toBe(wins ? 'treasure' : 'spin');
       if (wins) { const e = m.dispatch({ type: 'open', player: 0, shell: 1 })[0]; expect(e.type === 'treasure' && [...e.values].sort()).toEqual([...TREASURE.duel].sort()); }
       expect(m.state.players[2].tile).toBe(0);
@@ -133,6 +135,15 @@ describe('spelregels', () => {
     expect(JSON.stringify(m.state)).toBe(before);
     const duel = spinTo(slotOf('duel')).m;
     expect(() => duel.dispatch({ type: 'challenge', player: 0, opponent: '1' as never })).toThrow();
+  });
+  it('laat een bot vaker de korte route nemen als hij achterligt', () => {
+    const split = board.tiles.find((t) => t.kind === 'split')!, dist = distancesToFinish(board), short = [...split.next].sort((a, b) => dist[a] - dist[b])[0], rand = makeRandom(6);
+    const share = (others: number) => {
+      const m = new Match(board, 4, 1, PLAIN); m.state.phase = 'choose'; m.state.remaining = 2; m.state.players.forEach((p, i) => { p.tile = i ? others : split.id; });
+      let n = 0; for (let i = 0; i < 2000; i++) { const c = botCommand(m, rand); if (c.type === 'choose' && c.to === short) n++; }
+      return n / 2000;
+    };
+    expect(share(board.start)).toBeCloseTo(0.35, 1); expect(share(60)).toBeCloseTo(0.74, 1);
   });
   it('duurt lang genoeg en houdt beide routes aantrekkelijk', () => {
     let rounds = 0;
@@ -159,7 +170,7 @@ describe('spelregels', () => {
 function place(p: PlayerState, tile: number) { p.tile = tile; p.trail = Array.from({ length: tile + 1 }, (_, i) => i); }
 /** Speler 0 is aan de beurt en heeft deze voorwerpen. */
 function holding(bag: ItemId[], tiles = [30, 33, 36, 20]) {
-  const m = new Match(board, 4, 5); m.state.players.forEach((p, i) => place(p, tiles[i])); m.state.players[0].bag = bag;
+  const m = new Match(board, 4, 5, PLAIN); m.state.players.forEach((p, i) => place(p, tiles[i])); m.state.players[0].bag = bag;
   return m;
 }
 const kinds = (events: GameEvent[]) => events.map((e) => e.type);
@@ -176,27 +187,36 @@ describe('gems', () => {
   });
   it('gaan na een minigame naar iedereen die meedeed, de winnaar het meest', () => {
     const { m } = spinTo(slotOf('party'));
-    const events = m.dispatch({ type: 'result', player: 0, ...inOrder(2, 0, 3, 1) });
+    const events = m.dispatch({ type: 'result', player: 0, result: inOrder(m, 2, 0, 3, 1) });
     expect(m.state.players.map((p) => p.gems - START_GEMS)).toEqual([PRIZE_GEMS.party[1], PRIZE_GEMS.party[3], PRIZE_GEMS.party[0], PRIZE_GEMS.party[2]]);
     expect(events.filter((e) => e.type === 'gems')).toHaveLength(4);
     const duel = spinTo(slotOf('duel')).m;
     duel.dispatch({ type: 'challenge', player: 0, opponent: 3 });
-    duel.dispatch({ type: 'result', player: 0, ...inOrder(3, 0) });
+    duel.dispatch({ type: 'result', player: 0, result: inOrder(duel, 3, 0) });
     expect(duel.state.players.map((p) => p.gems - START_GEMS)).toEqual([PRIZE_GEMS.duel[1], 0, 0, PRIZE_GEMS.duel[0]]);
+  });
+  it('zijn er ook na een minigamevakje, en wie daarna stappen krijgt raapt onderweg op wat er groeit', () => {
+    const m = new Match(board, 4, 5), s = m.state, [a, b, c, d] = PRIZE_GEMS.steps, rich = board.tiles.find((t) => t.gems && t.route === null)!.id;
+    s.players.forEach((p, i) => place(p, [40, rich - 1, 30, 20][i]));
+    Object.assign(s, { phase: 'minigame', mini: { game: 'color-crash', mode: 'ffa', players: [0, 1, 2, 3], teams: [0, 1, 2, 3], host: 0, prize: 'steps', seed: 1 } });
+    const log = m.dispatch({ type: 'result', player: 0, result: inOrder(m, 1, 3, 2, 0) }), found = (id: number) => log.flatMap((e) => (e.type === 'bonus' && e.player === id ? e.gems : [])).reduce((x, y) => x + y, 0);
+    expect(found(1)).toBeGreaterThan(0);
+    expect(s.players.map((p) => p.gems - START_GEMS)).toEqual([d, a + found(1), c + found(2), b + found(3)]);
+    expect(kinds(log)).toEqual(['placed', ...Array(4).fill('gems'), ...Array(4).fill('bonus'), 'turn']);
   });
   it('zijn gelijk voor wie even goed was, en de schelp is dan voor wie draaide', () => {
     const { m } = spinTo(slotOf('party')), [a, b] = PRIZE_GEMS.party;
-    m.dispatch({ type: 'result', player: 0, ranking: [0, 2, 1, 3], places: [0, 0, 2, 2] });
+    m.dispatch({ type: 'result', player: 0, result: { seats: m.state.mini!.players.map((p) => ({ score: p % 2 ? 300 : 800, tie: 0 })) } });
     expect(m.state.players.map((p) => p.gems - START_GEMS)).toEqual([a, PRIZE_GEMS.party[2], a, PRIZE_GEMS.party[2]]);
     expect(m.state.phase).toBe('treasure'); expect(b).toBeLessThan(a);
   });
   it('kloppen altijd met wat er is verdiend, uitgegeven en gepikt', () => {
     for (let seed = 1; seed <= 60; seed++) {
-      const { m, log } = play(seed), purse = [0, 1, 2, 3].map(() => START_GEMS), bags = [0, 1, 2, 3].map(() => [] as ItemId[]);
+      const { m, log } = play(seed, undefined, DEFAULT_RULES), purse = [0, 1, 2, 3].map(() => START_GEMS), bags = [0, 1, 2, 3].map(() => [] as ItemId[]);
       const drop = (i: number, item: ItemId) => { expect(bags[i]).toContain(item); bags[i].splice(bags[i].indexOf(item), 1); };
       for (const e of log) {
         if (e.type === 'step') purse[e.player] += e.gems;
-        if (e.type === 'effect') purse[e.player] += e.gems.reduce((a, b) => a + b, 0);
+        if (e.type === 'effect' || e.type === 'bonus') purse[e.player] += e.gems.reduce((a, b) => a + b, 0);
         if (e.type === 'gems') purse[e.player] += e.amount;
         if (e.type === 'bought') { purse[e.player] -= e.price; bags[e.player].push(e.item); }
         if (e.type === 'used') drop(e.player, e.item);
@@ -214,7 +234,7 @@ describe('gems', () => {
 describe('winkels', () => {
   /** Speler 0 staat één stap voor een winkel en loopt naar binnen. */
   const visit = (id: string, gems: number, bag: ItemId[] = [], seed = 1) => {
-    const door = board.tiles.find((t) => t.shop === id)!, m = new Match(board, 4, seed), p = m.state.players[0];
+    const door = board.tiles.find((t) => t.shop === id)!, m = new Match(board, 4, seed, PLAIN), p = m.state.players[0];
     p.tile = door.prev[0]; p.trail = [p.tile]; p.gems = gems; p.bag = ['slinger', ...bag];
     return { m, p, events: m.dispatch({ type: 'use', player: 0, item: 'slinger', steps: 1 }) };
   };
@@ -271,7 +291,7 @@ describe('winkels', () => {
     expect(kinds(back.dispatch({ type: 'roll', player: 0 }))).toEqual(['rolled', 'back', 'shop']);
     const { m } = spinTo(slotOf('duel')); place(m.state.players[0], 10); m.state.players[0].gems = 50;
     m.dispatch({ type: 'challenge', player: 0, opponent: 1 });
-    expect(kinds(m.dispatch({ type: 'result', player: 0, ...inOrder(1, 0) }))).not.toContain('shop');
+    expect(kinds(m.dispatch({ type: 'result', player: 0, result: inOrder(m, 1, 0) }))).not.toContain('shop');
   });
 });
 
@@ -311,6 +331,11 @@ describe('voorwerpen', () => {
     expect(split.state.phase).toBe('choose');
     split.dispatch({ type: 'choose', player: 0, to: 17 });
     expect(split.state).toMatchObject({ phase: 'spin', current: 0 }); expect(split.state.players[0].tile).toBe(19);
+    // Op een minigamevakje begint er ook na een raket een spel; wie hem afstak draait daarna nog.
+    const game = holding(['raket'], [50, 0, 0, 0]); game.state.spots = [50 + ROCKET];
+    game.dispatch({ type: 'use', player: 0, item: 'raket' }); expect(game.state).toMatchObject({ phase: 'minigame', current: 0, mini: { prize: 'steps', host: 0 } });
+    game.dispatch({ type: 'result', player: 0, result: { seats: game.state.mini!.players.map((p) => ({ score: 100 * p, tie: 0 })), success: false } });
+    expect(game.state).toMatchObject({ phase: 'spin', current: 0, extra: null, used: true, mini: null });
     const end = holding(['raket'], [68, 0, 0, 0]);
     expect(end.dispatch({ type: 'use', player: 0, item: 'raket' }).at(-1)).toEqual({ type: 'won', player: 0 });
   });
@@ -330,7 +355,7 @@ describe('voorwerpen', () => {
       const m = holding(['duel'], [54, 30, 30, 30]);
       m.dispatch({ type: 'use', player: 0, item: 'duel', target: 2 });
       expect(m.state.mini).toMatchObject({ prize: 'duel', players: [0, 2] });
-      m.dispatch({ type: 'result', player: 0, ...(wins ? inOrder(0, 2) : inOrder(2, 0)) });
+      m.dispatch({ type: 'result', player: 0, result: wins ? inOrder(m, 0, 2) : inOrder(m, 2, 0) });
       if (wins) m.dispatch({ type: 'open', player: 0, shell: 0 });
       expect(m.state).toMatchObject({ phase: 'spin', current: 0, used: true, extra: null, mini: null });
       if (wins) expect(TREASURE.duel).toContain(m.state.players[0].tile - 54); else expect(m.state.players[0].tile).toBe(54);
@@ -389,7 +414,7 @@ describe('voorwerpen', () => {
     const wins = [0, 0, 0, 0], used = new Map<ItemId, number>(), n = 600;
     let visits = 0;
     for (let seed = 1; seed <= n; seed++) {
-      const { m, log } = play(seed * 3);
+      const { m, log } = play(seed * 3, undefined, DEFAULT_RULES);
       wins[m.state.winner!]++;
       for (const e of log) { if (e.type === 'shop') visits++; if (e.type === 'used') used.set(e.item, (used.get(e.item) ?? 0) + 1); }
     }
@@ -401,7 +426,7 @@ describe('voorwerpen', () => {
 });
 
 describe('prijzen na de finish', () => {
-  const prizes = (seed: number) => { const { m, log } = play(seed), book = new Scorebook(4); book.add(log); return { m, log, list: book.awards(m.state.winner!, m.state.players.map((p) => p.gems)) }; };
+  const prizes = (seed: number) => { const { m, log } = play(seed, undefined, DEFAULT_RULES), book = new Scorebook(4); book.add(log); return { m, log, list: book.awards(m.state.winner!, m.state.players.map((p) => p.gems)) }; };
   it('kloppen met wat er gebeurde en gaan bijna altijd naar drie verschillende spelers', () => {
     let three = 0, apart = 0;
     for (let seed = 1; seed <= 60; seed++) {
@@ -410,7 +435,7 @@ describe('prijzen na de finish', () => {
       if (list.length === 3) three++;
       if (new Set(list.map((a) => a.player)).size === list.length) apart++;
       for (const a of list) {
-        if (a.id === 'kampioen') expect(a.text).toContain(String(log.filter((e) => e.type === 'minigameWon' && e.places[e.ranking.indexOf(a.player)] === 0).length));
+        if (a.id === 'kampioen') expect(a.text).toContain(String(log.filter((e) => e.type === 'placed' && e.outcome.success !== false && e.outcome.placings.some((q) => q.player === a.player && q.place === 1)).length));
         if (a.id === 'rijk') expect(a.text).toContain(String(Math.max(...m.state.players.map((p) => p.gems))));
         if (a.id === 'schavuit') expect(a.text).toContain(String(log.filter((e) => e.type === 'used' && e.player === a.player && itemInfo(e.item).kind === 'streek').length));
       }
@@ -418,7 +443,8 @@ describe('prijzen na de finish', () => {
     expect(three).toBeGreaterThan(55); expect(apart).toBeGreaterThan(50);
   });
   it('slaan de winnaar van de race over zolang een ander ook iets bijzonders deed', () => {
-    const book = new Scorebook(4), won = (player: number): GameEvent => ({ type: 'minigameWon', player, ...inOrder(player), prize: true });
+    const book = new Scorebook(4), setup: MinigameSetup = { game: 'golf', mode: 'ffa', players: [0, 1, 2, 3], teams: [0, 1, 2, 3], host: 0, prize: 'party', seed: 1 },
+      won = (player: number): GameEvent => ({ type: 'placed', player, setup, outcome: rankMinigame(setup, { seats: setup.players.map((p) => ({ score: p === player ? 900 : 100 * p, tie: 0 })) }) });
     // Speler 0 is overal de beste in, behalve in pech, uitgeven en gems overhouden.
     book.add([won(0), won(0), won(0), ...Array.from({ length: 4 }, (): GameEvent => ({ type: 'used', player: 0, item: 'krab', target: 1, blocked: false })),
       { type: 'back', player: 1, amount: 6, path: [6, 5, 4, 3, 2, 1] }, { type: 'bought', player: 2, item: 'wissel', price: 25 }, { type: 'effect', player: 0, amount: 12, path: Array<number>(12).fill(1), gems: [] }]);

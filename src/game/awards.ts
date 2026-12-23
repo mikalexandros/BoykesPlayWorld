@@ -24,7 +24,8 @@ export class Scorebook {
   add(events: readonly GameEvent[]) {
     const t = this.tally;
     for (const e of events) switch (e.type) {
-      case 'minigameWon': e.ranking.forEach((p, i) => { if (!e.places[i]) t.kampioen[p]++; }); break;
+      case 'placed': if (e.outcome.success !== false) for (const q of e.outcome.placings) if (q.place === 1) t.kampioen[q.player]++; break;
+      case 'bonus': if (e.amount < 0) t.pech[e.player] += e.path.length; break;
       case 'used': if (itemInfo(e.item).kind === 'streek') { t.schavuit[e.player]++; if (e.target !== null) t.taai[e.target]++; } break;
       case 'stuck': t.taai[e.player]++; break;
       case 'bought': t.klant[e.player] += e.price; break;

@@ -112,17 +112,19 @@ export class Hud {
     this.cards[player].purse.replaceChildren(gemTag(this.icons, gems), ...bag.map((id) => h('img', { class: 'good', src: this.icons[id], alt: itemInfo(id).name })));
   }
 
-  say(text: string, color = '#a57be6', ms = 1700) {
-    this.toast.textContent = text; this.toast.style.setProperty('--c', color);
+  /** Melding boven in beeld. Op de kaart blijft die weg, behalve als hij vertelt wat er daar beweegt (`map`). */
+  say(text: string, color = '#a57be6', ms = 1700, map = false) {
+    this.toast.textContent = text; this.toast.style.setProperty('--c', color); this.toast.classList.toggle('map', map);
     this.toast.classList.remove('on'); void this.toast.offsetWidth; this.toast.classList.add('on');
     clearTimeout(this.toastTimer); this.toastTimer = window.setTimeout(() => this.toast.classList.remove('on'), ms);
   }
 
+  /** `translate` en niet `transform`: anders schaalt de animatie van de bel zijn plek op het scherm mee. */
   setCount(n: number | null, x = 0, y = 0) {
     this.count.classList.toggle('on', n !== null);
     if (n !== null) {
       if (this.count.textContent !== String(n)) { this.count.textContent = String(n); if (!reducedMotion()) this.count.animate([{ scale: 1.32 }, { scale: 1 }], { duration: 260, easing: 'ease-out' }); }
-      this.count.style.transform = `translate(${x}px, ${y}px) translate(-50%, calc(-100% - 6px))`;
+      this.count.style.translate = `calc(${x}px - 50%) calc(${y}px - 100% - 6px)`;
     }
   }
 
@@ -132,14 +134,14 @@ export class Hud {
       m.classList.toggle('on', !!at); m.classList.toggle('active', i === active);
       if (!at) return;
       const near = at.flatMap((q, k) => (Math.hypot(q.x - at[i].x, q.y - at[i].y) < 24 ? [k] : [])), shift = (near.indexOf(i) - (near.length - 1) / 2) * 42;
-      m.style.transform = `translate(${at[i].x + shift}px, ${at[i].y}px) translate(-50%, -100%)`;
+      m.style.translate = `calc(${at[i].x + shift}px - 50%) calc(${at[i].y}px - 100%)`;
     });
   }
 
   /** De race is gelopen: de knoppen bovenin verdwijnen. */
   finish() { this.dismiss?.(); this.root.classList.add('won'); }
   /** Sluit 'Race verlaten?' als dat openstaat. */
-  private dismiss: (() => void) | null = null;
+  dismiss: (() => void) | null = null;
 
   private ask(...nodes: HTMLElement[]) { this.action.replaceChildren(...nodes); this.action.classList.add('on'); if (!this.paused) (nodes[0].matches('button') ? nodes[0] : nodes[0].querySelector<HTMLElement>('[data-first], button:not(:disabled)'))?.focus({ preventScroll: true }); }
   clear() { this.action.classList.remove('on'); this.action.replaceChildren(); }

@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { makeRandom } from '../src/core/rng';
 import { createMini, simulateMini } from '../src/game/minigames';
-import { validPlaces } from '../src/game/minigames/base';
 import { MINIGAMES } from '../src/game/minigames/list';
+import { rankMinigame, validResult, type MinigameSetup, type MiniResult } from '../src/game/minigame-rules';
+
+/** Bij een gelijke stand is dat de eerste plek: wie aan het rad draaide. */
+const winner = ({ seats }: MiniResult) => seats.map((s) => s.score).indexOf(Math.max(...seats.map((s) => s.score)));
 
 describe.each(MINIGAMES)('$name', ({ id }) => {
   it('eindigt altijd op tijd met een volledige uitslag', () => {
@@ -11,15 +14,17 @@ describe.each(MINIGAMES)('$name', ({ id }) => {
       let t = 0;
       while (!g.done && t < 120) { g.advance(1 / 30); t += 1 / 30; }
       expect(t).toBeLessThan(60);
-      const { ranking, places } = g.outcome([4, 5, 6, 7]);
-      expect([...ranking].sort()).toEqual([4, 5, 6, 7]); expect(validPlaces(places, 4)).toBe(true);
-      // Niemand drukte: wie dan dezelfde stand heeft, deelt een plaats.
-      ranking.forEach((p, i) => { if (i) expect(places[i] === places[i - 1]).toBe(Math.abs(g.score(p - 4) - g.score(ranking[i - 1] - 4)) < 1e-3); });
+      const setup: MinigameSetup = { game: id, mode: 'ffa', players: [0, 1, 2, 3], teams: [0, 1, 2, 3], host: 0, prize: 'party', seed }, result = g.result();
+      expect(validResult(setup, result)).toBe(true);
+      const { placings } = rankMinigame(setup, result), order = g.ranking();
+      expect(placings.map((p) => p.seat)).toEqual(order);
+      // Niemand drukte: wie dan dezelfde stand heeft, deelt een plaats en krijgt evenveel gems.
+      placings.forEach((p, i) => { if (!i) return; const same = Math.abs(g.score(order[i - 1]) - g.score(p.seat)) < 1e-3; expect(p.place === placings[i - 1].place).toBe(same); if (same) expect(p.gems).toBe(placings[i - 1].gems); });
     }
   });
   it('geeft elke plek met bots ongeveer evenveel kans', () => {
     const wins = [0, 0, 0, 0], random = makeRandom(3);
-    for (let seed = 1; seed <= 600; seed++) wins[simulateMini(id, [0, 1, 2, 3], seed, random).ranking[0]]++;
+    for (let seed = 1; seed <= 600; seed++) wins[winner(simulateMini(id, 4, seed, random))]++;
     for (const w of wins) { expect(w / 600).toBeGreaterThan(0.17); expect(w / 600).toBeLessThan(0.36); }
   });
   it('beloont een betere bot', () => {

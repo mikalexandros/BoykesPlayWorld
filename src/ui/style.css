@@ -62,11 +62,13 @@ h2 { font: 400 clamp(32px, 4.8vw, 46px)/1 var(--display); text-wrap: balance; co
 
 .board { --tone: var(--blauw); --side: var(--blauw-d); --r: calc(20 * var(--p)); pointer-events: auto; position: relative; width: min(calc(600 * var(--p)), 100%); max-height: calc(100% - 40px); display: grid; grid-template-rows: auto minmax(0, 1fr); border-radius: var(--r); background: var(--papier); transform-origin: 50% -20px; animation: k-hang .75s both;
   box-shadow: 0 calc(9 * var(--p)) 0 var(--papier-d), 0 0 0 calc(6 * var(--p)) #fff, 0 calc(9 * var(--p)) 0 calc(6 * var(--p)) #fff, 0 calc(16 * var(--p)) 0 calc(6 * var(--p)) var(--schaduw); }
-.board.paars { --tone: var(--paars); --side: var(--paars-d); }
+.board.paars { --tone: var(--paars); --side: var(--paars-d); } .board.oranje { --tone: var(--oranje); --side: var(--oranje-d); }
 .board-head { padding: calc(18 * var(--p)) calc(20 * var(--p)) calc(15 * var(--p)); text-align: center; border-radius: var(--r) var(--r) 0 0; background: var(--tone); outline: calc(3 * var(--p)) solid #fff; outline-offset: calc(-9 * var(--p)); } .board-head h2 { color: #fff; font-size: clamp(30px, 4.2vw, 42px); }
-.board-in { grid-row: 2; min-height: 0; overflow: auto; display: grid; gap: 16px; padding: 22px clamp(16px, 3.6vw, 32px) 24px; scrollbar-width: thin; scrollbar-color: var(--tone) transparent; }
+/* Het vel papier: de inhoud scrolt als het moet, de knoppen eronder blijven altijd in beeld */
+.sheet { --kant: clamp(16px, 3.6vw, 32px); grid-row: 2; min-height: 0; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+.board-in { min-height: 0; overflow: auto; display: grid; gap: 16px; padding: 22px var(--kant) 24px; scrollbar-width: thin; scrollbar-color: var(--tone) transparent; } .sheet:has(> .row) .board-in { padding-bottom: 10px; }
 .board p { justify-self: center; max-width: 54ch; text-align: center; text-wrap: balance; }
-.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px; margin-top: 4px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px; margin-top: 4px; } .sheet > .row { margin: 0; padding: 12px var(--kant) 26px; }
 
 /* ---- Knoppen: bordjes die in hun rand zakken ---- */
 .btn, .stap { --e: calc(6 * var(--p)); --z: var(--e); --tone: #fff; --side: #b4bfdb; --op: var(--inkt); color: var(--op); background: var(--tone); transform: translateY(calc(var(--e) - var(--z))); transition: --z .25s var(--pop), background .15s;
@@ -140,10 +142,10 @@ input[type=text]:focus-visible { outline: 4px solid var(--blauw); outline-offset
 .begin.out span { animation: k-zak .18s both ease-in; } @keyframes k-zak { to { transform: translateY(16rem); } }
 
 /* ---- Hoofdmenu: de wegwijzer. Alles in --u, zodat de hele paal in één keer kleiner kan ---- */
-.pebbles { --u: 1rem; position: absolute; left: max(4rem, calc(env(safe-area-inset-left) + 12px)); bottom: 3.2rem; display: grid; justify-items: start; gap: calc(var(--u) * 1.15); perspective: 120rem; }
+.pebbles { --u: .87rem; position: absolute; left: max(4rem, calc(env(safe-area-inset-left) + 12px)); bottom: 2.6rem; display: grid; justify-items: start; gap: calc(var(--u) * 1.15); perspective: 120rem; }
 .pebbles::before { content: ''; position: absolute; left: calc(var(--u) * 5.8); top: calc(var(--u) * -1.8); bottom: -9rem; width: calc(var(--u) * 2); border-radius: calc(var(--u)) calc(var(--u)) 0 0; background: #33467d; box-shadow: 0 0 0 calc(var(--u) * .5) #fff; transform-origin: 50% 100%; animation: k-paal .32s both var(--pop); } @keyframes k-paal { from { transform: translateY(60vh); } }
 .pebble { --k: 0; --dik: calc(var(--lip) * var(--h) * var(--u)); position: relative; width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u)); margin-left: calc(var(--u) * 2.4); padding: 0; font: 400 calc(var(--u) * 5)/1 var(--display); color: #fff; transform-origin: calc(var(--u) * 4.4) 50%; animation: k-zwaai .8s calc(.16s + .055s * var(--k)) both; }
-.pebble.play { font-size: calc(var(--u) * 10.2); margin-left: 0; transform-origin: calc(var(--u) * 6.8) 50%; margin-bottom: calc(var(--u) * .4); rotate: -1.2deg; } .pebble.online { --k: 1; rotate: .9deg; } .pebble.characters { --k: 2; rotate: -.7deg; } .pebble.settings { --k: 3; rotate: 1.3deg; }
+.pebble.play { font-size: calc(var(--u) * 10.2); margin-left: 0; transform-origin: calc(var(--u) * 6.8) 50%; margin-bottom: calc(var(--u) * .4); rotate: -1.2deg; } .pebble.games { --k: 1; rotate: .8deg; } .pebble.online { --k: 2; rotate: -.6deg; } .pebble.characters { --k: 3; rotate: .7deg; } .pebble.settings { --k: 4; rotate: -.9deg; }
 @keyframes k-zwaai { 0% { transform: rotateY(-96deg); opacity: 0; } 8% { opacity: 1; } 40% { transform: rotateY(26deg); } 60% { transform: rotateY(-15deg); } 78% { transform: rotateY(7deg); } 90% { transform: rotateY(-2deg); } 100% { transform: none; } }
 .pebble svg { position: absolute; overflow: visible; } .pebble .base, .pebble .top { inset: 0; width: 100%; height: 100%; }
 .pebble .vlak { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 0 var(--dik) calc(var(--u) * 9.9); transition: transform .3s var(--pop); } .pebble.play .vlak { padding-left: calc(var(--u) * 15); }
@@ -157,7 +159,7 @@ input[type=text]:focus-visible { outline: 4px solid var(--blauw); outline-offset
 /* ---- Voet van een scherm ---- */
 .voet { position: absolute; inset: auto max(3.2rem, env(safe-area-inset-right)) max(2.6rem, env(safe-area-inset-bottom)) max(3.2rem, env(safe-area-inset-left)); display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem; }
 .voet > * { animation: k-duik .5s .2s both var(--pop); } .voet > :nth-child(2) { animation-delay: .25s; } .voet > :nth-child(n + 3) { animation-delay: .3s; } .out .voet > * { animation: k-zak .18s both ease-in; }
-.voet .check { padding: 0 1.8rem 0 1.2rem; background: var(--papier); border-radius: calc(14 * var(--p)); box-shadow: 0 calc(5 * var(--p)) 0 var(--papier-d), 0 calc(9 * var(--p)) 0 var(--schaduw); }
+.voet .checks { display: flex; gap: .4rem 2.6rem; padding: 0 2rem 0 1.3rem; background: var(--papier); border-radius: calc(14 * var(--p)); box-shadow: 0 calc(5 * var(--p)) 0 var(--papier-d), 0 calc(9 * var(--p)) 0 var(--schaduw); }
 .btn.primary.vertrek { padding: calc(16 * var(--p)) calc(36 * var(--p)) calc(13 * var(--p)) calc(28 * var(--p)); font-size: calc(34 * var(--p)); }
 
 /* ---- Wie gaat er mee: vier kaartjes op het perron ---- */
@@ -229,21 +231,22 @@ input[type=text]:focus-visible { outline: 4px solid var(--blauw); outline-offset
   .slot { --b: min(calc(var(--slot) - .5rem), 25rem); } .slot header { height: 4rem; padding-inline: .4rem; } .slot strong { font-size: min(2.6rem, calc((var(--b) - 2.6rem) / var(--w))); } .slot .romp { padding-bottom: 1.4rem; } .slot:not(:has(.stap[hidden])) .romp { padding-bottom: calc(46 * var(--p) + 2.6rem); } .slot .strook { padding: 1.1rem .7rem 1.1rem; }
   .stap { top: calc(5.7rem + 6px); width: calc(var(--b) * .42); height: calc(40 * var(--p)); border-radius: calc(12 * var(--p)); } .stap::after { content: ''; position: absolute; inset: -5px -4px -8px; } .eerder { left: calc(var(--b) * -.45); } .later { right: calc(var(--b) * -.45); } .wissel { grid-template-columns: 1fr; padding-bottom: 7px; } .wissel span { padding-block: 9px 7px; } .snipper { top: 9rem; }
   .host, .me .host { top: -3rem; left: -2.2rem; } .roomcode { top: max(2.2rem, env(safe-area-inset-top)); } .roomcode .strook { padding-inline: 1.6rem 1.3rem; } .share { min-width: 0; width: 10.6rem; padding-inline: 6px; } .share em { display: none; } .share.done { font-size: 15px; }
-  .lineup .voet { flex-wrap: wrap; justify-content: space-between; gap: 1.8rem 1.2rem; } .lineup .voet .check, .lineup .voet .note { order: -1; flex: 1 1 100%; justify-content: center; } .lineup .voet .vertrek { flex: 1; padding-inline: 1.2rem 2rem; }
+  .lineup .voet { flex-wrap: wrap; justify-content: space-between; gap: 1.8rem 1.2rem; } .lineup .voet :is(.checks, .note) { order: -1; flex: 1 1 100%; justify-content: center; } .lineup .voet .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; padding: 0 1.2rem; } .voet .check { gap: .9rem; font-size: 14.5px; } .voet .check input { width: 48px; height: 28px; background-size: auto; background-image: radial-gradient(circle at 14px 50%, #fff 10px, #0000 10.5px); border-radius: 14px; } .voet .check input:checked { background-position: 20px 0; } .lineup .voet .vertrek { flex: 1; padding-inline: 1.2rem 1.8rem; font-size: clamp(26px, 7.2vw, 34px); }
   .loket { inset: auto 1.8rem max(9.8rem, env(safe-area-inset-bottom)); width: auto; gap: 1.8rem; } .loket .note { position: absolute; bottom: calc(100% + 1rem); } .screen.online label.koffer { width: 100%; } .koffer .name { flex: 1; width: auto; min-width: 0; } .ways { grid-template-columns: 1fr; gap: 2.2rem; } .ways .romp { min-height: 0; } .ways strong { font-size: 2.8rem; } .ways p { padding: 1.4rem 13rem 1.6rem 2rem; line-height: 1.25; } .ways .strook { padding: 1.5rem 1.8rem 2.2rem; } .stempel { width: 9.4rem; right: 2rem; bottom: -.4rem; } .codebox { margin-block: 1.4rem 1.5rem; } .tiles i { height: 5.8rem; font-size: 4.2rem; } .loket .bord { position: fixed; left: 50%; top: 3rem; translate: -50%; margin: 0; }
   .wie { inset: 0 1.8rem auto; width: auto; } .wie .bord { margin-top: 5rem; } .wie h2 { font-size: 6rem; } .wie .koffer { position: fixed; left: 2.6rem; right: 1.8rem; bottom: 27.6rem; margin: 0; padding-block: 1.3rem 1.1rem; } .wie > .btn { position: fixed; bottom: 20rem; margin: 0; }
   .characters .voet { flex-direction: column-reverse; align-items: flex-start; } .strip { width: 100%; margin: 0; } .chip { width: 7rem; }
   .screen.settings > .board { inset: auto 2.2rem 11.6rem; width: auto; margin: 0; translate: none; max-height: 60vh; } .settings .board-in { padding: 2rem 1.8rem 2.6rem; gap: 1.8rem; } .field { grid-template-columns: 1fr; gap: .6rem; } .field > span .ic { padding: .5rem; }
 }
+@media (max-aspect-ratio: 1.15) and (max-height: 700px) { .loket .bord { display: none; } }
 @media (max-aspect-ratio: 1.15) and (min-width: 620px) {
   .ways { grid-template-columns: 1fr 1fr; } .ways p { padding-right: 11rem; } .ways .romp { min-height: 17rem; } .field { grid-template-columns: 16rem 1fr; } .settings .board-in { gap: 2.4rem; padding: 2.6rem 2.8rem 3.4rem; }
 }
 /* ---- Telefoon liggend: de knoppen verhuizen naar de bovenrand ---- */
 @media (max-height: 520px) and (min-aspect-ratio: 1.15) {
   html { font-size: clamp(6.4px, 1.86vh, 9px); }
-  .pebbles { --u: .82rem; bottom: 1.8rem; }
+  .pebbles { --u: .68rem; bottom: 1.6rem; }
   .begin span { bottom: 2.4rem; }
-  .lineup .voet { inset-block: 1.4rem auto; align-items: center; } .lineup .voet :is(.check, .note) { position: fixed; left: 50%; bottom: max(.8rem, env(safe-area-inset-bottom)); translate: -50%; min-height: 44px; white-space: nowrap; } .setup .bord { top: 1.6rem; padding: 1.2rem 2.8rem 1rem; } .setup .bord h2 { font-size: 3.2rem; } .roomcode { top: 1.2rem; } .roomcode .strook { padding-inline: 1.8rem 1.6rem; } .share { min-width: 138px; padding-inline: 12px; } .btn.primary.vertrek { padding: 9px 20px 7px 15px; font-size: 24px; }
+  .lineup .voet { inset-block: 1.4rem auto; align-items: center; } .lineup .voet :is(.checks, .note) { position: fixed; left: 50%; bottom: max(.8rem, env(safe-area-inset-bottom)); translate: -50%; min-height: 44px; white-space: nowrap; } .setup .bord { top: 1.6rem; padding: 1.2rem 2.8rem 1rem; } .setup .bord h2 { font-size: 3.2rem; } .roomcode { top: 1.2rem; } .roomcode .strook { padding-inline: 1.8rem 1.6rem; } .share { min-width: 138px; padding-inline: 12px; } .btn.primary.vertrek { padding: 9px 20px 7px 15px; font-size: 24px; }
   .loket { width: 62rem; gap: 1.3rem; } .loket .bord { margin: 1.6rem 0 .4rem; padding-block: 1.1rem 1rem; } .loket .bord h2 { font-size: 3.4rem; } .ways .romp { min-height: 0; } .stempel, .ways .btn .ic { display: none; } .ways p { padding: 1rem 1.6rem; } .ways header { padding-block: .8rem .5rem; } .ways strong { font-size: 2.8rem; } .ways .strook { padding: 1.5rem 1.6rem 2rem; } .ways .btn { font-size: 15.5px; padding-inline: 6px; } .codebox { margin-block: 1.1rem 1.2rem; }
   .characters .voet { justify-content: flex-start; } .strip { width: auto; margin: 0; gap: 1.4rem; } .wie .bord { margin-top: 3.4rem; padding-block: 1.4rem 1.2rem; } .wie h2 { font-size: 6.6rem; } .vak { margin-top: 2.4rem; } .wie .koffer { margin-top: 1.8rem; } .wie > .btn { margin-top: 2rem; }
   .screen.settings > .board { width: 66rem; max-height: calc(100% - 3rem); } .settings .board-in { gap: 1rem; padding-block: 1.6rem 1.8rem; } .settings .board-head { padding-block: 12px 9px; } .settings .board-head h2 { font-size: 3.4rem; }

@@ -19,9 +19,9 @@ export const LOOT = 8, STICKY = 5;
 /** Zoveel voorwerpen passen er in je tas. */
 export const BAG = 3;
 export const START_GEMS = 5;
-/** Gems per plek in een minigame, van winnaar naar laatste. */
-export const PRIZE_GEMS = { duel: [8, 3], party: [10, 6, 3, 1] } as const;
-export const prizeGems = (prize: keyof typeof PRIZE_GEMS, place: number): number => PRIZE_GEMS[prize][Math.min(place, PRIZE_GEMS[prize].length - 1)];
+/** Gems per plaats in een minigame, van winnaar naar laatste. Op een minigamevakje (`steps`) zijn het er minder: daar zijn ook stappen te winnen. */
+export const PRIZE_GEMS = { steps: [6, 4, 2, 1], duel: [8, 3], party: [10, 6, 3, 1] } as const;
+export const prizeGems = (prize: keyof typeof PRIZE_GEMS, place: number): number => PRIZE_GEMS[prize][Math.min(place, PRIZE_GEMS[prize].length) - 1];
 /** Wie niets kan betalen, krijgt van de winkelier een handje mee. */
 export const GIFT = 3;
 

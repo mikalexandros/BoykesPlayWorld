@@ -3,6 +3,8 @@ import type { DataConnection, PeerOptions } from 'peerjs';
 /** Eén verbinding met een ander apparaat. */
 export interface Wire {
   send(msg: unknown): void;
+  /** Er wacht nog veel op verzending: deze lijn kan het niet bijhouden. */
+  readonly busy: boolean;
   onMessage: (msg: unknown) => void;
   onClose: () => void;
   close(): void;
@@ -27,6 +29,7 @@ function options(): PeerOptions {
 function wrap(conn: DataConnection): Wire {
   let last = performance.now(), open = true;
   const wire: Wire = {
+    get busy() { return conn.dataChannel?.bufferedAmount > 24_000; },
     send: (msg) => { if (open && conn.open) conn.send(JSON.stringify(msg)); },
     onMessage: () => {}, onClose: () => {},
     close: () => { end(false); },

@@ -43,11 +43,14 @@ function arrowSign(w: number, high: number, lip: number, left = false) {
 const GEAR = Array.from({ length: 8 }, (_, i) => { const p = (r: number, deg: number) => `${(50 + r * Math.sin(deg * Math.PI / 180)).toFixed(1)} ${(50 - r * Math.cos(deg * Math.PI / 180)).toFixed(1)}`, a = i * 45; return `${i ? 'L' : 'M'}${p(27, a - 14)} L${p(39, a - 10)} L${p(39, a + 10)} L${p(27, a + 14)}`; }).join(' ') + 'Z';
 interface Post { w: number; h: number; lip: number; tone: string; icon: string }
 const small = { h: 86, lip: 10 };
-/** De vier borden aan de wegwijzer: elk zo lang als zijn woord nodig heeft, met een vlak pictogram op een wit schildje. */
+/** De borden aan de wegwijzer: elk zo lang als zijn woord nodig heeft, met een vlak pictogram op een wit schildje. */
 const PEBBLES = {
   // De zeetrein van voren
   play: { w: 440, h: 138, lip: 14, tone: 'rood', icon: `<g fill="#1d2b53"><path d="M38 78 L30 91 M62 78 L70 91" stroke="#1d2b53" stroke-width="6" stroke-linecap="round"/><path d="M27 88 H73" stroke="#1d2b53" stroke-width="5" stroke-linecap="round"/><rect x="41" y="10" width="18" height="16" rx="3"/><rect x="36" y="8" width="28" height="9" rx="4.5"/><rect x="19" y="68" width="62" height="12" rx="6"/></g>
     <rect x="24" y="21" width="52" height="52" rx="15" fill="#ef3e36"/><path d="M24 58 H76 V60 A13 13 0 0 1 63 73 H37 A13 13 0 0 1 24 60Z" fill="#b3262a"/><rect x="32" y="29" width="36" height="21" rx="8" fill="#1d2b53"/><path d="M37 45 L46 33 H53 L44 45Z" fill="#fff" fill-opacity=".9"/><circle cx="35" cy="61" r="6.5" fill="#ffc61a"/><circle cx="65" cy="61" r="6.5" fill="#ffc61a"/><rect x="45" y="56" width="10" height="10" rx="5" fill="#fff"/>` },
+  // Beker met een ster
+  games: { ...small, w: 412, tone: 'oranje', icon: `<g fill="none" stroke="#c98a0a" stroke-width="7" stroke-linejoin="round"><path d="M31 27 H16 C15 44 23 54 37 55"/><path d="M69 27 H84 C85 44 77 54 63 55"/></g><path d="M29 17 H71 V38 C71 54 62 63 50 63 C38 63 29 54 29 38Z" fill="#ffc61a"/><path d="M60 17 H71 V38 C71 54 62 63 50 63 C58 58 60 49 60 38Z" fill="#f0a90f"/><path d="M45 61 H55 L58 75 H42Z" fill="#c98a0a"/><rect x="31" y="74" width="38" height="12" rx="4" fill="#1d2b53"/><rect x="26" y="12" width="48" height="9" rx="4.5" fill="#ffdc6b"/>
+    <path d="M50 25 L53.800 33.200 L62.800 34.200 L56.100 40.200 L58 49 L50 44.500 L42 49 L43.900 40.200 L37.200 34.200 L46.200 33.200Z" fill="#fff" stroke="#fff" stroke-width="2.500" stroke-linejoin="round"/>` },
   // Wereldbol met twee kaartprikkers
   online: { ...small, w: 326, tone: 'blauw', icon: `<circle cx="50" cy="54" r="33" fill="#1789e6"/><path d="M24 41 C30 29 44 22 53 24 C57 30 48 35 42 36 C42 44 35 49 28 47Z M62 27 C73 31 81 41 82 52 C76 57 68 53 66 46 C60 43 57 33 62 27Z M36 71 C44 64 58 65 63 71 C62 79 54 85 46 83 C40 82 34 77 36 71Z" fill="#2fb457"/>
     <g stroke="#fff" stroke-width="3.5" stroke-linejoin="round"><path d="M32 58 C24 46 20 41 20 34 A12 12 0 0 1 44 34 C44 41 40 46 32 58Z" fill="#ef3e36"/><path d="M69 72 C62 61 58 57 58 50 A11 11 0 0 1 80 50 C80 57 76 61 69 72Z" fill="#ffc61a"/></g><circle cx="32" cy="34" r="4.5" fill="#fff"/><circle cx="69" cy="50" r="4" fill="#fff"/>` },
@@ -65,10 +68,10 @@ export function pebbleButton(kind: keyof typeof PEBBLES, label: string, onClick:
   return b;
 }
 
-/** Paneel als stationsbord: een gekleurde kop aan twee stangen, papier eronder. Een kop vooraan staat vast; de rest scrolt. */
+/** Paneel als stationsbord: een gekleurde kop aan twee stangen, papier eronder. Een kop vooraan en een knoppenrij achteraan staan vast, zodat je altijd ziet hoe je verdergaat; wat ertussen staat kan scrollen. */
 export function panel(cls: string, ...children: Child[]) {
-  const head = children[0] instanceof HTMLHeadingElement ? h('div', { class: 'board-head' }, children.shift()) : null;
-  return h('div', { class: `board ${cls}` }, h('i', { class: 'crest' }), head, h('div', { class: 'board-in' }, ...children));
+  const head = children[0] instanceof HTMLHeadingElement ? h('div', { class: 'board-head' }, children.shift()) : null, last = children.at(-1), foot = last instanceof HTMLElement && last.matches('.row') ? children.pop() : null;
+  return h('div', { class: `board ${cls}` }, h('i', { class: 'crest' }), head, h('div', { class: 'sheet' }, h('div', { class: 'board-in' }, ...children), foot));
 }
 /** Los emaille bord dat van boven in beeld hangt: de titel van een scherm. */
 export const sign = (tone: string, ...children: Child[]) => h('div', { class: `bord ${tone}` }, h('i', { class: 'crest' }), ...children);

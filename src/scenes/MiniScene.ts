@@ -4,11 +4,10 @@ import { characterById } from '../characters/roster';
 import { audio, type Sound } from '../core/audio';
 import type { Engine } from '../core/Engine';
 import { Timeline } from '../core/tween';
-import { prizeGems } from '../game/items';
-import type { MiniRound } from '../game/match';
+import type { MinigameSetup, MiniResult, Outcome } from '../game/minigame-rules';
 import { createMini } from '../game/minigames';
-import type { MiniCue, MiniGame, Outcome } from '../game/minigames/base';
-import { miniInfo } from '../game/minigames/list';
+import type { MiniCue, MiniGame } from '../game/minigames/base';
+import { miniInfo, type MiniId } from '../game/minigames/list';
 import type { Link, LiveMessage } from '../net/link';
 import { MiniHud } from '../ui/minihud';
 import type { Portraits } from '../ui/screens';
@@ -18,7 +17,7 @@ import { createView } from './minigames';
 import type { MiniView } from './minigames/view';
 import { Particles } from './Particles';
 
-const SOUND: Partial<Record<MiniCue['kind'], Sound>> = { jump: 'jump', out: 'splash', climb: 'climb', bonk: 'bonk', top: 'boost', stop: 'aim', round: 'count', turn: 'hop', catch: 'catch', gold: 'gold', hurt: 'bonk', warn: 'gasp', look: 'whistle', drop: 'aim', hit: 'hit', tok: 'tick', puff: 'pop' };
+const SOUND: Partial<Record<MiniCue['kind'], Sound>> = { jump: 'jump', out: 'splash', climb: 'climb', bonk: 'bonk', top: 'boost', stop: 'aim', round: 'count', turn: 'hop', catch: 'catch', gold: 'gold', hurt: 'bonk' };
 /** Hoe vaak de eigen stand naar de anderen gaat, en hoelang we op een stil apparaat wachten. */
 const SEND_EVERY = 0.1, SILENT = 5;
 
@@ -32,7 +31,7 @@ export class MiniScene {
   private finish: (() => void) | null = null;
   private alive = true;
 
-  constructor(private engine: Engine, private world: World, private link: Link, private round: MiniRound, private key: string, portraits: Portraits, icons: GoodsIcons) {
+  constructor(private engine: Engine, private world: World, private link: Link, private round: MinigameSetup<MiniId>, private key: string, portraits: Portraits, icons: GoodsIcons) {
     const { players } = round, seats = players.map((p) => link.config.seats[p]);
     this.game = createMini(round.game, players.length, round.seed);
     players.forEach((p, i) => { this.game.owned[i] = link.owns(p); });
@@ -47,7 +46,7 @@ export class MiniScene {
   }
 
   /** Speelt het spel uit. Alleen de host kent de definitieve uitslag; weg halverwege geeft niets. */
-  async run(): Promise<Outcome | null> {
+  async run(): Promise<MiniResult | null> {
     const { hud, tl } = this;
     this.labels();
     // Wie te lang wacht met 'Klaar!' houdt online de rest niet tegen: het sein gaat dan vanzelf.
@@ -61,16 +60,15 @@ export class MiniScene {
     hud.play((seat) => { if (this.running && this.game.press(seat)) this.share(seat); });
     await new Promise<void>((r) => { this.finish = r; });
     hud.stop();
-    return this.game.outcome(this.round.players);
+    return this.game.result();
   }
 
   /** Toont de uitslag die voor iedereen geldt. */
-  async showResult({ ranking, places }: Outcome) {
-    const { players, prize } = this.round, { seats } = this.link.config, spinner = seats[players[0]].name;
-    const scores = ranking.map((p, i) => ({ seat: players.indexOf(p), place: places[i], gems: prizeGems(prize, places[i]) })), best = scores.filter((s) => !s.place).map((s) => s.seat), tie = best.length > 1;
-    this.actors.forEach((a, i) => { a.gait = 'none'; a.mood = best.includes(i) ? 'cheer' : 'sad'; });
-    for (const seat of best) this.fx.confetti(this.actors[seat].position.clone());
-    this.hud.result(scores, tie ? 'Gelijkspel!' : `${seats[ranking[0]].name} wint!`, scores[0].seat ? `Geen schelp voor ${spinner}, wel gems!` : tie ? `De schelp is voor ${spinner}, want die draaide.` : 'Tijd voor een schatschelp!');
+  async showResult({ placings }: Outcome) {
+    const { seats } = this.link.config, [first] = placings, spinner = seats[this.round.players[0]].name, best = placings.filter((p) => p.place === 1), tie = best.length > 1;
+    this.actors.forEach((a, i) => { a.gait = 'none'; a.mood = best.some((p) => p.seat === i) ? 'cheer' : 'sad'; });
+    for (const { seat } of best) this.fx.confetti(this.actors[seat].position.clone());
+    this.hud.result(placings, tie ? 'Gelijkspel!' : `${seats[first.player].name} wint!`, first.seat ? `Geen schelp voor ${spinner}, wel gems!` : tie ? `De schelp is voor ${spinner}, want die draaide.` : 'Tijd voor een schatschelp!');
     await this.tl.wait(3.2);
   }
 

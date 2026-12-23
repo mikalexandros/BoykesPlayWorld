@@ -97,7 +97,7 @@ export class MenuScene implements Stage {
       case 'characters': return this.shot({ at: onDeck(STAR[0], STAR[1]), yaw: 1, ...(tall ? { x: 0.5, y: 0.585, size: H * 0.315 / HERO, pitch: 3 } : { x: low ? 0.3 : 0.33, y: low ? 0.77 : 0.85, size: H * (low ? 0.57 : 0.6) / HERO, pitch: -1 }) });
       case 'online': return this.shot({ at: OFFICE, yaw: 0.7, ...(tall ? W < 620 ? { x: 0.5, y: 0.272, size: H * 0.19 / 4.2, pitch: 7 } : { x: 0.5, y: 0.47, size: H * 0.3 / 4.2, pitch: 5 } : { x: 0.265, y: 0.66, size: H * 0.54 / 4.2, pitch: 2 }) });
       case 'settings': return this.shot({ at: onDeck(-4.75, -6.9), yaw: -0.12, ...(tall ? { x: 0.5, y: 0.4, size: H * 0.05, pitch: -2 } : { x: 0.2, y: 0.84, size: H * 0.72 / 5.6, pitch: -9 }) });
-      default: { const { size } = this.row(); return this.shot({ at: onDeck(0, 2.35), x: 0.5, y: tall ? 0.52 : low ? 0.565 : 0.56, size, pitch: tall ? 4 : 13 }); }
+      default: { const { size } = this.row(); return this.shot({ at: onDeck(0, 2.35), x: 0.5, y: tall ? (H < 720 ? 0.455 : 0.52) : low ? 0.565 : 0.56, size, pitch: tall ? 4 : 13 }); }
     }
   };
 
