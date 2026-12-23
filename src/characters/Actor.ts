@@ -1,22 +1,30 @@
-import { Group, IcosahedronGeometry, Mesh, type BufferGeometry } from 'three';
+import { Color, Group, Matrix4, Mesh, SphereGeometry, type BufferGeometry } from 'three';
 import { merge, part } from '../world/geo';
-import { MAT } from '../world/materials';
+import { gloss, MAT } from '../world/materials';
 import type { CharacterDef } from './roster';
+import { orb, paint } from './sculpt';
 
 export type Mood = 'idle' | 'cheer' | 'sad' | 'ready';
-const cache = new Map<string, { body: BufferGeometry; eyes: BufferGeometry; arm: BufferGeometry; feet: BufferGeometry }>();
+interface Model { body: BufferGeometry; shine: BufferGeometry; eyes: BufferGeometry; arm: BufferGeometry; feet: BufferGeometry }
+const cache = new Map<string, Model>();
+const PLACE = new Matrix4();
+const EYE = gloss(0.07, 0, { rim: 0.2, glow: 0.42 });
 
-function geometry(def: CharacterDef) {
+/** Glanzend oog: donkere rand, iris die naar onderen oplicht, pupil en twee lichtjes. De pool van de bol wijst naar voren. */
+function eye(x: number, s: number, iris: [number, number]) {
+  const rim = new Color(0x2e1742), deep = new Color(iris[0]), light = new Color(iris[1]), smooth = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const g = paint(part(new SphereGeometry(1, 32, 20).rotateX(Math.PI / 2), 0, 0), (p, c) => {
+    const r = Math.hypot(p.x, p.y), pupil = Math.hypot(p.x, p.y - 0.08);
+    c.copy(deep).lerp(light, smooth(0.25, -0.7, p.y)).lerp(rim, Math.max(smooth(0.74, 0.86, r), 1 - smooth(0.46, 0.55, pupil), p.z < 0 ? 1 : 0));
+  });
+  return [g.applyMatrix4(PLACE.makeScale(s * 0.9, s * 1.22, s * 0.62).setPosition(x, 0, 0)),
+    orb([x - s * 0.27, s * 0.5, s * 0.5], [s * 0.27, s * 0.33, s * 0.12], 0xffffff, 0xffffff, 2), orb([x + s * 0.3, -s * 0.48, s * 0.49], [s * 0.13, s * 0.15, s * 0.08], 0xffffff, 0xffffff, 2)];
+}
+function model(def: CharacterDef) {
   let g = cache.get(def.id);
   if (!g) {
-    const ball = new IcosahedronGeometry(1, 2), { x, size: s } = def.eyes;
-    g = {
-      body: merge(def.body()), arm: def.arm.build(),
-      eyes: merge([-1, 1].flatMap((k) => [
-        part(ball, 0x231540, 0x231540, { p: [k * x, 0, 0], s: [s * 0.86, s * 1.2, s * 0.6] }),
-        part(ball, 0xffffff, 0xffffff, { p: [k * x - s * 0.22, s * 0.42, s * 0.5], s: [s * 0.32, s * 0.38, s * 0.2] })])),
-      feet: merge([-1, 1].map((k) => part(ball, def.feet, def.feet, { p: [k * 0.27, 0.11, 0.08], s: [0.2, 0.14, 0.28] }))),
-    };
+    const { x, size, iris } = def.eyes, { body, shine } = def.build();
+    g = { body: merge(body), shine: merge(shine), arm: def.arm.build(), feet: merge(def.feet()), eyes: merge([-1, 1].flatMap((k) => eye(k * x, size, iris))) };
     cache.set(def.id, g);
   }
   return g;
@@ -28,19 +36,19 @@ export class Actor extends Group {
   /** 1 = normaal, <1 = ingedrukt, >1 = uitgerekt. Volume blijft behouden. */
   stretch = 1;
   private torso = new Group();
-  private eyes: Mesh; private arms: Mesh[]; private feet: Mesh;
+  private eyes: Mesh | null = null; private arms: Mesh[]; private feet: Mesh;
   private phase = Math.random() * 10;
   private blinkAt = 2 + Math.random() * 3;
   private squash = 1; private squashV = 0;
 
   constructor(readonly def: CharacterDef) {
     super();
-    const g = geometry(def), mesh = (geo: BufferGeometry) => { const m = new Mesh(geo, MAT.character); m.castShadow = true; m.receiveShadow = true; return m; };
+    const g = model(def), mesh = (geo: BufferGeometry, mat: Mesh['material'] = MAT.character) => { const m = new Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; return m; };
     this.feet = mesh(g.feet);
-    this.eyes = mesh(g.eyes);
-    this.eyes.position.set(0, def.eyes.y, def.eyes.z);
+    if (def.eyes.size) { this.eyes = mesh(g.eyes, EYE); this.eyes.castShadow = false; this.eyes.position.set(0, def.eyes.y, def.eyes.z); this.torso.add(this.eyes); }
     this.arms = [-1, 1].map((s) => { const a = mesh(g.arm); a.position.set(s * def.arm.x, def.arm.y, def.arm.z); return a; });
-    this.torso.add(mesh(g.body), this.eyes, ...this.arms);
+    const shine = mesh(g.shine, MAT.glaze); shine.castShadow = false;
+    this.torso.add(mesh(g.body), shine, ...this.arms);
     this.add(this.torso, this.feet);
   }
 
@@ -66,6 +74,6 @@ export class Actor extends Group {
     });
     if (t > this.blinkAt) this.blinkAt = t + 1.8 + Math.random() * 3.4;
     const toBlink = this.blinkAt - t;
-    this.eyes.scale.y = cheer ? 0.35 : toBlink < 0.14 ? 0.12 : sad ? 0.6 : 1;
+    if (this.eyes) this.eyes.scale.y = toBlink < 0.14 ? 0.12 : cheer ? 1.06 : sad ? 0.6 : 1;
   }
 }

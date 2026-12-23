@@ -1,23 +1,44 @@
-import { ConeGeometry, Group, Mesh, Vector3, type Fog } from 'three';
+import { Color, Euler, Group, Mesh, Quaternion, SphereGeometry, TorusGeometry, Vector3, type Fog } from 'three';
 import { Actor } from '../characters/Actor';
 import { characterById } from '../characters/roster';
+import { bud, paint, sweep, TAU } from '../characters/sculpt';
 import { audio } from '../core/audio';
 import type { Engine, Pose } from '../core/Engine';
 import { clamp, lerp } from '../core/noise';
 import { settings } from '../core/settings';
 import { ease, Timeline } from '../core/tween';
 import { chooseRoute } from '../game/ai';
-import { distancesToFinish } from '../game/board';
+import { distancesToFinish, type Region } from '../game/board';
 import { DEFAULT_RULES, Match, type GameEvent } from '../game/match';
 import { Hud, type RouteOption } from '../ui/hud';
 import type { Portraits } from '../ui/screens';
-import { part } from '../world/geo';
-import { MAT, shared } from '../world/materials';
+import { merge, part } from '../world/geo';
+import { gloss, MAT, shared } from '../world/materials';
+import { PAL } from '../world/palette';
 import type { World } from '../world/World';
 import { Dice } from './Dice';
-import { Particles } from './Particles';
+import { Particles, SHAPE, SoftSprites } from './Particles';
 
-const ROUTE_COLORS = ['#ffb82e', '#2cc4b6'];
+const ROUTE_COLORS = ['#ffb070', '#4cc9c0'];
+/** Kleur van de landingsrimpel per streek. */
+const RIPPLE: Record<Region, number> = { strand: PAL.apricot[2], jungle: PAL.moss[2], kloof: PAL.coral[2], grot: PAL.lagoon[2], eilanden: PAL.sky[2], top: PAL.orchid[2] };
+const FLAT = new Quaternion().setFromEuler(new Euler(-Math.PI / 2, 0, 0)), UP = new Vector3(0, 1, 0), TURNED = new Quaternion();
+/** Zeeglas voor de routewijzers: voller van kleur dan de juwelen in de wereld. */
+const SEAGLASS = gloss(0.12, 0, { rim: 0.25, glow: 0.3 });
+/** Plekken in `auras`: de actieve speler en de twee routes. */
+const ACTIVE = 0, ROUTE = 1;
+
+/** Routewijzer: een glazen druppel met de punt omlaag, gevat in gouden bloemblaadjes. */
+function pointer(deep: number, full: number) {
+  const drop = new SphereGeometry(1, 36, 28), pos = drop.attributes.position;
+  for (let i = 0; i < pos.count; i++) { const y = pos.getY(i), k = y < 0 ? 0.52 * (1 - (-y) ** 1.7 * 0.36) : 0.52; pos.setXYZ(i, pos.getX(i) * k, y < 0 ? y * 0.92 : y * 0.5, pos.getZ(i) * k); }
+  const g = [PAL.gold[0], 0xffb62e, PAL.gold[1]], petals = Array.from({ length: 6 }, (_, i) => {
+    const a = i / 6 * TAU, c = Math.cos(a), s = Math.sin(a), at = (r: number, y: number): [number, number, number] => [c * r, y, s * r];
+    return sweep([at(0.05, 0.56), at(0.3, 0.53), at(0.51, 0.3), at(0.6, 0.06)], bud(0.155, 0.5, 0.8), { colors: [g[2], g[1], g[1]], h: 0.24, up: [c, 0.9, s], seg: 10, rad: 8 });
+  });
+  return [paint(part(drop, deep, full), (p, c) => c.lerp(new Color(deep), Math.max(0, 0.1 - p.y) * 0.8)), merge([...petals, part(new TorusGeometry(0.1, 0.035, 8, 20), g[1], g[2], { p: [0, 0.63, 0], r: [Math.PI / 2, 0, 0] }), part(new SphereGeometry(0.105, 16, 12), g[1], g[2], { p: [0, 0.7, 0] }),
+    part(new SphereGeometry(0.06, 14, 10), g[1], g[2], { p: [0, -1.02, 0] })])];
+}
 
 /** Speelt een wedstrijd af: stuurt commando's naar `Match` en zet de events om in beeld en geluid. */
 export class MatchScene {
@@ -29,7 +50,7 @@ export class MatchScene {
   private group = new Group();
   private dice = new Dice();
   private fx = new Particles();
-  private arrows: Mesh[];
+  private arrows: Group[]; private auras = new SoftSprites(3); private ground = 0; private glow = 0;
   private overview = false; private pan = new Vector3(-6, 0, -14); private drag: { x: number; y: number } | null = null;
   private counting: number | null = null;
   private alive = true;
@@ -43,10 +64,11 @@ export class MatchScene {
     this.match = new Match(board, 4, seed, { ...DEFAULT_RULES, tileEffects: settings.tileEffects });
     this.dist = distancesToFinish(board);
     this.actors = settings.characters.map((id) => new Actor(characterById(id)));
-    const cone = part(new ConeGeometry(0.62, 1.1, 4), 0xffffff, 0xffffff, { r: [Math.PI, 0, 0], sharp: true });
-    this.arrows = ROUTE_COLORS.map((c) => { const m = new Mesh(cone, MAT.glow.clone()); m.material.onBeforeCompile = MAT.glow.onBeforeCompile; m.material.customProgramCacheKey = MAT.glow.customProgramCacheKey; m.material.color.set(c); m.visible = false; return m; });
+    this.arrows = [[0xf0622a, 0xffa050], [0x0c8488, 0x46d6c4]].map(([deep, full]) => { const g = new Group(), [glass, gold] = pointer(deep, full); g.add(new Mesh(glass, SEAGLASS), new Mesh(gold, MAT.gold)); g.children.forEach((m) => { m.castShadow = true; }); g.visible = false; return g; });
+    ROUTE_COLORS.forEach((c, i) => this.auras.tint(ROUTE + i, c));
+    this.dice.onSettle = () => this.fx.reveal(this.tmp.copy(this.dice.position).sub(this.engine.camera.position).setLength(1.7).add(this.dice.position));
     this.actors.forEach((a, i) => { a.position.copy(this.slot(i)); a.rotation.y = 1.2; });
-    this.group.add(...this.actors, this.dice, this.fx, ...this.arrows);
+    this.group.add(...this.actors, this.dice, this.auras, this.fx, ...this.arrows);
     world.scene.add(this.group);
     this.hud = new Hud(this.actors.map((a, i) => ({ def: a.def, human: settings.humans[i] })), portraits, { map: () => this.toggleMap(), leave: () => this.exit(false) });
     this.refresh();
@@ -62,9 +84,10 @@ export class MatchScene {
     });
   }
 
-  private get current() { return this.match.state.current; }
+  /** Speler die in beeld is; de spelregels kunnen al een beurt verder zijn. */
+  private active = 0;
   private left(id: number) { return this.dist[this.match.state.players[id].tile]; }
-  private refresh(active = this.current) { this.hud.setPlayers(active, this.actors.map((_, i) => this.left(i))); }
+  private refresh(active = this.active) { this.hud.setPlayers(active, this.actors.map((_, i) => this.left(i))); }
 
   /** Plek op een vakje: alleen in het midden, samen in een kring. */
   private slot(player: number, tile = this.match.state.players[player].tile): Vector3 {
@@ -77,7 +100,7 @@ export class MatchScene {
   private pose = (): Pose => {
     const f = this.engine.fit;
     if (this.overview) return { pos: new Vector3(this.pan.x, 158 * f, this.pan.z + 92 * f), look: this.pan.clone() };
-    const a = this.actors[this.current].position, ahead = this.world.map.board.tiles[this.match.state.players[this.current].tile].next[0];
+    const a = this.actors[this.active].position, ahead = this.world.map.board.tiles[this.match.state.players[this.active].tile].next[0];
     const lead = ahead === undefined ? new Vector3() : this.world.tilePos(ahead).sub(a).setY(0).clampLength(0, 1.8);
     // Bij een routekeuze zoomt de camera uit en schuift het personage omhoog, vrij van de keuzekaarten.
     const c = this.choosing ? 1 : 0, look = a.clone().add(lead.multiplyScalar(1 - c)).add(new Vector3(0, 0.9, -1.2 + c * 4));
@@ -87,7 +110,7 @@ export class MatchScene {
   private toggleMap() {
     if (this.intro) return;
     this.overview = !this.overview;
-    if (this.overview) this.pan.set(this.actors[this.current].position.x * 0.35, 0, clamp(this.actors[this.current].position.z, -40, 20) * 0.3 - 8);
+    if (this.overview) this.pan.set(this.actors[this.active].position.x * 0.35, 0, clamp(this.actors[this.active].position.z, -40, 20) * 0.3 - 8);
     this.world.setOverview(this.overview);
     this.hud.setMap(this.overview);
     this.engine.follow(this.pose, this.overview ? 3.5 : 3);
@@ -98,7 +121,7 @@ export class MatchScene {
     const { engine, tl } = this, end = this.world.tilePos(this.world.map.board.finish), at = (x: number, y: number, z: number, lx: number, ly: number, lz: number) => () => ({ pos: new Vector3(x, y, z), look: new Vector3(lx, ly, lz) });
     this.actors.forEach((a) => { a.mood = 'cheer'; });
     this.hud.waitSkip(() => { tl.speed = 14; });
-    this.hud.say('Wie bereikt als eerste de gouden kokosnoot?', '#ffd23f', 3400);
+    this.hud.say('Wie bereikt als eerste de gouden kokosnoot?', '#ffc94d', 3400);
     await engine.fly(3, at(end.x + 4, end.y + 9, end.z + 24, end.x, end.y + 4, end.z - 4), 12, tl);
     await tl.wait(1);
     await engine.fly(2.6, at(-28, 22, 14, -30, 0, -14), 6, tl);
@@ -111,13 +134,13 @@ export class MatchScene {
   }
 
   private async turn() {
-    const { tl } = this, me = this.current, actor = this.actors[me], human = settings.humans[me];
+    const { tl } = this, me = this.active = this.match.state.current, actor = this.actors[me], human = settings.humans[me];
     this.refresh();
-    actor.mood = 'ready';
+    actor.mood = 'ready'; this.ground = actor.position.y; this.auras.tint(ACTIVE, `#${new Color(actor.def.color).lerp(new Color(PAL.pearl), 0.22).getHexString()}`);
     this.hud.say(human ? `${actor.def.name} is aan de beurt` : `${actor.def.name} gaat gooien`, actor.def.color);
     audio.play('turn');
     await tl.wait(human ? 0.35 : 0.7);
-    await this.dice.appear(tl, actor.position.clone().add(new Vector3(0, 3.5, 0)));
+    await this.dice.appear(tl, actor.position.clone().add(new Vector3(0.25, 3.6, 0.55)));
     if (human) await this.hud.waitRoll(actor.def.name); else await tl.wait(0.65);
     if (!this.alive) return;
     let events = this.match.dispatch({ type: 'roll', player: me });
@@ -139,7 +162,7 @@ export class MatchScene {
           const y = actor.position.y;
           actor.mood = 'idle';
           await tl.tween(0.2, (t) => { actor.position.y = y + t * 1.25; actor.stretch = 1 + t * 0.2; }, ease.out);
-          audio.play('hit'); this.fx.burst(this.dice.position, [0xffffff, 0xffe28a], { count: 14, speed: 5, up: 3, size: 0.14, life: 0.4, gravity: 4 });
+          audio.play('hit'); this.fx.hit(this.dice.position);
           const reveal = this.dice.reveal(tl, e.value);
           await tl.tween(0.2, (t) => { actor.position.y = y + 1.25 * (1 - t); actor.stretch = 1.2 - t * 0.2; }, (t) => t * t);
           actor.bump(6);
@@ -152,11 +175,12 @@ export class MatchScene {
         case 'effect': {
           this.counting = null;
           const good = e.amount > 0;
-          this.hud.say(good ? `Meegevoerd: ${e.path.length} vooruit` : `Uitgegleden: ${e.path.length} terug`, good ? '#2cc4b6' : '#ff6b4a');
+          this.hud.say(good ? `Meegevoerd: ${e.path.length} vooruit` : `Uitgegleden: ${e.path.length} terug`, good ? '#4cc9c0' : '#ff8fb3');
           audio.play(good ? 'boost' : 'slip');
           actor.mood = good ? 'cheer' : 'sad';
+          if (good) this.fx.swirl(actor.position); else this.fx.bubbles(actor.position);
           await tl.wait(0.55);
-          for (const to of e.path) await this.hop(e.player, to, 0.2, good ? 0.7 : 0.25, !good);
+          for (const to of e.path) await this.hop(e.player, to, 0.2, good ? 0.7 : 0.25, good ? 'boost' : 'slip');
           await tl.wait(0.35);
           actor.mood = 'idle';
           break;
@@ -164,7 +188,7 @@ export class MatchScene {
         case 'turn': {
           // De beurt is al door; toon eerst het eindresultaat van de vorige speler.
           this.counting = null;
-          this.refresh((e.player + 3) % 4);
+          this.refresh();
           await Promise.all([this.settle(), tl.wait(0.5)]);
           break;
         }
@@ -174,14 +198,15 @@ export class MatchScene {
     return null;
   }
 
-  private async hop(player: number, to: number, duration: number, height = 1.25, backwards = false) {
+  private async hop(player: number, to: number, duration: number, height = 1.25, style?: 'boost' | 'slip') {
     const a = this.actors[player], from = a.position.clone(), end = this.world.tilePos(to), yaw0 = a.rotation.y;
-    const yaw = Math.atan2(end.x - from.x, end.z - from.z) + (backwards ? Math.PI : 0), turn = Math.atan2(Math.sin(yaw - yaw0), Math.cos(yaw - yaw0));
+    const yaw = Math.atan2(end.x - from.x, end.z - from.z) + (style === 'slip' ? Math.PI : 0), turn = Math.atan2(Math.sin(yaw - yaw0), Math.cos(yaw - yaw0));
     await this.tl.tween(duration, (t) => {
-      a.position.lerpVectors(from, end, t); a.position.y += Math.sin(t * Math.PI) * height;
+      a.position.lerpVectors(from, end, t); this.ground = a.position.y; a.position.y += Math.sin(t * Math.PI) * height;
       a.rotation.y = yaw0 + turn * Math.min(1, t * 2.2); a.stretch = 1 + Math.sin(t * Math.PI) * 0.14;
     }, ease.linear);
-    a.stretch = 1; a.bump(5); this.fx.dust(end);
+    a.stretch = 1; a.bump(5);
+    if (style === 'boost') this.fx.swirl(end); else if (style) this.fx.bubbles(end); else this.fx.land(end, RIPPLE[this.world.map.board.tiles[to].region]);
     await this.tl.wait(0.05);
   }
 
@@ -200,7 +225,7 @@ export class MatchScene {
       const side = board.tiles[to].route === branch.id, main = def.mainNames[branch.id];
       return { to, name: side ? branch.name : main.name, hint: side ? (settings.tileEffects ? branch.hint : branch.count > branch.to - branch.from - 1 ? 'De langere weg' : 'De kortere weg') : main.hint, steps: side ? branch.count + 1 : branch.to - branch.from, color: ROUTE_COLORS[i] };
     });
-    this.arrows.forEach((m, i) => { m.visible = !!options[i]; if (options[i]) { m.position.copy(this.world.tilePos(options[i].to)); m.userData.y = m.position.y + 1.7; } });
+    this.arrows.forEach((m, i) => { m.visible = !!options[i]; if (options[i]) { m.position.copy(this.world.tilePos(options[i].to)); m.userData.y = m.position.y + 2.15; } });
     let to: number;
     this.choosing = true;
     if (human) to = await this.hud.waitRoute(options, e.remaining);
@@ -213,7 +238,7 @@ export class MatchScene {
 
   private async celebrate(winner: number) {
     const { tl } = this, a = this.actors[winner];
-    this.counting = null; this.refresh(winner);
+    this.active = winner; this.counting = null; this.refresh();
     this.actors.forEach((o, i) => { o.mood = i === winner ? 'cheer' : 'sad'; });
     if (this.overview) this.toggleMap();
     audio.play('win');
@@ -230,12 +255,22 @@ export class MatchScene {
     if (!this.intro) this.tl.speed = settings.speed;
     this.tl.update(dt);
     for (const a of this.actors) a.update(dt, time);
-    this.dice.update(dt, this.engine.camera); this.fx.update(dt);
+    this.dice.update(dt, this.engine.camera); this.fx.update(dt, this.engine.camera);
     if (this.dice.visible && Math.sin(time * 22) > 0.97) audio.play('dice');
-    this.arrows.forEach((m, i) => { if (m.visible) { m.position.y = m.userData.y + Math.abs(Math.sin(time * 3.4 + i)) * 0.45; m.rotation.y = time * 1.6; } });
+    this.arrows.forEach((m, i) => {
+      if (!m.visible) return this.auras.hide(ROUTE + i);
+      const k = Math.sin(time * 2.6 + i * 1.4);
+      m.position.y = m.userData.y + k * 0.16; m.rotation.y = time * 0.8; m.scale.setScalar(1.08 + k * 0.03);
+      this.tmp.copy(m.position).setY(m.userData.y - 2.05);
+      this.auras.put(ROUTE + i, SHAPE.aura, this.tmp, this.spin(time * 0.35), 3 - k * 0.22, 0.95);
+    });
+    // Zachte krans onder wie aan de beurt is
+    this.glow = lerp(this.glow, this.intro || this.overview || this.match.state.phase === 'over' ? 0 : 1, 1 - Math.exp(-dt * 5));
+    const me = this.actors[this.active].position;
+    if (this.glow > 0.02) this.auras.put(ACTIVE, SHAPE.aura, this.tmp.set(me.x, this.ground + 0.09, me.z), this.spin(time * 0.3), 2.3 + Math.sin(time * 2.4) * 0.08, this.glow * 0.9); else this.auras.hide(ACTIVE);
 
     // Grotdak openen rond de actieve speler
-    const p = this.actors[this.current].position, inCave = !this.overview && p.x > -6 && p.x < 32 && p.z > -11.5 && p.z < 1;
+    const p = this.actors[this.active].position, inCave = !this.overview && p.x > -6 && p.x < 32 && p.z > -11.5 && p.z < 1;
     shared.uCut.value.lerp(p, 1 - Math.exp(-dt * 6));
     shared.uCutRadius.value = lerp(shared.uCutRadius.value, inCave ? 9.5 : 0, 1 - Math.exp(-dt * 4));
     this.world.dim = lerp(this.world.dim, inCave ? 1 : 0, 1 - Math.exp(-dt * 3));
@@ -247,11 +282,13 @@ export class MatchScene {
     } else this.hud.setCount(null);
   }
 
+  private spin(a: number) { return TURNED.setFromAxisAngle(UP, a).multiply(FLAT); }
+
   dispose() {
     this.alive = false; this.tl.clear(); this.engine.cancelFlight();
     this.offs.forEach((f) => f());
     if (this.overview) this.world.setOverview(false);
     this.world.dim = 0; shared.uCutRadius.value = 0; (this.world.scene.fog as Fog).near = 95;
-    this.world.scene.remove(this.group); this.fx.dispose(); this.hud.root.remove();
+    this.world.scene.remove(this.group); this.fx.dispose(); this.auras.dispose(); this.dice.dispose(); this.hud.root.remove();
   }
 }
