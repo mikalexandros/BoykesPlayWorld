@@ -1,4 +1,4 @@
-import { BackSide, BufferAttribute, BufferGeometry, Color, DataTexture, DataUtils, FrontSide, Group, HalfFloatType, LinearFilter, Mesh, RGFormat, type MeshToonMaterial } from 'three';
+import { BackSide, BufferAttribute, BufferGeometry, Color, DataTexture, DataUtils, FrontSide, Group, HalfFloatType, LinearFilter, Mesh, RGFormat, Vector3, type MeshToonMaterial } from 'three';
 import { clamp, lerp, noise2, smoothstep } from '../core/noise';
 import type { Region } from '../game/board';
 import { STAGE } from './kit';
@@ -16,6 +16,9 @@ const SAND = [2.35, 1.3, 1.1, 1.75, 1.25, 1.1];
 
 /** Nissen waarin de watervallen vrij omlaag vallen: x, zuidgrens, lip, breedte en bodem (null = padhoogte ter plaatse). */
 const FALLS: [number, number, number, number, number | null][] = [[50, 18, 15.4, 8, -1.2], [-30, -18, 5.2, 4.5, -1.2], [4, -58, 24, 5, null], [-22, -44, 11.4, 3.5, null]];
+
+/** Ronde kommen waar een waterval op het land neerkomt: x, z, straal en waterhoogte. */
+const POOLS: readonly (readonly [number, number, number, number])[] = [[-21.6, -46.7, 2.9, 6.7], [15.3, -60.3, 2.4, 10.9]];
 
 /** Plekken met vast decor: daar en langs de paden houdt de grond zijn eigen hoogte. x, z, straal. */
 const FIXED: readonly (readonly [number, number, number])[] = [
@@ -163,6 +166,10 @@ export class Terrain {
       else if (nearD < 4) h = Math.min(h, lerp(near.y - 1.5, h, smoothstep(2.2, 4, nearD)));
       if (ground && near.style !== 'ground' && groundD < 2.6) h = Math.max(h, lerp(h, pathY - 0.12, smoothstep(2.6, 1.6, groundD)));
     }
+    for (const [px, pz, r, level] of POOLS) {
+      const d = Math.sqrt((x - px) ** 2 + (z - pz) ** 2);
+      if (d < r + 8) h = lerp(smax(h, level - Math.max(0, d - r - 0.9) * 1.7, 0.8), level, smoothstep(r + 0.9, r + 0.2, d));
+    }
     return h;
   }
 
@@ -242,7 +249,7 @@ export class Terrain {
       const from: number[] = [], idx: number[] = [], v = (k: number) => { if (owner[k] !== c) { owner[k] = c; id[k] = from.push(k) - 1; } return id[k]; };
       for (let j = cut(nz, Math.floor(c / CHUNKS)); j < cut(nz, Math.floor(c / CHUNKS) + 1); j++) for (let i = cut(nx, c % CHUNKS); i < cut(nx, c % CHUNKS + 1); i++) {
         const p = j * nx + i, q = p + nx;
-        if (Math.max(h[p], h[p + 1], h[q], h[q + 1]) < -3.4) continue; // te diep om door het water heen te zien
+        if (Math.max(h[p], h[p + 1], h[q], h[q + 1]) < -2.75) continue; // te diep om door het water heen te zien
         const [a, b, e, f] = [v(p), v(p + 1), v(q), v(q + 1)];
         // Kies de diagonaal die de hoogtelijn volgt: geen zaagtanden langs schuine kliffen.
         if (Math.abs(h[q] - h[p + 1]) <= Math.abs(h[p] - h[q + 1])) idx.push(a, e, b, b, e, f); else idx.push(a, e, f, a, f, b);
@@ -281,6 +288,7 @@ export class Terrain {
   }
 }
 
+const POOL = { value: POOLS.map(([x, z, r]) => new Vector3(x, z, r)) };
 /** Per gebied: gras in twee tonen, zand, drie rotstonen, het pad en zijn stenen rand. */
 const TONES = { value: REGIONS.flatMap((r) => [...LAND[r].grass, LAND[r].sand, ...LAND[r].rock, LAND[r].path, LAND[r].curb].map((c) => new Color(c))) };
 
@@ -291,7 +299,7 @@ export function landMaterial(cutaway = false): MeshToonMaterial {
     attributesGLSL: {
       vertex: 'attribute vec4 aWay, aShape; attribute vec2 aPlace; varying vec4 vWay, vShape; varying vec2 vPlace;',
       assign: 'vWay = aWay; vShape = aShape; vPlace = aPlace;',
-      fragment: `varying vec4 vWay, vShape; varying vec2 vPlace; uniform vec3 uTones[${REGIONS.length * 8}];`,
+      fragment: `varying vec4 vWay, vShape; varying vec2 vPlace; uniform vec3 uTones[${REGIONS.length * 8}], uPools[${POOLS.length}];`,
     },
     colorGLSL: /* glsl */ `
       vec2 q = vWP.xz; float y = vWP.y, px = length(fwidth(q))*.7;
@@ -330,23 +338,30 @@ export function landMaterial(cutaway = false): MeshToonMaterial {
       // Grot: violette vloer en wanden
       float cave = vWay.z; cc = mix(cc, mix(strata(vWP, uTones[27], uTones[28], uTones[29]), mix(uTones[28], uTones[29], .25+.35*crisp(swell-.1)), smoothstep(.75,.45,vShape.y)), cave);
       // Pad: licht en rustig, met een rand van platte stenen in de kleur van het gebied.
-      float d = vWay.y, onWay = (1.-rock*smoothstep(2.,2.4,d))*(1.-smoothstep(.6,1.,vShape.y)*smoothstep(1.4,1.9,d));
-      float seg = vWay.x/1.24, sh = fract(sin(floor(seg)*91.7)*437.5), calm = smoothstep(.25,.9,vWay.w);
+      float d = vWay.y, along = vWay.x, calm = smoothstep(.25,.9,vWay.w), wet = 0.; vec2 pool;
+      // Een waterkom is een rond pad van water: zelfde stenen rand, met kringen vanaf de voet van de waterval.
+      for (int i = 0; i < ${POOLS.length}; i++) { vec2 pv = q-uPools[i].xy; float pd = length(pv)-uPools[i].z; if (pd < .8) { d = pd+2.2; along = (atan(pv.y,pv.x)*.159155+.5)*floor(uPools[i].z*5.07)*1.24; calm = wet = 1.; pool = pv; } }
+      float onWay = (1.-rock*smoothstep(2.,2.4,d))*(1.-smoothstep(.6,1.,vShape.y)*smoothstep(1.4,1.9,d));
+      float seg = along/1.24, sh = fract(sin(floor(seg)*91.7)*437.5);
       vec3 way = TONE(6), curb = TONE(7);
       way = mix(way, way*vec3(.965,.945,.92), crisp(d-1.62+.10*lobe));
+      if (wet > .5) {
+        float rr = length(pool+vec2(0.,1.5)), ring = abs(fract(rr*.62-uTime*.45)-.5);
+        way = mix(vec3(.028,.63,.67), vec3(.20,.81,.70), smoothstep(1.2,2.0,d)); way = mix(way, vec3(1.), max(crisp(ring-.462)*smoothstep(3.6,1.6,rr), crisp(d-2.02-.05*sin(along*3.+uTime*1.6))));
+      }
       vec2 kq = abs(vec2((fract(seg)-.5)*1.24, d-2.33))-vec2(.585-.05*sh, .20+.03*sh)+.13; float kd = length(max(kq,0.))+min(max(kq.x,kq.y),0.)-.13;
       kd = mix(abs(d-2.33)-.2, kd, calm*(1.-smoothstep(.10,.22,px))); float stoneK = 1.-crisp(kd);
       curb *= mix(.93, 1.06, sh); curb = mix(curb*vec3(.80,.79,.88), curb, 1.-crisp(kd+.075));
       cc *= 1.-vec3(.30,.30,.20)*onWay*(1.-smoothstep(2.42,2.80,d));
       cc = mix(cc, way, onWay*(1.-crisp(d-2.2))); cc = mix(cc, curb, onWay*stoneK);
       // In het donker blijft de route een warm lint: lampjes langs het pad verlichten ook de berm.
-      float lamps = uDusk*(1.-cave)*onWay*exp(-max(d-2.1,0.)*.62); cc *= mix(vec3(1.), vec3(1.04,.93,.52), lamps);
+      float lamps = uDusk*(1.-cave)*(1.-wet)*onWay*exp(-max(d-2.1,0.)*.62); cc *= mix(vec3(1.), vec3(1.04,.93,.52), lamps);
       totalEmissiveRadiance += cc*vec3(.80,.66,.42)*lamps + curb*stoneK*onWay*cave*.25;
       // Onder water blijft het zand zichtbaar
       cc = mix(cc, sand*vec3(.86,1.02,1.), smoothstep(-.05,-.5,y));
       diffuseColor.rgb = cc;`,
   }), base = m.onBeforeCompile;
   m.vertexColors = false;
-  m.onBeforeCompile = (s, r) => { base.call(m, s, r); s.uniforms.uTones = TONES; };
+  m.onBeforeCompile = (s, r) => { base.call(m, s, r); s.uniforms.uTones = TONES; s.uniforms.uPools = POOL; };
   return m;
 }
