@@ -1,5 +1,5 @@
 import { BoxGeometry, CatmullRomCurve3, Group, Mesh, Quaternion, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, type BufferGeometry, type Camera } from 'three';
-import { blossom, orb, pillow, TAU } from '../characters/sculpt';
+import { blossom, orb, pillow, TAU } from './shapes';
 import { ease, type Timeline } from '../core/tween';
 import { merge, part } from '../world/geo';
 import { gloss, MAT } from '../world/materials';

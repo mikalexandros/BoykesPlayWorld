@@ -1,4 +1,4 @@
-import { BufferGeometry, CatmullRomCurve3, Color, Float32BufferAttribute, IcosahedronGeometry, Quaternion, Vector3 } from 'three';
+import { BufferGeometry, CatmullRomCurve3, Color, Float32BufferAttribute, IcosahedronGeometry, Vector3 } from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { part } from '../world/geo';
 
@@ -12,8 +12,6 @@ const ball = (d: number) => { let g = balls.get(d); if (!g) balls.set(d, g = mer
 /** Gladde ellipsoïde met een kleurverloop van onder naar boven. `d` = verfijning. */
 export const orb = (p: V3, s: V3 | number, lo: number, hi = lo, d = 5, r?: V3) => part(ball(d), lo, hi, { p, s, r });
 
-/** Overal even dik, met mooi ronde uiteinden; `a` → `b` over de lengte. */
-export const taper = (a: number, b: number, round = 9) => (t: number) => (a + (b - a) * t) * Math.sqrt(Math.max(0, 1 - Math.abs(2 * t - 1) ** round));
 /** Blad- of druppelvorm: dikste punt op `peak`. */
 export const bud = (r: number, peak = 0.45, tip = 0.75) => (t: number) => r * Math.sin(Math.PI * t ** (Math.log(0.5) / Math.log(peak))) ** tip;
 
@@ -61,7 +59,6 @@ export function pillow(outline: (a: number) => number, depth: number, seg = 40, 
   const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
   return g;
 }
-export const star = (r: number, dent = 0.2, n = 5) => (a: number) => r * (1 - dent + dent * Math.cos(n * (a - Math.PI / 2)));
 export const blossom = (r: number, n = 5) => (a: number) => r * (0.62 + 0.38 * Math.abs(Math.cos(n / 2 * (a - Math.PI / 2))) ** 0.55);
 
 /** Kleur bijschilderen: `fn` krijgt de positie en de kleur van elk punt. */
@@ -69,18 +66,4 @@ export function paint(g: BufferGeometry, fn: (p: Vector3, c: Color) => void) {
   const pos = g.attributes.position, col = g.attributes.color, p = new Vector3(), c = new Color();
   for (let i = 0; i < pos.count; i++) { p.fromBufferAttribute(pos, i); c.fromBufferAttribute(col, i); fn(p, c); col.setXYZ(i, c.r, c.g, c.b); }
   return g;
-}
-
-/** Voorkant van een ellipsoïde: legt gezichtsdetails precies op het oppervlak. */
-export class Skin {
-  constructor(private c: V3, private s: V3) {}
-  at(x: number, y: number, lift = 0): V3 {
-    const u = (x - this.c[0]) / this.s[0], v = (y - this.c[1]) / this.s[1];
-    return [x, y, this.c[2] + this.s[2] * Math.sqrt(Math.max(0.02, 1 - u * u - v * v)) + lift];
-  }
-  /** Zet een model dat naar +z kijkt op het oppervlak, meegedraaid met de welving. */
-  put(g: BufferGeometry, x: number, y: number, lift = 0, roll = 0) {
-    const p = this.at(x, y, lift), n = new Vector3((x - this.c[0]) / this.s[0] ** 2, (y - this.c[1]) / this.s[1] ** 2, (p[2] - lift - this.c[2]) / this.s[2] ** 2).normalize();
-    return g.rotateZ(roll).applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), n)).translate(...p);
-  }
 }

@@ -1,3 +1,5 @@
+import { ROSTER } from '../characters/roster';
+
 export type Quality = 'laag' | 'midden' | 'hoog';
 export interface Settings {
   music: number; effects: number; quality: Quality; speed: number;
@@ -8,13 +10,16 @@ export interface Settings {
 const KEY = 'boykesPlayWorld.settings.v1';
 const defaults: Settings = {
   music: 0.5, effects: 0.7, quality: matchMedia('(pointer: coarse)').matches ? 'midden' : 'hoog', speed: 1, tileEffects: true,
-  characters: ['kokko', 'tuka', 'krabbel', 'lavi'], humans: [true, false, false, false],
+  characters: ROSTER.slice(0, 4).map((c) => c.id), humans: [true, false, false, false],
 };
 
 function load(): Settings {
   try {
     const s = { ...defaults, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
-    return s.characters?.length === 4 && s.humans?.length === 4 ? s : { ...defaults };
+    if (s.humans?.length !== 4) s.humans = defaults.humans;
+    // Bewaarde keuzes met personages die niet meer bestaan vervallen; de overige instellingen blijven.
+    const valid = Array.isArray(s.characters) && s.characters.length === 4 && new Set(s.characters).size === 4 && s.characters.every((id: string) => ROSTER.some((c) => c.id === id));
+    return valid ? s : { ...s, characters: defaults.characters };
   } catch { return { ...defaults }; }
 }
 export const settings = load();

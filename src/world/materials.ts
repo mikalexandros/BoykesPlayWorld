@@ -50,11 +50,11 @@ const ramp = (() => {
   return tex;
 })();
 
-interface ClayOptions { sway?: boolean; cutaway?: boolean; rim?: number; glow?: number; colorGLSL?: string; attributesGLSL?: { vertex: string; assign: string; fragment: string } }
+interface ClayOptions { sway?: boolean; cutaway?: boolean; rim?: number; glow?: number; textured?: boolean; colorGLSL?: string; attributesGLSL?: { vertex: string; assign: string; fragment: string } }
 
 /** Basismateriaal van de hele wereld: vertexkleuren + toon-ramp + warme randgloed + optionele wind. */
 export function clay(o: ClayOptions = {}): MeshToonMaterial {
-  return enrich(new MeshToonMaterial({ vertexColors: true, gradientMap: ramp, side: DoubleSide }), o);
+  return enrich(new MeshToonMaterial({ vertexColors: !o.textured, gradientMap: ramp, side: DoubleSide }), o);
 }
 
 /** Glanzend materiaal (glazuur, goud, juweel): spiegelt de zachte studiohemel uit `makeEnvironment`. */
@@ -99,7 +99,6 @@ function enrich<M extends MeshToonMaterial | MeshStandardMaterial>(m: M, o: Clay
 export const MAT = {
   prop: clay({ sway: true }),
   solid: clay(),
-  character: clay({ rim: 0.7 }),
   glow: clay({ glow: 0.75 }),
   /** Geglazuurd keramiek: vakjesranden, bogen, potten. */
   glaze: gloss(0.24, 0, { rim: 0.35 }),

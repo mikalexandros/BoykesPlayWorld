@@ -56,7 +56,7 @@ const SAND = new Set(['palmA', 'palmB', 'pebble', 'cairn', 'star', 'shell', 'tuf
 
 /** Plekken waar al iets staat of waar het zicht vrij moet blijven: [x, z, straal]. */
 const KEEP: [number, number, number][] = [
-  [-30, 68, 9.5], [-59.2, 30.9, 5], [-52, 38.5, 7], [-46.5, 47.2, 2.4], [-33.5, 31, 2.4], [-12, 45.6, 2.4], [5.5, 27.6, 2.2], [18.5, 30, 2.2], [35.2, 27, 2.2], [47, 31, 4], [-47, -41, 2.2], [6, -55, 12], [51, 15, 4], [-30, -20, 3], [-22, -48, 3.5],
+  [-30, 68, 9.5], [-59.2, 30.9, 5], [-52, 38.5, 7], [-46.5, 47.2, 2.4], [-33.5, 31, 2.4], [-20, 33.6, 2.4], [5.5, 27.6, 2.2], [18.5, 30, 2.2], [35.2, 27, 2.2], [47, 31, 4], [-47, -41, 2.2], [6, -55, 12], [51, 15, 4], [-30, -20, 3], [-22, -48, 3.5],
 ];
 
 /** Tuiniert de archipel: eerst bomen en bloemranden langs het pad, dan groepen met ademruimte ertussen, dan het strand. */

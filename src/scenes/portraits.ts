@@ -7,8 +7,8 @@ import { PAL } from '../world/palette';
 const SIZE = 256;
 /** Tegenkleur achter elk gezicht, zodat het personage loskomt van de achtergrond. */
 const BACK: Record<string, readonly [number, number]> = {
-  kokko: [PAL.mint[2], PAL.mint[1]], tuka: [PAL.gold[2], PAL.apricot[1]], krabbel: [PAL.sky[2], PAL.sky[1]],
-  lavi: [PAL.apricot[2], PAL.rose[1]], axel: [PAL.lilac[2], PAL.lilac[1]], ana: [PAL.rose[2], PAL.orchid[1]],
+  ember: [PAL.mint[2], PAL.lagoon[1]], dollie: [PAL.apricot[2], PAL.coral[1]],
+  buzz: [PAL.lilac[2], PAL.lilac[1]], sprout: [PAL.rose[2], PAL.orchid[1]],
 };
 
 /** Fotografeert elk personage één keer met de echte renderer, zodat UI en spel altijd overeenkomen. */
@@ -16,7 +16,7 @@ export function makePortraits(renderer: WebGLRenderer, environment: Texture | nu
   const scene = new Scene(), cam = new PerspectiveCamera(26, 1, 0.1, 20), sun = new DirectionalLight(0xffe9c4, 2.9), back = new DirectionalLight(0xffd0e8, 1.6), out: Portraits = {};
   sun.position.set(-2.5, 4, 5.5); back.position.set(3, 3, -4); scene.add(sun, back, new HemisphereLight(0xd4e6ff, 0xe0a8b8, 2.1));
   scene.environment = environment;
-  cam.position.set(0.7, 1.4, 4.7); cam.lookAt(0, 1.02, 0);
+  cam.position.set(0.7, 1.72, 3.7); cam.lookAt(0, 1.44, 0);
   const ratio = renderer.getPixelRatio(), cv = document.createElement('canvas'), g = cv.getContext('2d')!, css = (c: number) => `#${new Color(c).getHexString()}`;
   cv.width = cv.height = SIZE;
   const backdrop = new CanvasTexture(cv); backdrop.colorSpace = SRGBColorSpace; scene.background = backdrop;
@@ -29,7 +29,7 @@ export function makePortraits(renderer: WebGLRenderer, environment: Texture | nu
     scene.add(a);
     renderer.render(scene, cam);
     out[def.id] = renderer.domElement.toDataURL('image/webp', 0.92);
-    scene.remove(a);
+    scene.remove(a); a.dispose();
   }
   backdrop.dispose();
   renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight);

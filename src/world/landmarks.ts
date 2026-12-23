@@ -30,7 +30,7 @@ export function buildLandmarks(kit: Kit) {
     vine: [[0.86, 0.66, 19], [0.13, 0.22, 6]], petals: [[PAL.orchid[0], PAL.orchid[1], PAL.orchid[2]], [PAL.rose[1], PAL.rose[2], PAL.pearl], [PAL.lilac[1], PAL.lilac[2], PAL.pearl]],
   });
   kit.add(gate.body, PORCELAIN, gx, gz, { y: gy, ry: 0.12 }); kit.add(gate.vine, MAT.prop, gx, gz, { y: gy, ry: 0.12 }).castShadow = false;
-  kit.add(shellParasol(PAL.coral, PAL.mint), PORCELAIN, -55.9, 45.5, { ry: 0.9 }); kit.add(shellParasol(PAL.lagoon, PAL.apricot), PORCELAIN, -33.5, 31, { ry: -0.4 }); kit.add(shellParasol(PAL.orchid, PAL.gold), PORCELAIN, -12, 45.6, { ry: 1 });
+  kit.add(shellParasol(PAL.coral, PAL.mint), PORCELAIN, -55.9, 45.5, { ry: 0.9 }); kit.add(shellParasol(PAL.lagoon, PAL.apricot), PORCELAIN, -33.5, 31, { ry: -0.4 }); kit.add(shellParasol(PAL.orchid, PAL.gold), PORCELAIN, -20, 33.6, { ry: 1 });
   const boats = ([[-52, 55, 0.5, 1, PAL.lagoon, PAL.coral], [22, 58, -0.7, 1.2, PAL.coral, PAL.apricot], [-62, -30, 1.9, 1, PAL.rose, PAL.mint]] as const).map(([x, z, ry, s, hull, sail]) => kit.add(nutBoat(hull, sail), PORCELAIN, x, z, { ry, s }));
   kit.animate((_, t) => boats.forEach((b, i) => { b.position.y = -0.12 + Math.sin(t * 1.1 + i) * 0.12; b.rotation.x = Math.sin(t * 0.9 + i) * 0.06; b.rotation.z = Math.sin(t * 0.7 + i * 2) * 0.05; }));
   // Slaperige wachters bij de jungle-ingang en het bergpad

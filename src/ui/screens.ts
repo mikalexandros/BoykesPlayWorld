@@ -72,7 +72,7 @@ export function setupScreen(go: Go, portraits: Portraits, start: () => void) {
   const slots = h('div', { class: 'slots' });
   const draw = () => slots.replaceChildren(...settings.characters.map((id, i) => {
     const c = characterById(id), human = settings.humans[i];
-    const cycle = () => { const at = ROSTER.findIndex((r) => r.id === id), next = Array.from({ length: ROSTER.length - 1 }, (_, k) => ROSTER[(at + k + 1) % ROSTER.length]).find((r) => !settings.characters.includes(r.id)); if (next) assignCharacter(i, next.id); audio.play('letter', i); draw(); };
+    const cycle = () => { assignCharacter(i, ROSTER[(ROSTER.findIndex((r) => r.id === id) + 1) % ROSTER.length].id); audio.play('letter', i); draw(); };
     return h('div', { class: 'slot', style: `--c:${c.color}` },
       h('button', { type: 'button', class: 'face', 'aria-label': `Speler ${i + 1}: ${c.name}. Ander personage kiezen`, onclick: cycle }, portrait(portraits, id)),
       h('strong', {}, c.name),
@@ -81,7 +81,7 @@ export function setupScreen(go: Go, portraits: Portraits, start: () => void) {
   draw();
   const effects = h('input', { type: 'checkbox', checked: settings.tileEffects, onchange: (e) => changeSettings({ tileEffects: (e.target as HTMLInputElement).checked }) });
   return h('section', { class: 'screen center' }, panel('wide', h('h2', {}, 'Wie doet er mee?'),
-    h('p', {}, 'Tik op een gezicht voor een ander personage, tik eronder om te wisselen tussen speler en bot.'), slots,
+    h('p', {}, 'Tik op een gezicht om van personage te ruilen, tik eronder om te wisselen tussen speler en bot.'), slots,
     h('label', { class: 'check' }, effects, h('span', {}, 'Stroming en gladde plekken op de zijroutes')),
     h('div', { class: 'row' }, button('Start de race', start, 'primary large', { 'data-start': true }), back(go))));
 }

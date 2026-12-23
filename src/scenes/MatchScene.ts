@@ -1,7 +1,7 @@
 import { Color, Euler, Group, Mesh, Quaternion, SphereGeometry, TorusGeometry, Vector3, type Fog } from 'three';
 import { Actor } from '../characters/Actor';
 import { characterById } from '../characters/roster';
-import { bud, paint, sweep, TAU } from '../characters/sculpt';
+import { bud, paint, sweep, TAU } from './shapes';
 import { audio } from '../core/audio';
 import type { Engine, Pose } from '../core/Engine';
 import { clamp, lerp } from '../core/noise';
@@ -147,7 +147,7 @@ export class MatchScene {
     this.hud.say(human ? `${actor.def.name} is aan de beurt` : `${actor.def.name} gaat gooien`, actor.def.color);
     audio.play('turn');
     await tl.wait(human ? 0.35 : 0.7);
-    await this.dice.appear(tl, actor.position.clone().add(new Vector3(0.25, 3.6, 0.55)));
+    await this.dice.appear(tl, actor.position.clone().add(new Vector3(0.25, 4.3, 0.55)));
     if (human) await this.hud.waitRoll(actor.def.name); else await tl.wait(0.65);
     if (!this.alive) return;
     let events = this.match.dispatch({ type: 'roll', player: me });
@@ -166,29 +166,34 @@ export class MatchScene {
       const actor = this.actors[e.player];
       switch (e.type) {
         case 'rolled': {
-          const y = actor.position.y;
           actor.mood = 'idle';
-          await tl.tween(0.2, (t) => { actor.position.y = y + t * 1.25; actor.stretch = 1 + t * 0.2; }, ease.out);
+          // De dobbelsteen wordt geraakt op het hoogste punt van de sprong.
+          const leap = actor.leap(tl, { height: 1.2, crouch: 0.2, air: 0.52 });
+          await tl.wait(0.46);
           audio.play('hit'); this.fx.hit(this.dice.position);
           const reveal = this.dice.reveal(tl, e.value);
-          await tl.tween(0.2, (t) => { actor.position.y = y + 1.25 * (1 - t); actor.stretch = 1.2 - t * 0.2; }, (t) => t * t);
-          actor.bump(6);
+          await leap; this.land(actor.position);
           await reveal;
           this.counting = e.value;
           break;
         }
-        case 'step': await this.hop(e.player, e.to, 0.3); this.counting = e.left || null; audio.play('hop', e.left); break;
+        case 'step':
+          // Rennen over het pad, en met een sprong op het laatste vakje landen.
+          if (e.left) await this.runTo(e.player, e.to); else await this.hop(e.player, e.to, 0.5, 1.5);
+          this.counting = e.left || null; audio.play('hop', e.left); break;
         case 'choice': return e;
         case 'effect': {
           this.counting = null;
           const good = e.amount > 0;
           this.hud.say(good ? `Meegevoerd: ${e.path.length} vooruit` : `Uitgegleden: ${e.path.length} terug`, good ? '#4cc9c0' : '#ff8fb3');
           audio.play(good ? 'boost' : 'slip');
-          actor.mood = good ? 'cheer' : 'sad';
+          actor.mood = good ? 'cheer' : 'slip';
           if (good) this.fx.swirl(actor.position); else this.fx.bubbles(actor.position);
           await tl.wait(0.55);
-          for (const to of e.path) await this.hop(e.player, to, 0.2, good ? 0.7 : 0.25, good ? 'boost' : 'slip');
-          await tl.wait(0.35);
+          if (good) actor.mood = 'idle';
+          for (const to of e.path) await (good ? this.hop(e.player, to, 0.36, 1.1, 0.05, true) : this.slide(e.player, to));
+          actor.mood = good ? 'cheer' : 'sad';
+          await tl.wait(good ? 0.6 : 0.9);
           actor.mood = 'idle';
           break;
         }
@@ -205,23 +210,43 @@ export class MatchScene {
     return null;
   }
 
-  private async hop(player: number, to: number, duration: number, height = 1.25, style?: 'boost' | 'slip') {
+  /** Landingsrimpel in de kleur van het gebied. */
+  private land(at: Vector3) { this.fx.land(at, RIPPLE[this.world.terrain.nearest(at.x, at.z)?.s.region ?? 'strand']); }
+
+  /** Over het pad van `from` naar `end`: de rechte lijn tussen twee vakjes, tenzij het terrein daarboven uitkomt. */
+  private along(p: Vector3, from: Vector3, end: Vector3, t: number) {
+    p.lerpVectors(from, end, t);
+    this.ground = p.y = Math.max(p.y, this.world.terrain.height(p.x, p.z) + 0.03);
+  }
+
+  private async runTo(player: number, to: number) {
     const a = this.actors[player], from = a.position.clone(), end = this.world.tilePos(to), yaw0 = a.rotation.y;
-    const yaw = Math.atan2(end.x - from.x, end.z - from.z) + (style === 'slip' ? Math.PI : 0), turn = Math.atan2(Math.sin(yaw - yaw0), Math.cos(yaw - yaw0));
-    await this.tl.tween(duration, (t) => {
-      a.position.lerpVectors(from, end, t); this.ground = a.position.y; a.position.y += Math.sin(t * Math.PI) * height;
-      a.rotation.y = yaw0 + turn * Math.min(1, t * 2.2); a.stretch = 1 + Math.sin(t * Math.PI) * 0.14;
-    }, ease.linear);
-    a.stretch = 1; a.bump(5);
-    if (style === 'boost') this.fx.swirl(end); else if (style) this.fx.bubbles(end); else this.fx.land(end, RIPPLE[this.world.map.board.tiles[to].region]);
-    await this.tl.wait(0.05);
+    const yaw = Math.atan2(end.x - from.x, end.z - from.z), turn = Math.atan2(Math.sin(yaw - yaw0), Math.cos(yaw - yaw0));
+    a.gait = 'run';
+    await this.tl.tween(0.42, (t) => { this.along(a.position, from, end, t); a.rotation.y = yaw0 + turn * Math.min(1, t * 2.5); }, ease.linear);
+    a.gait = 'none'; this.land(end);
+  }
+
+  private async hop(player: number, to: number, air: number, height: number, crouch = 0.12, boost = false) {
+    const a = this.actors[player], end = this.world.tilePos(to), y0 = a.position.y;
+    void this.tl.tween(crouch + air, (t) => { this.ground = lerp(y0, end.y, t); });
+    await a.leap(this.tl, { to: end, height, air, crouch, yaw: Math.atan2(end.x - a.position.x, end.z - a.position.z) });
+    if (boost) this.fx.swirl(end); else this.land(end);
+  }
+
+  /** Achteruit wegglijden, met het gezicht nog naar voren. */
+  private async slide(player: number, to: number) {
+    const a = this.actors[player], from = a.position.clone(), end = this.world.tilePos(to), yaw0 = a.rotation.y;
+    const yaw = Math.atan2(from.x - end.x, from.z - end.z), turn = Math.atan2(Math.sin(yaw - yaw0), Math.cos(yaw - yaw0));
+    await this.tl.tween(0.26, (t) => { this.along(a.position, from, end, t); a.rotation.y = yaw0 + turn * t; }, ease.linear);
+    this.fx.bubbles(end);
   }
 
   /** Verdeelt spelers die een vakje delen over de kring. */
   private settle() {
     return Promise.all(this.actors.map((a, i) => {
       const from = a.position.clone(), to = this.slot(i), d = from.distanceTo(to);
-      return d < 0.05 ? null : this.tl.tween(0.3, (t) => { a.position.lerpVectors(from, to, t); a.position.y += Math.sin(t * Math.PI) * 0.3; });
+      return d < 0.05 ? null : a.leap(this.tl, { to, height: 0.35, crouch: 0.08, air: 0.3 });
     }));
   }
 
@@ -250,7 +275,7 @@ export class MatchScene {
     if (this.overview) this.toggleMap();
     this.ended = true; this.hud.finish();
     audio.play('win');
-    const yaw = a.rotation.y; void tl.tween(0.5, (t) => { a.rotation.y = lerp(yaw, 0.1, t); });
+    void a.leap(tl, { height: 2, air: 0.8, spin: 1, yaw: 0.1 });
     // Winnaar links naast het uitslagbord, of erboven op een smal scherm.
     const f = this.engine.fit, { aspect } = this.engine.camera, tall = aspect < 1.15, side = tall ? 0 : aspect > 2 ? 7.2 : 4.8;
     void this.engine.fly(1.8, () => ({ pos: a.position.clone().add(new Vector3(side - 1, 5.5 * f, 21 * f)), look: a.position.clone().add(new Vector3(side, tall ? 0.5 : 4.9, -2)) }), 0, tl);
@@ -286,7 +311,7 @@ export class MatchScene {
     fog.far = fog.near + 305; // op smalle schermen hangt de kaartcamera hoger
 
     if (this.counting !== null && !this.overview && !this.choosing) {
-      const v = this.tmp.copy(p).setY(p.y + 2.2).project(this.engine.camera);
+      const v = this.tmp.copy(p).setY(p.y + 2.5).project(this.engine.camera);
       this.hud.setCount(this.counting, (v.x * 0.5 + 0.5) * innerWidth, (-v.y * 0.5 + 0.5) * innerHeight);
     } else this.hud.setCount(null);
     this.hud.setMarkers(this.overview ? this.actors.map((a) => { const v = this.tmp.copy(a.position).project(this.engine.camera); return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight }; }) : null, this.active);
@@ -299,6 +324,6 @@ export class MatchScene {
     this.offs.forEach((f) => f());
     if (this.overview) this.world.setOverview(false);
     this.world.dim = 0; shared.uCutRadius.value = 0; Object.assign(this.world.scene.fog as Fog, { near: 95, far: 400 });
-    this.world.scene.remove(this.group); this.fx.dispose(); this.auras.dispose(); this.dice.dispose(); this.hud.root.remove();
+    this.world.scene.remove(this.group); this.fx.dispose(); this.auras.dispose(); this.dice.dispose(); this.actors.forEach((a) => a.dispose()); this.hud.root.remove();
   }
 }

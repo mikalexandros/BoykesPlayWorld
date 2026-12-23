@@ -1,6 +1,7 @@
 import '@fontsource/cherry-bomb-one/latin-400.css';
 import '@fontsource-variable/grandstander/wght.css';
 import './ui/style.css';
+import { loadCharacters } from './characters/model';
 import { audio } from './core/audio';
 import { Engine } from './core/Engine';
 import { MatchScene } from './scenes/MatchScene';
@@ -14,6 +15,8 @@ const loader = document.querySelector<HTMLElement>('#loader')!;
 const nextFrame = () => new Promise((r) => setTimeout(r, 30));
 
 async function boot() {
+  const characters = loadCharacters().catch((cause: unknown) => { throw new Error('modellen', { cause }); });
+  characters.catch(() => {});
   // Heel even op het lettertype wachten, zodat het menu niet van letter verspringt.
   await Promise.race([document.fonts.load('40px "Cherry Bomb One"'), new Promise((r) => setTimeout(r, 800))]);
   await nextFrame();
@@ -21,6 +24,7 @@ async function boot() {
   const engine = new Engine(document.querySelector('canvas')!, world.scene, world.sun.shadow, (on) => { world.sun.castShadow = on; });
   // Tussendoor ademen, zodat de lader blijft draaien.
   await nextFrame();
+  await characters;
   const portraits = makePortraits(engine.renderer, world.scene.environment);
   await nextFrame();
   const menu = new MenuScene(engine, world);
@@ -66,5 +70,7 @@ async function boot() {
 boot().catch((err) => {
   console.error(err);
   loader.classList.add('failed');
-  loader.querySelector('p')!.textContent = 'De 3D-wereld kon niet starten. Controleer of WebGL aanstaat in je browser en laad de pagina opnieuw.';
+  loader.querySelector('p')!.textContent = err instanceof Error && err.message === 'modellen'
+    ? 'De personages konden niet laden. Controleer je internetverbinding en laad de pagina opnieuw.'
+    : 'De 3D-wereld kon niet starten. Controleer of WebGL aanstaat in je browser en laad de pagina opnieuw.';
 });
