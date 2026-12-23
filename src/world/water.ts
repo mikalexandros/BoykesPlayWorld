@@ -32,6 +32,10 @@ export function makeSea(coast: DataTexture): Mesh {
         vec3 V = cameraPosition-vP; float dist = length(V); V /= dist;
         float swell = sin(vP.x*.045+uTime*.05)*sin(vP.z*.06-uTime*.04), e = s+swell*1.6*smoothstep(3.,14.,s);
         vec3 c = mix(shallow, lagoon, smoothstep(.1,2.6,e)); c = mix(c, open, smoothstep(2.6,11.,e)); c = mix(c, deep, smoothstep(12.,40.,e)*(.82+.18*swell));
+        // Lange deining op open water: elk golfvlak loopt licht op naar zijn kam en breekt daar scherp af.
+        float cr = (vP.z+2.6*sin(vP.x*.071+uTime*.10)+1.1*sin(vP.x*.19-vP.z*.06-uTime*.13))*.105-uTime*.035, ci = floor(cr), cf = cr-ci, cw = max(px*.13,.004);
+        float mound = smoothstep(.25,.95,sin(vP.x*.047+ci*2.4+uTime*.04)*.5+.5);
+        c = mix(c, mix(open, lagoon, .5), cf*cf*smoothstep(1.,1.-cw*2.,cf)*mound*smoothstep(5.,14.,s)*(1.-smoothstep(.30,.75,px))*.42);
         // Deining: laag over het water spiegelt de lucht, van boven bijna niets. Ver weg blijft alleen de brede golf over.
         float ripple = .028*(1.-smoothstep(14.,48.,dist)), wideW = .016*(1.-smoothstep(70.,190.,dist));
         vec2 w = vec2(sin(vP.x*.9+vP.z*.35+uTime*.9), sin(vP.z*1.1-vP.x*.3+uTime*.8))*ripple + vec2(sin(vP.x*.23-vP.z*.31-uTime*.5), sin(vP.z*.27+vP.x*.16+uTime*.4))*wideW;
@@ -47,7 +51,7 @@ export function makeSea(coast: DataTexture): Mesh {
           vec2 to = normalize(uStars > .5 ? uMoon.xz : uSun.xz), v = vP.xz-cameraPosition.xz, b = vec2(dot(v,vec2(-to.y,to.x)), dot(v,to));
           if (b.y > 6.) {
             float row = log(b.y)*17., i = floor(row), h = h21(vec2(i,7.)), h2 = fract(h*57.), wide = (1.2+b.y*.05)*(.45+.9*h), x = b.x+(h2-.5)*wide*1.3+sin(uTime*(.4+.5*h)+h*30.)*wide*.18, t = 1.-x*x/(wide*wide);
-            if (t > 0.) c = mix(c, mix(glare,disc,.6), cut(.34*sqrt(t)-abs(fract(row)-.5), max(fwidth(row),.02))*low0*smoothstep(6.,22.,b.y)*.9);
+            if (t > 0.) c = mix(c, mix(mix(glare,disc,.6), vec3(1.,.93,.74), uStars), cut(.34*sqrt(t)-abs(fract(row)-.5), max(fwidth(row),.02))*low0*smoothstep(6.,22.,b.y)*.9);
           }
         }
         c = mix(c, far, smoothstep(110.,460.,dist)*(1.-smoothstep(.35,.75,V.y)));

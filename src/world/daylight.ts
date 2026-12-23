@@ -24,7 +24,7 @@ const MOODS: Record<LightName | 'grot', Mood> = {
   dag: {
     zenith: 0x2b8cec, high: 0x3fa3f3, low: 0x7fcbfb, horizon: 0xb9e7ff, disc: 0xffffff, glare: 0xfff6cf, cloudLit: 0xffffff, cloudMid: 0xdbebfc, cloudShade: 0xa3c3ef,
     shallow: 0x7deadb, lagoon: 0x2fd0d6, open: 0x1c8fe0, deep: 0x1f63c4, far: 0x3a94e2, foam: 0xffffff, glint: 0xbdf6ff, fog: 0xa8dcfb, sun: 0xfff0d2, sky: 0xc4dcff, ground: 0x9d98d8, veil: 0xffffff,
-    beam: 2.55, fill: 1.62, shadeR: 0.98, shadeG: 0.96, shadeB: 1.14, dirX: -0.36, dirY: 0.8, dirZ: 0.48, sunAz: 8, sunEl: 52, moonAz: -20, moonEl: -14, stars: 0, dusk: 0, near: 80, reachTo: 440, mirror: 0.45, trail: 0, deepLight: 0, veiled: 0,
+    beam: 2.42, fill: 1.6, shadeR: 0.98, shadeG: 0.96, shadeB: 1.14, dirX: -0.36, dirY: 0.8, dirZ: 0.48, sunAz: 8, sunEl: 52, moonAz: -20, moonEl: -14, stars: 0, dusk: 0, near: 80, reachTo: 440, mirror: 0.45, trail: 0, deepLight: 0, veiled: 0,
   },
   goud: {
     zenith: 0x2a83d0, high: 0x55b6dc, low: 0xc6e6cb, horizon: 0xffcf73, disc: 0xfff4c4, glare: 0xffb93e, cloudLit: 0xfff1c6, cloudMid: 0xf8c98a, cloudShade: 0x9aa0d6,
