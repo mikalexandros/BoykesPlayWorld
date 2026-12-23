@@ -4,6 +4,7 @@ import { buildBridges } from './bridges';
 import { buildCave } from './cave';
 import { Daylight } from './daylight';
 import { buildFinish } from './finish';
+import { Gems } from './gems';
 import { buildWorldMap, type WorldMap } from './islandMap';
 import { Kit } from './kit';
 import { buildLandmarks } from './landmarks';
@@ -12,6 +13,7 @@ import { emotes } from './life/emotes';
 import { shared } from './materials';
 import { buildScatter } from './scatter';
 import { buildSetPieces } from './setpieces';
+import { buildShops, type Shop } from './shops';
 import { Sky } from './sky';
 import { Terrain } from './terrain';
 import { buildTiles } from './tiles';
@@ -29,6 +31,9 @@ export class World {
   readonly light = new Daylight(this.sun, this.hemi);
   /** De bewoners. */
   readonly life: Life;
+  /** De winkeltjes langs het pad, op id. */
+  readonly shops: ReadonlyMap<string, Shop>;
+  readonly gems: Gems;
   private sky = new Sky();
   private kit: Kit;
 
@@ -47,6 +52,7 @@ export class World {
     this.life = new Life(scene, h); scene.add(emotes.group);
     this.kit = new Kit(scene, this.map, this.terrain, this.life, this.light);
     for (const build of [buildTiles, buildCave, buildLandmarks, buildFinish, buildSetPieces, buildAmbience]) build(this.kit);
+    this.shops = buildShops(this.kit); this.gems = new Gems(scene, this.map);
   }
 
   tilePos(id: number) { return this.map.positions[id].clone().setY(this.map.positions[id].y + 0.24); }
@@ -63,7 +69,7 @@ export class World {
   /** `focus` stuurt de schaduwkaart mee met de camera. */
   update(dt: number, time: number, focus: Vector3, camera: PerspectiveCamera) {
     shared.uTime.value = time;
-    this.light.update(dt); this.life.update(dt, time, camera); emotes.update(dt, camera);
+    this.light.update(dt); this.life.update(dt, time, camera); emotes.update(dt, camera); this.gems.update(dt, time);
     this.sky.update(time);
     for (const fn of this.kit.animations) fn(dt, time);
     const snap = 2, x = Math.round(focus.x / snap) * snap, z = Math.round(focus.z / snap) * snap;

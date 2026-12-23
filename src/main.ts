@@ -3,6 +3,7 @@ import '@fontsource-variable/grandstander/wght.css';
 import './ui/style.css';
 import './ui/hud.css';
 import './ui/mini.css';
+import './ui/shop.css';
 import { loadCharacters } from './characters/model';
 import { audio } from './core/audio';
 import { Engine } from './core/Engine';
@@ -16,6 +17,7 @@ import type { Room } from './net/room';
 import { cleanCode } from './net/wire';
 import { characterById } from './characters/roster';
 import { charactersScreen, menuScreen, onlineScreen, roomScreen, settingsScreen, setupScreen, type Screen } from './ui/screens';
+import { makeGoodsIcons } from './world/goods';
 import { World } from './world/World';
 
 const ui = document.querySelector<HTMLElement>('#ui')!;
@@ -33,7 +35,7 @@ async function boot() {
   // Tussendoor ademen, zodat de lader blijft draaien.
   await nextFrame();
   await characters;
-  const portraits = makePortraits(engine.renderer, world.scene.environment);
+  const portraits = makePortraits(engine.renderer, world.scene.environment), icons = makeGoodsIcons(engine.renderer);
   await nextFrame();
   const menu = new MenuScene(engine, world);
   let match: MatchScene | null = null;
@@ -57,7 +59,7 @@ async function boot() {
   const start = (link: Link, exit: (again: boolean) => void) => {
     match?.dispose();
     menu.leave();
-    match = new MatchScene(engine, world, portraits, link, exit);
+    match = new MatchScene(engine, world, portraits, icons, link, exit);
     swap(match.hud.root);
     void match.run();
   };

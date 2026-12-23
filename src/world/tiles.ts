@@ -15,7 +15,7 @@ const TONES: Record<Region, [Tone, Tone]> = {
 };
 const SPECIAL: Record<Exclude<Tile['kind'], 'normal'>, Tone> = {
   start: [PAL.lagoon[0], PAL.lagoon[1], PAL.mint[2]], finish: [0xd2542f, 0xffb02e, PAL.gold[2]],
-  split: [0x33206e, 0x6a43c4, PAL.orchid[1]], boost: [0x0f7f8c, 0x22cdb4, 0xb6ffd8], slip: [0x9c1f5c, 0xe83a5f, 0xffa27c],
+  split: [0x33206e, 0x6a43c4, PAL.orchid[1]], boost: [0x0f7f8c, 0x22cdb4, 0xb6ffd8], slip: [0x9c1f5c, 0xe83a5f, 0xffa27c], shop: [0x8a4a0c, 0xffb21c, 0xfff0a8],
 };
 const HEART = 1.1;
 

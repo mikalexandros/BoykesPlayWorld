@@ -6,7 +6,7 @@ import { Gates, Log, Referee, type Link, type LiveMessage, type RaceConfig } fro
 import { joinRoom, openRoom, type Hosting, type NetError, type Wire } from './wire';
 
 /** Verhoog dit als oude en nieuwe versies elkaar niet meer begrijpen. */
-const VERSION = 1;
+const VERSION = 2;
 const SEATS = 4, READY_LIMIT = 45_000, TURN_LIMIT = 75_000;
 /** Zo lang mag een gast het slot van de vorige race nog afkijken als de host al een nieuwe start. */
 const ENDING = 15_000;

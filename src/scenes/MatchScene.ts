@@ -9,6 +9,7 @@ import { reducedMotion, settings } from '../core/settings';
 import { ease, Timeline } from '../core/tween';
 import { botCommand } from '../game/ai';
 import { distancesToFinish, type Region } from '../game/board';
+import { BAG, itemInfo, ROCKET, START_GEMS, type ItemId } from '../game/items';
 import { DEFAULT_RULES, Match, type Command, type GameEvent, type MiniRound } from '../game/match';
 import { simulateMini } from '../game/minigames';
 import { miniInfo } from '../game/minigames/list';
@@ -16,12 +17,15 @@ import { WHEEL } from '../game/wheel';
 import type { Link } from '../net/link';
 import { Hud, type RouteOption } from '../ui/hud';
 import type { Portraits } from '../ui/screens';
+import type { GoodsIcons } from '../world/goods';
 import { wipe } from '../ui/wipe';
 import { merge, part } from '../world/geo';
 import { gloss, MAT, shared } from '../world/materials';
 import { PAL } from '../world/palette';
+import type { Shop } from '../world/shops';
 import type { World } from '../world/World';
 import { Dice } from './Dice';
+import { ItemShow } from './ItemShow';
 import { MiniScene } from './MiniScene';
 import { Particles, SHAPE, SoftSprites } from './Particles';
 import { Wheel } from './Wheel';
@@ -74,8 +78,15 @@ export class MatchScene {
   private ended = false;
   private tmp = new Vector3();
   private readonly offs: (() => void)[] = [];
+  private items: ItemShow;
+  /** Gems en tas zoals ze in beeld staan; de spelregels lopen al voor. */
+  private purses: { gems: number; bag: ItemId[] }[] = [];
+  /** Speler naar wie de camera even kijkt. */
+  private watched: number | null = null;
+  /** Winkel waar de speler voor de toonbank staat. */
+  private shop: Shop | null = null;
 
-  constructor(private engine: Engine, private world: World, private portraits: Portraits, private link: Link, private exit: (again: boolean) => void) {
+  constructor(private engine: Engine, private world: World, private portraits: Portraits, icons: GoodsIcons, private link: Link, private exit: (again: boolean) => void) {
     const { board } = world.map, { seats, seed, tileEffects } = link.config;
     this.match = new Match(board, seats.length, seed, { ...DEFAULT_RULES, tileEffects });
     this.dist = distancesToFinish(board);
@@ -93,7 +104,9 @@ export class MatchScene {
     this.actors.forEach((a, i) => { a.position.copy(this.slot(i)); a.rotation.y = 1.2; });
     this.group.add(...this.actors, ...this.dice, this.auras, this.fx, ...this.arrows);
     world.scene.add(this.group);
-    this.hud = new Hud(this.actors.map((a, i) => ({ def: a.def, name: seats[i].name, human: seats[i].human })), portraits, { map: () => this.toggleMap(), leave: () => this.exit(false) });
+    this.hud = new Hud(this.actors.map((a, i) => ({ def: a.def, name: seats[i].name, human: seats[i].human })), portraits, icons, { map: () => this.toggleMap(), leave: () => this.exit(false) });
+    this.items = new ItemShow({ tl: this.tl, world, actors: this.actors, hud: this.hud, fx: this.fx, group: this.group, name: (i) => this.name(i), slide: (i, to) => this.slide(i, to), watch: (i) => { this.watched = i ?? null; } });
+    this.actors.forEach((_, i) => this.pay(i, START_GEMS));
     this.refresh();
     const canvas = engine.renderer.domElement;
     const on = <K extends keyof HTMLElementEventMap>(k: K, fn: (e: HTMLElementEventMap[K]) => void) => { canvas.addEventListener(k, fn); this.offs.push(() => canvas.removeEventListener(k, fn)); };
@@ -112,6 +125,13 @@ export class MatchScene {
   private left(id: number) { return this.dist[this.match.state.players[id].tile]; }
   private refresh(active = this.active) { this.hud.setPlayers(active, this.actors.map((_, i) => this.left(i))); }
 
+  /** Boekt gems bij of af en werkt de tas bij. */
+  private pay(player: number, gems: number, add?: ItemId | null, drop?: ItemId | null) {
+    const p = (this.purses[player] ??= { gems: 0, bag: [] });
+    p.gems += gems; if (add) p.bag.push(add); if (drop) p.bag.splice(p.bag.indexOf(drop), 1);
+    this.hud.setPurse(player, p.gems, p.bag);
+  }
+
   /** Plek op een vakje: alleen in het midden, samen in een kring met wie aan de beurt is vooraan. */
   private slot(player: number, tile = this.match.state.players[player].tile): Vector3 {
     const here = this.match.state.players.filter((p) => p.tile === tile || p.id === player).map((p) => p.id), n = here.length, p = this.world.tilePos(tile);
@@ -123,7 +143,8 @@ export class MatchScene {
   private pose = (): Pose => {
     const f = this.engine.fit;
     if (this.overview) return { pos: new Vector3(this.pan.x, 158 * f, this.pan.z + 92 * f), look: this.pan.clone() };
-    const a = this.actors[this.active].position, ahead = this.world.map.board.tiles[this.match.state.players[this.active].tile].next[0];
+    if (this.shop) return this.shop.view(f);
+    const a = this.actors[this.watched ?? this.active].position, ahead = this.world.map.board.tiles[this.match.state.players[this.active].tile].next[0];
     // Het rad hangt op brede schermen rechts in beeld; wie aan de beurt is staat er dan links naast.
     const lead = this.wheel.visible && this.engine.camera.aspect >= 1.15 ? new Vector3(3, 0, 0) : ahead === undefined ? new Vector3() : this.world.tilePos(ahead).sub(a).setY(0).clampLength(0, 1.8);
     // Bij een routekeuze zoomt de camera uit en schuift het personage omhoog, vrij van de keuzekaarten.
@@ -164,7 +185,7 @@ export class MatchScene {
   /** Eén zet: laat zien wat er moet gebeuren, wacht op het commando en speelt de gevolgen af. */
   private async move() {
     const { state } = this.match;
-    if (state.phase === 'spin') await this.beginTurn();
+    if (state.phase === 'spin') await (state.used ? this.wheel.appear(this.tl) : this.beginTurn());
     if (!this.alive) return;
     const cmd = await this.decide();
     if (!this.alive) return;
@@ -192,7 +213,7 @@ export class MatchScene {
     // De uitslag van een minigame stuurt `playMini` zelf.
     if (this.match.state.phase === 'minigame') { const cmd = await next; this.asking++; return cmd; }
     if (!link.owns(me)) this.hud.waiting(`Wachten op ${this.name(me)}…`);
-    if (link.human(me)) link.whenIdle?.(() => void submit(() => this.bot()));
+    if (link.human(me)) link.whenIdle?.(() => void submit(() => this.idle()));
     if (link.owns(me)) void submit(() => (link.human(me) ? this.ask() : this.bot()));
     this.takeOver = () => void submit(() => this.bot());
     const cmd = await next;
@@ -216,22 +237,37 @@ export class MatchScene {
   }
 
   private async bot(): Promise<Command> {
-    await this.tl.wait({ spin: 0.6, dice: 0.7, choose: 0.9, opponent: 1.1, treasure: 1.4, minigame: 0, over: 0 }[this.match.state.phase]);
+    await this.tl.wait({ spin: 0.6, dice: 0.7, choose: 0.9, opponent: 1.1, treasure: 1.4, shop: 1.3, minigame: 0, over: 0 }[this.match.state.phase]);
     return botCommand(this.match, Math.random);
+  }
+
+  /** Zet voor wie te lang wegblijft: een bot helpt, maar blijft van de gems en de tas af. */
+  private async idle(): Promise<Command> {
+    const cmd = await this.bot(), { player } = cmd;
+    return cmd.type === 'use' ? { type: 'spin', player } : cmd.type === 'buy' ? { type: 'leave', player } : cmd;
   }
 
   /** Vraagt de speler op dit apparaat wat die wil doen. */
   private async ask(): Promise<Command> {
     const { state } = this.match, player = state.current, { hud } = this;
     switch (state.phase) {
-      case 'spin': await hud.waitPress(`Draai, ${this.name(player)}!`); return { type: 'spin', player };
+      case 'spin': {
+        const { bag } = state.players[player], choice = await hud.waitTurn(`Draai, ${this.name(player)}!`, state.used ? [] : bag.map((id) => ({ id, usable: this.match.usable(id) })), (id) => this.match.targets(id).map((i) => this.contender(i)));
+        return choice ? { type: 'use', player, ...choice } : { type: 'spin', player };
+      }
+      case 'shop': {
+        const { special, name } = this.shop!.def, item = await hud.waitShop({ name, special, stock: state.stock, gems: state.players[player].gems });
+        return item ? { type: 'buy', player, item } : { type: 'leave', player };
+      }
       case 'dice': await hud.waitPress(state.dice === 'back' ? 'Gooi achteruit!' : 'Gooi er twee!'); return { type: 'roll', player };
       case 'choose': return { type: 'choose', player, to: await hud.waitRoute(this.routes, state.remaining) };
-      case 'opponent': return { type: 'challenge', player, opponent: await hud.waitOpponent(this.actors.flatMap((a, i) => (i === player ? [] : [{ player: i, def: a.def, name: this.name(i), left: this.left(i) }]))) };
+      case 'opponent': return { type: 'challenge', player, opponent: await hud.waitOpponent(this.actors.flatMap((_, i) => (i === player ? [] : [this.contender(i)]))) };
       case 'treasure': return { type: 'open', player, shell: await hud.waitShell('Kies een schatschelp', true) };
       default: throw new Error(`Niets te vragen in fase '${state.phase}'`);
     }
   }
+
+  private contender(i: number) { return { player: i, def: this.actors[i].def, name: this.name(i), left: this.left(i) }; }
 
   private showDice(count: number) {
     const at = this.actors[this.active].position;
@@ -289,7 +325,7 @@ export class MatchScene {
         case 'step':
           // Rennen over het pad, en met een sprong op het laatste vakje landen.
           if (e.left) await this.runTo(e.player, e.to); else await this.hop(e.player, e.to, 0.5, 1.5);
-          this.counting = e.left || null; audio.play('hop', e.left); break;
+          this.counting = e.left || null; audio.play('hop', e.left); this.pluck(e.player, e.to, e.gems); break;
         case 'choice': break;
         case 'effect': {
           this.counting = null;
@@ -300,12 +336,26 @@ export class MatchScene {
           if (good) this.fx.swirl(actor.position); else this.fx.bubbles(actor.position);
           await tl.wait(0.55);
           if (good) actor.mood = 'idle';
-          for (const to of e.path) await (good ? this.hop(e.player, to, 0.36, 1.1, 0.05, true) : this.slide(e.player, to));
+          for (const [i, to] of e.path.entries()) { await (good ? this.hop(e.player, to, 0.36, 1.1, 0.05, true) : this.slide(e.player, to)); this.pluck(e.player, to, e.gems[i] ?? 0); }
           actor.mood = good ? 'cheer' : 'sad';
           await tl.wait(good ? 0.6 : 0.9);
           actor.mood = 'idle';
           break;
         }
+        case 'used': this.pay(e.player, 0, null, e.item); await this.wheel.hide(tl); await this.items.play(e); this.counting = e.item === 'raket' ? ROCKET : null; break;
+        case 'chased': case 'skipped': await this.items.play(e); this.watched = null; break;
+        case 'swapped': await this.items.play(e); this.watched = null; await this.settle(); break;
+        case 'robbed': await this.items.play(e); this.pay(e.player, -e.gems, null, e.item); this.pay(e.by, e.gems, e.item); this.watched = null; break;
+        case 'stuck': this.counting = null; await this.items.play(e); this.pay(e.player, -e.gems); this.pay(e.by, e.gems); break;
+        case 'gems': this.pay(e.player, e.amount); break;
+        case 'shop': await this.enter(e.player, e.shop, e.stock, e.open); break;
+        case 'bought': {
+          const model = this.shop!.take(e.item), from = model?.position.clone();
+          this.pay(e.player, -e.price, e.item); audio.play('gold'); this.hud.say(itemInfo(e.item).name, actor.def.color, 1200);
+          if (model && from) { this.group.add(model); await tl.tween(0.55, (t) => { model.position.lerpVectors(from, actor.position, t); model.position.y += 1.2 * t + Math.sin(t * Math.PI) * 1.2; model.scale.setScalar(1 - t * 0.7); }); model.removeFromParent(); }
+          break;
+        }
+        case 'left': await this.exitShop(e.player); break;
         case 'turn': {
           // De beurt is al door; toon eerst het eindresultaat van de vorige speler.
           this.counting = null;
@@ -316,6 +366,24 @@ export class MatchScene {
         case 'won': await this.celebrate(e.player); break;
       }
     }
+  }
+
+  /** Raapt op wat er op dit vakje groeit. */
+  private pluck(player: number, tile: number, gems: number) { if (!gems) return; this.world.gems.take(tile); this.pay(player, gems); audio.play('catch'); }
+
+  /** Naar de toonbank. Valt er niets te kopen, dan zwaait de winkelier alleen. */
+  private async enter(player: number, id: string, stock: ItemId[], open: boolean) {
+    const shop = this.world.shops.get(id)!, a = this.actors[player], full = this.purses[player].bag.length >= BAG;
+    this.counting = null;
+    if (!open) { this.hud.say(full ? 'Je tas zit al vol!' : 'Te weinig gems. Hier, een handje mee!', '#ffc94d', 1800); shop.keeper.emote('hart'); await this.tl.wait(1.4); return; }
+    if (this.overview) this.toggleMap();
+    this.shop = shop; shop.show(stock); this.hud.say(shop.def.name, '#ffc94d', 1600); audio.play('chest');
+    await a.leap(this.tl, { to: shop.door, height: 1, yaw: Math.PI, air: 0.5 });
+    a.rotation.y = Math.PI;
+  }
+  private async exitShop(player: number) {
+    const a = this.actors[player]; this.shop?.clear(); this.shop = null;
+    await a.leap(this.tl, { to: this.slot(player), height: 1, yaw: 0, air: 0.5 });
   }
 
   /** Landingsrimpel in de kleur van het gebied. */
@@ -435,7 +503,7 @@ export class MatchScene {
     if (this.mini) { if (!this.hud.paused || this.link.online) this.mini.update(dt, time); return; }
     for (const a of this.actors) a.update(dt, time);
     for (const d of this.dice) d.update(dt, this.engine.camera);
-    this.wheel.update(dt, time); this.fx.update(dt, this.engine.camera);
+    this.items.update(time); this.wheel.update(dt, time); this.fx.update(dt, this.engine.camera);
     if (this.dice.some((d) => d.visible) && Math.sin(time * 22) > 0.97) audio.play('dice');
     this.arrows.forEach((m, i) => {
       if (!m.visible) return this.auras.hide(ROUTE + i);

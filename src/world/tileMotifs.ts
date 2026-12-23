@@ -169,6 +169,15 @@ const SPECIAL: Record<string, (g: Pen, n: number) => void> = {
       crescent(g, PEARL, 0, 0.43, step * 0.44); g.restore();
     }
   },
+  // Winkel: een geslepen gem onder een luifel van schulpen
+  shop(g) {
+    around(g, 18, (i) => inlay(g, i % 2 ? PEARL : GOLD, 0.012, () => petal(g, 1.08, 1.42, 0.17, 0.78)));
+    const facet = (fill: string, ...p: [number, number][]) => inlay(g, fill, 0.02, () => { p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); });
+    facet(PEARL, [-0.4, -0.56], [0.4, -0.56], [0.27, -0.2], [-0.27, -0.2]);
+    for (const s of [-1, 1]) { facet(GOLD, [s * 0.44, -0.56], [s * 0.8, -0.2], [s * 0.31, -0.2]); facet(GOLD, [s * 0.8, -0.14], [s * 0.29, -0.14], [s * 0.03, 0.74]); }
+    facet(PEARL, [-0.25, -0.14], [0.25, -0.14], [0, 0.72]);
+    for (const [x, y, r] of [[-0.86, 0.36, 0.07], [0.9, 0.3, 0.055], [0.72, -0.74, 0.06]]) dot(g, PEARL, x, y, r);
+  },
 };
 
 /** Drie keer een lopend gemiddelde ≈ zachte vervaging. */
