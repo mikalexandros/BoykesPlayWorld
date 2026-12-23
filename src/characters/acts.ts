@@ -26,7 +26,7 @@ const GRIN: PoseDef = { lids: [0, 0, 1, 0], lips: [0.6, 0.9] };
 const leapUp = (k: number): Key[] => [
   [0, { ...DIP, ...GRIN, air: 0, foot: [0.1, 0, 0], sole: [0, 0.1, 0], wings: [0.1, 0.2, 0], tail: [0.4, 0, 0], gills: -0.3, lean: [0, 0], hips: [0, 0, 0] }, 'soft'],
   [0.1, { ...VEE, move: [0, 0.16, 0], air: 0.04, spine: [-0.12, 0, 0], chest: [-0.1, 0, 0], neck: [0, 0, 0], head: [-0.16, 0, 0], foot: [0.05, -0.05, -0.1], sole: [0.9, 0, 0], squash: 0.1, wings: [0.9, 0, 0.4], tail: [-0.5, 0, 0], gills: -0.5 }, 'out'],
-  [0.29, { ...VEE, air: 0.36 * k, move: [0, 0, 0], footL: [0.3, 0.42, 0.2], footR: [0.16, 0.24, -0.35], soleL: [0.2, 0.1, 0], soleR: [0.8, 0, 0], spine: [-0.1, 0, 0.08], chest: [-0.16, 0, 0.06], head: [-0.24, 0.05, 0.1], arm: [-0.45, 0, 1.9], squash: 0.02, wings: [1.1, -0.2, 0.6], tail: [0.1, 0.2, 0], gills: 0.2 }, 'out'],
+  [0.29, { ...VEE, air: 0.36 * k, move: [0, 0, 0], footL: [0.3, 0.42, 0.2], footR: [0.16, 0.24, -0.35], soleL: [0.2, 0.1, 0], soleR: [0.8, 0, 0], spine: [-0.1, 0, 0.08], chest: [-0.16, 0, 0.06], head: [-0.24, 0.05, 0.1], arm: [-0.2, 0, 1.72], squash: 0.02, wings: [1.1, -0.2, 0.6], tail: [0.1, 0.2, 0], gills: 0.2 }, 'out'],
   [0.48, { ...VEE, air: 0, move: [0, 0, 0], foot: [0.22, 0, 0.04], sole: [-0.1, 0.12, 0], spine: [0.04, 0, 0], chest: [0, 0, 0], head: [-0.02, 0, 0.04], squash: 0.06, gills: 0.5 }, 'in'],
   [0.58, { ...VEE, move: [0, -0.42, 0], spine: [0.22, 0, 0], chest: [0.08, 0, 0], head: [0.08, 0, 0], arm: [-0.2, 0, 1.3], sole: [0, 0.12, 0], squash: -0.08, tail: [0.5, 0, 0], wings: [0.4, 0, 0] }, 'out'],
 ];
@@ -34,17 +34,17 @@ const HOORAY: ClipDef = { hits: [[0.58, 0.8], [1.44, 0.5]], keys: [
   ...leapUp(1).map(([t, p, e]): Key => [t + 0.1, p, e]), [0, { move: [0, -0.1, 0] }],
   // Tweede sprongetje kleiner en scheef, met één vuist omhoog, en dan even pauze in de overwinningshouding.
   [0.98, { ...DIP, move: [-0.1, -0.36, 0], armL: [-0.2, 0, 0.9], forearmL: [-1.3, 0, 0], armR: [0.6, 0, 0.3], fist: 1, foot: [0.18, 0, 0], squash: -0.03 }],
-  [1.16, { air: 0.2, move: [0.05, 0.05, 0], footL: [0.2, 0.05, 0], footR: [0.2, 0.55, 0.15], sole: [0.6, 0, 0], hips: [0, 0.2, 0.08], spine: [-0.08, 0, 0.12], chest: [-0.12, 0.12, 0.1], head: [-0.16, -0.1, 0.12], armL: [-0.1, 0, 0.5], forearmL: [-1.7, 0, 0], armR: [-0.5, 0, 1.95], forearmR: [0, 0, 0.2], shoulderR: [0, 0, 0.35], fist: 1, squash: 0.07, wings: [1, 0, 0.4] }, 'out'],
+  [1.16, { air: 0.2, move: [0.05, 0.05, 0], footL: [0.2, 0.05, 0], footR: [0.2, 0.55, 0.15], sole: [0.6, 0, 0], hips: [0, 0.2, 0.08], spine: [-0.08, 0, 0.12], chest: [-0.12, 0.12, 0.1], head: [-0.16, -0.1, 0.12], armL: [-0.1, 0, 0.5], forearmL: [-1.7, 0, 0], armR: [-0.15, 0, 1.7], forearmR: [0, 0, 0.12], shoulderR: [0, 0, 0.4], fist: 1, squash: 0.07, wings: [1, 0, 0.4] }, 'out'],
   [1.36, { air: 0, footR: [0.24, 0, 0.1], sole: [0, 0.12, 0], squash: 0.03 }, 'in'],
-  [1.48, { move: [0.1, -0.28, 0], hips: [0, 0.12, 0.05], spine: [0.1, 0, 0.05], chest: [0, 0.08, 0.05], head: [-0.02, -0.1, 0.05], armR: [-0.4, 0, 1.75], squash: -0.05 }, 'out'],
-  [1.72, { move: [0.12, 0, 0], hips: [0, 0.12, 0.08], spine: [-0.08, 0, 0.04], chest: [-0.14, 0.08, 0.04], head: [-0.14, -0.12, 0.1], armR: [-0.42, 0, 1.92], armL: [0.1, 0, 0.5], squash: 0, wings: [0.8, 0, 0] }],
-  [2.1, { move: [0.13, -0.03, 0], armR: [-0.42, 0, 1.86] }], [2.3, { ...DIP, foot: [0.2, 0, 0.04], fist: 0.3 }, 'soft'],
+  [1.48, { move: [0.1, -0.28, 0], hips: [0, 0.12, 0.05], spine: [0.1, 0, 0.05], chest: [0, 0.08, 0.05], head: [-0.02, -0.1, 0.05], armR: [-0.12, 0, 1.5], squash: -0.05 }, 'out'],
+  [1.72, { move: [0.12, 0, 0], hips: [0, 0.12, 0.08], spine: [-0.08, 0, 0.04], chest: [-0.14, 0.08, 0.04], head: [-0.14, -0.12, 0.1], armR: [-0.12, 0, 1.68], armL: [0.1, 0, 0.5], squash: 0, wings: [0.8, 0, 0] }],
+  [2.1, { move: [0.13, -0.03, 0], armR: [-0.12, 0, 1.62] }], [2.3, { ...DIP, foot: [0.2, 0, 0.04], fist: 0.3 }, 'soft'],
 ] };
 /** Twee keer met de arm trekken: ja! ja! */
 const YES: ClipDef = { hits: [[0.6, 0.5], [1.04, 0.5]], keys: [
   [0, { ...DIP, ...GRIN, move: [0, -0.35, 0] }],
   ...[0, 0.44].flatMap((t): Key[] => [
-    [t + 0.2, { move: [-0.12, 0.08, 0], footL: [0.12, t ? 0.4 : 0.55, 0.3], footR: [0.12, 0, 0], soleL: [0.1, 0, 0], hips: [0, -0.15, -0.06], spine: [-0.1, 0, -0.08], chest: [-0.1, -0.2, 0], head: [-0.2, 0.15, 0.1], armL: [-0.3, 0, 0.4], forearmL: [-1.2, 0, 0], armR: [-0.75, 0, 1.55], forearmR: [-0.2, 0, 0.3], shoulderR: [0, 0, 0.35], fist: 1, squash: 0.06, wings: [0.9, 0, 0.3] }, 'out'],
+    [t + 0.2, { move: [-0.12, 0.08, 0], footL: [0.12, t ? 0.4 : 0.55, 0.3], footR: [0.12, 0, 0], soleL: [0.1, 0, 0], hips: [0, -0.15, -0.06], spine: [-0.1, 0, -0.08], chest: [-0.1, -0.2, 0], head: [-0.2, 0.15, 0.1], armL: [-0.3, 0, 0.4], forearmL: [-1.2, 0, 0], armR: [-0.3, 0, 1.62], forearmR: [-0.1, 0, 0.15], shoulderR: [0, 0, 0.4], fist: 1, squash: 0.06, wings: [0.9, 0, 0.3] }, 'out'],
     [t + 0.38, { move: [0.08, -0.36, 0.03], footL: [0.14, 0, 0.18], hips: [0.08, 0.15, 0.05], spine: [0.24, 0, 0.04], chest: [0.12, 0.25, 0], head: [-0.12, -0.2, 0], armR: [0.35, 0, 0.35], forearmR: [-1.9, 0, 0], armL: [0.5, 0, 0.4], squash: -0.06, wings: [0.2, 0.3, 0] }, 'snap'],
   ]),
   [1.15, { move: [0.08, -0.32, 0.03] }], [1.45, { ...VEE, move: [0, 0.02, 0], foot: [0.16, 0, 0.02], hips: [0, 0, 0], spine: [-0.1, 0, 0], chest: [-0.14, 0, 0], head: [-0.2, 0, 0], fist: 1, squash: 0, wings: [0.9, 0, 0] }, 'pop'],
@@ -100,14 +100,14 @@ const DIZZY: ClipDef = { loop: 0.3, drag: 1.6, keys: [0, 0.3, 0.68, 1.06, 1.44, 
 /** Zwaaien: uithalen, grote boog omhoog, drie slagen, even wachten, nog twee. */
 const HELLO: ClipDef = { loop: 0.5, keys: [
   [0, REST], [0.16, { armR: [0.2, 0, -0.1], forearmR: [-0.5, 0, -0.4], move: [0.08, -0.14, 0], spine: [0.06, 0, -0.06], head: [0.06, 0, -0.06], lids: [0.3, 0.3, 0, 0] }, 'soft'],
-  [0.42, { shoulderR: [0, 0, 0.35], armR: [-0.35, 0, 1.85], forearmR: [-0.1, 0, 0.5], handR: [0, 0, 0.2], armL: [0.15, 0, 0.35], forearmL: [-0.4, 0, 0], move: [0.16, 0.05, 0], hips: [0, 0, 0.06], spine: [-0.06, 0, 0.08], chest: [-0.08, -0.05, 0.08], head: [-0.08, -0.05, -0.16], fistR: 0, lids: [0, 0, 1, 0], lips: [0.6, 0.8], wings: [0.5, 0, 0], tail: [0.4, 0.2, 0], gills: 0.4 }, 'pop'],
-  ...[0.62, 0.98, 1.34, 2.3, 2.66].flatMap((t): Key[] => [[t, { armR: [-0.35, 0, 1.6], forearmR: [-0.1, 0, -0.2], handR: [0, 0, -0.45], chest: [-0.08, -0.05, 0.04], head: [-0.08, -0.05, -0.12] }], [t + 0.18, { armR: [-0.35, 0, 1.88], forearmR: [-0.1, 0, 0.62], handR: [0, 0, 0.5], chest: [-0.08, -0.05, 0.1], head: [-0.08, -0.05, -0.18] }]]),
-  [1.75, { armR: [-0.35, 0, 1.75], forearmR: [-0.1, 0, 0.3], handR: [0, 0, 0.1], lids: [0, 0, 0, 0], lips: [0.6, 0.3], move: [0.12, 0, 0] }], [2.1, { armR: [-0.35, 0, 1.78], forearmR: [-0.1, 0, 0.34], handR: [0, 0, 0.1], lids: [0, 0, 1, 0], lips: [0.6, 0.8], move: [0.16, 0.03, 0] }],
-  [3.05, { armR: [-0.35, 0, 1.75], forearmR: [-0.1, 0, 0.3], handR: [0, 0, 0.1] }], [3.7, { shoulderR: [0, 0, 0.35], armR: [-0.35, 0, 1.78], forearmR: [-0.1, 0, 0.34], handR: [0, 0, 0.1], armL: [0.15, 0, 0.35], forearmL: [-0.4, 0, 0], move: [0.14, 0, 0], hips: [0, 0, 0.06], spine: [-0.06, 0, 0.08], chest: [-0.08, -0.05, 0.08], head: [-0.08, -0.05, -0.14], lids: [0, 0, 0.4, 0], lips: [0.6, 0.3] }],
+  [0.42, { shoulderR: [0, 0, 0.4], armR: [-0.2, 0, 1.75], forearmR: [0, 0, 0.35], handR: [0, 0, 0.2], armL: [0.15, 0, 0.3], forearmL: [-0.4, 0, 0], move: [0.18, 0.06, 0], hips: [0, 0, 0.08], spine: [-0.06, 0, 0.09], chest: [-0.08, -0.05, 0.09], head: [-0.08, -0.05, 0.1], fistR: 0, lids: [0, 0, 1, 0], lips: [0.6, 0.8], wings: [0.5, 0, 0], tail: [0.4, 0.2, 0], gills: 0.4 }, 'pop'],
+  ...[0.62, 0.98, 1.34, 2.3, 2.66].flatMap((t): Key[] => [[t, { armR: [-0.2, 0, 1.45], forearmR: [0, 0, -0.1], handR: [0, 0, -0.45], chest: [-0.08, -0.05, 0.05], head: [-0.08, -0.05, 0.05] }], [t + 0.18, { armR: [-0.2, 0, 1.78], forearmR: [0, 0, 0.5], handR: [0, 0, 0.5], chest: [-0.08, -0.05, 0.12], head: [-0.08, -0.05, 0.14] }]]),
+  [1.75, { armR: [-0.2, 0, 1.68], forearmR: [0, 0, 0.25], handR: [0, 0, 0.1], lids: [0, 0, 0, 0], lips: [0.6, 0.3], move: [0.12, 0, 0] }], [2.1, { armR: [-0.2, 0, 1.7], forearmR: [0, 0, 0.28], handR: [0, 0, 0.1], lids: [0, 0, 1, 0], lips: [0.6, 0.8], move: [0.16, 0.03, 0] }],
+  [3.05, { armR: [-0.2, 0, 1.68], forearmR: [0, 0, 0.25], handR: [0, 0, 0.1] }], [3.7, { shoulderR: [0, 0, 0.4], armR: [-0.2, 0, 1.7], forearmR: [0, 0, 0.28], handR: [0, 0, 0.1], armL: [0.15, 0, 0.3], forearmL: [-0.4, 0, 0], move: [0.16, 0, 0], hips: [0, 0, 0.08], spine: [-0.06, 0, 0.09], chest: [-0.08, -0.05, 0.09], head: [-0.08, -0.05, 0.08], lids: [0, 0, 0.4, 0], lips: [0.6, 0.3] }],
 ] };
 
 /** Zitten: handen op de rand, benen bungelen om en om en hangen dan even stil. De zithoogte regelt Actor. */
-const PERCH: PoseDef = { lean: [0, 0], hips: [-0.12, 0, 0], spine: [0.1, 0, 0], chest: [0.02, 0, 0], head: [0, 0, 0.05], arm: [0.12, 0, 0.42], forearm: [-0.1, 0, -0.25], hand: [0, 0, 0.3], knee: 0.14, foot: [0.02, 0, 0], sole: [0.25, 0.08, 0], wings: [0, 0.2, 0], tail: [0.5, 0.3, 0], lids: [0.08, 0.08, 0, 0], lips: [0.35, 0] };
+const PERCH: PoseDef = { lean: [0, 0], hips: [-0.12, 0, 0], spine: [0.1, 0, 0], chest: [0.02, 0, 0], head: [0, 0, 0.05], arm: [0.12, 0, 0.42], forearm: [-0.1, 0, -0.25], hand: [0, 0, 0.3], knee: 0.14, foot: [0.02, 0, 0], sole: [0.25, 0.08, 0], wings: [0, 0.2, 0], tail: [1, 0.7, 0], lids: [0.08, 0.08, 0, 0], lips: [0.35, 0] };
 const SEAT: ClipDef = { free: true, loop: 0.5, keys: [
   [0, REST], [0.5, PERCH, 'soft'],
   ...[0, 1].flatMap((n): Key[] => [[0.8 + n * 0.9, { footL: [0.02, 0.2, 0.42], soleL: [-0.25, 0, 0], footR: [0.02, 0, -0.3], soleR: [0.55, 0, 0], hips: [-0.12, 0, 0.03], head: [-0.02, 0, 0.09] }], [1.25 + n * 0.9, { footR: [0.02, 0.2, 0.42], soleR: [-0.25, 0, 0], footL: [0.02, 0, -0.3], soleL: [0.55, 0, 0], hips: [-0.12, 0, -0.03], head: [-0.02, 0, 0.01] }]]),
@@ -133,7 +133,7 @@ const FRIGHT: ClipDef = { loop: 0.85, hits: [[0.4, 0.5]], keys: [
 ] };
 
 /** Applaus: vijf klappen, een pauze met de handen tegen elkaar, dan weer. */
-const open: PoseDef = { reach: ['klap', [0.24, 0.06, -0.02]], arm: [-0.3, 0, 0.7], hand: [0, 0, 0.3], fist: 0 }, shut: PoseDef = { reach: ['klap', [0, 0, 0]], hand: [0, 0, 0.1], fist: 0 };
+const open: PoseDef = { reach: ['klap', [0.36, 0.16, 0.02]], arm: [-0.3, 0, 0.8], shoulder: [0, 0, 0.15], hand: [0, 0, 0.5], fist: 0 }, shut: PoseDef = { reach: ['klap', [0.01, 0.1, 0.08]], hand: [0, 0, 0.1], fist: 0 };
 const APPLAUD: ClipDef = { loop: 0.22, keys: [
   [0, REST], [0.22, { ...open, lids: [0, 0, 0.9, 0], lips: [0.6, 0.6], move: [0, -0.04, 0], head: [-0.06, 0, 0.08], spine: [-0.02, 0, 0], wings: [0.4, 0, 0], tail: [0.4, 0, 0], gills: 0.3 }],
   ...[0, 1, 2, 3, 4].flatMap((n): Key[] => [[0.34 + n * 0.26, { ...shut, move: [0, -0.1, 0], head: [0.02, 0, 0.08 - n * 0.04], squash: -0.02 }, 'in'], [0.47 + n * 0.26, { ...open, move: [0, 0.01, 0], head: [-0.07, 0, 0.06 - n * 0.04], squash: 0.01 }, 'out']]),

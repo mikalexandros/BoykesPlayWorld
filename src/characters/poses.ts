@@ -79,7 +79,7 @@ export function mirror(def: PoseDef): PoseDef {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(def)) {
     const side = k.endsWith('L') ? 'R' : k.endsWith('R') ? 'L' : '', flip = FLIP[k as Channel];
-    if (k === 'lids') { const [l, r, ...rest] = v as number[]; out.lids = [r, l, ...rest]; } else out[side ? k.slice(0, -1) + side : k] = flip ? (v as number[]).map((n, i) => (flip.includes(i) ? -n : n)) : v;
+    if (k === 'lids') { const [l, r, ...rest] = v as number[]; out.lids = [r, l, ...rest]; } else out[side ? k.slice(0, -1) + side : k] = !flip ? v : typeof v === 'number' ? -v : (v as number[]).map((n, i) => (flip.includes(i) ? -n : n));
   }
   return out as PoseDef;
 }

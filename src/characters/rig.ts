@@ -72,8 +72,8 @@ export class Puppet {
   /** Draaiing ten opzichte van de ruststand, en plek, per gewricht in de ruimte van het personage. */
   private turned = new Map<Joint, Quaternion>(); private spot = new Map<Joint, Vector3>();
   private root = new Quaternion(); private sole = new Quaternion(); private wrist = new Quaternion();
-  /** Uitslag van vleugels, staart en kieuwen, na de veren. */
-  readonly loose = { wingL: [0, 0, 0], wingR: [0, 0, 0], tail: [[0, 0], [0, 0], [0, 0]], gills: 0 };
+  /** Uitslag van vleugels (omhoog, naar achteren, punt omhoog, grootte), staart en kieuwen, na de veren. */
+  readonly loose = { wingL: [0, 0, 0, 1], wingR: [0, 0, 0, 1], tail: [[0, 0], [0, 0], [0, 0]], gills: 0 };
 
   constructor(private t: Template, private bones: Bone[]) { for (const j of Object.keys(BONES) as Joint[]) { this.turned.set(j, new Quaternion()); this.spot.set(j, new Vector3()); } }
 
@@ -107,7 +107,7 @@ export class Puppet {
     const { t } = this, arm = `arm${s}` as const, fore = `forearm${s}` as const, hand = `hand${s}` as const;
     this.chain(`shoulder${s}`, 'chest', f, `shoulder${s}`); this.chain(arm, `shoulder${s}`, f, arm); this.chain(fore, arm, f, fore); this.chain(hand, fore, f, hand);
     // Een geheven arm rekt uit: anders komen de handen niet voorbij zo'n groot hoofd.
-    const r = AT[`reach${s}`], w = Math.min(1, f[r]), up = this.turned.get(arm)!, high = VE.copy(t.at[t.joints[fore]]).sub(t.at[t.joints[arm]]).normalize().applyQuaternion(up).y; let stretch = 1 + 0.3 * Math.min(1, Math.max(0, (high + 0.15) * 1.25));
+    const r = AT[`reach${s}`], w = Math.min(1, f[r]), up = this.turned.get(arm)!, high = VE.copy(t.at[t.joints[fore]]).sub(t.at[t.joints[arm]]).normalize().applyQuaternion(up).y; let stretch = 1 + 0.5 * Math.min(1, Math.max(0, (high + 0.1) * 1.2));
     if (w > 0.001) {
       // De plek beweegt mee met heup, borst of hoofd.
       const on = f[r + 4], place = (j: Joint) => K.set(f[r + 1], f[r + 2], f[r + 3]).sub(t.at[t.joints[j]]).applyQuaternion(this.turned.get(j)!).add(this.spot.get(j)!);
@@ -151,7 +151,8 @@ export class Puppet {
     for (const s of SIDES) { this.arm(s, f); this.leg(s, f); }
     const { chains } = t, { loose } = this;
     for (const s of SIDES) {
-      const k = s === 'L' ? 1 : -1, [raise, fold, tip] = loose[`wing${s}`], wing = chains[`wing${s}`];
+      const k = s === 'L' ? 1 : -1, [raise, fold, tip, grow] = loose[`wing${s}`], wing = chains[`wing${s}`];
+      if (wing.length) bones[wing[0]].scale.setScalar(grow);
       wing.forEach((i, n) => this.set(i, n === 0 ? turn(Q1, 0, fold * k, raise * k) : n === 1 ? turn(Q1, 0, fold * 0.7 * k, tip * k) : turn(Q1, 0, fold * 0.3 * k, (tip * 0.5 - fold * 0.35) * (3 - n) * k)));
       chains[`gill${s}`].forEach((i, n) => this.set(i, turn(Q1, 0, 0, loose.gills * (1.15 - n * 0.3) * k)));
     }

@@ -264,7 +264,7 @@ export class Actor extends Group {
     this.squashV = (this.squashV + (want - this.squash) * 300 * dt) / (1 + 17 * dt + 300 * dt * dt); this.squash = dt ? clamp(this.squash + this.squashV * dt, 0.76, 1.22) : want;
     const wide = 1 / Math.sqrt(this.squash), swim = this.acting === 'stroke' ? 1.2 : 0; this.prone = damp(this.prone, swim, 6, dt || 1);
     // Zwemmen: `position` is het wateroppervlak, het lijf hangt er tot de borst in.
-    const tip = this.flip + this.prone, sunk = this.mood === 'swim' && this.jump === null ? -0.86 * (1 - this.prone / 2.2) : 0;
+    const tip = this.flip + this.prone, sunk = this.mood === 'swim' && this.jump === null ? -0.86 + 0.06 * this.prone : 0;
     body.scale.set(wide, this.squash, wide); body.rotation.set(tip, s[AT.spin], 0); body.position.set(0, air + sunk * SIZE, 0);
     if (tip) { const c = Math.cos(tip), n = Math.sin(tip), z = -n * MIDDLE; body.position.y += MIDDLE * (1 - c); body.position.x += Math.sin(s[AT.spin]) * z; body.position.z += Math.cos(s[AT.spin]) * z; }
 
@@ -273,7 +273,9 @@ export class Actor extends Group {
     limp.foldV = spring(limp.fold, limp.foldV, s[AT.wings + 1] + clamp(v.z * 0.05, 0, 0.35), 13, 0.5); limp.fold += limp.foldV * dt;
     limp.gillsV = spring(limp.gills, limp.gillsV, s[AT.gills] - vy * 0.1, 13, 0.32); limp.gills = clamp(limp.gills + limp.gillsV * dt, -0.9, 1);
     limp.beat += dt * (30 + 50 * s[AT.wings + 2]); const flap = s[AT.wings + 2] > 0.02 ? Math.sin(limp.beat) * Math.min(1, s[AT.wings + 2]) * 0.42 : 0;
-    for (const [w, k] of [['wingL', 1], ['wingR', 0.92]] as const) { const q = puppet.loose[w]; q[0] = limp.raise * 0.62 * k + flap; q[1] = limp.fold * 0.8 - flap * 0.4; q[2] = limp.raise * 0.42 * k + limp.raiseV * 0.02 + flap * 0.6; }
+    // Achter zo'n groot hoofd zijn vleugels van voren nauwelijks te zien: open staan ze wijd in plaats van hoog, en worden ze groter.
+    const spread = Math.max(0, limp.raise), droop = Math.min(0, limp.raise);
+    for (const [w, k] of [['wingL', 1], ['wingR', 0.92]] as const) { const q = puppet.loose[w]; q[0] = spread * 0.24 * k + droop * 0.6 + flap; q[1] = limp.fold * 0.8 - flap * 0.4; q[2] = spread * 0.26 * k + droop * 0.5 + limp.raiseV * 0.02 + flap * 0.6; q[3] = 1 + 0.52 * spread; }
     puppet.loose.gills = limp.gills;
     limp.tail.forEach((q, n) => {
       const lift = n ? limp.tail[n - 1][0] : s[AT.tail] * 0.6 - vy * 0.07, over = n ? limp.tail[n - 1][1] : s[AT.tail + 1] * 0.7 - side, w = 12 - n * 2;
