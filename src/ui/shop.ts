@@ -28,7 +28,7 @@ export function itemCard(icons: GoodsIcons, id: ItemId, choices: HTMLElement[], 
 
 /** De winkel: vier dingen met een prijskaartje. Tik om te kopen. */
 export function counter(icons: GoodsIcons, c: Counter, buy: (id: ItemId | null) => void): HTMLElement {
-  return h('div', { class: 'shop' }, h('p', { class: 'asks' }, h('strong', {}, c.name), gemTag(icons, c.gems)),
+  return h('div', { class: 'shop' }, h('p', { class: 'asks', tabindex: '-1', 'data-first': true }, h('strong', {}, c.name), gemTag(icons, c.gems)),
     h('div', { class: 'wares' }, ...c.stock.map((id) => {
       const { name, text, price, kind } = itemInfo(id), poor = price > c.gems;
       return h('button', { type: 'button', class: `ware ${kind}${poor ? ' poor' : ''}${id === c.special ? ' special' : ''}`, disabled: poor, onclick: () => { audio.play('click'); buy(id); } },

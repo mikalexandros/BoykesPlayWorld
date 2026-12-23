@@ -185,7 +185,11 @@ export class MatchScene {
   /** Eén zet: laat zien wat er moet gebeuren, wacht op het commando en speelt de gevolgen af. */
   private async move() {
     const { state } = this.match;
-    if (state.phase === 'spin') await (state.used ? this.wheel.appear(this.tl) : this.beginTurn());
+    this.watched = null;
+    if (state.phase === 'spin') {
+      // Na een krab, raket of wissel staat iedereen ergens anders: eerst de kaartjes en plekken goed, dan pas verder.
+      if (state.used) { this.refresh(); await Promise.all([this.settle(), this.wheel.appear(this.tl)]); } else await this.beginTurn();
+    } else if (state.phase === 'choose') await this.settle();
     if (!this.alive) return;
     const cmd = await this.decide();
     if (!this.alive) return;
@@ -208,6 +212,7 @@ export class MatchScene {
   private asking = 0;
   private async decide(): Promise<Command> {
     const { link } = this, me = this.match.state.current, id = ++this.asking, next = link.next();
+    this.ground = this.actors[this.active].position.y;
     this.prepare();
     const submit = async (how: () => Promise<Command>) => { const cmd = await how(); if (this.alive && id === this.asking) link.send(cmd); };
     // De uitslag van een minigame stuurt `playMini` zelf.
@@ -342,9 +347,9 @@ export class MatchScene {
           actor.mood = 'idle';
           break;
         }
-        case 'used': this.pay(e.player, 0, null, e.item); await this.wheel.hide(tl); await this.items.play(e); this.counting = e.item === 'raket' ? ROCKET : null; break;
+        case 'used': this.pay(e.player, 0, null, e.item); if (e.item !== 'slinger') await this.wheel.hide(tl); await this.items.play(e); this.counting = e.item === 'raket' ? ROCKET : null; break;
         case 'chased': case 'skipped': await this.items.play(e); this.watched = null; break;
-        case 'swapped': await this.items.play(e); this.watched = null; await this.settle(); break;
+        case 'swapped': await this.items.play(e); this.watched = null; break;
         case 'robbed': await this.items.play(e); this.pay(e.player, -e.gems, null, e.item); this.pay(e.by, e.gems, e.item); this.watched = null; break;
         case 'stuck': this.counting = null; await this.items.play(e); this.pay(e.player, -e.gems); this.pay(e.by, e.gems); break;
         case 'gems': this.pay(e.player, e.amount); break;
@@ -376,7 +381,7 @@ export class MatchScene {
     const shop = this.world.shops.get(id)!, a = this.actors[player], full = this.purses[player].bag.length >= BAG;
     this.counting = null;
     if (!open) { this.hud.say(full ? 'Je tas zit al vol!' : 'Te weinig gems. Hier, een handje mee!', '#ffc94d', 1800); shop.keeper.emote('hart'); await this.tl.wait(1.4); return; }
-    if (this.overview) this.toggleMap();
+    if (this.overview && this.link.owns(player) && this.link.human(player)) this.toggleMap();
     this.shop = shop; shop.show(stock); this.hud.say(shop.def.name, '#ffc94d', 1600); audio.play('chest');
     await a.leap(this.tl, { to: shop.door, height: 1, yaw: Math.PI, air: 0.5 });
     a.rotation.y = Math.PI;
@@ -528,7 +533,7 @@ export class MatchScene {
 
   /** Opent het grotdak rond de actieve speler en past licht en mist aan. Met `Infinity` meteen, zonder overgang. */
   private surroundings(dt: number) {
-    const p = this.actors[this.active].position, inCave = !this.overview && p.x > -6 && p.x < 32 && p.z > -11.5 && p.z < 1, k = (rate: number) => 1 - Math.exp(-dt * rate);
+    const p = this.actors[this.watched ?? this.active].position, inCave = !this.overview && p.x > -6 && p.x < 32 && p.z > -11.5 && p.z < 1, k = (rate: number) => 1 - Math.exp(-dt * rate);
     shared.uCut.value.lerp(p, k(6));
     shared.uCutRadius.value = lerp(shared.uCutRadius.value, inCave ? 26 : 0, k(4));
     this.world.light.dim = lerp(this.world.light.dim, inCave ? 1 : 0, k(3));
@@ -542,7 +547,7 @@ export class MatchScene {
 
   dispose() {
     this.alive = false; this.asking++; this.tl.clear(); this.engine.cancelFlight();
-    this.mini?.dispose(); this.mini = null; this.link.onSeat = () => {}; this.link.close();
+    this.mini?.dispose(); this.mini = null; this.shop?.clear(); this.link.onSeat = () => {}; this.link.close();
     this.engine.camera.remove(this.wheel); this.wheel.dispose();
     this.offs.forEach((f) => f());
     if (this.overview) this.world.setOverview(false);

@@ -14,7 +14,7 @@
 
 .target { display: flex; align-items: center; gap: 8px; padding: 5px 16px 5px 5px; color: #fff; background: var(--c); border-radius: 30px; box-shadow: 0 0 0 3px var(--pearl); } .target img { width: 44px; height: 44px; border-radius: 50%; } .target strong { font: 400 20px/1 var(--display); }
 
-.shop { display: grid; justify-items: center; gap: 12px; width: min(820px, 100%); animation: in .4s both var(--soft); } .shop .asks { display: flex; gap: 16px; align-items: center; }
+.shop { display: grid; justify-items: center; gap: 12px; width: min(820px, 100%); animation: in .4s both var(--soft); } .shop .asks { display: flex; gap: 16px; align-items: center; outline: none; }
 .wares { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; width: 100%; }
 .ware { display: grid; justify-items: center; align-content: start; gap: 5px; padding: 12px 10px; text-align: center; line-height: 1.2; font-size: 15px; background: linear-gradient(#fffbf4, #f9e9f6); border-radius: 24px; box-shadow: 0 0 0 3px var(--pearl), 0 6px 14px rgb(74 30 92 / .3); transition: transform .2s; }
 .ware img { width: 58px; height: 58px; } .ware .price { margin-top: auto; font-size: 19px; } .ware .gemicon { width: 1.35em; height: 1.35em; } .ware.poor { filter: saturate(.35); opacity: .75; } .ware.special { box-shadow: 0 0 0 3px #ffc94d, 0 6px 14px rgb(74 30 92 / .3); }

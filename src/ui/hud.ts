@@ -93,7 +93,7 @@ export class Hud {
   setMap(on: boolean) { this.mapBtn.setAttribute('aria-pressed', String(on)); this.mapBtn.replaceChildren(icon(on ? 'back' : 'map'), h('span', {}, on ? 'Terug' : 'Kaart')); this.root.classList.toggle('mapmode', on); if (!on && !this.paused) this.refocus(); }
 
   /** Terug naar de vraag die openstaat, zodat spatie weer aan het rad draait. */
-  private refocus(otherwise?: HTMLElement | null) { (this.action.querySelector<HTMLElement>('button:not(:disabled)') ?? otherwise)?.focus({ preventScroll: true }); }
+  private refocus(otherwise?: HTMLElement | null) { (this.action.querySelector<HTMLElement>('[data-first], button:not(:disabled)') ?? otherwise)?.focus({ preventScroll: true }); }
 
   setPlayers(active: number, left: number[]) {
     this.active = active; this.whole ||= Math.max(...left);
@@ -140,7 +140,7 @@ export class Hud {
   /** Sluit 'Race verlaten?' als dat openstaat. */
   private dismiss: (() => void) | null = null;
 
-  private ask(...nodes: HTMLElement[]) { this.action.replaceChildren(...nodes); this.action.classList.add('on'); if (!this.paused) (nodes[0].matches('button') ? nodes[0] : nodes[0].querySelector<HTMLElement>('button:not(:disabled)'))?.focus({ preventScroll: true }); }
+  private ask(...nodes: HTMLElement[]) { this.action.replaceChildren(...nodes); this.action.classList.add('on'); if (!this.paused) (nodes[0].matches('button') ? nodes[0] : nodes[0].querySelector<HTMLElement>('[data-first], button:not(:disabled)'))?.focus({ preventScroll: true }); }
   clear() { this.action.classList.remove('on'); this.action.replaceChildren(); }
 
   /** Een bot heeft de plek van een speler overgenomen. */
