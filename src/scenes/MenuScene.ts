@@ -3,6 +3,7 @@ import { Actor } from '../characters/Actor';
 import { ROSTER } from '../characters/roster';
 import { audio } from '../core/audio';
 import type { Engine, Pose } from '../core/Engine';
+import { reducedMotion } from '../core/settings';
 import { ease } from '../core/tween';
 import type { Screen } from '../ui/screens';
 import { STAGE, type World } from '../world/World';
@@ -57,7 +58,7 @@ export class MenuScene {
       return { pos: new Vector3(this.spot.x + side * 0.8, y + 2.2, this.spot.z + 8 * Math.min(fit, 1.5)), look: new Vector3(this.spot.x + side, y + (tall ? 2.35 : 1.25), this.spot.z) };
     }
     if (this.screen === 'menu') return tall
-      ? { pos: new Vector3(STAGE.x, 5, STAGE.z + 27), look: new Vector3(STAGE.x, 1.6, STAGE.z) }
+      ? { pos: new Vector3(STAGE.x, 7, STAGE.z + 2 + 14 / camera.aspect), look: new Vector3(STAGE.x, 1.2, STAGE.z) } // de hele rij past in de breedte
       : { pos: new Vector3(STAGE.x - 4.4, 4.4, STAGE.z + 18), look: new Vector3(STAGE.x - 2.9, 4.5, STAGE.z - 4) };
     return { pos: new Vector3(STAGE.x + 6, 15, STAGE.z + 14), look: new Vector3(STAGE.x + 14, 5, STAGE.z - 30) };
   };
@@ -88,7 +89,7 @@ export class MenuScene {
     this.picked = ROSTER.findIndex((r) => r.id === id);
     this.arrange(this.picked);
     this.actors.forEach((a) => { a.mood = 'idle'; });
-    void this.enterStage(this.actors[this.picked]);
+    if (!reducedMotion()) void this.enterStage(this.actors[this.picked]);
   }
 
   /** Het gekozen personage rent het podium op, springt en juicht. */

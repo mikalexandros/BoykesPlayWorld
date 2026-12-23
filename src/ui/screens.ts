@@ -1,7 +1,7 @@
 import { ROSTER, characterById } from '../characters/roster';
 import { changeSettings, settings, type Quality } from '../core/settings';
 import { audio } from '../core/audio';
-import { button, h, plankButton } from './dom';
+import { button, h, panel, pebbleButton } from './dom';
 
 export type Screen = 'menu' | 'characters' | 'online' | 'settings' | 'setup';
 export type Portraits = Record<string, string>;
@@ -13,15 +13,15 @@ const portrait = (p: Portraits, id: string) => h('img', { src: p[id], alt: '', d
 export function menuScreen(go: Go) {
   return h('section', { class: 'screen menu', 'aria-label': 'Hoofdmenu' },
     h('h1', { class: 'sr' }, 'boykesPlayWorld'),
-    h('nav', { class: 'signpost' },
-      plankButton('Play', ['#ff6b4a', '#a8301f'], () => go('setup'), { class: 'big' }),
-      plankButton('Online', ['#ffb82e', '#b3661a'], () => go('online')),
-      plankButton('Characters', ['#2cc4b6', '#127678'], () => go('characters')),
-      plankButton('Settings', ['#8d62d9', '#4d2f8f'], () => go('settings'))));
+    h('nav', { class: 'pebbles' },
+      pebbleButton('play', 'Play', () => go('setup')),
+      pebbleButton('online', 'Online', () => go('online')),
+      pebbleButton('characters', 'Characters', () => go('characters')),
+      pebbleButton('settings', 'Settings', () => go('settings'))));
 }
 
 export function onlineScreen(go: Go) {
-  return h('section', { class: 'screen center' }, h('div', { class: 'board' },
+  return h('section', { class: 'screen center' }, panel('',
     h('h2', {}, 'Online'),
     h('p', {}, 'Online kamers zijn er nog niet. De spelregels draaien al los van het beeld, zodat een server ze straks kan overnemen.'),
     h('p', {}, 'Samen spelen kan nu al: met z\'n vieren om de beurt op één apparaat.'),
@@ -30,14 +30,15 @@ export function onlineScreen(go: Go) {
 
 export function settingsScreen(go: Go) {
   const slider = (label: string, key: 'music' | 'effects') => h('label', { class: 'field' }, h('span', {}, label),
-    h('input', { type: 'range', min: 0, max: 100, value: settings[key] * 100, oninput: (e) => changeSettings({ [key]: +(e.target as HTMLInputElement).value / 100 }), onchange: () => audio.play('letter', 2) }));
+    h('input', { type: 'range', min: 0, max: 100, value: settings[key] * 100, style: `--v:${settings[key]}`,
+      oninput: (e) => { const el = e.target as HTMLInputElement, v = +el.value / 100; el.style.setProperty('--v', String(v)); changeSettings({ [key]: v }); }, onchange: () => audio.play('letter', 2) }));
   const choice = <T,>(label: string, options: [T, string][], current: () => T, set: (v: T) => void) => {
     const group = h('div', { class: 'seg', role: 'group', 'aria-label': label });
     const draw = () => group.replaceChildren(...options.map(([v, text]) => button(text, () => { set(v); draw(); }, '', { 'aria-pressed': String(v === current()) })));
     draw();
     return h('div', { class: 'field' }, h('span', {}, label), group);
   };
-  return h('section', { class: 'screen center' }, h('div', { class: 'board' }, h('h2', {}, 'Settings'),
+  return h('section', { class: 'screen center' }, panel('', h('h2', {}, 'Settings'),
     slider('Muziek', 'music'), slider('Effecten', 'effects'),
     choice<Quality>('Beeld', [['laag', 'Laag'], ['midden', 'Midden'], ['hoog', 'Hoog']], () => settings.quality, (quality) => changeSettings({ quality })),
     choice<number>('Speltempo', [[1, 'Rustig'], [1.5, 'Vlot'], [2.2, 'Turbo']], () => settings.speed, (speed) => changeSettings({ speed })),
@@ -79,7 +80,7 @@ export function setupScreen(go: Go, portraits: Portraits, start: () => void) {
   }));
   draw();
   const effects = h('input', { type: 'checkbox', checked: settings.tileEffects, onchange: (e) => changeSettings({ tileEffects: (e.target as HTMLInputElement).checked }) });
-  return h('section', { class: 'screen center' }, h('div', { class: 'board wide' }, h('h2', {}, 'Wie doet er mee?'),
+  return h('section', { class: 'screen center' }, panel('wide', h('h2', {}, 'Wie doet er mee?'),
     h('p', {}, 'Tik op een gezicht om van personage te ruilen, tik eronder om te wisselen tussen speler en bot.'), slots,
     h('label', { class: 'check' }, effects, h('span', {}, 'Stroming en gladde plekken op de zijroutes')),
     h('div', { class: 'row' }, button('Start de race', start, 'primary large', { 'data-start': true }), back(go))));

@@ -78,7 +78,7 @@ function buildTemplate(scene: Object3D, clips: AnimationClip[]): Template {
 
 function material(def: CharacterDef, map: Texture, normalMap: Texture | null): MeshToonMaterial {
   map.anisotropy = 8;
-  const m = clay({ rim: 0.55, glow: 0.22, textured: true, colorGLSL: '', attributesGLSL: { vertex: 'uniform float uFlap; uniform float uLife; uniform vec3 uBend;', assign: def.flex.map((f) => FLEX[f]).join('\n'), fragment: '' } });
+  const m = clay({ rim: 0.55, glow: 0.34, textured: true, colorGLSL: '', attributesGLSL: { vertex: 'uniform float uFlap; uniform float uLife; uniform vec3 uBend;', assign: def.flex.map((f) => FLEX[f]).join('\n'), fragment: '' } });
   m.map = map; m.normalMap = normalMap;
   return m;
 }
