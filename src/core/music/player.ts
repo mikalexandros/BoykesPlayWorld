@@ -52,8 +52,13 @@ class Stage {
 const needs = (stretch: Stretch, lift = 0) => stretch.hits.map((h): [Voice, number] => [h.voice, h.midi + (tuned(h.voice) ? lift : 0)]);
 /** Zo meldt een bandje zich: met een aanloopje op zijn eigen instrument. */
 const hello = (song: Song, key: number) => song.sign ? pickup(song.sign, key) : [];
+const openings = new Map<Song, [Voice, number][]>();
 /** De opnamen waarmee een nummer kan beginnen: het eerste deel, en het deel dat daarna komt. */
-export const opening = (song: Song) => [...needs(arrange(song, 0, 0)), ...needs(arrange(song, 0, song.loopFrom))];
+export function opening(song: Song) {
+  let list = openings.get(song);
+  if (!list) openings.set(song, list = [0, song.loopFrom].flatMap((part) => needs(arrange(song, 0, part))));
+  return list;
+}
 
 /** Speelt een nummer: schrijft deel na deel uit, plant de aanslagen vlak voordat ze klinken, en neemt op elke tel de besluiten van een dirigent. */
 export class Player {

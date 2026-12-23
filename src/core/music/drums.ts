@@ -25,8 +25,8 @@ export const DRUMS = {
   // Vijf paar laarzen op een houten steiger.
   stomp: { *make() {
     const L = silence(0.4), R = silence(0.4);
-    for (const [i, at] of [0, 0.007, 0.013, 0.021, 0.03].entries()) for (const [o, g] of [[L, 1 - i * 0.18], [R, 0.28 + i * 0.18]] as const) { skin(o, 74 + i * 7, 0.6, g, 0.05, 0.02, at); skin(o, 196 + i * 13, 0.2, g * 0.36, 0.03, 0.02, at); strike(o, 161 + i, 620, g * 0.5, 0.007, 0.8, at); }
-    yield; return [L, R].map((x) => filter(x, 'low', 3000));
+    for (const [i, at] of [0, 0.007, 0.013, 0.021, 0.03].entries()) { for (const [o, g] of [[L, 1 - i * 0.18], [R, 0.28 + i * 0.18]] as const) { skin(o, 74 + i * 7, 0.6, g, 0.05, 0.02, at); skin(o, 196 + i * 13, 0.2, g * 0.36, 0.03, 0.02, at); strike(o, 161 + i, 620, g * 0.5, 0.007, 0.8, at); } yield; }
+    return [L, R].map((x) => filter(x, 'low', 3000));
   } },
   block: { *make() { const o = silence(0.3); ring(o, 830, 1, 0.028); ring(o, 1270, 0.4, 0.018); ring(o, 2150, 0.12, 0.009); strike(o, 171, 1200, 0.5, 0.004); yield; return [filter(o, 'low', 4600)]; } },
   rim: { *make() { const o = silence(0.2); ring(o, 470, 0.7, 0.014); ring(o, 1640, 0.6, 0.012); ring(o, 2300, 0.2, 0.007); strike(o, 176, 2100, 0.7, 0.004); yield; return [filter(o, 'low', 5400)]; } },

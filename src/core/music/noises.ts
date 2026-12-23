@@ -116,8 +116,9 @@ export const NOISES = {
     for (let i = 0; i < 27; i++) {
       const o = hiss(0.12, 712 + i, (t) => Math.min(1, t * 900) * Math.exp(-t / 0.02)); filter(o, 'band', 2300 + r() * 500, 0.5); skin(o, 188 + r() * 10, 0.2, 0.55, 0.035);
       const at = Math.round((i / 27 + (r() - 0.5) * 0.006 + 1) * n * RATE), g = (i % 2 ? 0.82 : 1) * (0.85 + r() * 0.3); wrap(L, o, g * (i % 2 ? 0.75 : 1), at); wrap(R, o, g * (i % 2 ? 1 : 0.75), at);
+      if (i % 6 === 5) yield;
     }
-    yield; return [L, R].map((x) => around(x, (y) => filter(y, 'low', 5600, 0.6)));
+    return [L, R].map((x) => around(x, (y) => filter(y, 'low', 5600, 0.6)));
   } },
   // Grote bladeren die langs elkaar schuiven.
   leaves: { level: 0.8, *make() {

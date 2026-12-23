@@ -14,7 +14,7 @@ const SURF_TUNE = 'a4.3 c5.3 a4.2 f4.4 -.2 d4.2 | e4.3 f4.3 a4.2 d5.4 -.4 | g4.3
 const SURF_LIFT = 'd5.6 bb4.2 g4.8 | bb4.4 d5.4 g5.6 f5.2 | f5.6 e5.2 d5.8 | a4.4 d5.4 f5.6 -.2 | d5.4 f5.4 bb5.4 a5.4 | g5.6 e5.2 c5.8 | c#5.4 e5.4 a5.4 g5.4 | e5.6 c#5.2 a4.4 -.4';
 const golf: Song = {
   bpm: 152, swing: 0, key: 5, loopFrom: 1, rest: 6, gain: 0.76, rush: 0.08, lift: 0.8, sign: 'twang',
-  mix: { nylon: 0.75, twang: 1.1, snare: 1.4, clap: 1.4, hat: 1.5 },
+  mix: { nylon: 0.75, twang: 1.1, uke: 1.25, kalimba: 1.25, snare: 1.4, clap: 1.4, hat: 1.5 },
   grooves: {
     rust, wacht: { kick: '8.......6.......', hat: '5.4.5.4.5.4.5.4.', clap: '............6...' },
     surf: { kick: '9.......9.9.....', snare: '....7.7.....7...', clap: '....8.8.....8...', hat: '6.5.6.5.6.5.6.5.', tamb: ['..5...5...5...5.', 0.3], shaker: ['5353535353535353', 0.5], tom: ['8..8..8..8..8.8.', 0.75] },
