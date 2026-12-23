@@ -1,1 +1,15 @@
-.mini[data-game='block-drop'] { --mg-a: #ffd23e; }
+@import '@fontsource/lilita-one/latin-400.css';
+
+/* Bewegwijzering van een nette bouwplaats: warm wit, marineblauw en oranje. */
+.mini[data-game='block-drop'] {
+  --mg-font: 'Lilita One', sans-serif; --mg-ink: #232d57; --mg-panel: #fffaf2; --mg-edge: #232d57; --mg-a: #ff8536; --mg-b: #ffc14d; --mg-hot: #ff7a2b; --mg-hot-ink: #fff; --mg-round: 20px;
+  --mg-glow: 0 6px 0 rgb(24 30 66 / .28), 0 14px 26px rgb(20 26 60 / .22);
+}
+[data-game='block-drop'] .mg-card, [data-game='block-drop'] .mg-results { border-width: 5px; background: linear-gradient(#ff8536, #ff8536) 0 0 / 100% 9px no-repeat, #fffaf2; }
+[data-game='block-drop'] .mg-chip { border-width: 3px; border-radius: 1em; box-shadow: 0 4px 0 rgb(24 30 66 / .25); } [data-game='block-drop'] .mg-chip img { border-radius: .75em; }
+[data-game='block-drop'] .mg-team header { box-shadow: 0 4px 0 rgb(24 30 66 / .25); }
+[data-game='block-drop'] .mg-clock { border-width: 4px; box-shadow: 0 5px 0 rgb(24 30 66 / .28); }
+[data-game='block-drop'] .mg-bar { border-color: #fffaf2; }
+[data-game='block-drop'] .mg-say { -webkit-text-stroke-color: #232d57; }
+/* Op een gedeelde toren licht op wie er aan de beurt is; alleen die heeft daar een regel onder de naam. */
+[data-game='block-drop']:not([data-mode='ffa'], [data-mode='duel']) .mg-team:has(.mg-chip ~ .mg-chip) .mg-chip:has(small:not(:empty)) { outline: 3px solid #ff8536; outline-offset: 1px; }

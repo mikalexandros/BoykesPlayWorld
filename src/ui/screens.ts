@@ -80,8 +80,8 @@ export function setupScreen(go: Go, portraits: Portraits, start: () => void) {
   }));
   draw();
   const toggle = (key: 'tileEffects' | 'minigames', label: string) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: settings[key], onchange: (e) => changeSettings({ [key]: (e.target as HTMLInputElement).checked }) }), h('span', {}, label));
-  return h('section', { class: 'screen center' }, panel('wide', h('h2', {}, 'Wie doet er mee?'),
+  return h('section', { class: 'screen center' }, panel('wide setup', h('h2', {}, 'Wie doet er mee?'),
     h('p', {}, 'Tik op een gezicht om van personage te ruilen, tik eronder om te wisselen tussen speler en bot.'), slots,
-    toggle('minigames', 'Minigames op willekeurige vakjes'), toggle('tileEffects', 'Stroming en gladde plekken op de zijroutes'),
+    h('div', { class: 'checks' }, toggle('minigames', 'Minigames op willekeurige vakjes'), toggle('tileEffects', 'Stroming en gladde plekken op de zijroutes')),
     h('div', { class: 'row' }, button('Start de race', start, 'primary large', { 'data-start': true }), button('Minigames oefenen', () => go('minigames')), back(go))));
 }

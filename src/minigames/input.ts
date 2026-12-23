@@ -1,4 +1,4 @@
-import { h } from '../ui/dom';
+import { h, svg } from '../ui/dom';
 import { NO_INPUT, type PlayerInput } from './sim';
 import type { Cast, ControlSpec } from './types';
 
@@ -9,6 +9,11 @@ const KEYS = [
   { up: ['KeyI'], left: ['KeyJ'], down: ['KeyK'], right: ['KeyL'], a: ['KeyO'], b: ['KeyU'], move: 'I J K L', sides: 'J en L', aName: 'O', bName: 'K' },
   { up: ['Numpad8'], left: ['Numpad4'], down: ['Numpad5'], right: ['Numpad6'], a: ['Numpad0', 'NumpadEnter'], b: ['NumpadDecimal'], move: '8 4 5 6 (numeriek)', sides: '4 en 6 (numeriek)', aName: '0 (numeriek)', bName: '5' },
 ];
+/** Losse toetsdoppen voor op de introkaart, in de volgorde omhoog, links, omlaag, rechts. */
+const CAPS = [['W', 'A', 'S', 'D'], ['↑', '←', '↓', '→'], ['I', 'J', 'K', 'L'], ['8', '4', '5', '6']];
+const chevron = (d: string) => svg('0 0 24 24', 'mg-chevron', `<path d="${d}" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`);
+/** Eén regel uitleg. `caps` zijn dezelfde toetsen als losse doppen (meer sets = kies zelf), `icon` is het gebaar bij aanraken. */
+export interface Hint { key: string; does: string; caps?: string[][]; icon?: 'drag' | 'stick' | 'tap' }
 type Dir = 'up' | 'left' | 'down' | 'right';
 interface Pad { stick: { id: number; x: number; y: number; dx: number; dy: number } | null; a: boolean; b: boolean; left: boolean; right: boolean }
 
@@ -72,9 +77,9 @@ export class Controls {
     const solo = this.humans.length === 1, { stick, a, b } = this.spec;
     this.root.classList.toggle('solo', solo);
     this.humans.forEach((c, k) => {
-      const pad = this.pads[k], hold = (key: 'a' | 'b' | 'left' | 'right', label: string, cls: string) => {
+      const pad = this.pads[k], hold = (key: 'a' | 'b' | 'left' | 'right', label: string, cls: string, face: Node | null = null) => {
         const set = (v: boolean) => (e: Event) => { e.preventDefault(); if (this.active) { pad[key] = v; if (v) this.taps.add(`${k}${key}`); el.classList.toggle('down', v); } };
-        const el = h('button', { type: 'button', class: `mg-key ${cls}`, tabindex: '-1', 'aria-label': `${c.def.name}: ${label}`, onpointerdown: set(true), onpointerup: set(false), onpointercancel: set(false), onpointerleave: set(false) }, label);
+        const el = h('button', { type: 'button', class: `mg-key ${cls}`, tabindex: '-1', 'aria-label': `${c.def.name}: ${label}`, onpointerdown: set(true), onpointerup: set(false), onpointercancel: set(false), onpointerleave: set(false) }, face ?? label, solo && (key === 'a' || key === 'b') ? h('kbd', { 'aria-hidden': 'true' }, key === 'a' ? KEYS[0].aName : KEYS[1].bName) : null);
         return el;
       };
       const parts: HTMLElement[] = [];
@@ -87,7 +92,7 @@ export class Controls {
         onpointerup: (() => { pad.stick = null; this.knobs[k]!.style.removeProperty('transform'); }) as EventListener, onpointercancel: (() => { pad.stick = null; this.knobs[k]!.style.removeProperty('transform'); }) as EventListener }, h('i', {}));
         this.knobs[k] = base.firstElementChild as HTMLElement; parts.push(base);
       }
-      if (stick === 'sides') parts.push(hold('left', '◀', 'side'), hold('right', '▶', 'side'));
+      if (stick === 'sides') parts.push(hold('left', 'links', 'side', chevron('M15 5 L8 12 L15 19')), hold('right', 'rechts', 'side', chevron('M9 5 L16 12 L9 19')));
       if (a && (!solo || stick !== 'none' || b)) parts.push(hold('a', a, 'a'));
       if (b) parts.push(hold('b', b, 'b'));
       if (parts.length) this.root.append(h('div', { class: `mg-pad at-${solo ? 'solo' : k}`, style: `--c:${c.color}` }, h('span', {}, c.def.name), ...parts));
@@ -122,14 +127,14 @@ export class Controls {
   }
 
   /** Bedieningsuitleg per mens, voor de introkaart. */
-  hints(): { cast: Cast; lines: { key: string; does: string }[] }[] {
-    const touch = touchFirst(), solo = this.humans.length === 1, { stick, a, b } = this.spec;
+  hints(): { cast: Cast; lines: Hint[] }[] {
+    const touch = this.root.classList.contains('touch'), solo = this.humans.length === 1, { stick, a, b } = this.spec;
     return this.humans.map((c, k) => {
-      const s = KEYS[k], lines: { key: string; does: string }[] = [];
-      if (stick === 'free') lines.push({ key: touch ? (solo ? 'Sleep over het scherm' : 'Je eigen stick') : solo ? 'W A S D of pijltjes' : s.move, does: 'Lopen' });
-      if (stick === 'sides') lines.push({ key: touch ? '◀ ▶' : solo ? '← en →' : s.sides, does: 'Kiezen' });
-      if (a) lines.push({ key: touch ? (solo && !b && stick === 'none' ? 'Tik op het scherm' : `Knop ${a}`) : solo ? 'spatie of klik' : s.aName, does: a });
-      if (b) lines.push({ key: touch ? `Knop ${b}` : solo ? '↓ of S' : s.bName, does: b });
+      const s = KEYS[k], lines: Hint[] = [], sides = (n: number) => [CAPS[n][1], CAPS[n][3]];
+      if (stick === 'free') lines.push(touch ? { key: solo ? 'Sleep over het scherm' : 'Je eigen stick', does: 'Lopen', icon: solo ? 'drag' : 'stick' } : { key: solo ? 'W A S D of pijltjes' : s.move, does: 'Lopen', caps: solo ? CAPS.slice(0, 2) : [CAPS[k]] });
+      if (stick === 'sides') lines.push(touch ? { key: 'Links en rechts', does: 'Kiezen', caps: [['←', '→']] } : { key: solo ? '← en →' : s.sides, does: 'Kiezen', caps: [sides(solo ? 1 : k)] });
+      if (a) lines.push(touch ? (solo && !b && stick === 'none' ? { key: 'Tik op het scherm', does: a, icon: 'tap' } : { key: `Knop ${a}`, does: a, icon: 'tap' }) : { key: solo ? 'spatie of klik' : s.aName, does: a, caps: solo && stick !== 'free' ? [['spatie'], ['klik']] : [[solo ? 'spatie' : s.aName.replace(' (numeriek)', '')]] });
+      if (b) lines.push(touch ? { key: `Knop ${b}`, does: b, icon: 'tap' } : { key: solo ? '↓ of S' : s.bName, does: b, caps: solo ? [['↓'], ['S']] : [[s.bName]] });
       return { cast: c, lines };
     });
   }

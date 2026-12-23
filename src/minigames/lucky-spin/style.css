@@ -1,1 +1,73 @@
-.mini[data-game='lucky-spin'] { --mg-a: #ffd23e; }
+@import '@fontsource/limelight/latin-400.css';
+@import '@fontsource/righteous/latin-400.css';
+
+/* Zwarte lak met dubbele gouden biezen en schuine hoeken. */
+.mini[data-game='lucky-spin'] {
+  --mg-font: 'Limelight', serif; --mg-num: 'Righteous', sans-serif; --mg-body: 'Righteous', 'Grandstander Variable', sans-serif;
+  --mg-ink: #ffeec6; --mg-edge: #e2a541; --mg-panel: linear-gradient(180deg, #11241e, #050b09); --mg-chip: linear-gradient(180deg, #14251f, #060d0b); --mg-well: rgb(255 226 150 / .08);
+  --mg-a: #ffd879; --mg-b: #37d8a0; --mg-hot: linear-gradient(180deg, #ffe7a3, #eaa93c 55%, #c67f22); --mg-hot-ink: #2a1604; --mg-round: 3px; --mg-glow: 0 10px 26px rgb(0 0 0 / .5);
+  --ls-gilt: linear-gradient(135deg, #fff2c2, #e6a63f 30%, #a66a20 52%, #f6c869 74%, #fff2c2); --cut: 14px;
+  --chamfer: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+}
+[data-game='lucky-spin'] .mg-label { border-radius: 3px; border: 2px solid var(--mg-edge); background: var(--mg-chip); color: var(--mg-ink); }
+[data-game='lucky-spin'] .mg-goal { border-radius: 3px; border: 2px solid var(--mg-edge); background: var(--mg-chip); color: var(--mg-ink); }
+/* Deze game heeft geen klok boven in beeld; de tijd loopt op de inzettafel en op de lampjesring. */
+[data-game='lucky-spin'] .mg-clock { display: none; }
+[data-game='lucky-spin'] { --lk: clamp(56px, 11.5vmin, 88px); } [data-game='lucky-spin']:has(.mg-pads.touch:not(.solo)) { --lk: clamp(42px, min(11.4vw, 11.5vh), 74px); --row: calc(var(--lk) + 26px); }
+[data-game='lucky-spin'] .mg-pads { --key: var(--lk); }
+
+/* De hele breedte is voor de raderen: op een liggend scherm staan de spelers op één rij bovenin. */
+@media (min-aspect-ratio: 1.15) {
+  [data-game='lucky-spin'] .mg-seats { grid-auto-flow: column; align-items: start; gap: .5em; }
+  [data-game='lucky-spin'] .mg-team { grid-template-columns: repeat(var(--k), auto); gap: .35em .45em; } [data-game='lucky-spin'] .mg-team header { grid-column: 1 / -1; padding: .1em .7em; }
+  [data-game='lucky-spin'] .mg-chip, [data-game='lucky-spin'] .mg-team[style*='--t'] .mg-chip { min-width: 6.9em; } [data-game='lucky-spin'] .mg-chip { display: grid; grid-template-columns: auto 1fr; column-gap: .5em; padding: .14em .9em .14em .14em; } [data-game='lucky-spin'] .mg-chip img { grid-row: span 2; width: 2.5em; height: 2.5em; } [data-game='lucky-spin'] .mg-chip div { align-self: end; } [data-game='lucky-spin'] .mg-chip b { margin: 0; align-self: start; text-align: left; font-size: 1.3em; color: #ffe9ac; }
+}
+
+@media (min-aspect-ratio: 1.15) and (max-height: 520px) { [data-game='lucky-spin'] .mg-chip { padding-right: .5em; column-gap: .35em; } [data-game='lucky-spin'] .mg-chip img { width: 2.1em; height: 2.1em; } [data-game='lucky-spin'] .mg-chip span { font-size: .95em; } }
+
+/* Inzettafel: vijf vakken met de fiches van alle spelers erboven */
+.ls-table { --dock-l: 16px; --dock-r: 16px; --dock-b: max(12px, env(safe-area-inset-bottom)); --s: clamp(11px, min(1.2vw, 2.25vh), 19px);
+  position: absolute; left: var(--dock-l); right: var(--dock-r); bottom: var(--dock-b); max-width: 940px; margin-inline: auto; padding: 1.05em .85em 1.35em; font: 400 var(--s)/1 var(--mg-body); color: #fff; container-type: inline-size;
+  translate: 0 calc(100% + 60px + var(--dock-b)); visibility: hidden; transition: translate .34s cubic-bezier(.5, 0, .8, .4), visibility 0s .34s; }
+.ls-table.open { translate: 0 0; visibility: visible; transition: translate .45s var(--pop); }
+.ls-table::before, .ls-table::after { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--ls-gilt); clip-path: var(--chamfer); } .ls-table::after { inset: 3px; background: repeating-linear-gradient(90deg, rgb(255 226 150 / .05) 0 2px, transparent 2px 26px), linear-gradient(180deg, #0e5b45, #03231b); }
+.ls-table.late::after { background: linear-gradient(180deg, #7a5210, #2a1804); }
+.ls-time { position: absolute; left: 18px; right: 18px; bottom: .55em; height: .34em; background: rgb(0 0 0 / .55); } .ls-time i { display: block; height: 100%; background: linear-gradient(90deg, #fff2c2, #f0ae42); transform-origin: 0; }
+.ls-row { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: .55em; }
+.ls-cell { position: relative; display: grid; grid-template-columns: auto 1fr; column-gap: .6em; row-gap: .1em; align-items: center; padding: .65em .7em .6em; min-width: 0; --cut: 9px; clip-path: var(--chamfer); background: linear-gradient(170deg, var(--e1), var(--e0) 72%); filter: saturate(.85) brightness(.78); transition: filter .18s; }
+.ls-cell.mine { filter: none; }
+.ls-cell::after { content: ''; position: absolute; inset: 3px; clip-path: var(--chamfer); box-shadow: inset 0 0 0 2px rgb(255 240 200 / .28); } .ls-cell.mine::after { box-shadow: inset 0 0 0 3px #fff2c2, inset 0 0 1.6em var(--e2); } .ls-cell.set::after { box-shadow: inset 0 0 0 5px #fff2c2; }
+.ls-icon { grid-row: span 2; width: 3.5em; filter: drop-shadow(0 2px 0 rgb(0 0 0 / .45)); }
+.ls-cell strong { font: 400 1.2em/1.1 var(--mg-body); text-shadow: 0 2px 0 rgb(0 0 0 / .4); }
+.ls-pay { grid-column: 2; display: flex; align-items: baseline; gap: .35em; } .ls-pay b { font: 400 2.1em/1 var(--mg-body); color: #ffe9ac; text-shadow: 0 2px 0 rgb(0 0 0 / .5); } .two .ls-pay { flex-direction: column; gap: .1em; } .two .ls-pay b { font-size: 1.6em; }
+.ls-pay .gold { color: #ffd257; } .ls-pay .gold::before { content: ''; display: inline-block; width: .7em; height: .5em; margin-right: .2em; background: currentColor; clip-path: polygon(8% 100%, 0 14%, 28% 50%, 50% 0, 72% 50%, 100% 14%, 92% 100%); }
+.ls-odds { grid-column: 1 / -1; order: 1; display: flex; align-items: center; justify-content: space-between; gap: .4em; margin-top: .3em; } .ls-odds em { font: 400 max(.95em, 11px)/1 var(--mg-body); white-space: nowrap; } .ls-odds i { display: flex; gap: .22em; } .ls-odds u { width: .62em; height: .62em; border-radius: 50%; background: rgb(0 0 0 / .45); } .ls-odds .on { background: var(--e2); box-shadow: 0 0 .4em var(--e2); }
+
+/* Fiches: van mensen groot met een punt naar het vak, van bots klein */
+.ls-chips { position: absolute; inset: 0; pointer-events: none; }
+.ls-chip { --z: 2.3em; position: absolute; left: calc(var(--x) * 100% + var(--o) * 2.5em); top: calc(var(--z) * -.78); width: var(--z); height: var(--z); margin-left: calc(var(--z) / -2); display: grid; place-items: center; border-radius: 50%; background: repeating-conic-gradient(from -9deg, #fff6df 0 18deg, var(--c) 18deg 60deg); box-shadow: 0 .22em .35em rgb(0 0 0 / .55), inset 0 0 0 2px rgb(0 0 0 / .3); translate: 0 -.2em; transition: left .2s var(--pop), translate .16s, scale .16s; }
+.ls-chip b { display: grid; place-items: center; width: 68%; height: 68%; border-radius: 50%; font: 400 1.05em/1 var(--mg-body); background: var(--p); box-shadow: 0 0 0 2px #fff6df; text-shadow: 0 1px 2px rgb(0 0 0 / .6); }
+.ls-chip.human { --z: 3em; z-index: 1; } .ls-chip.human:not(.set) { animation: ls-hover .5s infinite alternate ease-in-out; } @keyframes ls-hover { to { translate: 0 -.55em; } }
+.ls-chip.set { translate: 0 .28em; scale: .94; }
+
+/* Bediening op het scherm: pijlen links, actieknop rechts, de tafel ertussen */
+[data-game='lucky-spin'] .mg-pads.solo .at-solo { left: 0; right: 0; translate: none; } [data-game='lucky-spin'] .solo .at-solo .a { margin-left: auto; }
+[data-game='lucky-spin'] .mg-key.a { font-size: 0; align-content: center; } [data-game='lucky-spin'] .mg-key.a::before { content: 'Zet in'; font-size: clamp(15px, 3.2vmin, 22px); white-space: nowrap; } [data-game='lucky-spin'] .mg-key.a { min-width: calc(var(--key) * 1.55); }
+.mg-layer.spin ~ .mg-pads .mg-key.a::before { content: 'Rem!'; } [data-game='lucky-spin'] .mg-layer.spin ~ .mg-pads .mg-key.a { opacity: .95; } [data-game='lucky-spin'] .mg-layer.spin ~ .mg-pads.solo .mg-key.a { background: #c4122c; } .mg-layer.spin ~ .mg-pads .side { visibility: hidden; } [data-game='lucky-spin'] .mg-pads .a { transition: opacity .2s; } [data-game='lucky-spin'] .mg-layer.calm ~ .mg-pads .mg-key.a { opacity: .3; }
+/* Met meer spelers op één scherm: ieder een smalle rij, twee boven elkaar in elke hoek, zodat de raderen vrij blijven. */
+[data-game='lucky-spin'] .mg-pad:not(.at-solo) { width: auto; flex-wrap: nowrap; gap: 5px; padding: 6px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); --rise: var(--row); } [data-game='lucky-spin'] .mg-pad:not(.at-solo) > span { top: -13px; }
+[data-game='lucky-spin'] .mg-pad:not(.at-solo) .mg-key { padding: 0; } [data-game='lucky-spin'] .mg-pad:not(.at-solo) .a { min-width: calc(var(--key) * 1.5); order: 1; } [data-game='lucky-spin'] .mg-pad:is(.at-1, .at-3) .a { order: -1; }
+/* Zoveel ruimte onderin blijft tijdens het draaien vrij, als het rad er niet kleiner van wordt. */
+.ls-edge { position: absolute; visibility: hidden; height: 84px; } [data-game='lucky-spin']:has(.mg-pads.touch:not(.solo)) .ls-edge { height: calc(var(--row) + 14px); } [data-game='lucky-spin']:has(.mg-pads.touch .mg-pad.at-2) .ls-edge { height: calc(var(--row) * 2 + 14px); }
+@media (min-aspect-ratio: 1.05) {
+  [data-game='lucky-spin']:has(.mg-pads.solo) .ls-table { --dock-l: calc(var(--lk) * 2 + 42px); --dock-r: calc(var(--lk) * 1.55 + 32px); }
+  [data-game='lucky-spin']:has(.mg-pads.touch:not(.solo)) .ls-table { --dock-l: calc(var(--lk) * 3.5 + 32px); --dock-r: var(--dock-l); }
+}
+/* Smalle tafel: teken boven, prijs groot, kans als stippen */
+@container (max-width: 48em) {
+  .ls-cell { grid-template-columns: 1fr; justify-items: center; padding: .7em .2em .6em; row-gap: .25em; } .ls-icon { grid-row: auto; width: 2.9em; } .ls-cell strong { font-size: 1.05em; } .ls-pay { grid-column: 1; } .ls-pay b { font-size: 1.75em; } .two .ls-pay { align-items: center; } .two .ls-pay b { font-size: 1.4em; } .ls-odds { justify-content: center; } .ls-odds em { display: none; }
+}
+@media (max-aspect-ratio: 1.05) {
+  .ls-table { --s: clamp(11px, 3.1vw, 19px); --dock-l: 8px; --dock-r: 8px; } .ls-row { gap: .35em; }
+  .ls-edge { height: 100px; } [data-game='lucky-spin']:has(.mg-pads.solo) .ls-table { --dock-b: calc(var(--lk) + 26px); } [data-game='lucky-spin']:has(.mg-pads.touch:not(.solo)) .ls-table { --dock-b: calc(var(--row) + 14px); } [data-game='lucky-spin']:has(.mg-pads.touch .mg-pad.at-2) .ls-table { --dock-b: calc(var(--row) * 2 + 14px); }
+}
