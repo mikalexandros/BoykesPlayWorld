@@ -55,7 +55,7 @@ export class Terrain {
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) h[j * nx + i] = this.height(BOUNDS.minX + i * GRID, BOUNDS.minZ + j * GRID);
     const wide = this.blur(h, nx, nz, 7);
     this.mesh = this.buildMesh(h, wide, nx, nz);
-    this.depthMap = this.buildDepthMap(h, this.blur(wide, nx, nz, 12), nx, nz);
+    this.depthMap = this.buildCoast(h, nx, nz);
   }
 
   /** Dichtstbijzijnde punt van een pad (binnen ±16 eenheden), met afstand. */
@@ -225,10 +225,24 @@ export class Terrain {
     return mesh;
   }
 
-  /** Hoogtekaart voor de watershader: r = bodem (schuim langs elke kust), g = breed gemiddelde (kleur van de lagune). */
-  private buildDepthMap(h: Float32Array, wide: Float32Array, nx: number, nz: number): DataTexture {
-    const data = new Uint16Array(h.length * 2);
-    for (let i = 0; i < h.length; i++) { data[i * 2] = DataUtils.toHalfFloat(h[i]); data[i * 2 + 1] = DataUtils.toHalfFloat(wide[i]); }
+  /** Kustkaart voor de zee: r = afstand tot de waterlijn (land is negatief), g = hoogte van de bodem. */
+  private buildCoast(h: Float32Array, nx: number, nz: number): DataTexture {
+    const d = new Float32Array(h.length).fill(1e3), at = (i: number, j: number) => d[clamp(j, 0, nz - 1) * nx + clamp(i, 0, nx - 1)];
+    // Begin bij de waterlijn zelf, op de plek tussen twee punten waar de grond door nul gaat.
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      const k = j * nx + i, cross = (q: number, ok: boolean) => (ok && h[k] > 0 !== h[q] > 0 ? (h[k] / (h[k] - h[q])) * GRID : 1e3);
+      const x = Math.min(cross(k - 1, i > 0), cross(k + 1, i < nx - 1)), z = Math.min(cross(k - nx, j > 0), cross(k + nx, j < nz - 1));
+      if (Math.min(x, z) < 1e3) d[k] = 1 / Math.hypot(1 / Math.max(x, 1e-3), 1 / Math.max(z, 1e-3));
+    }
+    const seed = d.map((v) => (v < 1e3 ? 1 : 0));
+    // Vegend in vier richtingen loopt de afstand vanaf de kust over de hele kaart uit.
+    for (let pass = 0; pass < 8; pass++) for (let q = 0; q < nz; q++) for (let p = 0; p < nx; p++) {
+      const i = pass & 1 ? nx - 1 - p : p, j = pass & 2 ? nz - 1 - q : q, k = j * nx + i; if (seed[k]) continue;
+      const a = Math.min(at(i - 1, j), at(i + 1, j)), b = Math.min(at(i, j - 1), at(i, j + 1)), far = Math.abs(a - b) >= GRID;
+      d[k] = Math.min(d[k], far ? Math.min(a, b) + GRID : (a + b + Math.sqrt(2 * GRID * GRID - (a - b) ** 2)) / 2);
+    }
+    const signed = this.blur(d.map((v, i) => (h[i] > 0 ? -v : v)), nx, nz, 1), data = new Uint16Array(h.length * 2);
+    for (let i = 0; i < h.length; i++) { data[i * 2] = DataUtils.toHalfFloat(signed[i]); data[i * 2 + 1] = DataUtils.toHalfFloat(h[i]); }
     const t = new DataTexture(data, nx, nz, RGFormat, HalfFloatType);
     t.magFilter = t.minFilter = LinearFilter;
     t.needsUpdate = true;
@@ -252,7 +266,7 @@ function compact(g: BufferGeometry): BufferGeometry {
 /** Het geschilderde land: gras, bloesem, strand, rots en het ingelegde parelpad. Grotdak gebruikt hetzelfde materiaal met kijkgat. */
 export function landMaterial(cutaway = false): MeshToonMaterial {
   return clay({
-    rim: 0.14, cutaway, mauve: true,
+    rim: 0.14, cutaway,
     attributesGLSL: {
       vertex: 'attribute vec3 aDeep, aRock; attribute vec4 aWay, aShape; attribute vec2 aSand; varying vec3 vDeep, vRock; varying vec4 vWay, vShape; varying vec2 vSand;',
       assign: 'vDeep=aDeep; vRock=aRock; vWay=aWay; vShape=aShape; vSand=aSand;',

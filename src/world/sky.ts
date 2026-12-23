@@ -1,88 +1,132 @@
-import { BackSide, Group, IcosahedronGeometry, InstancedMesh, Mesh, Object3D, ShaderMaterial, SphereGeometry } from 'three';
+import { BackSide, BufferGeometry, Float32BufferAttribute, Group, IcosahedronGeometry, InstancedMesh, MathUtils, Mesh, Object3D, ShaderMaterial, SphereGeometry, Vector3, type PerspectiveCamera } from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { clamp } from '../core/noise';
 import { makeRandom } from '../core/rng';
+import { reducedMotion } from '../core/settings';
+import { day } from './daylight';
 import { GLSL_NOISE, shared } from './materials';
-import { merge, part } from './geo';
-import { FOG } from './water';
 
-interface Drift { x: number; y: number; z: number; s: number; flip: number; v: number }
+/** Eén wolk in de kring om de wereld: richting (graden), afstand, hoogte van de platte onderkant (graden), maat en spiegeling. */
+type Spot = readonly [az: number, dist: number, el: number, size: number, flip?: 1 | -1];
 
-/** Late namiddag: turkoois naar perzikroze, een grote zachte zon, een vleug regenboog en mollige wolken die voorbij drijven. */
+/** Heldere lucht met een scherpe horizon, zon, maan en sterren, en gestapelde wolken met een platte onderkant. */
 export class Sky extends Group {
-  private flocks: { mesh: InstancedMesh; spots: Drift[] }[] = [];
-  private o = new Object3D();
+  private rings: { mesh: InstancedMesh; speed: number }[] = [];
+  private clouds = new Group();
+  private look = new Vector3();
 
   constructor() {
     super();
-    const dome = new Mesh(new SphereGeometry(420, 32, 20), new ShaderMaterial({
-      side: BackSide, depthWrite: false, uniforms: { uTime: shared.uTime, uFog: { value: FOG } },
-      vertexShader: `varying vec3 vD; void main(){ vD=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-      fragmentShader: `varying vec3 vD; uniform float uTime; uniform vec3 uFog; ${GLSL_NOISE}
-        void main(){ vec3 d=normalize(vD); float y=d.y;
-          vec3 c=mix(uFog,vec3(1.,.78,.72),smoothstep(-.02,.06,y)); c=mix(c,vec3(.95,.76,.86),smoothstep(.03,.12,y)*.8);
-          c=mix(c,vec3(.46,.78,.92),smoothstep(.07,.25,y)); c=mix(c,vec3(.16,.62,.82),smoothstep(.20,.62,y));
-          // Zijdezachte veegwolken
-          float az=atan(d.x,-d.z), veil=smoothstep(.42,.80,fbm(vec2(az*2.6+y*3.,y*13.-az*1.2)+uTime*.006))*smoothstep(.05,.16,y)*smoothstep(.58,.26,y);
-          c=mix(c,vec3(1.,.90,.86),veil*.42);
-          float a=acos(clamp(dot(d,normalize(vec3(-.62,.34,-.70))),-1.,1.));
-          c=mix(c,vec3(1.,.82,.58),exp(-a*2.6)*.62); c=mix(c,vec3(1.,.95,.80),exp(-a*a*42.)*.8);
-          c=mix(c,vec3(1.,.985,.92),1.-smoothstep(.070,.092,a));
-          // Parelmoeren regenboog tegenover de zon
-          float r=acos(clamp(dot(d,normalize(vec3(.42,-.12,-.90))),-1.,1.)), k=(r-.50)/.085;
-          vec3 bow=.62+.38*cos(6.28*(k*.72+vec3(.02,.34,.64)));
-          c=mix(c,c*.45+bow*.68,smoothstep(0.,.3,k)*smoothstep(1.,.7,k)*smoothstep(.02,.20,y)*.42);
-          gl_FragColor=vec4(c,1.);
-          #include <tonemapping_fragment>
+    const dome = new Mesh(new SphereGeometry(1, 48, 32), new ShaderMaterial({
+      side: BackSide, depthWrite: false,
+      uniforms: { ...day, uTime: shared.uTime, uDeep: shared.uDeep },
+      // Altijd op de verste diepte en rond de camera: de lucht beweegt niet mee en tekent alleen waar niets anders staat.
+      vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = (projectionMatrix*vec4(mat3(viewMatrix)*position*400., 1.)).xyww; }',
+      fragmentShader: /* glsl */ `varying vec3 vD; uniform float uTime, uStars, uDeep; uniform vec3 zenith, high, low, horizon, disc, glare, far, uSun, uMoon; ${GLSL_NOISE}
+        float cut(float e){ float w = max(fwidth(e), 1e-5); return smoothstep(-w, w, e); }
+        void main(){ vec3 d = normalize(vD); float y = d.y;
+          vec3 c = mix(horizon, low, smoothstep(.0,.15,y)); c = mix(c, high, smoothstep(.07,.44,y)); c = mix(c, zenith, smoothstep(.36,.95,y));
+          float a = acos(clamp(dot(d,uSun),-1.,1.));
+          c = mix(c, glare, .55*exp(-a*4.6) + .30*exp(-a*a*30.));
+          c = mix(c, mix(glare,disc,.6), .5*cut(.092-a)); c = mix(c, disc, cut(.060-a));
+          if (uStars > .01 && y > .0) {
+            // Sterren staan in groepjes langs een schuine band, met rust ertussen.
+            vec2 p = d.xz/(1.+y)*30., i = floor(p), f = fract(p)-.5; float h = h21(i), h2 = fract(h*57.3), h3 = fract(h*413.7);
+            float band = exp(-pow(dot(d, normalize(vec3(.52,.62,.40)))*2.6,2.)), thick = .10 + .34*band + .22*smoothstep(.55,.8,vn(p*.23+4.));
+            float size = mix(.030,.085,h3*h3*h3), s = length(f-(vec2(h2,h3)-.5)*.7), blink = h2 > .8 ? .55+.45*sin(uTime*(.6+h3)+h*40.) : 1.;
+            float px = fwidth(p.x)+fwidth(p.y); c = mix(c, vec3(1.,.97,.86), step(1.-thick,h)*smoothstep(px*.8,-px*.4,s-size)*blink*uStars*smoothstep(.03,.16,y));
+          }
+          if (uMoon.y > -.12) {
+            vec3 r = normalize(cross(vec3(0.,1.,0.),uMoon)), u = cross(uMoon,r); vec2 q = vec2(dot(d,r),dot(d,u))/.085; float m = length(q), on = step(0.,dot(d,uMoon));
+            c = mix(c, vec3(.72,.74,1.), on*.34*exp(-max(m-1.,0.)*1.5));
+            float pit = max(max(cut(.26-length(q-vec2(.30,.34))), cut(.17-length(q-vec2(-.42,.10)))), max(cut(.30-length(q-vec2(.02,-.44))), cut(.10-length(q-vec2(.58,-.18)))));
+            vec3 face = mix(vec3(1.,.97,.86), vec3(.93,.86,.74), pit*.75); face = mix(face, face*vec3(.80,.79,.95), .75*cut(length(q-vec2(-.20,.22))-.96));
+            c = mix(c, face, on*cut(1.-m));
+          }
+          if (uDeep > .0) { float az = atan(d.x,-d.z), ray = sin(az*17.+2.*sin(az*7.+uTime*.21)+uTime*.16)*.5+.5; c = mix(c, disc, uDeep*pow(ray,3.)*smoothstep(-.15,.75,y)*.32); }
+          c = mix(far, c, cut(y));
+          gl_FragColor = vec4(c + (h21(gl_FragCoord.xy)-.5)/280., 1.);
           #include <colorspace_fragment>
         }`,
     }));
-    dome.renderOrder = -1;
-    this.add(dome);
+    // Als laatste van de dichte delen: dan hoeft er geen lucht getekend te worden achter het land.
+    dome.renderOrder = 10; dome.frustumCulled = false;
+    this.add(dome, this.clouds);
 
-    const cloud = new ShaderMaterial({
-      uniforms: { uFog: { value: FOG } },
-      vertexShader: `varying vec3 vN; varying vec3 vW; varying float vH; void main(){ mat4 m=modelMatrix*instanceMatrix; vec4 w=m*vec4(position,1.);
-        vN=normalize(mat3(m)*normal); vW=w.xyz; vH=position.y; gl_Position=projectionMatrix*viewMatrix*w; }`,
-      fragmentShader: `varying vec3 vN; varying vec3 vW; varying float vH; uniform vec3 uFog;
-        void main(){ vec3 N=normalize(vN), V=normalize(cameraPosition-vW); float up=N.y*.5+.5, sun=max(dot(N,normalize(vec3(-.6,.55,.2))),0.);
-          vec3 c=mix(vec3(.80,.70,.94),vec3(1.,.80,.72),smoothstep(.05,.36,up+vH*.06)); c=mix(c,vec3(1.,.965,.93),smoothstep(.28,.74,up+vH*.07+sun*.16));
-          float rim=pow(1.-abs(dot(N,V)),2.4); c=mix(c,vec3(1.,.90,.80),rim*.65);
-          c=mix(c,uFog,0.04+.36*smoothstep(150.,330.,distance(cameraPosition,vW)));
-          gl_FragColor=vec4(c,1.);
-          #include <tonemapping_fragment>
+    const skin = new ShaderMaterial({
+      uniforms: day,
+      vertexShader: `attribute vec2 fold; varying vec3 vN; varying vec2 vF; varying float vY; void main(){ mat4 m = modelMatrix*instanceMatrix; vec4 w = m*vec4(position,1.);
+        vN = normalize(mat3(m)*normal); vF = fold; vY = normalize(w.xyz-cameraPosition).y; gl_Position = projectionMatrix*viewMatrix*w; }`,
+      fragmentShader: /* glsl */ `varying vec3 vN; varying vec2 vF; varying float vY; uniform vec3 cloudLit, cloudMid, cloudShade, low, horizon, uBeam; uniform float uStars, uTrail;
+        void main(){ vec3 n = normalize(vN); float k = dot(n,uBeam)*.5+.5 + vF.y*.16 - (1.-vF.x)*.30;
+          vec3 c = mix(cloudShade, cloudMid, smoothstep(.40,.50,k)); c = mix(c, cloudLit, smoothstep(.60,.70,k));
+          // De avondzon schijnt nog net tegen de onderkant.
+          c = mix(c, horizon, max(uStars,uTrail*.5)*smoothstep(.15,-.75,n.y)*.75);
+          c = mix(c, mix(low,horizon,.4), .10+.50*smoothstep(.16,.0,vY));
+          gl_FragColor = vec4(c,1.);
           #include <colorspace_fragment>
         }`,
     });
-    // Twee met de hand gestapelde wolken: een grote bol met kleinere buren en een laag, rond staartje
-    const heaps: [number, number, number, number][][] = [
-      [[0, 1.5, 0, 2.05], [-2.1, 0.9, 0.3, 1.4], [2.2, 1, -0.2, 1.5], [0.9, 2.7, -0.3, 1.25], [-3.6, 0.45, 0, 0.85], [3.9, 0.5, 0.2, 0.95], [5.1, 0.25, 0, 0.55], [0.4, 0.5, 1.1, 1.3], [-1.1, 2.4, 0.2, 0.9]],
-      [[-0.8, 1.05, 0, 1.45], [1.1, 0.8, 0.2, 1.15], [-2.6, 0.55, 0, 0.9], [2.6, 0.45, 0, 0.75], [-0.1, 1.75, -0.2, 0.85], [3.6, 0.22, 0.1, 0.42]],
-    ];
-    const r = makeRandom(5);
-    heaps.forEach((heap, k) => {
-      const count = k ? 12 : 11;
-      const g = merge(heap.map(([x, y, z, s], i) => part(new IcosahedronGeometry(1, 3), 0xffffff, 0xffffff, { p: [x, y, z], s: [s * 1.08, s * 0.94, s], wob: 0.09, freq: 1.3, seed: i + k * 20 })));
-      const mesh = new InstancedMesh(g, cloud, count), spots: Drift[] = [];
-      for (let i = 0; i < count; i++) {
-        const low = i % 3 === 0;
-        spots.push({ x: (i + r() * 0.8) / count * 520 - 260, y: low ? 24 + r() * 10 : 46 + r() * 46, z: -120 - r() * 170, s: (k ? 3.2 : 3.6) + r() * r() * 5, flip: r() > 0.5 ? 1 : -1, v: 0.3 + r() * 0.5 });
-      }
-      mesh.frustumCulled = false;
-      this.flocks.push({ mesh, spots });
-      this.add(mesh);
-    });
+    const ring = (g: BufferGeometry, speed: number, spots: readonly Spot[]) => {
+      const mesh = new InstancedMesh(g, skin, spots.length), o = new Object3D();
+      spots.forEach(([az, dist, el, size, flip = 1], i) => {
+        const a = az * MathUtils.DEG2RAD; o.position.set(Math.sin(a) * dist, Math.tan(el * MathUtils.DEG2RAD) * dist, -Math.cos(a) * dist);
+        o.rotation.y = -a + (flip < 0 ? Math.PI : 0); o.scale.setScalar(size); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix);
+      });
+      mesh.frustumCulled = false; this.rings.push({ mesh, speed }); this.clouds.add(mesh);
+    };
+    // Grote stapelwolken met ruimte ertussen, kleine plukjes ernaast en een lage bank ver weg.
+    ring(cumulus(3, 5, 1.25), 0.0011, [[-27, 300, 6.5, 15], [62, 290, 9, 13, -1], [148, 310, 7, 15], [-118, 300, 8, 14, -1]]);
+    ring(cumulus(11, 4, 0.95), 0.0016, [[17, 320, 9.5, 11], [-66, 300, 11, 9, -1], [104, 300, 6, 11], [-166, 310, 10, 10]]);
+    ring(cumulus(23, 2, 0.7), 0.0022, [[-6, 280, 14, 5], [39, 290, 16, 5.5, -1], [-46, 285, 17, 4.5], [84, 300, 15, 5], [-95, 290, 16, 5, -1], [126, 290, 14, 5.5], [-142, 285, 17, 5], [172, 290, 15, 5, -1]]);
+    ring(cumulus(41, 6, 0.6), 0.0006, [[-14, 400, 1.2, 14], [36, 400, 1.0, 16, -1], [-52, 400, 1.3, 15], [88, 400, 1.1, 14], [-96, 400, 1.2, 16, -1], [134, 400, 1.0, 15], [-146, 400, 1.2, 14], [180, 400, 1.1, 16]]);
   }
 
-  update(time: number) {
-    for (const { mesh, spots } of this.flocks) {
-      for (let i = 0; i < spots.length; i++) {
-        const c = spots[i];
-        this.o.position.set(((c.x + time * c.v + 260) % 520) - 260, c.y + Math.sin(time * 0.2 + i) * 0.8, c.z);
-        this.o.rotation.y = c.flip > 0 ? 0.2 : 2.94;
-        this.o.scale.set(c.s, c.s * (0.82 + Math.sin(time * 0.17 + i * 2) * 0.015), c.s);
-        this.o.updateMatrix();
-        mesh.setMatrixAt(i, this.o.matrix);
+  update(time: number, camera: PerspectiveCamera) {
+    // Kijkt de camera omlaag, dan is er geen lucht in beeld en kosten de wolken niets.
+    this.clouds.visible = Math.asin(camera.getWorldDirection(this.look).y) * MathUtils.RAD2DEG + camera.fov / 2 > -3 && shared.uDeep.value < 0.5;
+    if (!reducedMotion()) for (const { mesh, speed } of this.rings) mesh.rotation.y = time * speed;
+  }
+}
+
+/**
+ * Stapelwolk: een paar grote bollen op een rij, met steeds kleinere bollen op hun schouders en een platte onderkant.
+ * `fold` = [luwte in de plooien, hoogte]; de normaal is deels die van de hele wolk, zodat licht en schaduw grote vlakken vormen.
+ */
+function cumulus(seed: number, heaps: number, tall: number): BufferGeometry {
+  const r = makeRandom(seed), balls: { x: number; y: number; z: number; r: number }[] = [];
+  const top = 0.3 + r() * 0.35, span = heaps * 0.92;
+  for (let i = 0; i < heaps; i++) {
+    const u = heaps > 1 ? i / (heaps - 1) : 0.5, s = 0.62 + 0.75 * Math.exp(-(((u - top) / 0.3) ** 2)) + r() * 0.12;
+    balls.push({ x: (u - 0.5) * span * 1.5, y: s * 0.42 * tall, z: (r() - 0.5) * 0.4, r: s });
+    if (s > 1.05) balls.push({ x: (u - 0.5) * span * 1.5 + (r() - 0.5) * 0.5, y: s * (0.42 + 0.62 * tall), z: (r() - 0.5) * 0.3, r: s * 0.74 });
+  }
+  for (const [parents, n, size] of [[balls.slice(), 7, 0.5], [balls.slice(), 3, 0.3]] as const) for (const b of parents) for (let i = 0; i < n; i++) {
+    const a = (i + r() * 0.7) / n * Math.PI * 2, e = 0.1 + r() * 1.15, s = b.r * size * (0.8 + r() * 0.45), d = b.r * 0.86;
+    balls.push({ x: b.x + Math.cos(a) * Math.cos(e) * d, y: Math.max(s * 0.35, b.y + Math.sin(e) * d), z: b.z + Math.sin(a) * Math.cos(e) * d, r: s });
+  }
+  const lo = Math.min(...balls.map((b) => b.x - b.r)), hi = Math.max(...balls.map((b) => b.x + b.r)), peak = Math.max(...balls.map((b) => b.y + b.r)), mid = (lo + hi) / 2, wide = (hi - lo) / 2;
+  const pos: number[] = [], nor: number[] = [], fold: number[] = [], idx: number[] = [], p = new Vector3(), n = new Vector3();
+  const shapes = [2, 5].map((k) => mergeVertices(new IcosahedronGeometry(1, k).deleteAttribute('uv').deleteAttribute('normal'), 1e-3));
+  for (const b of balls) {
+    const s = shapes[b.r > 0.55 ? 1 : 0], at = s.attributes.position, face = s.index!, near = balls.filter((q) => q !== b && Math.hypot(q.x - b.x, q.y - b.y, q.z - b.z) < (q.r + b.r) * 1.2), to = new Int32Array(at.count).fill(-1), shut: boolean[] = [];
+    const gap = (x: number, y: number, z: number) => near.reduce((m, q) => Math.min(m, Math.hypot(x - q.x, y - q.y, z - q.z) - q.r), 9);
+    for (let i = 0; i < at.count; i++) { p.fromBufferAttribute(at, i).multiplyScalar(b.r); const y = p.y + b.y; shut.push(gap(p.x + b.x, y, p.z + b.z) < -0.02 || y < -b.r * 0.5); }
+    for (let t = 0; t < face.count; t += 3) {
+      const tri = [face.getX(t), face.getX(t + 1), face.getX(t + 2)];
+      if (tri.every((i) => shut[i])) continue; // helemaal binnenin een andere bol
+      for (const i of tri) {
+        if (to[i] < 0) {
+          to[i] = pos.length / 3; p.fromBufferAttribute(at, i);
+          const x = b.x + p.x * b.r, y = b.y + p.y * b.r, z = b.z + p.z * b.r, under = y < 0;
+          n.set((x - mid) / wide, (y / peak - 0.32) * 1.5, z / 1.5).normalize().lerp(p, 0.55); if (under) n.lerp(p.set(0, -1, 0), 0.8);
+          n.normalize(); pos.push(x, under ? y * 0.16 : y, z); nor.push(n.x, n.y, n.z); fold.push(clamp(gap(x, y, z) / (b.r * 0.34)), Math.max(0, y) / peak);
+        }
+        idx.push(to[i]);
       }
-      mesh.instanceMatrix.needsUpdate = true;
     }
   }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new Float32BufferAttribute(nor, 3)); g.setAttribute('fold', new Float32BufferAttribute(fold, 2)); g.setIndex(idx);
+  return g;
 }

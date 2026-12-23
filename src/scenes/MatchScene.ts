@@ -1,4 +1,4 @@
-import { Color, Euler, Group, Mesh, Quaternion, SphereGeometry, TorusGeometry, Vector3, type Fog } from 'three';
+import { Color, Euler, Group, Mesh, Quaternion, SphereGeometry, TorusGeometry, Vector3 } from 'three';
 import { Actor } from '../characters/Actor';
 import { characterById } from '../characters/roster';
 import { bud, paint, sweep, TAU } from './shapes';
@@ -464,11 +464,11 @@ export class MatchScene {
     shared.uCut.value.lerp(p, k(6));
     shared.uCutRadius.value = lerp(shared.uCutRadius.value, inCave ? 26 : 0, k(4));
     this.world.light.dim = lerp(this.world.light.dim, inCave ? 1 : 0, k(3));
-    const fog = this.world.scene.fog as Fog; fog.near = lerp(fog.near, this.overview ? 190 * this.engine.fit : this.intro ? 190 : 95, k(3));
-    fog.far = fog.near + 305; // op smalle schermen hangt de kaartcamera hoger
+    // Van grote hoogte moet de mist wijken; op smalle schermen hangt de kaartcamera nog hoger.
+    this.world.light.reach = lerp(this.world.light.reach, this.overview ? 2.6 * this.engine.fit : this.intro ? 2 : 1, k(3));
   }
   /** Gewoon daglicht, voor alles buiten het speelbord. */
-  private daylight() { this.world.light.dim = 0; shared.uCutRadius.value = 0; Object.assign(this.world.scene.fog as Fog, { near: 95, far: 400 }); }
+  private daylight() { Object.assign(this.world.light, { dim: 0, reach: 1 }); shared.uCutRadius.value = 0; }
 
   private spin(a: number) { return TURNED.setFromAxisAngle(UP, a).multiply(FLAT); }
 

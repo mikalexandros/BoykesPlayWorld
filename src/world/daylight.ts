@@ -1,7 +1,82 @@
-import type { DirectionalLight, HemisphereLight } from 'three';
+import { Color, MathUtils, Vector3, type DirectionalLight, type Fog, type HemisphereLight, type Scene } from 'three';
+import { clamp, lerp } from '../core/noise';
+import { shared } from './materials';
 
 /** Vaste lichtstanden. Eén race is één dag: van `ochtend` bij de start tot `avond` op het Kokosfeest. */
 export type LightName = 'ochtend' | 'dag' | 'goud' | 'avond' | 'onderwater';
+
+/** Lucht van boven naar de horizon, zonneschijf en gloed, wolken van licht naar donker, zee van strand naar einder, mist en lampen. */
+const TINTS = ['zenith', 'high', 'low', 'horizon', 'disc', 'glare', 'cloudLit', 'cloudMid', 'cloudShade', 'shallow', 'lagoon', 'open', 'deep', 'far', 'foam', 'glint', 'fog', 'sun', 'sky', 'ground'] as const;
+/**
+ * Getallen: sterkte van zon en hemellicht, schaduwtint, richting van het zonlicht, plek van de schijf aan de hemel (graden vanaf het noorden, hoogte),
+ * plek van de maan, sterren, lampen, begin en eind van de mist, spiegeling, baan van licht over het water en golvend licht.
+ */
+const DIALS = ['beam', 'fill', 'shadeR', 'shadeG', 'shadeB', 'dirX', 'dirY', 'dirZ', 'sunAz', 'sunEl', 'moonAz', 'moonEl', 'stars', 'dusk', 'near', 'reachTo', 'mirror', 'trail', 'deepLight'] as const;
+type Tint = (typeof TINTS)[number]; type Dial = (typeof DIALS)[number];
+type Mood = Record<Tint, number> & Record<Dial, number>;
+
+const MOODS: Record<LightName | 'grot', Mood> = {
+  ochtend: {
+    zenith: 0x4fa9ee, high: 0x79c2f4, low: 0xb4e0f6, horizon: 0xffefc9, disc: 0xfffbe6, glare: 0xffe08a, cloudLit: 0xfffaec, cloudMid: 0xdfe9f7, cloudShade: 0xadc4e8,
+    shallow: 0x8ceede, lagoon: 0x3bd2d6, open: 0x2f9fe4, deep: 0x2b74cc, far: 0x74bdea, foam: 0xffffff, glint: 0xd8fbff, fog: 0xbfe3f5, sun: 0xffe3a6, sky: 0xc9defd, ground: 0xa79cd6,
+    beam: 2.5, fill: 1.6, shadeR: 0.98, shadeG: 0.96, shadeB: 1.12, dirX: 0.62, dirY: 0.62, dirZ: 0.5, sunAz: 36, sunEl: 11, moonAz: -20, moonEl: -14, stars: 0, dusk: 0, near: 70, reachTo: 420, mirror: 0.5, trail: 0.35, deepLight: 0,
+  },
+  dag: {
+    zenith: 0x2b8cec, high: 0x3fa3f3, low: 0x7fcbfb, horizon: 0xb9e7ff, disc: 0xffffff, glare: 0xfff6cf, cloudLit: 0xffffff, cloudMid: 0xdbebfc, cloudShade: 0xa3c3ef,
+    shallow: 0x7deadb, lagoon: 0x2fd0d6, open: 0x1c8fe0, deep: 0x1f63c4, far: 0x3a94e2, foam: 0xffffff, glint: 0xbdf6ff, fog: 0xa8dcfb, sun: 0xfff0d2, sky: 0xc4dcff, ground: 0x9d98d8,
+    beam: 2.55, fill: 1.62, shadeR: 0.98, shadeG: 0.96, shadeB: 1.14, dirX: -0.36, dirY: 0.8, dirZ: 0.48, sunAz: 8, sunEl: 52, moonAz: -20, moonEl: -14, stars: 0, dusk: 0, near: 80, reachTo: 440, mirror: 0.45, trail: 0, deepLight: 0,
+  },
+  goud: {
+    zenith: 0x2a83d0, high: 0x4fb0d8, low: 0xa6dcc4, horizon: 0xffcf73, disc: 0xfff4c4, glare: 0xffb93e, cloudLit: 0xfff1c6, cloudMid: 0xf8c98a, cloudShade: 0x9aa0d6,
+    shallow: 0x8fe9cc, lagoon: 0x36cbc6, open: 0x2391d2, deep: 0x2465b6, far: 0x6db6cc, foam: 0xfffbe8, glint: 0xffeeb0, fog: 0xc6e2cf, sun: 0xffc774, sky: 0xc6d2f4, ground: 0xa48cc8,
+    beam: 2.75, fill: 1.5, shadeR: 1.0, shadeG: 0.93, shadeB: 1.18, dirX: -0.74, dirY: 0.52, dirZ: 0.44, sunAz: -28, sunEl: 9, moonAz: 24, moonEl: -10, stars: 0, dusk: 0.35, near: 75, reachTo: 420, mirror: 0.55, trail: 1, deepLight: 0,
+  },
+  avond: {
+    zenith: 0x1b2168, high: 0x2f3798, low: 0x5b50b6, horizon: 0xffa94f, disc: 0xffc46a, glare: 0xff8a3c, cloudLit: 0x8f86dc, cloudMid: 0x5e58b8, cloudShade: 0x3d3a92,
+    shallow: 0x58cfca, lagoon: 0x2fa2c4, open: 0x2a6cbc, deep: 0x27459c, far: 0x55509f, foam: 0xdfe6ff, glint: 0xc9d2ff, fog: 0x4a4aa2, sun: 0xcfdcff, sky: 0x9fb0ff, ground: 0x6c5cc0,
+    beam: 1.35, fill: 1.5, shadeR: 0.96, shadeG: 0.95, shadeB: 1.12, dirX: -0.42, dirY: 0.74, dirZ: 0.52, sunAz: -44, sunEl: -7, moonAz: 21, moonEl: 15, stars: 1, dusk: 1, near: 60, reachTo: 400, mirror: 0.6, trail: 0.9, deepLight: 0,
+  },
+  onderwater: {
+    zenith: 0x7ff0e0, high: 0x35c8cf, low: 0x1c9cc0, horizon: 0x167fae, disc: 0xe8fff4, glare: 0xb8fff0, cloudLit: 0x35c8cf, cloudMid: 0x2ab4c6, cloudShade: 0x1c9cc0,
+    shallow: 0x6fe6d8, lagoon: 0x2fd0d6, open: 0x1ea2cc, deep: 0x15689e, far: 0x167fae, foam: 0xd9fff6, glint: 0xb8fff0, fog: 0x1c8fb6, sun: 0xd2fff0, sky: 0x9af0f0, ground: 0x2a62ae,
+    beam: 1.7, fill: 1.7, shadeR: 0.9, shadeG: 1.0, shadeB: 1.1, dirX: -0.18, dirY: 0.95, dirZ: 0.26, sunAz: 0, sunEl: 80, moonAz: -20, moonEl: -40, stars: 0, dusk: 0.25, near: 12, reachTo: 78, mirror: 0.2, trail: 0, deepLight: 1,
+  },
+  grot: {
+    zenith: 0x1b2168, high: 0x2f3798, low: 0x4a48ae, horizon: 0x5e5cc4, disc: 0xffffff, glare: 0x8f86dc, cloudLit: 0x8f86dc, cloudMid: 0x5e58b8, cloudShade: 0x3d3a92,
+    shallow: 0x4cc6cc, lagoon: 0x2a96bc, open: 0x2560b0, deep: 0x243f94, far: 0x3d4aa0, foam: 0xd8e4ff, glint: 0xb0d8ff, fog: 0x3f46a4, sun: 0xb8e6ff, sky: 0xa4b4ff, ground: 0x7a62dc,
+    beam: 1.3, fill: 1.55, shadeR: 0.96, shadeG: 0.92, shadeB: 1.14, dirX: -0.3, dirY: 0.88, dirZ: 0.36, sunAz: 0, sunEl: 52, moonAz: -20, moonEl: -14, stars: 0, dusk: 1, near: 45, reachTo: 260, mirror: 0.4, trail: 0, deepLight: 0,
+  },
+};
+/** De dag als opeenvolging van standen, met hun plek op de schaal van 0 tot 1. */
+const DAY: readonly (readonly [number, LightName])[] = [[0, 'ochtend'], [0.35, 'dag'], [0.7, 'goud'], [1, 'avond']];
+
+/** Uniforms voor lucht, wolken en zee. */
+export const day = {
+  ...(Object.fromEntries(TINTS.map((k) => [k, { value: new Color() }])) as Record<Tint, { value: Color }>),
+  /** Richting naar het zonlicht (na zonsondergang: het maanlicht), voor de lichte kant van wolken en golven. */
+  uBeam: { value: new Vector3() }, uSun: { value: new Vector3() }, uMoon: { value: new Vector3() },
+  /** x = sterren, y = spiegeling, z = lichtbaan op het water, w = onder water. */
+  uStars: { value: 0 }, uMirror: { value: 0 }, uTrail: { value: 0 },
+};
+
+const N = TINTS.length * 3, SIZE = N + DIALS.length, tmp = new Color();
+/** Kleuren mengen we in Oklab: daar blijft een overgang van blauw naar goud helder in plaats van grauw. */
+function encode(m: Mood): Float32Array {
+  const out = new Float32Array(SIZE);
+  TINTS.forEach((k, i) => {
+    const { r, g, b } = tmp.setHex(m[k]), l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), a = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    out.set([0.2104542553 * l + 0.793617785 * a - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * a + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * a - 0.808675766 * s], i * 3);
+  });
+  DIALS.forEach((k, i) => { out[N + i] = m[k]; });
+  return out;
+}
+const decode = (v: Float32Array, i: number, to: Color) => {
+  const L = v[i], A = v[i + 1], B = v[i + 2], l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3, m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3, s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
+  return to.setRGB(Math.max(0, 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s), Math.max(0, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s), Math.max(0, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s));
+};
+const CODE = Object.fromEntries(Object.entries(MOODS).map(([k, m]) => [k, encode(m)])) as Record<keyof typeof MOODS, Float32Array>;
+const blend = (v: Float32Array, to: Float32Array, k: number) => { if (k > 0) for (let i = 0; i < SIZE; i++) v[i] += (to[i] - v[i]) * k; };
+const aim = (to: Vector3, az: number, el: number) => to.set(Math.sin(az * MathUtils.DEG2RAD) * Math.cos(el * MathUtils.DEG2RAD), Math.sin(el * MathUtils.DEG2RAD), -Math.cos(az * MathUtils.DEG2RAD) * Math.cos(el * MathUtils.DEG2RAD));
 
 /** Zon, lucht, mist en zee veranderen samen, zodat elk moment van de dag één sfeer heeft. */
 export class Daylight {
@@ -9,12 +84,50 @@ export class Daylight {
   dusk = 0;
   /** 0 = buiten, 1 = in de grot. */
   dim = 0;
-  constructor(private sun: DirectionalLight, private hemi: HemisphereLight) {}
+  /** Zicht: 1 = gewoon, groter = de mist wijkt, voor de kaart en verre vluchten. */
+  reach = 1;
+  /** Richting naar het licht dat schaduw geeft. */
+  readonly beam = new Vector3();
+  private moment = 0.35; private wet = 0;
+  private from = [0.35, 0]; private goal = [0.35, 0]; private age = 1; private span = 0;
+  private now = new Float32Array(SIZE);
+  constructor(private sun: DirectionalLight, private hemi: HemisphereLight, private scene: Scene) { this.apply(); }
 
   /** Vloeiend naar een vaste stand, of naar een moment van de dag (0 = ochtend, 1 = avond). */
-  to(_target: LightName | number, _seconds = 3) {}
+  to(target: LightName | number, seconds = 3) {
+    this.from = [this.moment, this.wet];
+    this.goal = target === 'onderwater' ? [this.goal[0], 1] : [typeof target === 'number' ? clamp(target) : DAY.find(([, name]) => name === target)![0], 0];
+    this.age = 0; this.span = seconds;
+    if (seconds <= 0) this.update(0);
+  }
   /** Meteen, voor achter een overgang. */
   snap(target: LightName | number) { this.to(target, 0); }
 
-  update(_dt: number) { this.sun.intensity = 2.95 - this.dim * 1.5; this.hemi.intensity = 1.65 - this.dim * 0.3; }
+  update(dt: number) {
+    if (this.age < 1) {
+      this.age = this.span > 0 ? Math.min(1, this.age + dt / this.span) : 1;
+      const k = this.age * this.age * (3 - 2 * this.age);
+      this.moment = lerp(this.from[0], this.goal[0], k); this.wet = lerp(this.from[1], this.goal[1], k);
+    }
+    this.apply();
+  }
+
+  private apply() {
+    const v = this.now; let i = 0;
+    while (i < DAY.length - 2 && this.moment > DAY[i + 1][0]) i++;
+    v.set(CODE[DAY[i][1]]);
+    blend(v, CODE[DAY[i + 1][1]], (this.moment - DAY[i][0]) / (DAY[i + 1][0] - DAY[i][0]));
+    blend(v, CODE.onderwater, this.wet); blend(v, CODE.grot, this.dim);
+    TINTS.forEach((k, n) => decode(v, n * 3, day[k].value));
+    const at = (k: number) => v[N + k], fog = this.scene.fog as Fog;
+    this.sun.color.copy(day.sun.value); this.sun.intensity = at(0);
+    this.hemi.color.copy(day.sky.value); this.hemi.groundColor.copy(day.ground.value); this.hemi.intensity = at(1);
+    shared.uShade.value.setRGB(at(2), at(3), at(4));
+    this.beam.set(at(5), at(6), at(7)).normalize(); day.uBeam.value.copy(this.beam);
+    aim(day.uSun.value, at(8), at(9)); aim(day.uMoon.value, at(10), at(11));
+    day.uStars.value = at(12); this.dusk = shared.uDusk.value = at(13);
+    fog.color.copy(day.fog.value); fog.near = at(14) * this.reach; fog.far = at(15) * this.reach;
+    day.uMirror.value = at(16); day.uTrail.value = at(17); shared.uDeep.value = at(18);
+    this.scene.environmentIntensity = 0.32 * at(1);
+  }
 }
