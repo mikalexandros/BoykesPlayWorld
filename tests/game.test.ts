@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Scorebook } from '../src/game/awards';
 import { distancesToFinish } from '../src/game/board';
 import { Match, type GameEvent, type PlayerState } from '../src/game/match';
 import { botCommand } from '../src/game/ai';
@@ -375,5 +376,37 @@ describe('voorwerpen', () => {
     expect(visits / n / 4).toBeGreaterThan(2); expect(visits / n / 4).toBeLessThan(5);
     for (const { id } of ITEMS) expect(used.get(id) ?? 0, id).toBeGreaterThan(n * 0.3);
     for (const w of wins) { expect(w / n).toBeGreaterThan(0.17); expect(w / n).toBeLessThan(0.33); }
+  });
+});
+
+describe('prijzen na de finish', () => {
+  const prizes = (seed: number) => { const { m, log } = play(seed), book = new Scorebook(4); book.add(log); return { m, log, list: book.awards(m.state.winner!, m.state.players.map((p) => p.gems)) }; };
+  it('kloppen met wat er gebeurde en gaan bijna altijd naar drie verschillende spelers', () => {
+    let three = 0, apart = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const { m, log, list } = prizes(seed);
+      expect(new Set(list.map((a) => a.id)).size).toBe(list.length);
+      if (list.length === 3) three++;
+      if (new Set(list.map((a) => a.player)).size === list.length) apart++;
+      for (const a of list) {
+        if (a.id === 'kampioen') expect(a.text).toContain(String(log.filter((e) => e.type === 'minigameWon' && e.ranking[0] === a.player).length));
+        if (a.id === 'rijk') expect(a.text).toContain(String(Math.max(...m.state.players.map((p) => p.gems))));
+        if (a.id === 'schavuit') expect(a.text).toContain(String(log.filter((e) => e.type === 'used' && e.player === a.player && itemInfo(e.item).kind === 'streek').length));
+      }
+    }
+    expect(three).toBeGreaterThan(55); expect(apart).toBeGreaterThan(50);
+  });
+  it('slaan de winnaar van de race over zolang een ander ook iets bijzonders deed', () => {
+    const book = new Scorebook(4), won = (player: number): GameEvent => ({ type: 'minigameWon', player, ranking: [player], prize: true });
+    // Speler 0 is overal de beste in, behalve in pech, uitgeven en gems overhouden.
+    book.add([won(0), won(0), won(0), ...Array.from({ length: 4 }, (): GameEvent => ({ type: 'used', player: 0, item: 'krab', target: 1, blocked: false })),
+      { type: 'back', player: 1, amount: 6, path: [6, 5, 4, 3, 2, 1] }, { type: 'bought', player: 2, item: 'wissel', price: 25 }, { type: 'effect', player: 0, amount: 12, path: Array<number>(12).fill(1), gems: [] }]);
+    expect(book.awards(0, [5, 5, 5, 20]).map((a) => a.player).sort()).toEqual([1, 2, 3]);
+    expect(book.awards(0, [9, 9, 9, 9]).filter((a) => a.id === 'rijk')).toEqual([]);
+  });
+  it('zijn op elk apparaat hetzelfde, ook als de events in andere porties binnenkomen', () => {
+    const { m, log, list } = prizes(7), book = new Scorebook(4);
+    for (const e of log) book.add([e]);
+    expect(book.awards(m.state.winner!, m.state.players.map((p) => p.gems))).toEqual(list);
   });
 });
