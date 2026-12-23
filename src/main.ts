@@ -3,6 +3,7 @@ import '@fontsource-variable/grandstander/wght.css';
 import './ui/style.css';
 import './ui/hud.css';
 import './ui/mini.css';
+import { DefaultLoadingManager } from 'three';
 import { loadCharacters } from './characters/model';
 import { audio } from './core/audio';
 import { Engine } from './core/Engine';
@@ -10,66 +11,101 @@ import { startPad } from './core/pad';
 import { MatchScene } from './scenes/MatchScene';
 import { MenuScene } from './scenes/MenuScene';
 import { makePortraits } from './scenes/portraits';
-import { settings } from './core/settings';
+import { reducedMotion, settings } from './core/settings';
 import { LocalLink, type Link } from './net/link';
 import type { Room } from './net/room';
 import { cleanCode } from './net/wire';
 import { characterById } from './characters/roster';
-import { charactersScreen, menuScreen, onlineScreen, roomScreen, settingsScreen, setupScreen, type Screen } from './ui/screens';
+import { startCursor } from './ui/cursor';
+import { charactersScreen, menuScreen, onlineScreen, punch, roomScreen, settingsScreen, setupScreen, titleScreen, type Screen } from './ui/screens';
+import { wipe, type WipeKind } from './ui/wipe';
 import { World } from './world/World';
 
 const ui = document.querySelector<HTMLElement>('#ui')!;
 const loader = document.querySelector<HTMLElement>('#loader')!;
-const nextFrame = () => new Promise((r) => setTimeout(r, 30));
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Het treintje op het laadscherm staat zo ver als het laden echt is. Even ademen voor zwaar werk, zodat het onderweg is terwijl de browser rekent. */
+const train = loader.querySelector<HTMLElement>('.rit')!, status = loader.querySelector('p')!;
+let reached = 0;
+const arrive = (part: number) => { reached = Math.max(reached, part); train.style.transform = `translateX(${(reached * 100).toFixed(1)}%)`; };
+const ride = (part: number, text: string) => { status.textContent = text; arrive(part); return pause(60); };
 
 async function boot() {
+  // De personages zijn de grootste download: die rijden mee van 5 tot 40 procent
+  DefaultLoadingManager.onProgress = (_url, loaded, total) => arrive(0.05 + 0.35 * loaded / Math.max(total, 4));
   const characters = loadCharacters().catch((cause: unknown) => { throw new Error('modellen', { cause }); });
   characters.catch(() => {});
   // Heel even op het lettertype wachten, zodat het menu niet van letter verspringt.
-  await Promise.race([document.fonts.load('40px "Cherry Bomb One"'), new Promise((r) => setTimeout(r, 800))]);
-  await nextFrame();
+  await Promise.race([document.fonts.load('40px "Cherry Bomb One"'), pause(800)]);
+  await ride(0.12, 'Rails leggen over zee…');
   const world = new World();
+  await ride(0.55, 'Slingers ophangen…');
   const engine = new Engine(document.querySelector('canvas')!, world.scene, world.sun.shadow, (on) => { world.sun.castShadow = on; });
-  // Tussendoor ademen, zodat de lader blijft draaien.
-  await nextFrame();
+  await ride(0.66, 'Koffers op het perron zetten…');
   await characters;
+  await ride(0.78, 'Iedereen even wakker maken…');
   const portraits = makePortraits(engine.renderer, world.scene.environment);
-  await nextFrame();
+  await ride(0.9, 'Kaartjes drukken…');
   const menu = new MenuScene(engine, world);
-  let match: MatchScene | null = null;
+  let match: MatchScene | null = null, screen: Screen | 'race' = 'title', leaving = false;
 
+  const live = () => [...ui.children].at(-1) as HTMLElement | undefined;
   const swap = (el: HTMLElement) => {
     for (const old of [...ui.children]) { old.classList.add('out'); old.setAttribute('inert', ''); setTimeout(() => old.remove(), 320); }
     ui.append(el);
+    el.querySelector<HTMLElement>('[data-focus]:not([hidden])')?.focus({ preventScroll: true });
   };
   let room: Room | null = null;
   const go = (s: Screen) => {
     if (s !== 'room') { room?.leave(); room = null; }
-    swap(s === 'menu' ? menuScreen(go) : s === 'settings' ? settingsScreen(go)
-      : s === 'online' ? onlineScreen(go, world.map.board, enter, invite)
-      : s === 'room' ? roomScreen(go, portraits, room!)
-      : s === 'setup' ? setupScreen(go, portraits, startLocal) : charactersScreen(go, portraits, (id) => menu.pick(id)));
-    invite = '';
+    screen = s;
+    // Eerst het decor: de schermen hangen hun kaartjes aan de helden
     void menu.go(s);
+    swap(s === 'title' ? titleScreen(begin) : s === 'menu' ? menuScreen(go) : s === 'settings' ? settingsScreen(go)
+      : s === 'online' ? onlineScreen(go, world.map.board, enter, invite)
+      : s === 'room' ? roomScreen(go, menu, room!)
+      : s === 'setup' ? setupScreen(go, menu, () => void depart(startLocal)) : charactersScreen(go, portraits, menu));
+    invite = '';
   };
+  /** De eerste druk: het geluid mag aan en de borden zwaaien in beeld. */
+  const begin = () => { if (screen !== 'title') return; audio.play('start'); go('menu'); };
+
   /** Wedstrijd weg, terug in het menudecor. */
   const leaveMatch = () => { match?.dispose(); match = null; menu.returned(); audio.scene('menu'); };
   const start = (link: Link, exit: (again: boolean) => void) => {
     match?.dispose();
-    menu.leave();
+    menu.leave(); screen = 'race';
     match = new MatchScene(engine, world, portraits, link, exit);
     swap(match.hud.root);
     void match.run();
   };
+  /** Kaartjes knippen, fluiten, en in een wolk stoom de race in. Tijdens een race begint de volgende meteen. */
+  const depart = async (race: () => void) => {
+    if (leaving) return;
+    const el = live();
+    if (match || !el) return race();
+    leaving = true; el.classList.add('vertrekt'); el.setAttribute('inert', '');
+    await menu.depart((slot) => punch(el, slot));
+    const open = await wipe('stoom');
+    leaving = false; race(); open();
+  };
+  /** Weg van de uitslag achter een gordijn. Is er intussen al een nieuwe race begonnen, dan blijft die staan. */
+  const behind = async (kind: WipeKind, act: () => void) => {
+    if (leaving) return;
+    leaving = true;
+    const old = match, open = await wipe(kind);
+    leaving = false; if (match === old) act(); open();
+  };
   const startLocal = () => {
     const seats = settings.characters.map((character, i) => ({ character, name: characterById(character).name, human: settings.humans[i], local: settings.humans[i] }));
-    start(new LocalLink({ seed: (Math.random() * 2 ** 31) | 0, tileEffects: settings.tileEffects, seats }), (again) => { if (again) return startLocal(); leaveMatch(); go('menu'); });
+    start(new LocalLink({ seed: (Math.random() * 2 ** 31) | 0, tileEffects: settings.tileEffects, seats }), (again) => void behind(again ? 'stoom' : 'golf', () => { if (again) return startLocal(); leaveMatch(); go('menu'); }));
   };
   /** Binnen in een online kamer: vanaf hier bepaalt de kamer wanneer een race begint. */
   const enter = (r: Room) => {
     room = r;
-    r.onStart = (link) => start(link, (again) => { leaveMatch(); go(again ? 'room' : 'menu'); });
-    r.onClosed = (reason) => { if (room !== r) return; room = null; if (match) leaveMatch(); go('online'); [...ui.children].at(-1)?.dispatchEvent(new CustomEvent('melding', { detail: reason })); };
+    r.onStart = (link) => void depart(() => { if (room === r) start(link, (again) => void behind('golf', () => { leaveMatch(); go(again ? 'room' : 'menu'); })); });
+    r.onClosed = (reason) => { if (room !== r) return; room = null; if (match) leaveMatch(); go('online'); live()?.dispatchEvent(new CustomEvent('melding', { detail: reason })); };
     go('room');
   };
   /** Kamercode uit een gedeelde link. */
@@ -80,25 +116,33 @@ async function boot() {
   for (const type of ['pointerdown', 'click']) addEventListener(type, () => audio.unlock());
   addEventListener('keydown', (e) => {
     audio.unlock();
-    const live = [...ui.children].at(-1);
-    if (e.key === 'Escape') { const b = [...(live?.querySelectorAll<HTMLElement>('[data-back]') ?? [])].at(-1); if (b) b.click(); else match?.back(); }
-    if (e.code === 'Space' && !live?.matches('.mapmode') && !live?.querySelector('.overlay') && !(e.target as HTMLElement).closest('button, input')) { const b = live?.querySelector<HTMLElement>('.roll'); if (b) { e.preventDefault(); b.click(); } }
+    const el = live(), target = e.target as HTMLElement;
+    // Een ingehouden toets mag niet doorklikken op de knop die net verscheen
+    if (e.repeat && (e.key === 'Enter' || e.key === ' ') && target.closest('button')) { e.preventDefault(); return; }
+    if (screen === 'title' && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(Shift|Control|Alt|Meta|F\d+)$/.test(e.key)) { e.preventDefault(); begin(); return; }
+    if (e.key === 'Escape' && !leaving) { const b = [...(el?.querySelectorAll<HTMLElement>('[data-back]') ?? [])].at(-1); if (b) b.click(); else match?.back(); }
+    if (e.code === 'Space' && !el?.matches('.mapmode') && !el?.querySelector('.overlay') && !target.closest('button, input')) { const b = el?.querySelector<HTMLElement>('.roll'); if (b) { e.preventDefault(); b.click(); } }
   });
 
-  startPad();
+  startPad(); startCursor();
   audio.scene('menu');
-  menu.enter();
-  if (invite) go('online'); else swap(menuScreen(go));
+  const first: Screen = invite ? 'online' : 'title';
+  menu.enter(first);
+  await ride(1, 'Instappen maar!');
+  // Het eerste beeld kost de meeste rekentijd; dat gebeurt nog achter het laadscherm
   engine.start();
-  loader.classList.add('out');
-  setTimeout(() => loader.remove(), 900);
+  await Promise.race([new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))), pause(1500)]);
+  await pause(reducedMotion() ? 0 : 420);
+  loader.classList.add('open');
+  setTimeout(() => loader.remove(), 1100);
+  go(first);
   if (import.meta.env.DEV) Object.assign(window, { __game: { engine, world, menu, audio, start: startLocal, get match() { return match; } } });
 }
 
 boot().catch((err) => {
   console.error(err);
   loader.classList.add('failed');
-  loader.querySelector('p')!.textContent = err instanceof Error && err.message === 'modellen'
+  status.textContent = err instanceof Error && err.message === 'modellen'
     ? 'De personages konden niet laden. Controleer je internetverbinding en laad de pagina opnieuw.'
     : 'De 3D-wereld kon niet starten. Controleer of WebGL aanstaat in je browser en laad de pagina opnieuw.';
 });

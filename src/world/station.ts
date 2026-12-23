@@ -10,6 +10,9 @@ import { disc, Joiner, Print, rounded, spot, type Fit, type Label } from './stat
 export const DECK = 1.74;
 export const onDeck = (x: number, z: number): Vector3 => V(STAGE.x + x, DECK, STAGE.z + z);
 
+/** Voorkant van het loket, waar de rij begint. */
+export const OFFICE = onDeck(4.6, -4.15);
+
 const PLANKS = [0xf9dcae, 0xf4d09c, 0xfce6c2, 0xf6d6a5], BEAM = 0xd39a62, PILE = 0xa06f4b;
 const WHITE = 0xfffaf0, CREAM = 0xfff1d4, IRON = 0x35509a, RED = 0xef4a3c, YELLOW = 0xffc61a, BLUE = 0x1789e6, GREEN = 0x35b45a, TEAL = 0x17b8b0, WOOD = 0xe0a868;
 

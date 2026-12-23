@@ -1,0 +1,55 @@
+import { Color, DynamicDrawUsage, IcosahedronGeometry, InstancedMesh, Matrix4, Quaternion, ShaderMaterial, Vector3 } from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/** Vlakke stripwolk: wit met één koele schaduwkant, op elk moment van de dag even fris. */
+const CLOUD = new ShaderMaterial({
+  vertexShader: `varying vec3 vN; varying vec3 vC; void main(){ vC = instanceColor; vN = normalize(mat3(viewMatrix * modelMatrix) * (mat3(instanceMatrix) * normal)); gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.); }`,
+  fragmentShader: `varying vec3 vN; varying vec3 vC; void main(){ float l = dot(normalize(vN), normalize(vec3(-.4,.8,.45))); gl_FragColor = vec4(vC * mix(vec3(.60,.76,.90), vec3(1.), smoothstep(-.12,.10,l)), 1.);
+    #include <colorspace_fragment>
+  }`,
+});
+
+interface Puff { on: boolean; p: Vector3; v: Vector3; age: number; life: number; size: number }
+export interface Burst { count?: number; size?: number; speed?: number; up?: number; life?: number; /** Straal van de kring waarin de wolkjes beginnen. */ ring?: number; /** Rechtop naar de kijker (voor het logo) in plaats van plat over de grond. */ upright?: boolean; color?: number }
+const N = 72;
+
+/** Dikke wolkjes bij een landing of een wissel: weinig, groot en kort. */
+export class Puffs extends InstancedMesh {
+  private all: Puff[] = Array.from({ length: N }, () => ({ on: false, p: new Vector3(), v: new Vector3(), age: 0, life: 1, size: 1 }));
+  private next = 0; private m = new Matrix4(); private q = new Quaternion(); private s = new Vector3(); private c = new Color();
+  constructor() {
+    super(mergeVertices(new IcosahedronGeometry(1, 3).deleteAttribute('uv').deleteAttribute('normal')), CLOUD, N);
+    this.geometry.computeVertexNormals();
+    this.instanceMatrix.setUsage(DynamicDrawUsage); this.frustumCulled = false; this.visible = false;
+    for (let i = 0; i < N; i++) { this.setMatrixAt(i, this.m.makeScale(0, 0, 0)); this.setColorAt(i, this.c.setHex(0xffffff)); }
+  }
+
+  burst(at: Vector3, { count = 7, size = 0.34, speed = 2.6, up = 0.9, life = 0.5, ring = 0.35, upright = false, color = 0xffffff }: Burst = {}) {
+    this.visible = true;
+    const turn = Math.random() * 6.28;
+    for (let k = 0; k < count; k++) {
+      const i = this.next++ % N, o = this.all[i], a = turn + (k + Math.random() * 0.4) / count * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), f = 0.7 + Math.random() * 0.5;
+      o.on = true; o.age = 0; o.life = life * (0.75 + Math.random() * 0.45); o.size = size * (0.6 + Math.random() * 0.6);
+      if (upright) { o.p.set(c * ring, s * ring * 0.35, 0); o.v.set(c * speed * f, Math.abs(s) * speed * 0.5 * f + up * f, 0); } else { o.p.set(c * ring, size * 0.3, s * ring); o.v.set(c * speed * f, up * f, s * speed * f); }
+      o.p.add(at); this.setColorAt(i, this.c.setHex(color));
+    }
+    this.instanceColor!.needsUpdate = true;
+  }
+
+  update(dt: number) {
+    if (!this.visible) return;
+    let any = false;
+    for (let i = 0; i < N; i++) {
+      const o = this.all[i];
+      if (!o.on) continue;
+      o.age += dt; const k = o.age / o.life;
+      if (k >= 1) { o.on = false; this.setMatrixAt(i, this.m.makeScale(0, 0, 0)); continue; }
+      any = true;
+      o.v.multiplyScalar(Math.max(0, 1 - dt * 5)); o.p.addScaledVector(o.v, dt);
+      // Schiet op tot volle maat en smelt dan weg
+      const g = k < 0.22 ? 1.12 * Math.sin(k / 0.22 * Math.PI / 2) : 1.12 * (1 - ((k - 0.22) / 0.78) ** 2);
+      this.setMatrixAt(i, this.m.compose(o.p, this.q, this.s.setScalar(o.size * g)));
+    }
+    this.instanceMatrix.needsUpdate = true; this.visible = any;
+  }
+}
