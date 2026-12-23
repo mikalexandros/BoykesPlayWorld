@@ -92,9 +92,9 @@ function cling(a: Actor, hold: Hold) {
     base(dt, time);
     if (hold.w < 0.01) return;
     for (const [joint, angles] of LIMBS) {
-      const i = rig.joints[joint], p = rig.parent[i], [x, y, z] = angles(hold.reach);
+      const i = rig.joints[joint], [x, y, z] = angles(hold.reach);
       q.setFromAxisAngle(X, x).premultiply(d.setFromAxisAngle(Y, y)).premultiply(d.setFromAxisAngle(Z, z));
-      bones[i].quaternion.slerp(q.premultiply(d.copy(p).invert()).multiply(p).multiply(rig.rest[i]), hold.w);
+      bones[i].quaternion.slerp(q.premultiply(rig.unparent[i]).multiply(rig.world[i]), hold.w);
     }
   };
 }
