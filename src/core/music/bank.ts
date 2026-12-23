@@ -1,12 +1,8 @@
 import { stereo } from './mixer';
-import { hall } from './hall';
-import { loops, record, rootOf, type Voice } from './samples';
+import { compute, loops, rootOf, type Job, type Voice } from './samples';
 import { RATE, type Work } from './synth';
 
 export interface Sample { buffer: AudioBuffer; root: number; loop: boolean; used: number }
-/** Eén klank op één toonhoogte, of de galm van de zaal op een bemonsteringssnelheid. */
-export type Job = [what: Voice | 'zaal', root: number];
-export const compute = ([what, root]: Job): Work => what === 'zaal' ? hall(root) : record(what, root);
 
 /** Zoveel opnamen liggen tegelijk bij de worker: hij hoeft dan niet op een druk beeld te wachten, en iets dringends kan nog voor. */
 const AHEAD = 6;
@@ -15,7 +11,7 @@ const ROOM = 72e6;
 
 /** Bewaart alle opnamen en laat ontbrekende uitrekenen, de dringendste eerst. */
 export class Bank {
-  private ready = new Map<string, Sample>(); private echo: Float32Array[] | null = null; private kept = new Set<string>(); private bytes = 0;
+  private ready = new Map<string, Sample>(); private echo: ((data: Float32Array[]) => void) | null = null; private kept = new Set<string>(); private bytes = 0;
   private queue: Job[] = [];
   private busy = new Map<string, Job>();
   /** `null` = deze browser kan het niet; dan rekenen we zelf tussen de beelden door. */
@@ -29,8 +25,8 @@ export class Bank {
     return s;
   }
   has(voice: Voice, midi = 60) { return this.ready.has(voice + rootOf(voice, midi)); }
-  /** De galm van de zaal, of niets zolang die nog wordt uitgerekend. */
-  hall(rate: number) { if (!this.echo) this.ask([['zaal', rate]], true); return this.echo; }
+  /** Rekent de galm van de zaal uit en geeft hem door zodra hij er is. */
+  hall(rate: number, then: (data: Float32Array[]) => void) { this.echo = then; this.ask([['zaal', rate]], true); }
 
   /** Vraagt opnamen aan: dringend = vooraan in de rij. `keep` = blijft altijd klaarliggen. */
   want(list: Iterable<readonly [Voice, number]>, urgent = true, keep = false) { this.ask([...list].map(([v, m]): Job => [v, rootOf(v, m)]), urgent, keep); }
@@ -71,7 +67,7 @@ export class Bank {
   };
   private store([what, root]: Job, data: Float32Array[]) {
     const key = what + root;
-    if (what === 'zaal') this.echo = data;
+    if (what === 'zaal') this.echo!(data);
     else {
       this.ready.set(key, { buffer: stereo(data, RATE), root, loop: loops(what), used: performance.now() });
       this.bytes += data.length * data[0].length * 4; if (this.bytes > ROOM) this.tidy();

@@ -9,7 +9,7 @@ export class Mixer {
   /** Zakt even weg als een effect alle aandacht vraagt. */
   private ducks: GainNode[]; private low = { until: -1, to: 1 };
   /** Alles wat in de zaal moet klinken, wat eruit komt, en hoeveel daarvan de grot in gaat. */
-  private room: GainNode; private damp: BiquadFilterNode; private cave: GainNode; private built = false;
+  private room: GainNode; private damp: BiquadFilterNode; private cave: GainNode;
 
   constructor(readonly ctx: BaseAudioContext) {
     const c = ctx, gain = (v = 1) => { const g = c.createGain(); g.gain.value = v; return g; };
@@ -39,11 +39,10 @@ export class Mixer {
     const busy = at < this.low.until, low = this.low = { until: Math.max(at + seconds, this.low.until), to: busy ? Math.min(to, this.low.to) : to };
     for (const { gain } of this.ducks) { gain.cancelScheduledValues(at); gain.setTargetAtTime(low.to, at, 0.05); gain.setTargetAtTime(1, low.until, 0.35); }
   }
-  /** Hangt de galm op zodra hij is uitgerekend. Tot dan klinkt alles nog even droog. */
-  build(bank: Bank) {
-    const c = this.ctx, data = this.built ? null : bank.hall(c.sampleRate); if (!data) return;
-    const echo = c.createConvolver(), sum = c.createGain(), sides = c.createChannelMerger(2); this.built = true;
-    echo.buffer = stereo(data, c.sampleRate); this.room.connect(echo).connect(this.damp); echo.connect(this.cave); sum.gain.value = -0.5;
+  /** Hangt de galm op, eenmalig. Tot dan klinkt alles droog. */
+  build(hall: Float32Array[]) {
+    const c = this.ctx, echo = c.createConvolver(), sum = c.createGain(), sides = c.createChannelMerger(2);
+    echo.buffer = stereo(hall, c.sampleRate); this.room.connect(echo).connect(this.damp); echo.connect(this.cave); sum.gain.value = -0.5;
     // De grot: wat uit de zaal komt gaat rond door vier tunnels die elkaar bij elke ronde weer voeden. Zo'n staart van seconden kost bijna niets.
     for (const [i, t] of [0.0613, 0.0797, 0.0971, 0.1139].entries()) {
       const tunnel = c.createDelay(0.2), stone = c.createBiquadFilter(), keep = c.createGain();

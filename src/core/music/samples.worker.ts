@@ -1,4 +1,4 @@
-import { compute, type Job } from './bank';
+import { compute, type Job } from './samples';
 
 /** Rekent opnamen uit op een andere processorkern, zodat het spel er niets van merkt. */
 onmessage = ({ data: job }: MessageEvent<Job>) => {

@@ -120,4 +120,4 @@ export function arrange(song: Song, pass: number, part: number): Stretch {
 }
 
 /** Aanloopje van vier zestienden waarmee een nieuwe bezetting zich meldt, uitkomend op de maatstreep. */
-export const pickup = (voice: Tonal, key: number): Pick<Hit, 'voice' | 'midi' | 'vel'>[] => [0, 1, 2, 4].map((step, i) => ({ voice, midi: pentatonic(key, step, (voice === 'twang' || voice === 'horn' ? 48 : 60)) + (SOLO[voice] ?? 0) + (voice === 'twang' ? 12 : 0), vel: 0.34 + i * 0.1 }));
+export const pickup = (voice: Tonal, key: number): Pick<Hit, 'voice' | 'midi' | 'vel' | 'attack'>[] => [0, 1, 2, 4].map((step, i) => ({ voice, midi: pentatonic(key, step, (voice === 'twang' || voice === 'horn' ? 48 : 60)) + (SOLO[voice] ?? 0) + (voice === 'twang' ? 12 : 0), vel: 0.34 + i * 0.1, attack: sustained(voice) ? 0.012 : 0 }));

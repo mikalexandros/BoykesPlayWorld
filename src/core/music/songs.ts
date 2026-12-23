@@ -71,7 +71,7 @@ const MENU_BRIDGE = 'f5.6 d5.2 c5.2 d5.6 | e5.6 c5.2 bb4.2 c5.6 | c5.3 e5.3 g5.4
 export const EILAND = '7...6.4...4.6.4.';
 
 const menu: Song = {
-  bpm: 104, swing: 0.16, key: 5, loopFrom: 1, gain: 1, sign: 'marimba',
+  bpm: 104, swing: 0.16, key: 5, loopFrom: 1, gain: 1.12, sign: 'marimba',
   mix: { bell: 1.2, uke: 0.85, kick: 0.85, whistler: 1.1 },
   grooves: {
     licht: { shaker: '4263426342634263', congaHigh: '............4.5.', kick: '6...............' },

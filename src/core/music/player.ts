@@ -7,15 +7,15 @@ import type { Song } from './songs';
 /** Per klank: hoe hard hij in de mix ligt, zijn plek in het stereobeeld, hoeveel zaal erbij klinkt en hoe breed hij is. Bas, kick en melodie blijven in het midden. */
 const DESK: Partial<Record<Voice, [level: number, pan: number, room: number, wide?: number]>> = {
   marimba: [0.62, -0.12, 0.2, 0.35], kalimba: [0.52, 0.24, 0.3, 0.5], pan: [0.6, 0.08, 0.26, 0.4], bell: [0.19, 0.36, 0.5, 0.5], uke: [0.25, -0.42, 0.14, 0.6], nylon: [0.32, 0.42, 0.16, 0.6], twang: [0.5, 0.12, 0.16], pizz: [0.5, -0.2, 0.3],
-  bass: [0.44, 0, 0.02], tuba: [0.36, 0, 0.1], flute: [0.36, 0.05, 0.38, 0.3], whistler: [0.5, 0.04, 0.42], accordion: [0.36, -0.16, 0.2], strings: [0.13, 0, 0.4], violins: [0.32, 0.2, 0.36], brass: [0.52, -0.1, 0.32], horn: [0.54, -0.24, 0.42], glass: [0.14, 0, 0.5], choir: [0.17, 0, 0.5], timp: [0.44, -0.1, 0.34], bubble: [0.6, -0.05, 0.36, 0.5],
+  bass: [0.44, 0, 0.02], tuba: [0.36, 0, 0.1], flute: [0.36, 0.05, 0.38, 0.3], whistler: [0.5, 0.04, 0.42], accordion: [0.36, -0.16, 0.2], strings: [0.13, 0, 0.4], violins: [0.32, 0.2, 0.36, 0.6], brass: [0.52, -0.1, 0.32, 0.3], horn: [0.54, -0.24, 0.42, 0.4], glass: [0.14, 0, 0.5], choir: [0.17, 0, 0.5], timp: [0.44, -0.1, 0.34], bubble: [0.6, -0.05, 0.36, 0.5],
   kick: [0.42, 0, 0.03], congaLow: [0.42, -0.34, 0.12], congaHigh: [0.36, -0.44, 0.14], slap: [0.16, -0.38, 0.14], bongo: [0.24, 0.5, 0.16], log: [0.42, 0.3, 0.2], taiko: [0.5, 0, 0.3], tom: [0.4, 0.2, 0.2], stomp: [0.42, 0, 0.16], block: [0.085, 0.55, 0.22], rim: [0.11, 0.34, 0.18], agogoLow: [0.18, 0.5, 0.2], agogoHigh: [0.17, 0.58, 0.2],
   shaker: [0.2, 0.55, 0.06], guiro: [0.13, -0.55, 0.1], hat: [0.13, -0.5, 0.05], tamb: [0.24, 0.44, 0.12], clap: [0.24, 0.1, 0.24, 0.6], snare: [0.24, 0.06, 0.16], brush: [0.27, -0.12, 0.12], crash: [0.15, -0.2, 0.2], swell: [0.14, 0, 0.3],
 };
 /** Van deze klanken verandert de helderheid mee met de aanslag, zoals bij een echt instrument. */
 const TOUCH: Partial<Record<Voice, number>> = { marimba: 6400, kalimba: 7000, pan: 7000, uke: 7600, nylon: 5600, twang: 6000, pizz: 6400 };
-/** Zoveel seconden vooruit wordt er gepland, en zoveel klanken klinken er hooguit tegelijk. */
-const AHEAD = 0.45, MAX_VOICES = 76;
-/** Zo lang moeten we ergens zijn voor het andere bandje begint: bij een vlucht over het eiland wisselt anders elke maat de muziek. */
+/** Zoveel seconden vooruit wordt er gepland, zodat de muziek ook doorspeelt als een nieuwe scène het beeld even ophoudt; en zoveel klanken staan er hooguit tegelijk klaar. */
+const AHEAD = 0.9, MAX_VOICES = 104;
+/** Zo lang moeten we ergens zijn voor een ander bandje zich klaarmaakt: bij een vlucht over het eiland wisselt anders elke maat de muziek. */
 const SETTLE = 0.6;
 
 /** De plaatsen op het podium van één bandje: per instrument sterkte, plek en zaal, en één knop om alles weg te laten sterven. */
@@ -50,19 +50,26 @@ class Stage {
 }
 
 const needs = (stretch: Stretch, lift = 0) => stretch.hits.map((h): [Voice, number] => [h.voice, h.midi + (tuned(h.voice) ? lift : 0)]);
+/** Zo meldt een bandje zich: met een aanloopje op zijn eigen instrument. */
+const hello = (song: Song, key: number) => song.sign ? pickup(song.sign, key) : [];
+const openings = new Map<Song, [Voice, number][]>();
 /** De opnamen waarmee een nummer kan beginnen: het eerste deel, en het deel dat daarna komt. */
-export const opening = (song: Song) => [...needs(arrange(song, 0, 0)), ...needs(arrange(song, 0, song.loopFrom))];
+export function opening(song: Song) {
+  let list = openings.get(song);
+  if (!list) openings.set(song, list = [0, song.loopFrom].flatMap((part) => needs(arrange(song, 0, part))));
+  return list;
+}
 
 /** Speelt een nummer: schrijft deel na deel uit, plant de aanslagen vlak voordat ze klinken, en neemt op elke tel de besluiten van een dirigent. */
 export class Player {
-  private stage: Stage | null = null; private stretch: Stretch; private index = 0; private voices = 0;
+  private stage: Stage | null = null; private leaving: Stage | null = null; private stretch: Stretch; private index = 0; private voices = 0;
   /** De klok: op tijdstip `at` is het stuk op seconde `t`, en het gaat `speed` keer zo snel als geschreven. */
   private clock = { at: 0, t: 0, speed: 1 };
   /** De volgende tel waarop iets besloten moet worden. */
   private beat = 0;
   private keys: { at: number; key: number }[] = [];
-  /** Een ander bandje dat wacht tot het mag, en het bandje dat zich al heeft gemeld voor de maatstreep bij zestiende `turn`. */
-  private coming: { song: Song; since: number; stretch: Stretch | null } | null = null; private arriving: { song: Song; stage: Stage } | null = null; private turn = -1;
+  /** Een ander bandje dat wacht tot het mag. */
+  private coming: { song: Song; since: number } | null = null;
   private level = 0; private heat = 0; private lift = 0;
   private held = true;
 
@@ -84,16 +91,15 @@ export class Player {
   }
 
   start(at: number, fade: number) { this.stage = new Stage(this.mixer, this.song, at, fade); this.clock = { at, t: 0, speed: 1 }; }
-  stop(now: number, fade: number) { this.stage?.leave(now, now, fade); this.arriving?.stage.leave(now, now, fade); this.stage = this.arriving = null; this.turn = -1; }
+  stop(now: number, fade: number) { this.leaving?.leave(now, now, fade); this.stage?.leave(now, now, fade); this.leaving = this.stage = null; }
 
   /** Vanaf nu speelt dit bandje hetzelfde lied verder, op de eerstvolgende maatstreep waarop het klaarstaat. */
   recast(song: Song, now: number) {
-    const present = this.arriving?.song ?? this.song;
-    if (song === (this.coming?.song ?? present)) return;
-    this.coming = null; if (song === present) return;
-    const stretch = arrange(song, this.pass, this.part); this.bank.want(needs(stretch));
+    if (song === (this.coming?.song ?? this.song)) return;
+    this.coming = null; if (song === this.song) return;
+    const stretch = arrange(song, this.pass, this.part); this.bank.want([...hello(song, song.key), ...stretch.hits].map((h) => [h.voice, h.midi]));
     // Is er nog niets te horen, dan begint het nieuwe bandje gewoon zelf.
-    if (this.stage) this.coming = { song, since: now, stretch }; else { this.song = song; this.stretch = stretch; this.fetch(); }
+    if (this.stage) this.coming = { song, since: now }; else { this.song = song; this.stretch = stretch; this.fetch(); }
   }
   /** Breekt af en valt op tijdstip `at` in bij het thema of bij het deel voor na afloop. */
   jump(to: 'thema' | 'rust', now: number, at: number, fade = 0) {
@@ -105,6 +111,8 @@ export class Player {
   /** Spanning, van 0 tot 1. */
   tension(level: number) { this.level = level; }
 
+  /** Grondtoon van het hele nummer, wat er onderweg ook geleend wordt. */
+  get home() { return this.song.key; }
   /** Ladder waarin het nummer op dit moment staat. */
   key(now: number) { while (this.keys.length > 1 && this.keys[1].at <= now + 0.02) this.keys.shift(); return this.keys[0]?.key ?? this.stretch.keys[0].key; }
   /** Het eerste moment na `now` dat op een veelvoud van `step` zestienden valt. */
@@ -122,8 +130,6 @@ export class Player {
       const at = this.time(h.t);
       if (at > until) return;
       this.index++;
-      // Neemt een ander bandje het over, dan is de rest van de maat van hen.
-      if (this.turn >= 0 && h.u >= this.turn) continue;
       if (at >= now - 0.01 && h.from <= this.heat && (this.voices < MAX_VOICES || h.vel > 0.6)) this.hit(this.stage, h, Math.max(at, now), h.len / this.clock.speed);
     }
   }
@@ -132,21 +138,19 @@ export class Player {
     if (sound(this.mixer.ctx, this.bank, voice, { at, midi: midi + (tuned(voice) ? this.lift : 0), vel, len, attack, skip, release: release ?? (sustained(voice) ? 0.16 : 0.3), bright: touch && touch * (0.3 + vel) }, stage.channel(voice), undefined, () => this.voices--)) this.voices++;
   }
 
-  /** Op elke tel: tempo en spanning bijstellen, een ander bandje aankondigen of binnenlaten, of door naar het volgende deel. */
+  /** Op elke tel: tempo en spanning bijstellen, een ander bandje binnenlaten, of door naar het volgende deel. */
   private conduct(now: number, u: number) {
     const { song, stretch, clock } = this;
     if (u >= stretch.length) {
-      if (this.turn >= 0) this.turn = 0;
       const next = song.sections[this.part].hold && this.held ? this.part : after(song, this.part);
       this.clock = { at: this.time(stretch.length * stretch.unit), t: 0, speed: clock.speed };
-      if (next < this.part || next === this.part) this.pass++;
+      if (next <= this.part) this.pass++;
       this.part = next; this.index = this.beat = 0; this.stretch = arrange(song, this.pass, next); this.fetch();
-      if (this.coming) this.coming.stretch = null;
       u = 0;
     }
     this.beat++;
     const at = this.time(u * this.stretch.unit), bar = u % 16 === 0;
-    if (u === this.turn) this.enter(now, at);
+    if (bar && this.coming && now - this.coming.since > SETTLE) this.relay(now, at, u);
     for (const k of this.stretch.keys) { const from = Math.round(k.t / this.stretch.unit); if (from >= u && from < u + 4) this.keys.push({ at: this.time(k.t), key: (k.key + this.lift) % 12 }); }
     if (u % 8 === 0) this.heat = this.level;
     // Sneller gaat in kleine stapjes per tel: je merkt het pas als je hart al sneller klopt.
@@ -157,24 +161,15 @@ export class Player {
       if (lift > this.lift && this.stage) this.hit(this.stage, { voice: 'crash', midi: 60, vel: 0.7 }, at);
       this.lift = lift;
     }
-    if (this.coming && this.turn < 0 && u % 16 === 12 && at - this.coming.since > SETTLE) this.announce(now, u);
   }
-  /** Laatste tel van de maat: het nieuwe instrument loopt vast naar de maatstreep toe, met een zwelling eronder. */
-  private announce(now: number, u: number) {
-    const coming = this.coming!, { unit, length } = this.stretch, last = u + 4 >= length, next = after(this.song, this.part);
-    if (last && this.song.sections[this.part].hold) return;
-    const stretch = coming.stretch ??= last ? arrange(coming.song, next <= this.part ? this.pass + 1 : this.pass, next) : arrange(coming.song, this.pass, this.part), from = last ? 0 : u + 4;
-    if (!this.has(stretch, from)) { this.bank.want(needs({ ...stretch, hits: stretch.hits.filter((h) => h.u >= from) })); return; }
-    const at = this.time(u * unit), bar = this.time((u + 4) * unit), stage = new Stage(this.mixer, coming.song, at, 0), key = this.keys.at(-1)?.key ?? 0;
-    this.arriving = { song: coming.song, stage }; this.coming = null; this.turn = u + 4;
-    if (coming.song.sign) pickup(coming.song.sign, key).forEach((h, i) => { if (this.bank.has(h.voice, h.midi)) this.hit(stage, h, at + i * unit / this.clock.speed, unit * 0.9); });
-    const early = Math.max(now, bar - 1.5); this.hit(stage, { voice: 'swell', midi: 60, vel: 0.5 }, early, 0, 1.5 - (bar - early));
-  }
-  /** De maatstreep: het oude bandje klinkt uit, het nieuwe is al binnen. */
-  private enter(now: number, at: number) {
-    const u = this.turn, { song, stage } = this.arriving!;
-    this.stage!.leave(now, at, 0.7); this.stage = stage; this.song = song; this.arriving = null; this.turn = -1;
-    this.stretch = arrange(this.song, this.pass, this.part); this.index = this.stretch.hits.findIndex((h) => h.u >= u); if (this.index < 0) this.index = this.stretch.hits.length;
-    this.fetch();
+  /** Het andere bandje neemt het over op de maatstreep `at`. In de laatste tel ervoor loopt zijn eigen instrument er al naartoe, met een zwelling eronder. */
+  private relay(now: number, at: number, u: number) {
+    const { song } = this.coming!, stretch = arrange(song, this.pass, this.part), step = stretch.unit / this.clock.speed;
+    if (!this.has(stretch, u)) return this.bank.want(needs(stretch));
+    const stage = new Stage(this.mixer, song, now, 0), from = Math.max(now, at - 1.5);
+    hello(song, this.keys.at(-1)?.key ?? song.key).forEach((h, i) => { const t = at - (4 - i) * step; if (t >= now) this.hit(stage, h, t, step * 0.9); });
+    this.hit(stage, { voice: 'swell', midi: 60, vel: 0.5 }, from, 0, 1.5 - (at - from));
+    this.leaving = this.stage; this.leaving!.leave(now, at, 0.7); this.stage = stage; this.song = song; this.coming = null;
+    this.stretch = stretch; this.index = stretch.hits.findIndex((h) => h.u >= u); this.fetch();
   }
 }

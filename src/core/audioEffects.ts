@@ -1,6 +1,6 @@
 import type { Bank } from './music/bank';
 import { sound, type Mixer, type Play } from './music/mixer';
-import { tuned, type Tonal, type Voice } from './music/samples';
+import { loops, tuned, type Tonal, type Voice } from './music/samples';
 import { pentatonic } from './music/theory';
 import type { Sound } from './audio';
 
@@ -127,7 +127,7 @@ export class Effects {
       case 'region': {
         mixer.dip(now, 1.2, 0.5); hit('sign', 0.5); hit('whoosh', 0.16, 0, { midi: 62 });
         const low = sign === 'twang' || sign === 'horn' ? 48 : sign === 'bell' ? 72 : 60, g = sign === 'bell' ? 0.26 : sign === 'twang' || sign === 'horn' ? 0.36 : 0.5;
-        ([[3, 0.12], [4, 0.33], [3, 0.54], [5, 0.68]] as const).forEach(([s, d]) => { const last = d > 0.6; hit(sign, g, d, { midi: tone(s, low), len: sign === 'accordion' || sign === 'horn' || sign === 'brass' ? (last ? 0.7 : 0.17) : 0, release: last ? 0.4 : 0.1, room: 0.4 }); });
+        ([[3, 0.12], [4, 0.33], [3, 0.54], [5, 0.68]] as const).forEach(([s, d]) => { const last = d > 0.6; hit(sign, g, d, { midi: tone(s, low), len: sign === 'accordion' || sign === 'horn' || sign === 'brass' ? (last ? 0.7 : 0.17) : 0, release: last ? 0.4 : 0.1, attack: loops(sign) ? 0.012 : 0, room: 0.4 }); });
         chord('kalimba', [2, 3, 5], 0.24, 0.68, 60, { room: 0.45 }); hit('shimmer', 0.18, 0.72, { room: 0.5 });
         break;
       }
@@ -141,7 +141,7 @@ export class Effects {
       }
       // Om de vier een zware slag: tsjoeke-tsjoeke. Pitch = snelheid (0-1).
       case 'chug': { const heavy = this.alternate % 4 === 0; hit('puff', heavy ? 0.42 : 0.26, 0, { midi: 58 + unit(pitch) * 6 + (heavy ? -2 : 0), pan: sway * 0.1, room: 0.1 }); hit('rim', 0.06, 0.03, { midi: 54, room: 0.05 }); break; }
-      case 'punch': hit('punch', 0.42, 0, { room: 0.08 }); hit('marimba', 0.28, 0.05, { midi: tone(5), len: 0.12 }); break;
+      case 'punch': hit('punch', 0.42, 0, { room: 0.08 }); hit('marimba', 0.28, 0.05, { midi: tone(3 + wheel(pitch, 4)), len: 0.12 }); break;
 
       // Hoe groter de pitch, hoe voller het plein. Handgeklap en een enkele fluiter doen pas mee als het echt feest is.
       case 'crowd': { const size = unit(pitch); voices(CHEERS, 7 + Math.round(size * 13), 0.72 + size * 0.5, 0.35 + size * 0.35, 62); if (size > 0.3) hit('applause', 0.18 + size * 0.24, 0.06, { len: 0.7 + size * 1.3, release: 0.7, room: 0.25, bright: 4200 }); if (size > 0.7) hit('giggle', 0.16, 0.7, { midi: 74, pan: -0.5, room: 0.3 }); break; }
@@ -153,11 +153,11 @@ export class Effects {
       case 'step': { const on = wheel(pitch, 4), left = this.alternate % 2 ? 1 : -1; hit(GROUND[on], [0.15, 0.13, 0.17, 0.15][on], 0, { midi: 60 + left * 1.2 + rnd(-1, 1), pan: left * 0.12, room: on === 3 ? 0.2 : 0.06 }); break; }
       case 'pop': hit('plop', 0.4, 0, { midi: 60 + wheel(pitch, 5) * 2, room: 0.1 }); hit('kalimba', 0.24, 0.01, { midi: tone(3 + wheel(pitch, 5)), room: 0.25 }); break;
       // Pitch = hoe ver weg (0-1): dan zachter, doffer en met meer galm.
-      case 'rocket': { const near = 1 - unit(pitch); hit('fizz', 0.12 + near * 0.2, 0, { midi: 60 + sway * 2, pan: sway * 0.5, room: 0.3, bright: 1800 + near * 3600 }); break; }
+      case 'rocket': { const near = 1 - unit(pitch); hit('fizz', 0.1 + near * 0.16, 0, { midi: 60 + sway * 2, pan: sway * 0.5, room: 0.3, bright: 1800 + near * 3600 }); break; }
       case 'firework': {
         const near = 1 - unit(pitch), pan = sway * 0.6; if (near > 0.6) mixer.dip(now, 0.25, 0.7);
-        hit('boom', 0.3 + near * 0.42, 0, { midi: 60 + sway * 2, pan: pan * 0.6, room: 0.5 - near * 0.2, bright: 1200 + near * 5000 }); hit('tom', 0.12 + near * 0.3, 0, { midi: 57 + sway * 2, pan: pan * 0.6, room: 0.5, bright: 900 + near * 2600 }); if (near > 0.3) hit('shimmer', near * 0.26, 0.16, { pan, room: 0.5 });
-        const first = Math.floor(rnd(5, 9)); run([0, 2, 1, 4, 3, 5], (s, i) => hit('bell', (0.05 + near * 0.08) * (1 - i * 0.1), 0.05 + i * 0.06 + rnd(0, 0.03), { midi: tone(first + s, 72), pan: pan + rnd(-0.4, 0.4), room: 0.6 }));
+        hit('boom', 0.32 + near * 0.5, 0, { midi: 60 + sway * 2, pan: pan * 0.6, room: 0.5 - near * 0.2, bright: 1200 + near * 5000 }); hit('tom', 0.12 + near * 0.3, 0, { midi: 57 + sway * 2, pan: pan * 0.6, room: 0.5, bright: 900 + near * 2600 }); if (near > 0.3) hit('shimmer', near * 0.26, 0.16, { pan, room: 0.5 });
+        const first = Math.floor(rnd(5, 9)); run([0, 2, 1, 4, 3, 5], (s, i) => hit('bell', (0.05 + near * 0.08) * (1 - i * 0.1), 0.05 + i * 0.06 + rnd(0, 0.03), { midi: tone(first + s, 72), pan: unit((pan + rnd(-0.4, 0.4) + 1) / 2) * 2 - 1, room: 0.6 }));
         break;
       }
       // Pitch = hoeveel seconden de roffel duurt. Hij zwelt aan en breekt af; de klap erna is voor wie hem aanvroeg.

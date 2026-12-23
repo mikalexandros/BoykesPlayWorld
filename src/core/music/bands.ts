@@ -151,7 +151,7 @@ const top: Band = {
 };
 // Dorpsfeest: het dweilorkest is er, en iedereen heeft iets om op te slaan.
 const feest: Band = {
-  sign: 'brass', gain: 1.02,
+  sign: 'brass', gain: 1.1,
   grooves: {
     plein: { kick: '7.....5.7.....5.', shaker: '4253425342534253', tamb: '3.4.3.4.3.4.3.4.', clap: '....6.......6...', agogoHigh: '6.5....55..5....', agogoLow: '...4.4....4.44..' },
     dans: { kick: '8.....6.8.....6.', shaker: '5364536453645364', tamb: '4.5.4.5.4.5.4.5.', clap: '....8.......8...', snare: '..4..4.5..4..455', agogoHigh: '7.6....66..6....', agogoLow: '...5.5....5.55..', congaHigh: '..4..3...3..6.7.', congaLow: '......5...4.....' },

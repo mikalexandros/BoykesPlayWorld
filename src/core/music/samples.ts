@@ -1,4 +1,5 @@
 import { DRUMS } from './drums';
+import { hall } from './hall';
 import { TONAL } from './instruments';
 import { NATURE } from './nature';
 import { NOISES } from './noises';
@@ -33,10 +34,13 @@ export const tuned = (voice: Voice): voice is Tonal => voice in TONAL;
 export const loops = (voice: Voice) => !!RECIPES[voice].loop;
 
 /** Rekent één opname uit: een of twee kanalen op `RATE`. */
-export function* record(voice: Voice, root: number): Work {
+function* record(voice: Voice, root: number): Work {
   const recipe = RECIPES[voice], data = yield* recipe.make(440 * 2 ** ((root - 69) / 12));
   level(data, 0.2 * (recipe.level ?? 1));
   // Een opname die nog niet helemaal is uitgestorven, loopt aan het eind zacht af.
   if (!recipe.loop) for (const o of data) for (let i = 0, n = Math.round(Math.min(0.2 * RATE, o.length * 0.2)); i < n; i++) o[o.length - 1 - i] *= Math.sin(i / n * Math.PI / 2) ** 2;
   return data;
 }
+/** Eén klank op één toonhoogte, of de galm van de zaal op een bemonsteringssnelheid. */
+export type Job = [what: Voice | 'zaal', root: number];
+export const compute = ([what, root]: Job): Work => what === 'zaal' ? hall(root) : record(what, root);
