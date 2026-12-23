@@ -55,9 +55,11 @@ class Audio {
     try { this.ctx = new AudioContext(); } catch { return; }
     this.woken = performance.now();
     this.mixer = new Mixer(this.ctx); this.effects = new Effects(this.mixer, this.bank); this.ambience = new Ambience(this.mixer, this.bank);
-    const apply = () => { this.mixer.volume(settings.music * MUSIC_LEVEL, settings.effects * EFFECTS_LEVEL, settings.effects * AMBIENCE_LEVEL); this.prepare(); this.follow(); };
-    apply(); onSettings(apply);
-    setInterval(() => this.tick(), 90);
+    const loud = () => this.mixer.volume(settings.music * MUSIC_LEVEL, settings.effects * EFFECTS_LEVEL, settings.effects * AMBIENCE_LEVEL), apply = () => { loud(); this.prepare(); this.follow(); };
+    loud();
+    onSettings(apply);
+    // Eerst de klank van de aanraking zelf; de muziek mag een oogwenk later.
+    setTimeout(() => { apply(); setInterval(() => this.tick(), 90); }, 40);
     document.addEventListener('visibilitychange', () => void (document.hidden ? this.ctx!.suspend() : this.ctx!.resume()));
   }
 
@@ -110,7 +112,7 @@ class Audio {
     const { player } = this, c = this.ctx!, now = c.currentTime;
     if (c.state !== 'running') return;
     const place = settings.effects > 0 && this.track ? this.where : null, cave = this.where === 'grot' || this.where === 'onderwater';
-    if (cave !== this.cave && this.mixer.space(cave, this.bank)) this.cave = cave;
+    this.mixer.build(this.bank); if (cave !== this.cave) this.mixer.enter(this.cave = cave);
     this.ambience.tick(place, now, this.key(now), player);
     if (!player) return;
     // De winnaarsfanfare valt meteen in; de andere nummers komen in de overgang op.

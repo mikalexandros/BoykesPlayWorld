@@ -1,5 +1,4 @@
 import type { Bank } from './bank';
-import { echoes } from './rooms';
 import type { Voice } from './samples';
 
 /** Tooncorrectie, warmte en ruimte, gedeeld door muziek, effecten en omgeving. Werkt op elke context, dus ook om een opname te maken. */
@@ -9,12 +8,13 @@ export class Mixer {
   readonly ambience: GainNode; readonly ambienceRoom: GainNode;
   /** Zakt even weg als een effect alle aandacht vraagt. */
   private ducks: GainNode[]; private low = { until: -1, to: 1 };
-  private hall: GainNode; private cave: GainNode; private damp: BiquadFilterNode; private echo: ConvolverNode | null = null;
+  /** Alles wat in de zaal moet klinken, wat eruit komt, en hoeveel daarvan de grot in gaat. */
+  private room: GainNode; private damp: BiquadFilterNode; private cave: GainNode; private built = false;
 
   constructor(readonly ctx: BaseAudioContext) {
     const c = ctx, gain = (v = 1) => { const g = c.createGain(); g.gain.value = v; return g; };
     this.music = gain(); this.musicRoom = gain(); this.effects = gain(); this.effectsRoom = gain(); this.ambience = gain(); this.ambienceRoom = gain();
-    this.ducks = [gain(), gain(), gain()]; this.hall = gain(); this.cave = gain(0);
+    this.ducks = [gain(), gain(), gain()]; this.room = gain(); this.cave = gain(0);
     const [duck, duckRoom, duckPlace] = this.ducks;
     // Zachte bandverzadiging: rondt pieken af in plaats van ze af te knippen.
     const glue = c.createDynamicsCompressor(), warm = c.createWaveShaper(), air = c.createBiquadFilter(), body = c.createBiquadFilter(), rumble = c.createBiquadFilter();
@@ -23,15 +23,12 @@ export class Mixer {
     air.type = 'highshelf'; air.frequency.value = 3600; air.gain.value = 3.5; body.type = 'peaking'; body.frequency.value = 260; body.Q.value = 0.7; body.gain.value = -1.5; rumble.type = 'highpass'; rumble.frequency.value = 34;
     duck.connect(rumble).connect(body).connect(air).connect(warm).connect(glue).connect(this.music);
     duckRoom.connect(this.musicRoom); this.ambience.connect(duckPlace);
-    const room = c.createConvolver(), limit = c.createDynamicsCompressor(), safe = c.createWaveShaper(); this.damp = c.createBiquadFilter();
-    const work = echoes('hal', c.sampleRate); let step = work.next(); while (!step.done) step = work.next();
-    room.buffer = stereo(step.value, c.sampleRate); this.damp.type = 'highpass'; this.damp.frequency.value = 180;
+    const limit = c.createDynamicsCompressor(), safe = c.createWaveShaper(); this.damp = c.createBiquadFilter(); this.damp.type = 'highpass'; this.damp.frequency.value = 180;
     limit.threshold.value = -8; limit.knee.value = 6; limit.ratio.value = 12; limit.attack.value = 0.002; limit.release.value = 0.12;
     // Laatste vangnet: tot 0,7 onhoorbaar, daarboven buigt het af zodat het nooit kraakt.
     safe.curve = curve((x) => { const a = Math.abs(x); return a < 0.7 ? x : Math.sign(x) * (0.7 + 0.26 * Math.tanh((a - 0.7) / 0.26)); });
-    for (const send of [this.musicRoom, this.effectsRoom, this.ambienceRoom]) { send.connect(this.hall); send.connect(this.cave); }
-    this.hall.connect(room).connect(this.damp).connect(limit);
-    for (const n of [this.music, this.effects, duckPlace]) n.connect(limit);
+    for (const send of [this.musicRoom, this.effectsRoom, this.ambienceRoom]) send.connect(this.room);
+    for (const n of [this.damp, this.music, this.effects, duckPlace]) n.connect(limit);
     limit.connect(safe).connect(c.destination);
   }
   volume(music: number, effects: number, ambience: number) {
@@ -42,15 +39,21 @@ export class Mixer {
     const busy = at < this.low.until, low = this.low = { until: Math.max(at + seconds, this.low.until), to: busy ? Math.min(to, this.low.to) : to };
     for (const { gain } of this.ducks) { gain.cancelScheduledValues(at); gain.setTargetAtTime(low.to, at, 0.05); gain.setTargetAtTime(1, low.until, 0.35); }
   }
-  /** Zet alles in de galm van de grot, of weer buiten. De lange galm wordt pas gemaakt als iemand er voor het eerst is. */
-  space(inCave: boolean, bank: Bank, seconds = 1.5) {
-    if (inCave && !this.echo) {
-      const data = bank.room('grot', this.ctx.sampleRate); if (!data) return false;
-      this.echo = this.ctx.createConvolver(); this.echo.buffer = stereo(data, this.ctx.sampleRate); this.cave.connect(this.echo).connect(this.damp);
+  /** Hangt de galm op zodra hij is uitgerekend. Tot dan klinkt alles nog even droog. */
+  build(bank: Bank) {
+    const c = this.ctx, data = this.built ? null : bank.hall(c.sampleRate); if (!data) return;
+    const echo = c.createConvolver(), sum = c.createGain(), sides = c.createChannelMerger(2); this.built = true;
+    echo.buffer = stereo(data, c.sampleRate); this.room.connect(echo).connect(this.damp); echo.connect(this.cave); sum.gain.value = -0.5;
+    // De grot: wat uit de zaal komt gaat rond door vier tunnels die elkaar bij elke ronde weer voeden. Zo'n staart van seconden kost bijna niets.
+    for (const [i, t] of [0.0613, 0.0797, 0.0971, 0.1139].entries()) {
+      const tunnel = c.createDelay(0.2), stone = c.createBiquadFilter(), keep = c.createGain();
+      tunnel.delayTime.value = t; stone.frequency.value = 3400; stone.Q.value = -3; keep.gain.value = 10 ** (-3 * t / 4.2);
+      this.cave.connect(tunnel).connect(stone).connect(keep).connect(tunnel); keep.connect(sum).connect(tunnel); keep.connect(sides, 0, i % 2);
     }
-    this.hall.gain.setTargetAtTime(inCave ? 0.3 : 1, this.ctx.currentTime, seconds / 4); this.cave.gain.setTargetAtTime(inCave ? 1 : 0, this.ctx.currentTime, seconds / 4);
-    return true;
+    sides.connect(this.damp);
   }
+  /** Loopt de grot in of uit. De staart die er nog hangt sterft vanzelf weg. */
+  enter(cave: boolean, seconds = 1.5) { this.cave.gain.setTargetAtTime(cave ? 0.8 : 0, this.ctx.currentTime, seconds / 4); }
   /** Ingang voor één bezetting: droog en zaal samen, zodat een overgang ook de galm meeneemt. */
   strip() {
     const dry = this.ctx.createGain(), room = this.ctx.createGain();

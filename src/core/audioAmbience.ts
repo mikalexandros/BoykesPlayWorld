@@ -27,47 +27,47 @@ const PLACES: Record<Place, { layers: Layer[]; events: Happening[] }> = {
   // De branding rolt links en rechts om de beurt het strand op.
   strand: {
     layers: [
-      { voice: 'ruis', midi: 55, level: 0.34, shape: 'lowpass', hz: [260, 420], low: 0.6, rise: 2, fall: 2, every: [4, 7] },
-      { voice: 'ruis', midi: 60, level: 0.62, pan: -0.4, shape: 'bandpass', hz: [420, 1500], q: 0.45, low: 0.07, rise: 0.8, fall: 1.5, every: [2.4, 4.2] },
-      { voice: 'ruis', midi: 63, level: 0.52, pan: 0.45, shape: 'bandpass', hz: [500, 1900], q: 0.45, low: 0.06, rise: 0.9, fall: 1.8, every: [2.9, 5] },
+      { voice: 'ruis', midi: 55, level: 0.24, shape: 'lowpass', hz: [260, 420], low: 0.6, rise: 2, fall: 2, every: [4, 7] },
+      { voice: 'ruis', midi: 60, level: 0.4, pan: -0.4, shape: 'bandpass', hz: [420, 1500], q: 0.45, low: 0.07, rise: 0.8, fall: 1.5, every: [2.4, 4.2] },
+      { voice: 'ruis', midi: 63, level: 0.33, pan: 0.45, shape: 'bandpass', hz: [500, 1900], q: 0.45, low: 0.06, rise: 0.9, fall: 1.8, every: [2.9, 5] },
     ],
-    events: [[5, 13, (m) => gulls(m, 0.2)], [9, 22, (m) => m.say('tjoe', 0.07, 0, { midi: rnd(92, 95), pan: rnd(-0.8, 0.8), room: 0.3 })]],
+    events: [[5, 13, (m) => gulls(m, 0.24)], [9, 22, (m) => m.say('tjoe', 0.12, 0, { midi: rnd(92, 95), pan: rnd(-0.8, 0.8), room: 0.3 })]],
   },
   jungle: {
     layers: [
-      { voice: 'ruis', midi: 58, level: 0.2, shape: 'lowpass', hz: [320, 520], low: 0.7, rise: 2, fall: 2, every: [4, 8] },
+      { voice: 'ruis', midi: 58, level: 0.17, shape: 'lowpass', hz: [320, 520], low: 0.7, rise: 2, fall: 2, every: [4, 8] },
       { voice: 'ruis', midi: 62, level: 0.2, pan: 0.3, shape: 'bandpass', hz: [2200, 3400], q: 0.6, low: 0.25, rise: 1.2, fall: 1.8, every: [3, 6] },
     ],
     events: [
-      cricket(60, -0.7, 0.16, 0.62, 0.9), cricket(58, 0.75, 0.13, 0.9, 1.4), cricket(62.5, 0.3, 0.08, 0.45, 1.8),
-      [2.5, 7, (m) => m.say(pick(['tjoe', 'fiewiet', 'triller'] as const), rnd(0.09, 0.17), 0, { midi: rnd(86, 95), pan: rnd(-0.9, 0.9), room: 0.4 })],
-      [6, 15, (m) => { const pan = rnd(-0.6, 0.6); times(2, (i) => m.say('duif', 0.2, i * 1.15, { midi: 66, pan, room: 0.4 })); }],
-      [4, 10, (m) => { const pan = rnd(-0.8, 0.8), midi = rnd(56, 63); times(2 + Math.floor(rnd(0, 4)), (i) => m.say('frog', rnd(0.07, 0.12), i * rnd(0.3, 0.36), { midi, pan, room: 0.3 })); }],
-      [7, 16, (m) => m.say('leaves', 0.12, 0, { midi: rnd(54, 62), pan: rnd(-0.7, 0.7), room: 0.2 })],
+      cricket(60, -0.7, 0.34, 0.62, 0.9), cricket(58, 0.75, 0.28, 0.9, 1.4), cricket(62.5, 0.3, 0.17, 0.45, 1.8),
+      [2.5, 7, (m) => m.say(pick(['tjoe', 'fiewiet', 'triller'] as const), rnd(0.2, 0.34), 0, { midi: rnd(86, 95), pan: rnd(-0.9, 0.9), room: 0.4 })],
+      [6, 15, (m) => { const pan = rnd(-0.6, 0.6); times(2, (i) => m.say('duif', 0.38, i * 1.15, { midi: 66, pan, room: 0.4 })); }],
+      [4, 10, (m) => { const pan = rnd(-0.8, 0.8), midi = rnd(56, 63); times(2 + Math.floor(rnd(0, 4)), (i) => m.say('frog', rnd(0.15, 0.24), i * rnd(0.3, 0.36), { midi, pan, room: 0.3 })); }],
+      [7, 16, (m) => m.say('leaves', 0.2, 0, { midi: rnd(54, 62), pan: rnd(-0.7, 0.7), room: 0.2 })],
     ],
   },
   // Vlagen wind die langs de rotsen fluiten, en rechts een waterval die nooit ophoudt.
   kloof: {
     layers: [
-      { voice: 'ruis', midi: 53, level: 0.5, pan: -0.2, shape: 'bandpass', hz: [240, 720], q: 0.8, low: 0.2, rise: 1.3, fall: 1.7, every: [3, 6] },
-      { voice: 'ruis', midi: 60, level: 0.55, pan: -0.5, shape: 'bandpass', hz: [560, 1050], q: 9, low: 0.05, rise: 1.4, fall: 1.4, every: [3, 7] },
-      { voice: 'ruis', midi: 64, level: 0.28, pan: 0.6, shape: 'lowpass', hz: [1700, 2300], low: 0.85, rise: 1, fall: 1, every: [2, 4] },
+      { voice: 'ruis', midi: 53, level: 0.4, pan: -0.2, shape: 'bandpass', hz: [240, 720], q: 0.8, low: 0.2, rise: 1.3, fall: 1.7, every: [3, 6] },
+      { voice: 'ruis', midi: 60, level: 0.6, pan: -0.5, shape: 'bandpass', hz: [560, 1050], q: 9, low: 0.05, rise: 1.4, fall: 1.4, every: [3, 7] },
+      { voice: 'ruis', midi: 64, level: 0.22, pan: 0.6, shape: 'lowpass', hz: [1700, 2300], low: 0.85, rise: 1, fall: 1, every: [2, 4] },
     ],
     events: [
-      [9, 22, (m) => { const pan = rnd(-0.6, 0.6); times(3, (i) => m.say('gull', 0.13 * 0.5 ** i, i * 0.62, { midi: 78, pan: i % 2 ? -pan : pan, room: 0.7, bright: 2600 })); }],
-      [6, 16, (m) => { let t = 0; const pan = rnd(-0.8, 0.8); times(4, (i) => { m.say('stone', 0.14 * (1 - i * 0.18), t, { midi: rnd(60, 68), pan: pan * (1 - i * 0.15), room: 0.6 }); t += rnd(0.1, 0.22) * (1 + i * 0.3); }); }],
+      [9, 22, (m) => { const pan = rnd(-0.6, 0.6); times(3, (i) => m.say('gull', 0.2 * 0.5 ** i, i * 0.62, { midi: 78, pan: i % 2 ? -pan : pan, room: 0.7, bright: 2600 })); }],
+      [6, 16, (m) => { let t = 0; const pan = rnd(-0.8, 0.8); times(4, (i) => { m.say('stone', 0.26 * (1 - i * 0.18), t, { midi: rnd(60, 68), pan: pan * (1 - i * 0.15), room: 0.6 }); t += rnd(0.1, 0.22) * (1 + i * 0.3); }); }],
     ],
   },
   // De kristallen neuriën een kwint; verder is er alleen water.
   grot: {
     layers: [
-      { voice: 'ruis', midi: 48, level: 0.4, shape: 'lowpass', hz: [140, 230], low: 0.6, rise: 2, fall: 2, every: [4, 8] },
-      { voice: 'glass', midi: 60, level: 0.1, pan: -0.4, shape: 'lowpass', hz: [900, 2600], low: 0.15, rise: 1.8, fall: 2.2, every: [4, 8] },
-      { voice: 'glass', midi: 67, level: 0.085, pan: 0.45, shape: 'lowpass', hz: [900, 2600], low: 0.1, rise: 2.2, fall: 2.4, every: [5, 9] },
+      { voice: 'ruis', midi: 48, level: 0.24, shape: 'lowpass', hz: [140, 230], low: 0.6, rise: 2, fall: 2, every: [4, 8] },
+      { voice: 'glass', midi: 60, level: 0.15, pan: -0.4, shape: 'lowpass', hz: [900, 2600], low: 0.15, rise: 1.8, fall: 2.2, every: [4, 8] },
+      { voice: 'glass', midi: 67, level: 0.13, pan: 0.45, shape: 'lowpass', hz: [900, 2600], low: 0.1, rise: 2.2, fall: 2.4, every: [5, 9] },
     ],
     events: [
-      [0.7, 2.6, (m) => drip(m, rnd(0.1, 0.26), 3)], [2, 6, (m) => drip(m, rnd(0.2, 0.3), 4)],
-      [5, 12, (m) => { const s = Math.floor(rnd(5, 10)), pan = rnd(-0.7, 0.7); times(3, (i) => m.say('bell', 0.07 * 0.6 ** i, i * 0.31, { midi: m.tone(s, 72), pan: i % 2 ? -pan : pan, room: 0.8 })); }],
+      [0.7, 2.6, (m) => drip(m, rnd(0.2, 0.46), 3)], [2, 6, (m) => drip(m, rnd(0.36, 0.54), 4)],
+      [5, 12, (m) => { const s = Math.floor(rnd(5, 10)), pan = rnd(-0.7, 0.7); times(3, (i) => m.say('bell', 0.15 * 0.6 ** i, i * 0.31, { midi: m.tone(s, 72), pan: i % 2 ? -pan : pan, room: 0.8 })); }],
     ],
   },
   eilanden: {
@@ -77,9 +77,9 @@ const PLACES: Record<Place, { layers: Layer[]; events: Happening[] }> = {
       { voice: 'ruis', midi: 55, level: 0.3, shape: 'bandpass', hz: [300, 640], q: 0.7, low: 0.3, rise: 1.6, fall: 1.8, every: [4, 7] },
     ],
     events: [
-      [3, 8, (m) => m.say('creak', rnd(0.1, 0.17), 0, { midi: rnd(54, 63), pan: rnd(-0.7, 0.7), room: 0.2 })],
-      [2.4, 7, (m) => { const pan = rnd(-0.8, 0.8), midi = pick([57, 60, 62]); let t = 0; times(2 + Math.floor(rnd(0, 3)), () => { m.say('ting', rnd(0.05, 0.1), t, { midi, pan, room: 0.3 }); t += rnd(0.22, 0.5); }); }],
-      [8, 18, (m) => gulls(m, 0.13)], [2, 6, (m) => m.say('drop', rnd(0.08, 0.15), 0, { midi: rnd(50, 58), pan: rnd(-0.7, 0.7) })],
+      [3, 8, (m) => m.say('creak', rnd(0.16, 0.28), 0, { midi: rnd(54, 63), pan: rnd(-0.7, 0.7), room: 0.2 })],
+      [2.4, 7, (m) => { const pan = rnd(-0.8, 0.8), midi = pick([57, 60, 62]); let t = 0; times(2 + Math.floor(rnd(0, 3)), () => { m.say('ting', rnd(0.09, 0.18), t, { midi, pan, room: 0.3 }); t += rnd(0.22, 0.5); }); }],
+      [8, 18, (m) => gulls(m, 0.18)], [2, 6, (m) => m.say('drop', rnd(0.16, 0.3), 0, { midi: rnd(50, 58), pan: rnd(-0.7, 0.7) })],
     ],
   },
   // Dunne lucht. Beneden in het dorp trommelt iemand mee met het lied.
@@ -89,32 +89,32 @@ const PLACES: Record<Place, { layers: Layer[]; events: Happening[] }> = {
       { voice: 'ruis', midi: 65, level: 0.26, pan: 0.4, shape: 'bandpass', hz: [1100, 2400], q: 0.6, low: 0.1, rise: 1, fall: 1.6, every: [2.5, 6] },
     ],
     events: [
-      [4.5, 8, ({ say, player, at }) => { const beat = (player?.grid(at + 0.02, 16) ?? at) - at, step = player?.started ? player.grid(at + beat + 0.05, 2) - at - beat : 0.31; [[0, 1], [3, 0.6], [4, 0.8], [6, 0.7], [8, 1]].forEach(([i, g]) => say('taiko', 0.24 * g, beat + i * step, { midi: 57 + i % 3, pan: -0.55, room: 0.8, bright: 420 })); }],
-      [10, 24, (m) => times(2, (i) => m.say('gull', 0.1 * 0.5 ** i, i * 0.7, { midi: 77, pan: rnd(-0.7, 0.7), room: 0.7, bright: 2400 }))],
+      [4.5, 8, ({ say, player, at }) => { const beat = (player?.grid(at + 0.02, 16) ?? at) - at, step = player?.started ? player.grid(at + beat + 0.05, 2) - at - beat : 0.31; [[0, 1], [3, 0.6], [4, 0.8], [6, 0.7], [8, 1]].forEach(([i, g]) => say(i % 4 ? 'congaLow' : 'taiko', 0.26 * g, beat + i * step, { midi: 55 + i % 3, pan: -0.55, room: 0.8, bright: 700 })); }],
+      [10, 24, (m) => times(2, (i) => m.say('gull', 0.16 * 0.5 ** i, i * 0.7, { midi: 77, pan: rnd(-0.7, 0.7), room: 0.7, bright: 2400 }))],
       [5, 12, (m) => { const pan = rnd(-0.7, 0.7); times(4, (i) => m.say('leaves', 0.05 * rnd(0.6, 1), i * 0.11, { midi: 50 + i, pan, bright: 1600 })); }],
     ],
   },
   onderwater: {
     layers: [
-      { voice: 'ruis', midi: 45, level: 0.62, shape: 'lowpass', hz: [150, 330], low: 0.45, rise: 1.6, fall: 2, every: [3, 6] },
+      { voice: 'ruis', midi: 45, level: 0.36, shape: 'lowpass', hz: [150, 330], low: 0.45, rise: 1.6, fall: 2, every: [3, 6] },
       { voice: 'ruis', midi: 55, level: 0.3, pan: 0.3, shape: 'bandpass', hz: [300, 620], q: 2.5, low: 0.1, rise: 1.2, fall: 1.6, every: [2.5, 5] },
     ],
     events: [
       // Een sliert belletjes: hoe hoger ze komen, hoe hoger ze klinken.
-      [1.2, 4, (m) => { const n = 4 + Math.floor(rnd(0, 9)), pan = rnd(-0.8, 0.8), from = rnd(50, 62); let t = 0; times(n, (i) => { m.say('drop', rnd(0.08, 0.2) * Math.sin(Math.PI * (i + 1) / (n + 1)), t, { midi: from + i * 1.1 + rnd(-1, 1), pan: pan + rnd(-0.15, 0.15), room: 0.35 }); t += rnd(0.04, 0.12); }); }],
-      [13, 28, (m) => m.say('whale', 0.15, 0, { midi: rnd(56, 61), pan: rnd(-0.6, 0.6), room: 0.8 })],
+      [1.2, 4, (m) => { const n = 4 + Math.floor(rnd(0, 9)), pan = rnd(-0.8, 0.8), from = rnd(50, 62); let t = 0; times(n, (i) => { m.say('drop', rnd(0.2, 0.46) * Math.sin(Math.PI * (i + 1) / (n + 1)), t, { midi: from + i * 1.1 + rnd(-1, 1), pan: pan + rnd(-0.15, 0.15), room: 0.35 }); t += rnd(0.04, 0.12); }); }],
+      [13, 28, (m) => m.say('whale', 0.26, 0, { midi: rnd(56, 61), pan: rnd(-0.6, 0.6), room: 0.8 })],
     ],
   },
   // Een plein vol dorpelingen, en ver weg boven zee een vuurpijl.
   feest: {
     layers: [
-      { voice: 'murmur', midi: 60, level: 0.24, pan: -0.25, shape: 'lowpass', hz: [1500, 2800], low: 0.55, rise: 1, fall: 1.4, every: [2, 5] },
-      { voice: 'murmur', midi: 63.4, level: 0.18, pan: 0.35, shape: 'lowpass', hz: [1300, 2600], low: 0.4, rise: 1.2, fall: 1.4, every: [3, 6] },
+      { voice: 'murmur', midi: 60, level: 0.52, pan: -0.25, shape: 'lowpass', hz: [1500, 2800], low: 0.55, rise: 1, fall: 1.4, every: [2, 5] },
+      { voice: 'murmur', midi: 63.4, level: 0.4, pan: 0.35, shape: 'lowpass', hz: [1300, 2600], low: 0.4, rise: 1.2, fall: 1.4, every: [3, 6] },
     ],
     events: [
-      [2, 6, (m) => { const pan = rnd(-0.8, 0.8); times(1 + Math.floor(rnd(0, 4)), (i) => m.say(pick(['jee', 'woe', 'hee', 'joehoe', 'giggle'] as const), rnd(0.05, 0.1), i * rnd(0.05, 0.3), { midi: m.tone(Math.floor(rnd(1, 8)), 62) + rnd(-0.4, 0.4), pan: pan + rnd(-0.2, 0.2), room: 0.5, bright: 2600 })); }],
-      [5, 13, (m) => m.say('applause', 0.09, 0, { midi: rnd(58, 62), pan: rnd(-0.5, 0.5), len: rnd(0.6, 1.4), attack: 0.2, release: 0.6, bright: 3000 })],
-      [6, 15, (m) => { const pan = rnd(-0.8, 0.8); m.say('fizz', 0.05, 0, { midi: 60, pan, bright: 2600 }); m.say('boom', 0.26, 1.3, { midi: rnd(56, 63), pan, room: 0.7, bright: 1300 }); }],
+      [2, 6, (m) => { const pan = rnd(-0.8, 0.8); times(1 + Math.floor(rnd(0, 4)), (i) => m.say(pick(['jee', 'woe', 'hee', 'joehoe', 'giggle'] as const), rnd(0.12, 0.24), i * rnd(0.05, 0.3), { midi: m.tone(Math.floor(rnd(1, 8)), 62) + rnd(-0.4, 0.4), pan: pan + rnd(-0.2, 0.2), room: 0.5, bright: 2600 })); }],
+      [5, 13, (m) => m.say('applause', 0.18, 0, { midi: rnd(58, 62), pan: rnd(-0.5, 0.5), len: rnd(0.6, 1.4), attack: 0.2, release: 0.6, bright: 3000 })],
+      [6, 15, (m) => { const pan = rnd(-0.8, 0.8); m.say('fizz', 0.1, 0, { midi: 60, pan, bright: 2600 }); m.say('boom', 0.4, 1.3, { midi: rnd(56, 63), pan, room: 0.7, bright: 1300 }); }],
     ],
   },
 };
@@ -122,7 +122,7 @@ const PLACES: Record<Place, { layers: Layer[]; events: Happening[] }> = {
 /** Alle klanken van een plek, om vooraf uit te rekenen. */
 const VOICES: Record<Place, readonly Voice[]> = {
   strand: ['ruis', 'gull', 'tjoe'], jungle: ['ruis', 'cricket', 'tjoe', 'fiewiet', 'triller', 'duif', 'frog', 'leaves'], kloof: ['ruis', 'gull', 'stone'], grot: ['ruis', 'drop'],
-  eilanden: ['ruis', 'creak', 'ting', 'gull', 'drop'], top: ['ruis', 'taiko', 'gull', 'leaves'], onderwater: ['ruis', 'drop', 'whale'], feest: ['murmur', 'jee', 'woe', 'hee', 'joehoe', 'giggle', 'applause', 'fizz', 'boom'],
+  eilanden: ['ruis', 'creak', 'ting', 'gull', 'drop'], top: ['ruis', 'taiko', 'congaLow', 'gull', 'leaves'], onderwater: ['ruis', 'drop', 'whale'], feest: ['murmur', 'jee', 'woe', 'hee', 'joehoe', 'giggle', 'applause', 'fizz', 'boom'],
 };
 export const bedVoices = (place: Place): [Voice, number][] => [...VOICES[place].map((v): [Voice, number] => [v, 60]), ...(place === 'grot' ? [58, 61, 64, 67, 70, 73].flatMap((m): [Voice, number][] => [['glass', m], ['bell', m + 24]]) : [])];
 

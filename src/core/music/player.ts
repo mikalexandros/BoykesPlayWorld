@@ -16,7 +16,7 @@ const TOUCH: Partial<Record<Voice, number>> = { marimba: 6400, kalimba: 7000, pa
 /** Zoveel seconden vooruit wordt er gepland, en zoveel klanken klinken er hooguit tegelijk. */
 const AHEAD = 0.45, MAX_VOICES = 76;
 /** Zo lang moeten we ergens zijn voor het andere bandje begint: bij een vlucht over het eiland wisselt anders elke maat de muziek. */
-const SETTLE = 1.1;
+const SETTLE = 0.6;
 
 /** De plaatsen op het podium van één bandje: per instrument sterkte, plek en zaal, en één knop om alles weg te laten sterven. */
 class Stage {
@@ -90,9 +90,10 @@ export class Player {
   recast(song: Song, now: number) {
     const present = this.arriving?.song ?? this.song;
     if (song === (this.coming?.song ?? present)) return;
-    this.coming = song === present ? null : { song, since: now, stretch: null };
+    this.coming = null; if (song === present) return;
+    const stretch = arrange(song, this.pass, this.part); this.bank.want(needs(stretch));
     // Is er nog niets te horen, dan begint het nieuwe bandje gewoon zelf.
-    if (this.coming && !this.stage) { this.song = song; this.coming = null; this.stretch = arrange(song, this.pass, this.part); this.fetch(); }
+    if (this.stage) this.coming = { song, since: now, stretch }; else { this.song = song; this.stretch = stretch; this.fetch(); }
   }
   /** Breekt af en valt op tijdstip `at` in bij het thema of bij het deel voor na afloop. */
   jump(to: 'thema' | 'rust', now: number, at: number, fade = 0) {
