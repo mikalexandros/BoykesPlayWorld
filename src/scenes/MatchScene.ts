@@ -102,6 +102,7 @@ export class MatchScene {
     engine.background = link.online;
     audio.scene('board');
     this.actors.forEach((a, i) => { a.position.copy(this.slot(i)); a.rotation.y = 1.2; });
+    world.gems.heroes = this.actors;
     this.group.add(...this.actors, ...this.dice, this.auras, this.fx, ...this.arrows);
     world.scene.add(this.group);
     this.hud = new Hud(this.actors.map((a, i) => ({ def: a.def, name: seats[i].name, human: seats[i].human })), portraits, icons, { map: () => this.toggleMap(), leave: () => this.exit(false) });
@@ -547,6 +548,6 @@ export class MatchScene {
     this.offs.forEach((f) => f());
     if (this.overview) this.world.setOverview(false);
     this.daylight(); this.engine.background = false;
-    this.world.scene.remove(this.group); this.fx.dispose(); this.auras.dispose(); this.dice.forEach((d) => d.dispose()); this.actors.forEach((a) => a.dispose()); this.hud.root.remove();
+    this.world.gems.heroes = []; this.world.scene.remove(this.group); this.fx.dispose(); this.auras.dispose(); this.dice.forEach((d) => d.dispose()); this.actors.forEach((a) => a.dispose()); this.hud.root.remove();
   }
 }
