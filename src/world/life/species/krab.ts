@@ -25,15 +25,15 @@ export const krab: Kind = {
   hat: { on: body, at: [0, 0.69, -0.12], tilt: -0.14, size: 0.3 }, front: [0, 0.34, 0.4],
 
   build(b) {
-    b.ball(body, SHELL, [0, 0.42, 0], [0.52, 0.3, 0.38], { m: 20, n: 9, weld: 0.05, shape: (p) => { if (p.y < 0) p.y *= 0.62; p.x *= 1 + 0.08 * (p.y / 0.3); } });
-    b.ball(body, BELLY, [0, 0.31, 0.03], [0.42, 0.13, 0.35], { m: 18, n: 7, weld: 0 });
+    b.ball(body, SHELL, [0, 0.42, 0], [0.52, 0.3, 0.38], { m: 19, n: 8, weld: 0.05, shape: (p) => { if (p.y < 0) p.y *= 0.62; p.x *= 1 + 0.08 * (p.y / 0.3); } });
+    b.ball(body, BELLY, [0, 0.31, 0.03], [0.42, 0.13, 0.35], { m: 16, n: 6 });
     for (const [x, z, w] of [[-0.2, -0.1, 0.085], [0.05, -0.19, 0.11], [0.26, -0.05, 0.065]] as const) b.spot(body, SPOT, { at: [x * 0.25, 0.32, z * 0.25], r: 0.4 - Math.abs(x) * 0.16, yaw: Math.atan2(x, z), pitch: 1.05, w, h: w * 0.9 }, 1, 10, 0.012);
     for (const s of [1, -1] as const) {
       // Steeltjes staan een beetje uit elkaar, met elk een eigen bolle oogbol.
       b.limb(head, LIMB, [[s * 0.13, 0.6, 0.16, 0.06], [s * 0.15, 0.74, 0.19, 0.05], [s * 0.16, 0.8, 0.2, 0.05]], { n: 2, m: 7, cap: 1, weld: 0.05 }); b.ball(head, 0xfff8ea, [s * 0.16, 0.86, 0.2], 0.12, { m: 11, n: 8, weld: 0.03 });
       for (const [i, z] of [0.2, 0, -0.2].entries()) {
         const near = 0.38 - (i === 1 ? -0.03 : 0.02);
-        b.limb((i === 1) === (s > 0) ? legR : legL, LIMB, [[s * near, 0.3, z * 0.9, 0.07], [s * (near + 0.17), 0.31, z * 1.35, 0.072], [s * (near + 0.24), 0.16, z * 1.6, 0.06], [s * (near + 0.235), 0.035, z * 1.65, 0.034]], { n: 4, m: 7, cap: 1 });
+        b.limb((i === 1) === (s > 0) ? legR : legL, LIMB, [[s * near, 0.3, z * 0.9, 0.07], [s * (near + 0.17), 0.31, z * 1.35, 0.072], [s * (near + 0.24), 0.16, z * 1.6, 0.06], [s * (near + 0.235), 0.035, z * 1.65, 0.034]], { n: 4, m: 6, cap: 1 });
       }
     }
     // De reuzenschaar.
@@ -46,11 +46,11 @@ export const krab: Kind = {
   },
 
   pose(r, p) {
-    // Scharen hangen nooit: rust is half geheven, juichen is recht omhoog.
-    p[P.upL] = 1.45 + p[P.upL] * 0.52; p[P.upR] = 1.6 + p[P.upR] * 0.45; p[P.foreL] = 0.35 + p[P.foreL] * 0.7; p[P.foreR] = 0.55 + p[P.foreR] * 0.62;
+    // Scharen hangen nooit: rust is half geheven, juichen is recht omhoog, en vóór zijn lijf blijven ze onder zijn ogen.
+    p[P.upL] = 1.45 + p[P.upL] * 0.52 - Math.max(0, p[P.foreL] - 1) * 0.5; p[P.upR] = 1.6 + p[P.upR] * 0.45 - Math.max(0, p[P.foreR] - 1) * 0.5; p[P.foreL] = 0.35 + p[P.foreL] * 0.7; p[P.foreR] = 0.55 + p[P.foreR] * 0.62;
     p[P.twist] += p[P.turn] * 0.35; p[P.lean] = p[P.lean] * 0.8 - 0.04; p[P.roll] *= 0.8;
     r.body(p);
-    const { fear, joy } = { fear: p[P.fear], joy: p[P.joy] };
+    const fear = p[P.fear], joy = p[P.joy];
     r.joint(head, body, [0, 0.62, 0.17], p[P.nod] * 0.9, p[P.turn] * 0.5, p[P.tilt] * 1.2, 0, p[P.neck] + joy * 0.03 - fear * 0.17, 0, 1, 1 + joy * 0.05 - fear * 0.25, 1);
     r.arm(armL, body, 1, p[P.upL], p[P.foreL], p[P.longL] * 0.5); r.arm(armR, body, -1, p[P.upR], p[P.foreR], p[P.longR] * 0.5);
     r.joint(pincer, armR, BIG, 0, 0, 0.14 + Math.max(0, joy) * 0.75); r.joint(tweezer, armL, SMALL, 0, 0, -0.14 - Math.max(0, joy) * 0.8);

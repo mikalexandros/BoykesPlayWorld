@@ -1,16 +1,19 @@
-import { Frustum, Group, Matrix4, Vector3, type Object3D, type PerspectiveCamera, type Scene } from 'three';
+import { Frustum, Group, Matrix4, Sphere, Vector3, type Object3D, type PerspectiveCamera, type Scene } from 'three';
 import { audio } from '../../core/audio';
 import { reducedMotion, settings } from '../../core/settings';
 import { BPM } from './acts';
 import { Body } from './body';
+import { onStage } from './emotes';
 import { Dweller, type Stage } from './resident';
 import { Rig, type Kind } from './rig';
 import { CROWD, footprints, rows, STRIDE, Troupe, upload, Wardrobe } from './skin';
 import { KINDS } from './species';
 import { closet } from './wear';
 
+/** De volgorde is ook het nummer van hun stem in `audio.play('chirp', nummer)`. */
+const SPECIES = ['kokko', 'krab', 'pinguin', 'zeehond', 'zaadje', 'slak', 'schaap', 'mol', 'vonk', 'toekan'] as const;
 /** De bewoners van de archipel. Iedereen maakt zich klaar voor het Kokosfeest van vanavond. */
-export type Species = 'kokko' | 'krab' | 'pinguin' | 'zeehond' | 'zaadje' | 'slak' | 'schaap' | 'mol' | 'vonk' | 'toekan';
+export type Species = typeof SPECIES[number];
 /** Waar iemand mee bezig is; `idle` = rondkijken, ademen, af en toe verstappen. */
 export type Act = 'idle' | 'wave' | 'cheer' | 'dance' | 'sit' | 'sleep' | 'walk' | 'work' | 'music' | 'swim' | 'clap';
 /** Tekstloos ballonnetje boven een hoofd. */
@@ -50,27 +53,34 @@ export interface Resident {
 /** Alles wat na de camera moet: pas als het beeld wordt getekend, staat vast wie er te zien is en waar de trein rijdt. */
 class Late extends Group { constructor(private readonly run: () => void) { super(); this.matrixAutoUpdate = false; } updateMatrixWorld(force?: boolean) { this.run(); super.updateMatrixWorld(force); } }
 
+interface Cast { species: Species; kind: Kind; troupe: Troupe; who: Dweller[] }
+type Ware = readonly [start: number, size: number];
+
 /** Alle bijkarakters: één tekenopdracht per soort, met botjes die in de shader bewegen. */
 export class Life {
-  private readonly crowd: Dweller[] = []; private readonly casts = new Map<Species, { kind: Kind; troupe: Troupe; who: Dweller[] }>();
+  /** 0 = overdag, 1 = avond: dan branden de lampionnen feller. */
+  dusk = 0;
+  private readonly crowd: Dweller[] = []; private readonly casts: Cast[] = [];
   private readonly group = new Late(() => this.show()); private readonly rig = new Rig(); private readonly prints = footprints();
-  private wardrobe: Wardrobe | null = null; private slots: ReturnType<typeof closet>['slots'] | null = null;
+  private wardrobe: Wardrobe | null = null; private wares: ReadonlyMap<string, Ware> = new Map();
   private readonly stage: Stage; private camera: PerspectiveCamera | null = null; private fresh = false; private turn = 0;
-  private readonly frustum = new Frustum(); private readonly view = new Matrix4(); private readonly shown = new Matrix4(); private readonly later = new Int32Array(CROWD * 6);
+  private readonly frustum = new Frustum(); private readonly view = new Matrix4(); private readonly shown = new Matrix4();
+  /** Spullen van wie ver weg staat komen achteraan, want die werpen geen schaduw. */
+  private readonly later = new Int32Array(CROWD * 6); private worn = 0; private waiting = 0;
 
   constructor(readonly scene: Scene, ground: (x: number, z: number) => number) { this.stage = { ground, beat: 0, calm: false, hush: 0 }; this.group.add(this.prints); scene.add(this.group); }
 
   add(species: Species, o: ResidentOptions): Resident {
-    const cast = this.casts.get(species) ?? this.audition(species), d = new Dweller(species, cast.kind, o, this.stage.ground, (gone) => { for (const list of [this.crowd, cast.who]) list.splice(list.indexOf(gone), 1); });
+    const cast = this.casts.find((c) => c.species === species) ?? this.audition(species), d = new Dweller(species, cast.kind, o, this.stage.ground, (gone) => { for (const list of [this.crowd, cast.who]) list.splice(list.indexOf(gone), 1); });
     // Wie bij een groepje gaat staan, leert hetzelfde dansje.
-    const mate = this.crowd.find((c) => c.on === d.on && Math.hypot(c.position.x - d.position.x, c.position.z - d.position.z) < 4.5); d.troop = mate?.troop ?? this.crowd.length + 1;
+    const mate = this.crowd.find((c) => c.on === d.on && Math.hypot(c.position.x - d.position.x, c.position.z - d.position.z) < 4.5); d.troop = mate?.troop ?? Math.floor(Math.random() * 1e4);
     this.crowd.push(d); cast.who.push(d);
     return d;
   }
   private audition(species: Species) {
     const kind = KINDS[species] ?? KINDS.kokko!, b = new Body(); kind.build(b);
-    const cast = { kind, troupe: new Troupe(b.build()), who: [] as Dweller[] }; this.casts.set(species, cast); this.group.add(cast.troupe);
-    if (!this.wardrobe) { const c = closet(); this.slots = c.slots; this.wardrobe = new Wardrobe(c.data, c.wide, c.longest); this.group.add(this.wardrobe); }
+    const cast: Cast = { species, kind, troupe: new Troupe(b.build()), who: [] }; this.casts.push(cast); this.group.add(cast.troupe);
+    if (!this.wardrobe) { const c = closet(); this.wares = c.slots; this.wardrobe = new Wardrobe(c.data, c.wide, c.longest); this.group.add(this.wardrobe); }
     return cast;
   }
 
@@ -86,7 +96,7 @@ export class Life {
       SPOT.copy(d.world).setY(d.world.y + d.tall * 0.5).project(camera); if (SPOT.z > 1) continue;
       const far = Math.hypot((SPOT.x + 1) / 2 * innerWidth - x, (1 - SPOT.y) / 2 * innerHeight - y) / Math.max(24, d.px * 0.62); if (far < close) { close = far; best = d; }
     }
-    if (best) { best.startle(); audio.play('chirp', [...this.casts.keys()].indexOf(best.species) % 10); }
+    if (best) { best.startle(); audio.play('chirp', SPECIES.indexOf(best.species)); }
     return best;
   }
 
@@ -97,32 +107,34 @@ export class Life {
 
   /** Kiest wie er in beeld is, zet hun houding, en pakt ze per soort achter elkaar in de textuur. */
   private show() {
-    const { camera: cam, stage, later } = this; if (!cam) return;
+    const { camera: cam, stage } = this; if (!cam) return;
     cam.updateWorldMatrix(true, false);
     if (!this.fresh && this.shown.equals(cam.matrixWorld)) return;
     this.fresh = false; this.shown.copy(cam.matrixWorld); this.frustum.setFromProjectionMatrix(this.view.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    const e = cam.matrixWorld.elements, low = settings.quality === 'laag', least = low ? 12 : 3, lens = innerHeight / 2 / Math.tan(cam.fov * Math.PI / 360); let row = 0, worn = 0, wait = 0;
-    for (const { troupe, who } of this.casts.values()) {
+    const e = cam.matrixWorld.elements, low = settings.quality === 'laag', least = low ? 12 : 3, lens = innerHeight / 2 / Math.tan(cam.fov * Math.PI / 360); let row = 0; this.worn = this.waiting = 0;
+    for (const { troupe, who } of this.casts) {
       const from = row; let near = 0;
       for (const d of who) {
         d.locate(); const w = d.world, far = Math.hypot(w.x - e[12], w.y - e[13], w.z - e[14]); d.px = d.tall / Math.max(0.5, far) * lens;
-        BALL.center.set(w.x, w.y + d.tall * 0.5, w.z); BALL.radius = d.tall * 0.8 + 0.5; const seen = d.visible && d.px > least && this.frustum.intersectsSphere(BALL) && aboard(d.on);
+        BALL.center.set(w.x, w.y + d.tall * 0.5, w.z); BALL.radius = d.tall * 0.8 + 0.5; const seen = d.visible && d.px > least && this.frustum.intersectsSphere(BALL) && onStage(d.on);
         if (seen && !d.seen) { d.enter(stage); d.debt = 1; } d.seen = seen;
       }
-      for (const close of [true, false]) for (const d of who) {
-        if (!d.seen || row >= CROWD || (!low && d.px > 26) !== close) continue;
+      // Wie dichtbij staat gaat voorop: alleen het begin van de rij werpt schaduw.
+      for (let pass = 0; pass < 2; pass++) for (const d of who) {
+        const close = !low && d.px > 26; if (!d.seen || row >= CROWD || close !== (pass === 0)) continue;
         // Verder weg volstaat een paar keer minder rekenen; op iets dat rijdt zou dat trillen.
         if (d.debt && (d.on || d.px > 24 || (this.turn + row) % (d.px > 12 ? 2 : 4) === 0 || d.debt >= 0.2)) d.pose(this.rig, stage);
         rows.set(d.row, row * STRIDE); if (close) near++;
-        for (const name of [d.hat, d.hold]) { const slot = name === 'geen' ? undefined : this.slots!.get(name); if (!slot) continue; if (close) this.wardrobe!.put(worn++, row, slot[0], slot[1]); else { later[wait++] = row; later[wait++] = slot[0]; later[wait++] = slot[1]; } }
-        row++;
+        this.wear(d.hat, row, close); this.wear(d.hold, row, close); row++;
       }
       troupe.from(from); troupe.show(row - from, near);
     }
-    const first = worn; for (let i = 0; i < wait; i += 3) this.wardrobe!.put(worn++, later[i], later[i + 1], later[i + 2]);
-    this.wardrobe?.show(worn, first); this.prints.geometry.instanceCount = row; this.prints.visible = row > 0; if (row) upload();
+    const first = this.worn, { later } = this; for (let i = 0; i < this.waiting; i += 3) this.wardrobe!.put(this.worn++, later[i], later[i + 1], later[i + 2]);
+    this.wardrobe?.show(this.worn, first); this.prints.geometry.instanceCount = row; this.prints.visible = row > 0; if (row) upload(this.dusk);
+  }
+  private wear(name: Hat | Hold, row: number, close: boolean) {
+    const ware = name === 'geen' ? undefined : this.wares.get(name); if (!ware) return;
+    if (close) this.wardrobe!.put(this.worn++, row, ware[0], ware[1]); else { const { later } = this; later[this.waiting++] = row; later[this.waiting++] = ware[0]; later[this.waiting++] = ware[1]; }
   }
 }
-const SPOT = new Vector3(), BALL = { center: new Vector3(), radius: 1 } as import('three').Sphere;
-/** Rijdt het voertuig waar iemand op zit wel rond? */
-const aboard = (o: Object3D | null) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+const SPOT = new Vector3(), BALL = new Sphere();

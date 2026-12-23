@@ -4,4 +4,31 @@ import { kokko } from './kokko';
 import { krab } from './krab';
 import { pinguin } from './pinguin';
 
+/**
+ * Eén bestand per soort, met één `Kind`. Het systeem doet de rest: bezigheden, gebaren, lopen, kijken, knipperen, hoeden en spullen.
+ * Een nieuwe soort: maak het bestand, zet hem hieronder in `KINDS`. Tot die tijd valt een kokko voor hem in.
+ *
+ * MAAT EN STAND. Eén eenheid = één wereldeenheid; de speler is 2,2, een bewoner 0,7 tot 1,3. Voeten op y = 0, gezicht naar +z,
+ * zijn eigen links is +x. Boetseer hem met de armen zoals ze hangen (`arm.hang` is die hoek vanaf recht omlaag) en de voeten naast elkaar.
+ *
+ * VORM (`build`). Klompen klei op `Body`: `ball`, `limb`, `turn`, `skin`, `spot`, en `model` voor iets uit `Sculpt` of `part()`.
+ * - Elke klomp hoort bij één bot (`BONE`). Met `weld` groeit hij vast aan zijn buren, zodat een schouder één stuk klei blijft als de arm beweegt.
+ *   `hold` laat één klomp overlopen van het ene bot in het andere (nek van de pinguïn). `extraA` en `extraB` zijn vrij: dop, wenkbrauw, vleugel, huisje.
+ * - Kleur 1 tot en met 4 is een vak uit `looks` (vier varianten), elk ander getal een vaste kleur. Vlak en mat, twee of drie kleuren per soort.
+ * - `b.eyes()` en `b.mouth()` zijn voor iedereen hetzelfde; `eye` en `mouth` zeggen op welke bol ze liggen en hoe groot ze zijn. Zonder mond: `mouth: null`.
+ * - Onderste helft zwaar, één kenmerk dat je op twintig passen herkent. Ongeveer 1200 tot 1900 driehoeken.
+ *
+ * BEWEGING (`pose`). Alle bezigheden en gebaren draaien aan dezelfde knoppen `P`; hier vertaal je die naar dit lijf. Wie een hoofd, twee armen en
+ * twee voeten heeft, is klaar met `r.stand(p, NEK)`. Anders zet je zelf botten met `r.body`, `r.joint` en `r.arm`: elk bot dat je in `build` gebruikt,
+ * behalve voeten, ogen, mond en spullen, moet hier elk beeld een stand krijgen, en een ouder komt vóór zijn kind.
+ * - Pas eerst `p` aan waar het lijf anders is: korte armen, scharen die nooit hangen, geen nek.
+ * - Geef `joy` en `fear` een eigen trekje (dop lichten, scharen klepperen, wenkbrauwen) en laat `tuft` en `sway` iets na-veren.
+ * - Zonder armen: laat de armbotten weg en zet `up`, `fore` om in iets anders, bijvoorbeeld een staart die zwaait.
+ *
+ * VOETEN. `foot` beschrijft de linkervoet en zijn pas; het systeem zet hem neer en houdt hem vast op de grond. Zonder voeten (`null`) glijdt hij,
+ * zoals een slak. `gait`: 'stap', 'zij' (zijwaarts) of 'wip' (sprongetjes). `reach` klein en `seconds` kort geeft drukke pasjes.
+ *
+ * NAKIJKEN: elke bezigheid, elk gebaar uit `gestures.ts`, alle hoeden (`hat`), iets in de hand (`arm.hand`), op de buik (`front`) en voor de mond, en `seat` en `deep`:
+ * zit hij op de grond, en drijft hij tot zijn middel?
+ */
 export const KINDS: Partial<Record<Species, Kind>> = { kokko, krab, pinguin };

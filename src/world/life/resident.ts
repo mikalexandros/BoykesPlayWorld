@@ -50,7 +50,7 @@ export class Dweller implements Resident {
   readonly position: Vector3; yaw: number; visible = true; watch: Vector3 | null = null; hat: Hat; hold: Hold;
   readonly row = new Float32Array(STRIDE);
   /** Waar hij echt staat, ook op een rijdende wagon; ballonnetjes en blikken volgen dit punt. */
-  readonly world = new Vector3(); private turned = 0;
+  readonly world = new Vector3(); private turned = 0; private slopeAt = 1e9;
   seen = false; px = 0; debt = 0; gone = false;
   readonly scale: number; readonly on: Object3D | null;
   /** Wie er samen danst, deelt dit nummer. */
@@ -150,7 +150,7 @@ export class Dweller implements Resident {
       }
       return;
     }
-    this.murmur(stage);
+    this.murmur(dt, stage);
     if (this.news) { if (this.news === 'win' && this.newsIn <= 0 && this.newsFor > 1.5 && this.doing !== 'sleep' && !stage.calm && (this.rest -= dt * 4) <= 0) { this.perform(pick(['juich', 'juich', 'klap', 'wip'])); } return; }
     if ((this.doing === 'walk' && this.pause <= 0) || stage.calm) return;
     this.rest -= dt; if (this.rest > 0) return;
@@ -161,9 +161,9 @@ export class Dweller implements Resident {
   }
   private job() { return this.doing === 'work' || this.doing === 'idle' || this.doing === 'walk' ? JOBS[this.hold] : undefined; }
   /** Muzikanten en slapers laten af en toe iets van zich horen. */
-  private murmur(stage: Stage) {
-    if (stage.hush > 0 || this.px < 26 || this.news) return;
-    if (this.doing === 'sleep' && Math.random() < 0.006) { this.emote('zzz', 2.2); stage.hush = 1.6; } else if (this.doing === 'music' && Math.random() < 0.005) { this.emote('noot', 1.5); stage.hush = 1.3; }
+  private murmur(dt: number, stage: Stage) {
+    if (stage.hush > 0 || this.px < 26 || this.news || Math.random() > dt * 0.34) return;
+    if (this.doing === 'sleep') { this.emote('zzz', 2.2); stage.hush = 1.6; } else if (this.doing === 'music') { this.emote('noot', 1.5); stage.hush = 1.3; }
   }
 
   // --- lopen ---
@@ -233,7 +233,7 @@ export class Dweller implements Resident {
     if (asleep || stage.calm && !told) yaw = nod = 0;
     yaw = clamp(yaw, -1.25, 1.25); nod = clamp(nod, -0.6, 0.55);
     // Het hoofd komt met een veertje achter de ogen aan.
-    const pull = this.clip?.tracks.some((k) => k.knob === P.turn || k.knob === P.gazeX) ? 0.3 : 1;
+    const pull = this.clip?.looks ? 0.3 : 1;
     this.headYawV += ((yaw * 0.72 * pull - this.headYaw) * 95 - this.headYawV * 15) * dt; this.headYaw += this.headYawV * dt;
     this.headNodV += ((nod * 0.62 * pull - this.headNod) * 95 - this.headNodV * 15) * dt; this.headNod += this.headNodV * dt;
     const ex = clamp((yaw * pull - this.headYaw) / 0.42, -1, 1), ey = clamp((nod * pull - this.headNod) / 0.4, -1, 1), quick = Math.min(1, dt * 26);
@@ -321,6 +321,7 @@ export class Dweller implements Resident {
     rig.face(p); rig.hat(this.hat !== 'geen' && HATS[this.hat].closed);
     if (ware) { rig.hand(BONE.handR, -1, ware.grip, p, s); if (ware.both) rig.hand(BONE.handL, 1, ware.grip, p, s); if (ware.front) rig.front(ware.front === 'mond', p); }
 
+    if (!this.flat && Math.abs(at.x + at.z * 1.3 - this.slopeAt) > 0.1) this.incline(stage.ground);
     const { b } = rig, n = BONES * 12, on = this.on?.matrixWorld.elements, o = ROOT * 12;
     if (on) for (let i = 0; i < n; i += 12) for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) row[i + r * 4 + c] = on[r] * b[i + c] + on[r + 4] * b[i + 4 + c] + on[r + 8] * b[i + 8 + c] + (c === 3 ? on[r + 12] : 0);
     else for (let i = 0; i < n; i++) row[i] = b[i];
@@ -329,10 +330,15 @@ export class Dweller implements Resident {
     row[ROW.spot + 3] = on || this.doing === 'swim' ? 0 : kind.shade * s * (1 - 0.45 * clamp(this.air / 0.5));
     this.debt = 0;
   }
-  /** Werkt bij waar hij in de wereld staat. */
+  /** Legt de schaduwvlek op de helling waar hij staat. */
+  private incline(ground: Stage['ground']) {
+    const { x, z } = this.position, r = this.kind.shade * this.scale; this.slopeAt = x + z * 1.3;
+    this.row[ROW.tint + 3] = clamp((ground(x + r, z) - ground(x - r, z)) / (2 * r), -0.7, 0.7); this.row[ROW.tint + 7] = clamp((ground(x, z + r) - ground(x, z - r)) / (2 * r), -0.7, 0.7);
+  }
+  /** Werkt bij waar hij in de wereld staat. Zijn voertuig is dit beeld misschien al verder gereden dan de rest van de wereld weet. */
   locate() {
-    const e = this.on?.matrixWorld.elements; this.world.copy(this.position);
-    if (e) { this.world.applyMatrix4(this.on!.matrixWorld); this.turned = Math.atan2(e[8], e[10]); }
+    const { on } = this; this.world.copy(this.position); if (!on) return;
+    on.updateWorldMatrix(true, false); this.world.applyMatrix4(on.matrixWorld); const e = on.matrixWorld.elements; this.turned = Math.atan2(e[8], e[10]);
   }
 }
 const SPOT = { x: 0, z: 0 }, KEEP = newPose(), BLINK = 0.15;

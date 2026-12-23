@@ -55,12 +55,12 @@ export interface Clip {
   /** Sprongetjes: tijdstip en hoogte. */
   hops: readonly (readonly [at: number, height: number])[];
   emote: readonly [at: number, kind: Emote] | null;
-  /** Kan ook met alleen hoofd en lijf, als beide handen vol zijn. */
-  arms: boolean;
+  /** Stuurt zelf waar hij kijkt, dus de omgeving trekt dan minder aandacht. */
+  looks: boolean;
 }
 export function clip(seconds: number, tracks: Partial<Record<Knob, readonly number[]>>, o: { hops?: Clip['hops']; emote?: Clip['emote'] } = {}): Clip {
   const list = Object.entries(tracks).map(([k, keys]) => { const knob = P[k as Knob]; return { knob, keys, rule: OVERRULE.has(knob), arm: ARMS.some((p) => p.includes(knob)) }; });
-  return { seconds, tracks: list, hops: o.hops ?? [], emote: o.emote ?? null, arms: list.some((t) => t.arm) };
+  return { seconds, tracks: list, hops: o.hops ?? [], emote: o.emote ?? null, looks: list.some((t) => t.knob === P.turn || t.knob === P.gazeX) };
 }
 
 function sample(k: readonly number[], t: number) {

@@ -30,10 +30,10 @@ export const kokko: Kind = {
   hat: { on: lid, at: [0, 0.93, -0.06], tilt: -0.22, size: 0.4, hides: tuft }, front: [0, 0.4, 0.5],
 
   build(b) {
-    b.ball(head, FLESH, C, [R[0] * 0.93, R[1] * 0.93, R[2] * 0.93], { m: 18, n: 10 });
+    b.ball(head, FLESH, C, [R[0] * 0.93, R[1] * 0.93, R[2] * 0.93], { m: 16, n: 8 });
     // Onderkant en dop hebben elk een dikke lip langs het kijkgat: [maat, hoogte in graden] van de buitenrand naar binnen.
     const lip = [[1.045, 7], [1.075, 3], [1.03, 0], [0.9, 1]];
-    const shell = (bone: number, edge: (az: number) => number, dir: 1 | -1) => b.skin(bone, SHELL, 8, 20, (t, az, v) => {
+    const shell = (bone: number, edge: (az: number) => number, dir: 1 | -1) => b.skin(bone, SHELL, 8, 18, (t, az, v) => {
       const i = Math.round(t * 8), e = edge(az), ring = lip[i - 5];
       if (ring) on(e - dir * rad(ring[1]), az, ring[0], v); else on(-dir * rad(90) + (e - dir * rad(8) + dir * rad(90)) * i / 4.4, az, 1, v);
     }, { open: 1, paint: (t) => (t > 0.6 ? LIP : SHELL) });
@@ -42,18 +42,18 @@ export const kokko: Kind = {
     for (const s of [1, -1] as const) {
       const [arm, leg] = s > 0 ? [armL, legL] : [armR, legR];
       // Wantjes: dunne arm, dikke hand, duim naar voren.
-      b.limb(arm, FLESH, [[s * 0.38, 0.51, 0.04, 0.06], [s * 0.5, 0.4, 0.07, 0.056], [s * 0.58, 0.29, 0.09, 0.066]], { n: 3, m: 8, cap: 1, weld: 0.05 });
-      b.ball(arm, FLESH, [s * 0.605, 0.25, 0.095], [0.088, 0.098, 0.09], { m: 10, n: 7, weld: 0.05 }); b.ball(arm, FLESH, [s * 0.57, 0.275, 0.18], [0.036, 0.046, 0.042], { m: 7, n: 5, weld: 0.05 });
-      b.ball(leg, DARK, [s * 0.18, 0.08, 0.06], [0.125, 0.085, 0.175], { m: 11, n: 6 });
+      b.limb(arm, FLESH, [[s * 0.38, 0.51, 0.04, 0.06], [s * 0.5, 0.4, 0.07, 0.056], [s * 0.58, 0.29, 0.09, 0.066]], { n: 2, m: 7, cap: 1, weld: 0.05 });
+      b.ball(arm, FLESH, [s * 0.605, 0.25, 0.095], [0.088, 0.098, 0.09], { m: 9, n: 6, weld: 0.05 }); b.ball(arm, FLESH, [s * 0.57, 0.275, 0.18], [0.036, 0.046, 0.042], { m: 6, n: 4, weld: 0.05 });
+      b.ball(leg, DARK, [s * 0.18, 0.08, 0.06], [0.125, 0.085, 0.175], { m: 10, n: 5 });
       b.spot(head, 0xff9d7a, { at: C, r: 0.424, yaw: 0.74, pitch: -0.1, w: 0.064, h: 0.043 }, s, 9);
       // Drie stippen achterop, zoals elke kokosnoot: van achteren kijkt hij je ook aan.
       b.spot(lid, DARK, { at: C, r: 0.456, yaw: Math.PI - 0.24, pitch: 0.62, w: 0.045, h: 0.055 }, s, 8);
     }
     b.spot(lid, DARK, { at: C, r: 0.456, yaw: Math.PI, pitch: 0.3, w: 0.05, h: 0.06 }, 1, 8);
     // Kuif van drie dikke bladeren, met opzet scheef: één steekt eigenwijs omhoog.
-    b.limb(tuft, LEAF, [[0, 0.98, -0.05, 0.04], [0, 1.12, -0.05, 0.105], [0.02, 1.27, -0.1, 0.11], [0.06, 1.36, -0.22, 0.05]], { flat: 0.42, up: [0, 0.3, 1], n: 4, m: 8 });
-    b.limb(tuft, LEAF, [[0.02, 0.98, -0.03, 0.035], [0.15, 1.1, 0, 0.09], [0.29, 1.1, 0.03, 0.085], [0.38, 1.02, 0.05, 0.035]], { flat: 0.45, up: [0, 1, 0.25], n: 4, m: 8 });
-    b.limb(tuft, LEAF, [[-0.02, 0.98, -0.05, 0.035], [-0.12, 1.11, -0.05, 0.08], [-0.24, 1.14, -0.04, 0.075], [-0.33, 1.09, -0.03, 0.03]], { flat: 0.45, up: [0, 1, 0.1], n: 4, m: 8 });
+    b.limb(tuft, LEAF, [[0, 0.98, -0.05, 0.04], [0, 1.12, -0.05, 0.105], [0.02, 1.27, -0.1, 0.11], [0.06, 1.36, -0.22, 0.05]], { flat: 0.42, up: [0, 0.3, 1], n: 4, m: 7, cap: 1 });
+    b.limb(tuft, LEAF, [[0.02, 0.98, -0.03, 0.035], [0.15, 1.1, 0, 0.09], [0.29, 1.1, 0.03, 0.085], [0.38, 1.02, 0.05, 0.035]], { flat: 0.45, up: [0, 1, 0.25], n: 4, m: 7, cap: 1 });
+    b.limb(tuft, LEAF, [[-0.02, 0.98, -0.05, 0.035], [-0.12, 1.11, -0.05, 0.08], [-0.24, 1.14, -0.04, 0.075], [-0.33, 1.09, -0.03, 0.03]], { flat: 0.45, up: [0, 1, 0.1], n: 4, m: 7, cap: 1 });
     b.eyes(INK); b.mouth(0x6b2f34, 0xf4715f);
   },
 

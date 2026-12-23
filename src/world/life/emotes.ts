@@ -44,6 +44,9 @@ function atlas(): CanvasTexture {
   return t;
 }
 
+/** Is dit te zien, of staat het in een groep die nu verborgen is? */
+export const onStage = (o: Object3D | null) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+
 interface Balloon { on: Object3D | Vector3 | null; height: number; age: number; seconds: number; cell: number; tilt: number }
 
 /** Tekstloze ballonnetjes boven hoofden, gedeeld door bewoners en helden: samen één tekenopdracht. */
@@ -71,7 +74,7 @@ class Emotes {
       if (!b.on) continue;
       b.age += dt; const { age, seconds } = b, left = seconds - age;
       if (left <= 0) { b.on = null; continue; }
-      if ('isVector3' in b.on) HERE.copy(b.on); else { if (!b.on.parent) { b.on = null; continue; } b.on.getWorldPosition(HERE); }
+      if ('isVector3' in b.on) HERE.copy(b.on); else { if (!b.on.parent) { b.on = null; continue; } if (!onStage(b.on)) continue; b.on.getWorldPosition(HERE); }
       HERE.y += b.height;
       // Groeit mee met de afstand, zodat het op elk scherm en vanaf elke camera leesbaar blijft.
       const far = HERE.distanceTo(camera.position), size = (0.34 + 0.043 * far) * zoom;

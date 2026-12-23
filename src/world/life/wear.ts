@@ -102,14 +102,14 @@ export const HOLDS: Record<Exclude<Hold, 'geen'>, Ware> = {
     for (const z of [0.16, 0.205, 0.25]) b.limb(front, PAPER, [[0, 0.01, z, 0.017], [0, 0.065, z, 0.02]], { n: 1, m: 6, cap: 1 });
   } },
   koffer: { grip: 'recht', up: 1.0, fore: 0.35, build(b) {
-    b.ball(handR, OWN, [0, -0.2, 0], [0.1, 0.15, 0.24], { n: 10, m: 16, shape: blocky(0.1, 0.15, 0.24) }); b.limb(handR, DARKWOOD, [[0, -0.05, -0.07, 0.024], [0, 0.015, -0.035, 0.026], [0, 0.015, 0.035, 0.026], [0, -0.05, 0.07, 0.024]], { n: 5, m: 6, cap: 1 });
-    for (const z of [-0.125, 0.125]) b.ball(handR, STRAW, [0, -0.2, z], [0.108, 0.158, 0.028], { n: 8, m: 12, shape: blocky(0.108, 0.158, 0.028) });
-    for (const s of [-1, 1]) b.ball(handR, PAPER, [s * 0.098, -0.19, 0], [0.014, 0.06, 0.06], { n: 4, m: 10 });
+    b.ball(handR, OWN, [0, -0.2, 0], [0.1, 0.15, 0.24], { n: 8, m: 12, shape: blocky(0.1, 0.15, 0.24) }); b.limb(handR, DARKWOOD, [[0, -0.05, -0.07, 0.024], [0, 0.015, -0.035, 0.026], [0, 0.015, 0.035, 0.026], [0, -0.05, 0.07, 0.024]], { n: 5, m: 6, cap: 1 });
+    for (const z of [-0.125, 0.125]) b.ball(handR, STRAW, [0, -0.2, z], [0.108, 0.158, 0.028], { n: 5, m: 8, shape: blocky(0.108, 0.158, 0.028) });
+    for (const s of [-1, 1]) b.ball(handR, PAPER, [s * 0.098, -0.19, 0], [0.014, 0.06, 0.06], { n: 3, m: 8 });
   } },
   dienblad: { grip: 'recht', up: 1.75, fore: 0.65, build(b) {
-    b.turn(handR, 0xd8702f, [[0, 0.07], [0.2, 0.07], [0.27, 0.1], [0.265, 0.13], [0.22, 0.1], [0, 0.1]], { n: 8, m: 18 });
+    b.turn(handR, 0xd8702f, [[0, 0.07], [0.2, 0.07], [0.27, 0.1], [0.265, 0.13], [0.22, 0.1], [0, 0.1]], { n: 7, m: 16 });
     for (const [x, z, c] of [[-0.12, 0.05, RED], [0.1, 0.09, YELLOW], [0.02, -0.12, 0x2fb457]] as const) {
-      b.skin(handR, DARKWOOD, 5, 10, (t, a, v) => { const [r, y] = [[0, 0.09], [0.06, 0.1], [0.082, 0.16], [0.075, 0.21], [0.062, 0.2], [0, 0.195]][Math.round(t * 5)]; v.set(x + Math.cos(a) * r, y, z + Math.sin(a) * r); }, { paint: (t) => (t > 0.7 ? PAPER : DARKWOOD) });
+      b.skin(handR, DARKWOOD, 5, 8, (t, a, v) => { const [r, y] = [[0, 0.09], [0.06, 0.1], [0.082, 0.16], [0.075, 0.21], [0.062, 0.2], [0, 0.195]][Math.round(t * 5)]; v.set(x + Math.cos(a) * r, y, z + Math.sin(a) * r); }, { paint: (t) => (t > 0.7 ? PAPER : DARKWOOD) });
       b.limb(handR, c, [[x + 0.02, 0.19, z, 0.013], [x + 0.05, 0.34, z, 0.013]], { n: 1, m: 5, cap: 1 });
     }
   } },
