@@ -1,5 +1,6 @@
 import type { Act, Hold } from './index';
 import type { Gesture } from './gestures';
+import { clamp, lerp } from '../../core/noise';
 import { chance, drift, ease, P, type Pose } from './pose';
 
 /** De maat waarop iedereen danst en muziek maakt. */
@@ -41,9 +42,9 @@ const hit = (f: number) => Math.exp(-f * 5) * ease(f / 0.06 + 0.4);
 /** Rust: armen los langs het lijf, kin iets omhoog, want iedereen om hem heen is groter. */
 function stand(p: Pose, m: Moment, k = 1) {
   const air = Math.sin(m.t * 1.85), w = drift(m.t, 3.7, m.seed), s = drift(m.t, 5.3, m.seed + 1);
-  p[P.upL] = p[P.upR] = 0.32 + air * 0.035; p[P.foreL] = p[P.foreR] = 0.15; p[P.smile] = 0.45;
+  p[P.upL] = 0.34 + air * 0.035 + Math.max(0, s) * 0.14; p[P.upR] = 0.34 + air * 0.035 + Math.max(0, -s) * 0.14; p[P.foreL] = 0.15 - s * 0.3; p[P.foreR] = 0.15 + s * 0.3; p[P.smile] = 0.45;
   p[P.lean] = -0.03; p[P.nod] = -0.07 + air * 0.012; p[P.squash] = air * 0.016;
-  p[P.x] = w * 0.042 * k; p[P.roll] = w * 0.04 * k; p[P.tilt] = drift(m.t, 4.6, m.seed + 2) * 0.09 * k - w * 0.03; p[P.twist] = s * 0.1 * k;
+  p[P.x] = w * 0.05 * k; p[P.roll] = w * 0.055 * k; p[P.tilt] = drift(m.t, 4.6, m.seed + 2) * 0.09 * k - w * 0.03; p[P.twist] = s * 0.1 * k;
   p[P.sway] = Math.sin(m.t * 1.3) * 0.05; p[P.joy] = Math.max(0, air) * 0.05;
 }
 /** Armen zoals het voorwerp dat vraagt. */
@@ -55,32 +56,32 @@ function carry(p: Pose, m: Moment, k = 1) {
 
 /** Vier danspasjes van elk vier tellen; een groepje deelt de volgorde, dus wie bij elkaar staat danst samen. */
 const STEPS: ((p: Pose, b: number) => void)[] = [
-  // Stap opzij en tik bij.
+  // Stap opzij en tik bij; de armen zwiepen als ruitenwissers mee.
   (p, b) => {
-    const n = Math.floor(b), f = b - n, s = n % 2 ? 1 : -1, go = -s + 2 * s * ease(f / 0.55), tap = Math.sin(Math.PI * ease(f / 0.6));
-    p[P.x] = go * 0.12; p[P.roll] = go * 0.12; p[P.tilt] = -go * 0.12; p[P.y] = -0.05 * dip(f); p[P.squash] = 0.05 - 0.12 * dip(f);
-    p[s > 0 ? P.liftL : P.liftR] = tap * 0.08; p[s > 0 ? P.liftR : P.liftL] = f > 0.5 ? Math.sin((f - 0.5) * TAU) * 0.05 : 0;
-    p[P.upL] = p[P.upR] = 1.15 + 0.35 * dip(f); p[P.foreL] = 1.05 + s * 0.35 * ease(f / 0.4); p[P.foreR] = 1.05 - s * 0.35 * ease(f / 0.4);
+    const n = Math.floor(b), f = b - n, s = n % 2 ? 1 : -1, go = -s + 2 * s * ease(f / 0.5) + s * 0.25 * Math.sin(Math.PI * clamp((f - 0.35) / 0.4)), tap = Math.sin(Math.PI * clamp(f / 0.55)), l = go * 0.5 + 0.5;
+    p[P.x] = go * 0.15; p[P.roll] = go * 0.17; p[P.tilt] = -go * 0.16; p[P.twist] = go * 0.22; p[P.y] = -0.05 * dip(f) + 0.03 * tap; p[P.squash] = 0.07 - 0.17 * dip(f);
+    p[s > 0 ? P.liftL : P.liftR] = tap * 0.1; p[s > 0 ? P.liftR : P.liftL] = f > 0.5 ? Math.sin((f - 0.5) * TAU) * 0.06 : 0;
+    p[P.upL] = lerp(0.95, 2.35, l); p[P.upR] = lerp(2.35, 0.95, l); p[P.foreL] = lerp(1.7, 0.1, l); p[P.foreR] = lerp(0.1, 1.7, l); p[P.sway] = -go * 0.2;
   },
   // Handen om en om de lucht in.
   (p, b) => {
-    const n = Math.floor(b), f = b - n, k = ease(f / 0.32), l = n % 2 ? k : 1 - k, r = 1 - l, over = Math.sin(Math.min(1, f / 0.5) * Math.PI) * 0.18;
-    p[P.upL] = 0.75 + 2.05 * l + over * (l > 0.5 ? 1 : -1); p[P.upR] = 0.75 + 2.05 * r + over * (r > 0.5 ? 1 : -1); p[P.foreL] = p[P.foreR] = 0.45; p[P.longL] = 0.18 * l; p[P.longR] = 0.18 * r;
-    p[P.roll] = (l - r) * 0.14; p[P.x] = (l - r) * 0.06; p[P.tilt] = (r - l) * 0.1; p[P.y] = -0.04 * dip(f); p[P.squash] = 0.07 - 0.15 * dip(f);
-    p[P.liftR] = l * 0.05 * dip(f + 0.5); p[P.liftL] = r * 0.05 * dip(f + 0.5);
+    const n = Math.floor(b), f = b - n, k = ease(f / 0.3) + 0.22 * Math.sin(Math.PI * clamp((f - 0.12) / 0.5)), l = n % 2 ? k : 1 - k, r = 1 - l, d = l - r;
+    p[P.upL] = lerp(0.6, 3.1, l); p[P.upR] = lerp(0.6, 3.1, r); p[P.foreL] = lerp(1.3, 0.25, l); p[P.foreR] = lerp(1.3, 0.25, r); p[P.longL] = 0.25 * clamp(l); p[P.longR] = 0.25 * clamp(r);
+    p[P.roll] = d * 0.19; p[P.x] = d * 0.09; p[P.tilt] = -d * 0.12; p[P.twist] = -d * 0.18; p[P.y] = -0.045 * dip(f); p[P.squash] = 0.09 - 0.2 * dip(f); p[P.gazeX] = d * 0.5; p[P.gazeY] = -0.5; p[P.nod] = -0.12;
+    p[P.toeR] = clamp(l) * 0.6; p[P.toeL] = clamp(r) * 0.6;
   },
-  // Twisten, twee keer per tel.
+  // Twisten: steeds dieper door de knieën, en op de laatste tel in één keer omhoog.
   (p, b) => {
-    const s = Math.sin(b * Math.PI), a = Math.sign(s) * Math.abs(s) ** 0.6, low = Math.min(1, frac(b / 4) * 4) * (b % 4 < 3 ? 1 : 1 - ease((b % 4) - 3));
-    p[P.twist] = a * 0.6; p[P.turn] = -a * 0.35; p[P.y] = -0.055 * low; p[P.squash] = -0.09 * low + 0.05 * Math.abs(s); p[P.lean] = 0.08 * low;
-    p[P.upL] = p[P.upR] = 1.2; p[P.foreL] = 0.95 + a * 0.6; p[P.foreR] = 0.95 - a * 0.6; p[P.toeL] = 0.3 * low; p[P.toeR] = 0.3 * low;
+    const s = Math.sin(b * Math.PI), a = Math.sign(s) * Math.abs(s) ** 0.55, f = b % 4, low = f < 3 ? f / 3 : 1 - ease((f - 3) / 0.35), up = f > 3 ? Math.sin(Math.PI * clamp((f - 3) / 0.8)) : 0;
+    p[P.twist] = a * 0.72; p[P.turn] = -a * 0.5; p[P.y] = -0.07 * low + 0.05 * up; p[P.squash] = -0.16 * low + 0.05 * Math.abs(s) + 0.14 * up; p[P.lean] = 0.1 * low - 0.1 * up; p[P.toeL] = p[P.toeR] = 0.6 * up;
+    p[P.upL] = lerp(1.25, 3.1, up); p[P.upR] = lerp(1.25, 3.1, up); p[P.foreL] = 1.0 + a * 0.75; p[P.foreR] = 1.0 - a * 0.75;
   },
   // Aanloop, sprong met een draai, en dan twee keer boven het hoofd klappen.
   (p, b) => {
     const f = b % 4, up = ease((f - 0.8) / 0.25) * ease((1.75 - f) / 0.2), clap = f > 2 ? 0.5 + 0.5 * Math.cos((f - 2) * TAU) : 0;
     p[P.spin] = TAU * ease((f - 1.08) / 0.8); p[P.squash] = -0.16 * ease(f / 0.6) * ease((1 - f) / 0.25) + (f > 1.6 ? -0.12 * dip(f) + 0.05 : 0);
     p[P.y] = -0.05 * ease(f / 0.6) * ease((1.05 - f) / 0.2);
-    p[P.upL] = p[P.upR] = f < 2 ? 0.5 + 1.2 * up : 2.55 + 0.3 * clap; p[P.foreL] = p[P.foreR] = f < 2 ? 0.2 : 0.75 - 0.6 * clap * -1 * 0.8; p[P.longL] = p[P.longR] = f > 2 ? 0.16 : 0;
+    p[P.upL] = p[P.upR] = f < 2 ? 0.5 + 1.6 * up : 2.7 + 0.3 * clap; p[P.foreL] = p[P.foreR] = f < 2 ? 0.2 : 0.5 + 0.95 * clap; p[P.longL] = p[P.longR] = f > 2 ? 0.16 : 0;
     p[P.nod] = f > 2 ? -0.2 : 0;
   },
 ];
@@ -104,17 +105,17 @@ function music(p: Pose, m: Moment) {
     case 'trommel': {
       // Achtsten, om en om; de eerste tel krijgt een klap met de hele arm.
       const l = hit(frac(b)), r = hit(frac(b + 0.5)), big = Math.floor(b) % 4 === 0 ? 1.5 : 1;
-      p[P.upL] = 1.5 * (0.85 + big * 0.15) - 0.75 * l; p[P.upR] = 1.5 - 0.75 * r; p[P.foreL] = p[P.foreR] = 1.32; p[P.lean] = 0.06; p[P.dip] = 0; p[P.gazeY] = 0.15;
+      p[P.upL] = 1.5 + big * 0.2 - (0.5 + big * 0.2) * l; p[P.upR] = 1.7 - 0.7 * r; p[P.foreL] = p[P.foreR] = 1.95; p[P.longL] = p[P.longR] = 0.2; p[P.twist] = s * 0.1; p[P.gazeY] = 0.1;
       break;
     }
     case 'trompet': {
       const blow = [1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 0, 0][step % 16] * hit(frac(b * 2)), phrase = Math.sin(b * Math.PI / 4);
-      p[P.upL] = p[P.upR] = 1.62; p[P.foreL] = 1.62; p[P.foreR] = 1.45; p[P.lean] = -0.1 - 0.1 * phrase; p[P.dip] = -0.2 - 0.3 * phrase; p[P.squash] = 0.05 - 0.07 * blow; p[P.gape] = 0.2; p[P.smile] = 0; p[P.y] = 0.02 * blow; p[P.nod] = -0.1 * phrase;
+      p[P.upL] = 1.5; p[P.upR] = 1.45; p[P.foreL] = 1.5; p[P.foreR] = 2.1; p[P.longL] = 0.25; p[P.longR] = 0.45; p[P.lean] = -0.06 - 0.08 * phrase; p[P.dip] = -0.05 - 0.28 * phrase; p[P.twist] = -0.18 + 0.1 * phrase; p[P.squash] = 0.05 - 0.07 * blow; p[P.gape] = 0.2; p[P.smile] = 0; p[P.y] = 0.02 * blow; p[P.nod] = -0.1 * phrase;
       break;
     }
     case 'maracas': {
       const l = hit(frac(b)), r = hit(frac(b + 0.5));
-      p[P.upL] = 1.45 - 0.42 * l + 0.3 * Math.max(0, s); p[P.upR] = 1.45 - 0.42 * r + 0.3 * Math.max(0, -s); p[P.foreL] = p[P.foreR] = 0.9; p[P.twist] = s * 0.18; p[P.x] = s * 0.07;
+      p[P.upL] = 1.75 - 0.7 * l + 0.5 * Math.max(0, s); p[P.upR] = 1.75 - 0.7 * r + 0.5 * Math.max(0, -s); p[P.foreL] = p[P.foreR] = 0.9; p[P.twist] = s * 0.18; p[P.x] = s * 0.07;
       break;
     }
     default: {
@@ -152,7 +153,7 @@ export const ACTS: Record<Act, Routine> = {
     },
     gestures: ['tuur', 'krab', 'neurie', 'wip', 'voetje'], rest: [2.5, 6], planted: true,
   },
-  work: { pose: (p, m) => { stand(p, m, 0.5); carry(p, m); p[P.lean] += 0.05; p[P.gazeY] = 0.35; p[P.smile] = 0.3; }, gestures: ['kneed'], rest: [0.8, 2.2], planted: true },
+  work: { pose: (p, m) => { stand(p, m, 0.5); carry(p, m); p[P.lean] += 0.04; p[P.gazeY] = 0.22; p[P.smile] = 0.3; }, gestures: ['kneed'], rest: [0.8, 2.2], planted: true },
   sit: { pose: (p, m) => { stand(p, m, 0.6); p[P.upL] = p[P.upR] = 0.55; p[P.foreL] = p[P.foreR] = -0.5; p[P.x] = 0; p[P.lean] = -0.09; carry(p, m); seat(p, m); }, gestures: ['wip', 'neurie', 'zwaai', 'gaap', 'krab'], rest: [4, 10], planted: false },
   sleep: {
     pose: (p, m) => {

@@ -27,7 +27,7 @@ export const HATS: Record<Exclude<Hat, 'geen'>, { /** Bedekt de kruin, dus een k
   } },
   pet: { closed: true, build(b) {
     b.ball(hat, OWN, [0, -0.06, -0.02], [0.95, 0.66, 0.95], { n: 7, m: 16 }); b.ball(hat, PAPER, [0, 0.6, -0.02], [0.13, 0.08, 0.13], { n: 4, m: 8 });
-    b.ball(hat, PAPER, [0, -0.06, 0.92], [0.7, 0.09, 0.62], { n: 5, m: 14, rot: [0.16, 0, 0] });
+    b.ball(hat, PAPER, [0, -0.03, 0.88], [0.68, 0.09, 0.54], { n: 5, m: 14, rot: [0.1, 0, 0] });
   } },
   helm: { closed: true, build(b) {
     b.ball(hat, YELLOW, [0, -0.04, 0], [0.98, 0.78, 1], { n: 7, m: 16 }); b.limb(hat, 0xe59d12, [[0, 0.1, 0.95, 0.12], [0, 0.72, 0.42, 0.13], [0, 0.78, -0.3, 0.13], [0, 0.16, -0.95, 0.12]], { n: 7, m: 6, weld: 0.06 });
@@ -44,13 +44,13 @@ export const HATS: Record<Exclude<Hat, 'geen'>, { /** Bedekt de kruin, dus een k
     b.ball(hat, WHITE, [0, 0.92, 0], [0.5, 0.36, 0.5], { n: 5, m: 10, weld: 0.16 });
   } },
   bloem: { closed: false, build(b) {
-    for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + 0.3, c = Math.cos(a) * 0.31, s = Math.sin(a) * 0.31; b.ball(hat, OWN, [-0.66 + c * 0.86, 0.02 + s, 0.62 + c * 0.42], [0.26, 0.26, 0.11], { n: 5, m: 8, rot: [0, -0.5, 0], weld: 0.05 }); }
-    b.ball(hat, YELLOW, [-0.71, 0.03, 0.72], [0.17, 0.17, 0.13], { n: 5, m: 8, rot: [0, -0.5, 0] });
+    for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + 0.3, c = Math.cos(a) * 0.31, s = Math.sin(a) * 0.31; b.ball(hat, OWN, [-0.7 + c * 0.86, 0.12 + s, 0.68 + c * 0.42], [0.26, 0.26, 0.11], { n: 5, m: 8, rot: [0, -0.5, 0], weld: 0.05 }); }
+    b.ball(hat, YELLOW, [-0.75, 0.13, 0.78], [0.17, 0.17, 0.13], { n: 5, m: 8, rot: [0, -0.5, 0] });
   } },
   conducteur: { closed: true, build(b) {
     const bend = (p: Vector3) => { p.z += p.y * 0.16; p.y += p.z * -0.1; };
     b.skin(hat, NAVY, 8, 16, (t, a, v) => { const [r, y] = [[0, -0.1], [0.86, -0.1], [0.88, 0.02], [0.87, 0.2], [0.9, 0.24], [1.14, 0.44], [1.13, 0.58], [0.9, 0.66], [0, 0.68]][Math.round(t * 8)]; v.set(Math.cos(a) * r, y, Math.sin(a) * r); bend(v); }, { paint: (t) => (t > 0.2 && t < 0.42 ? RED : NAVY) });
-    b.ball(hat, INK, [0, -0.1, 0.9], [0.66, 0.08, 0.5], { n: 5, m: 14, rot: [0.38, 0, 0] }); b.ball(hat, GOLD, [0, 0.3, 1.02], [0.19, 0.19, 0.08], { n: 5, m: 9 });
+    b.ball(hat, INK, [0, -0.03, 0.84], [0.6, 0.08, 0.42], { n: 5, m: 14, rot: [0.24, 0, 0] }); b.ball(hat, GOLD, [0, 0.3, 1.02], [0.19, 0.19, 0.08], { n: 5, m: 9 });
   } },
 };
 
@@ -81,18 +81,18 @@ export const HOLDS: Record<Exclude<Hold, 'geen'>, Ware> = {
   } },
   hamer: { grip: 'mee', up: 0.9, fore: 1.25, build(b) {
     b.limb(handR, STRAW, [[0, -0.13, 0, 0.03], [0, 0.3, 0, 0.03]], { n: 2, m: 7, cap: 1 });
-    b.limb(handR, 0xa9622f, [[0, 0.32, -0.11, 0.1], [0, 0.32, 0.13, 0.1]], { n: 4, m: 11, cap: 1, paint: (t) => (t > 0.24 && t < 0.42 ? RED : t > 0.7 ? 0xc98a52 : 0xa9622f) });
+    b.skin(handR, 0xa9622f, 7, 12, (t, a, v) => { const [r, z] = [[0, -0.15], [0.085, -0.15], [0.1, -0.12], [0.1, -0.06], [0.1, 0.05], [0.115, 0.08], [0.115, 0.17], [0, 0.18]][Math.round(t * 7)]; v.set(Math.cos(a) * r, 0.31 + Math.sin(a) * r, z); }, { paint: (t) => (t > 0.36 && t < 0.62 ? RED : t > 0.62 ? 0xd9a066 : 0xa9622f) });
   } },
   bezem: { grip: 'recht', up: 0.95, fore: 1.2, build(b) {
-    b.limb(handR, WOOD, [[0, -0.2, 0.02, 0.028], [0, 0.62, -0.02, 0.028]], { n: 2, m: 7 });
-    b.skin(handR, STRAW, 5, 10, (t, a, v) => { const r = 0.045 + t * 0.09 + (t > 0.7 ? 0.012 : 0); v.set(Math.cos(a) * r * 1.35, -0.13 - t * 0.27 - (t > 0.9 ? Math.abs(Math.sin(a * 2.5)) * 0.03 : 0), 0.02 + Math.sin(a) * r * 0.75); }, { paint: (t) => (t > 0.1 && t < 0.35 ? RED : STRAW) });
+    b.limb(handR, WOOD, [[0, -0.2, 0.02, 0.03], [0, 0.64, -0.02, 0.03]], { n: 2, m: 7 });
+    b.skin(handR, STRAW, 5, 12, (t, a, v) => { const r = 0.05 + t * 0.11 + (t > 0.7 ? 0.015 : 0); v.set(Math.cos(a) * r * 1.5, -0.1 - t * 0.3 - (t > 0.9 ? Math.abs(Math.sin(a * 2.5)) * 0.04 : 0), 0.02 + Math.sin(a) * r * 0.8); }, { paint: (t) => (t > 0.1 && t < 0.35 ? RED : STRAW) });
   } },
-  maracas: { grip: 'recht', up: 1.3, fore: 0.95, both: true, build(b) {
+  maracas: { grip: 'recht', up: 1.5, fore: 0.95, both: true, build(b) {
     for (const h of [handL, handR]) { b.limb(h, WOOD, [[0, -0.09, 0, 0.026], [0, 0.08, 0, 0.026]], { n: 1, m: 7 }); b.ball(h, OWN, [0, 0.18, 0], [0.098, 0.125, 0.098], { n: 9, m: 11, paint: (t) => (t > 0.38 && t < 0.62 ? PAPER : OWN) }); }
   } },
-  trommel: { grip: 'mee', front: 'buik', up: 1.25, fore: 1.2, both: true, build(b) {
+  trommel: { grip: 'mee', front: 'buik', up: 1.9, fore: 1.9, both: true, build(b) {
     const rim = (t: number) => [PAPER, YELLOW, YELLOW, OWN, OWN, OWN, YELLOW, YELLOW, PAPER, PAPER][Math.round(t * 9)];
-    b.skin(front, OWN, 9, 16, (t, a, v) => { const [r, y] = [[0, -0.13], [0.2, -0.13], [0.215, -0.08], [0.195, -0.07], [0.19, 0], [0.195, 0.07], [0.215, 0.08], [0.215, 0.13], [0.19, 0.135], [0, 0.125]][Math.round(t * 9)]; v.set(Math.cos(a) * r, y, Math.sin(a) * r).applyAxisAngle(X, 0.3); v.y -= 0.02; v.z += 0.15; }, { paint: rim });
+    b.skin(front, OWN, 9, 16, (t, a, v) => { const [r, y] = [[0, -0.12], [0.18, -0.12], [0.195, -0.07], [0.175, -0.06], [0.17, 0], [0.175, 0.06], [0.195, 0.07], [0.195, 0.12], [0.17, 0.125], [0, 0.115]][Math.round(t * 9)]; v.set(Math.cos(a) * r, y, Math.sin(a) * r).applyAxisAngle(X, 0.22); v.y -= 0.12; v.z += 0.12; }, { paint: rim });
     for (const h of [handL, handR]) { b.limb(h, WOOD, [[0, 0.01, -0.03, 0.018], [0, -0.03, 0.19, 0.016]], { n: 1, m: 6, cap: 1 }); b.ball(h, PAPER, [0, -0.032, 0.21], 0.036, { n: 5, m: 7 }); }
   } },
   trompet: { grip: 'recht', front: 'mond', up: 1.62, fore: 1.55, both: true, build(b) {
@@ -101,10 +101,10 @@ export const HOLDS: Record<Exclude<Hold, 'geen'>, Ware> = {
     b.limb(front, GOLD, [[0, -0.01, 0.12, 0.018], [0, -0.1, 0.13, 0.018], [0, -0.1, 0.26, 0.018], [0, -0.01, 0.27, 0.018]], { n: 7, m: 6 });
     for (const z of [0.16, 0.205, 0.25]) b.limb(front, PAPER, [[0, 0.01, z, 0.017], [0, 0.065, z, 0.02]], { n: 1, m: 6, cap: 1 });
   } },
-  koffer: { grip: 'recht', up: 0.95, fore: 0.2, build(b) {
-    b.ball(handR, OWN, [0, -0.17, 0], [0.085, 0.125, 0.2], { n: 10, m: 16, shape: blocky(0.085, 0.125, 0.2) }); b.limb(handR, DARKWOOD, [[0, -0.04, -0.06, 0.02], [0, 0.015, -0.03, 0.022], [0, 0.015, 0.03, 0.022], [0, -0.04, 0.06, 0.02]], { n: 5, m: 6, cap: 1 });
-    for (const z of [-0.1, 0.1]) b.ball(handR, STRAW, [0, -0.17, z], [0.092, 0.132, 0.024], { n: 8, m: 12, shape: blocky(0.092, 0.132, 0.024) });
-    b.ball(handR, PAPER, [-0.083, -0.165, 0.0], [0.012, 0.05, 0.05], { n: 4, m: 10 });
+  koffer: { grip: 'recht', up: 1.0, fore: 0.35, build(b) {
+    b.ball(handR, OWN, [0, -0.2, 0], [0.1, 0.15, 0.24], { n: 10, m: 16, shape: blocky(0.1, 0.15, 0.24) }); b.limb(handR, DARKWOOD, [[0, -0.05, -0.07, 0.024], [0, 0.015, -0.035, 0.026], [0, 0.015, 0.035, 0.026], [0, -0.05, 0.07, 0.024]], { n: 5, m: 6, cap: 1 });
+    for (const z of [-0.125, 0.125]) b.ball(handR, STRAW, [0, -0.2, z], [0.108, 0.158, 0.028], { n: 8, m: 12, shape: blocky(0.108, 0.158, 0.028) });
+    for (const s of [-1, 1]) b.ball(handR, PAPER, [s * 0.098, -0.19, 0], [0.014, 0.06, 0.06], { n: 4, m: 10 });
   } },
   dienblad: { grip: 'recht', up: 1.75, fore: 0.65, build(b) {
     b.turn(handR, 0xd8702f, [[0, 0.07], [0.2, 0.07], [0.27, 0.1], [0.265, 0.13], [0.22, 0.1], [0, 0.1]], { n: 8, m: 18 });
@@ -118,12 +118,13 @@ export const HOLDS: Record<Exclude<Hold, 'geen'>, Ware> = {
     b.ball(handR, OWN, [0, 0.9, 0], [0.23, 0.27, 0.23], { n: 10, m: 14, shape: (p) => { const k = 1 + Math.min(0, p.y) * 0.75; p.x *= k; p.z *= k; } }); b.ball(handR, OWN, [0, 0.635, 0], [0.045, 0.03, 0.045], { n: 4, m: 7 });
     b.ball(handR, WHITE, [-0.1, 1.0, 0.17], [0.045, 0.06, 0.02], { n: 4, m: 8, rot: [-0.35, -0.5, 0.4], glow: 0.4 });
   } },
-  slinger: { grip: 'recht', up: 1.3, fore: 0.75, both: true, build(b) {
-    const sag = (x: number) => -0.24 * (1 - 4 * x * x), side = Array.from({ length: 9 }, (_, i) => i / 8 - 0.5);
-    b.limb(handL, PAPER, side.map((x) => [x, sag(x), 0, 0.014] as const), { n: 14, m: 5, cap: 1, rope: 1 });
+  slinger: { grip: 'recht', up: 1.75, fore: 0.75, both: true, build(b) {
+    // Hangt met een boog om de buik heen.
+    const curve = (x: number) => 1 - 4 * x * x, sag = (x: number) => -0.24 * curve(x), bow = (x: number) => 0.3 * curve(x), side = Array.from({ length: 9 }, (_, i) => i / 8 - 0.5);
+    b.limb(handL, PAPER, side.map((x) => [x, sag(x), bow(x), 0.014] as const), { n: 14, m: 5, cap: 1, rope: 1 });
     for (const [k, colour] of [RED, YELLOW, 0x1789e6, PAPER, 0x2fb457].entries()) {
       const mid = (k - 2) * 0.185;
-      b.skin(handL, colour, 3, 4, (t, a, v) => { const x = mid + Math.cos(a + 0.785) * 0.112 * (1 - t); v.set(x, sag(x) - t * 0.2, Math.sin(a + 0.785) * 0.02); }, { rope: 1, loose: true });
+      b.skin(handL, colour, 3, 4, (t, a, v) => { const x = mid + Math.cos(a + 0.785) * 0.112 * (1 - t); v.set(x, sag(x) - t * 0.2, bow(x) + 0.01 + Math.sin(a + 0.785) * 0.02); }, { rope: 1, loose: true });
     }
   } },
 };

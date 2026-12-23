@@ -24,7 +24,7 @@ export const pinguin: Kind = {
   arm: { at: [0.32, 0.6, 0.02], hang: 0.5, hand: [0.51, 0.29, 0.06] },
   foot: { x: 0.16, z: 0.07, lift: 0.07, seconds: 0.19, reach: 0.09, roll: 0.21, bob: 0.03 }, gait: 'stap',
   seat: 0.03, deep: 0.6, shade: 0.5, upright: true,
-  hat: { on: head, at: [0, 1.045, -0.01], tilt: -0.06, size: 0.29 }, front: [0, 0.42, 0.4],
+  hat: { on: head, at: [0, 1.06, -0.02], tilt: -0.1, size: 0.29 }, front: [0, 0.42, 0.4],
 
   build(b) {
     const bend = (p: { y: number }): readonly [number, number, number] => [head, body, smoothstep(0.62, 0.82, p.y)];
@@ -50,7 +50,7 @@ export const pinguin: Kind = {
   pose(r, p) {
     const joy = p[P.joy], fear = p[P.fear], shut = (p[P.shutL] + p[P.shutR]) / 2, frown = Math.max(0, -p[P.smile]);
     // Vleugels staan altijd een beetje af, voor het evenwicht.
-    p[P.upL] = 0.3 + p[P.upL] * 0.92; p[P.upR] = 0.3 + p[P.upR] * 0.92; p[P.nod] -= 0.1;
+    p[P.upL] = 0.34 + p[P.upL] * 0.72; p[P.upR] = 0.34 + p[P.upR] * 0.72; p[P.nod] -= 0.1;
     r.stand(p, NECK);
     r.joint(jaw, head, JAW, p[P.gape] * 0.62 + Math.max(0, p[P.smile]) * 0.06);
     // Wenkbrauwen: omhoog van plezier, binnenkant omhoog bij schrik en verdriet, zakken weg bij het slapen.

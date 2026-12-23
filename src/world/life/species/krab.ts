@@ -22,7 +22,7 @@ export const krab: Kind = {
   arm: { at: ARM, hang: HANG, hand: [0.7, 0.56, 0.2] },
   foot: { x: 0, z: 0, lift: 0.07, seconds: 0.13, reach: 0.1, roll: 0.06, bob: 0.02 }, gait: 'zij',
   seat: 0.14, deep: 0.3, shade: 0.62,
-  hat: { on: body, at: [0, 0.68, -0.06], tilt: -0.12, size: 0.24 }, front: [0, 0.34, 0.4],
+  hat: { on: body, at: [0, 0.69, -0.12], tilt: -0.14, size: 0.3 }, front: [0, 0.34, 0.4],
 
   build(b) {
     b.ball(body, SHELL, [0, 0.42, 0], [0.52, 0.3, 0.38], { m: 20, n: 9, weld: 0.05, shape: (p) => { if (p.y < 0) p.y *= 0.62; p.x *= 1 + 0.08 * (p.y / 0.3); } });

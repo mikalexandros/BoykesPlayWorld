@@ -64,8 +64,9 @@ export const kokko: Kind = {
     // Bij schrik propt hij zich onderin, anders komt zijn kruin door de dop.
     const low = Math.max(0, p[P.fear]) * 0.3;
     r.joint(head, body, C, p[P.nod] * 0.4, p[P.turn] * 0.42, p[P.tilt] * 0.3, 0, p[P.neck] + p[P.joy] * 0.06 - low * 0.42, 0, 1, 1 - low, 1);
-    r.joint(lid, body, HINGE, p[P.fear] * 0.5 - p[P.joy] * 0.34 + p[P.nod] * 0.3 * (p[P.nod] < 0 ? 1 : 0.4), p[P.turn] * 0.1, p[P.tilt] * 0.25, 0, p[P.joy] * 0.17 + p[P.neck] * 0.8, 0);
+    r.joint(lid, body, HINGE, p[P.fear] * 0.5 - p[P.joy] * 0.34 - Math.max(0, -p[P.gazeY]) * 0.14 + p[P.nod] * 0.3 * (p[P.nod] < 0 ? 1 : 0.4), p[P.turn] * 0.1, p[P.tilt] * 0.25, 0, p[P.joy] * 0.17 + p[P.neck] * 0.8, 0);
     r.joint(tuft, lid, TOP, p[P.tuft], 0, p[P.sway]);
-    r.arm(armL, body, 1, p[P.upL], p[P.foreL], p[P.longL]); r.arm(armR, body, -1, p[P.upR], p[P.foreR], p[P.longR]);
+    // Korte armpjes om een dikke bol: omhoog is bij hem schuin naar buiten, anders verdwijnen ze achter zijn hoofd.
+    r.arm(armL, body, 1, 0.12 + p[P.upL] * 0.72, p[P.foreL], p[P.longL]); r.arm(armR, body, -1, 0.12 + p[P.upR] * 0.72, p[P.foreR], p[P.longR]);
   },
 };

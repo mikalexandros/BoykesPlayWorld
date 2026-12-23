@@ -94,8 +94,10 @@ export class Rig {
   /** Ogen en mond schuiven over hun bol naar waar iemand kijkt. */
   face(p: Pose) {
     const { eye, mouth } = this.kind;
-    for (const side of SIDES) this.feature(side > 0 ? BONE.eyeL : BONE.eyeR, eye, side, side * eye.yaw + p[P.gazeX] * eye.roam, eye.pitch - p[P.gazeY] * eye.roam, 0, eye.w, eye.h, eye.w * 0.42);
-    if (mouth) this.feature(BONE.mouth, mouth, 1, p[P.gazeX] * mouth.roam, mouth.pitch - p[P.gazeY] * mouth.roam, 0.012, mouth.w, mouth.w, mouth.w * mouth.w / (2 * mouth.r));
+    // Omhoog kijken gaat minder ver dan omlaag: boven de ogen zit bijna altijd een rand, muts of wenkbrauw.
+    const down = p[P.gazeY] * (p[P.gazeY] < 0 ? 0.42 : 0.8);
+    for (const side of SIDES) this.feature(side > 0 ? BONE.eyeL : BONE.eyeR, eye, side, side * eye.yaw + p[P.gazeX] * eye.roam, eye.pitch - down * eye.roam, 0, eye.w, eye.h, eye.w * 0.42);
+    if (mouth) this.feature(BONE.mouth, mouth, 1, p[P.gazeX] * mouth.roam, mouth.pitch - down * mouth.roam, 0.012, mouth.w, mouth.w, mouth.w * mouth.w / (2 * mouth.r));
   }
   private feature(out: number, f: { on: number; at: P3; r: number }, side: number, yaw: number, pitch: number, lift: number, sx: number, sy: number, sz: number) {
     const c = Math.cos(pitch), r = f.r + lift;
@@ -124,11 +126,11 @@ export class Rig {
     }
     for (let r = 0; r < 12; r += 4) b[o + r + 3] = b[arm + r] * x + b[arm + r + 1] * y + b[arm + r + 2] * z + b[arm + r + 3];
   }
-  /** Iets op de buik, of voor de mond. */
+  /** Iets op de buik, of voor de mond: dan schuin opzij, zodat je een trompet ook van voren herkent en de ogen vrij blijven. */
   front(mouth: boolean, p: Pose) {
     const { front, mouth: m, eye } = this.kind;
     SHOULDER[0] = 0; SHOULDER[1] = 0; SHOULDER[2] = 0;
-    if (mouth) { const f = m ?? eye; this.joint(BONE.front, f.on, SHOULDER, p[P.dip] - f.pitch * 0.5, p[P.gazeX] * 0.3, 0, 0, f.at[1] + Math.sin(m ? f.pitch : f.pitch - 0.45) * f.r, f.at[2] + Math.cos(f.pitch) * f.r); }
+    if (mouth) { const f = m ?? eye; this.joint(BONE.front, f.on, SHOULDER, p[P.dip] + 0.05, 0.95, 0, 0, f.at[1] + Math.sin(m ? f.pitch : f.pitch - 0.45) * f.r, f.at[2] + Math.cos(f.pitch) * f.r); }
     else this.joint(BONE.front, BONE.body, SHOULDER, p[P.dip], 0, 0, front[0], front[1], front[2]);
   }
 }
