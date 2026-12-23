@@ -1,4 +1,4 @@
-import { Color, DataTexture, DoubleSide, LinearFilter, MeshToonMaterial, RedFormat, Vector3, type WebGLProgramParametersWithUniforms } from 'three';
+import { BackSide, Color, DataTexture, DoubleSide, LinearFilter, Mesh, MeshBasicMaterial, MeshStandardMaterial, MeshToonMaterial, PMREMGenerator, RedFormat, Scene, ShaderMaterial, SphereGeometry, Vector3, type Texture, type WebGLProgramParametersWithUniforms, type WebGLRenderer } from 'three';
 
 /** Gedeelde uniforms: één keer per frame bijwerken voor de hele wereld. */
 export const shared = {
@@ -44,7 +44,15 @@ interface ClayOptions { sway?: boolean; cutaway?: boolean; rim?: number; glow?: 
 
 /** Basismateriaal van de hele wereld: vertexkleuren + toon-ramp + warme randgloed + optionele wind. */
 export function clay(o: ClayOptions = {}): MeshToonMaterial {
-  const m = new MeshToonMaterial({ vertexColors: true, gradientMap: ramp, side: DoubleSide });
+  return enrich(new MeshToonMaterial({ vertexColors: true, gradientMap: ramp, side: DoubleSide }), o);
+}
+
+/** Glanzend materiaal (glazuur, goud, juweel): spiegelt de zachte studiohemel uit `makeEnvironment`. */
+export function gloss(roughness: number, metalness: number, o: ClayOptions = {}): MeshStandardMaterial {
+  return enrich(new MeshStandardMaterial({ vertexColors: true, roughness, metalness }), o);
+}
+
+function enrich<M extends MeshToonMaterial | MeshStandardMaterial>(m: M, o: ClayOptions): M {
   m.onBeforeCompile = (s: WebGLProgramParametersWithUniforms) => {
     Object.assign(s.uniforms, shared);
     s.vertexShader = s.vertexShader
@@ -73,7 +81,7 @@ export function clay(o: ClayOptions = {}): MeshToonMaterial {
         outgoingLight += diffuseColor.rgb * ${(o.glow ?? 0).toFixed(2)};
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => JSON.stringify(o);
+  m.customProgramCacheKey = () => m.type + JSON.stringify(o);
   return m;
 }
 
@@ -82,6 +90,12 @@ export const MAT = {
   solid: clay(),
   character: clay({ rim: 0.7 }),
   glow: clay({ glow: 0.75 }),
+  /** Geglazuurd keramiek: vakjesranden, bogen, potten. */
+  glaze: gloss(0.24, 0, { rim: 0.35 }),
+  /** Gepolijst goud, voor accenten en de trofee. */
+  gold: gloss(0.24, 0.9, { rim: 0.3, glow: 0.18 }),
+  /** Edelsteen / zeeglas: diepe kleur die van binnenuit licht geeft. */
+  jewel: gloss(0.1, 0.05, { rim: 1.1, glow: 0.28 }),
   roof: clay({
     cutaway: true,
     colorGLSL: /* glsl */ `float fine = fbm(vWP.xz*2.3 + vWP.y);
@@ -90,3 +104,21 @@ export const MAT = {
 };
 
 export const color = (hex: number) => new Color(hex);
+
+/** Omgevingsreflectie voor de glansmaterialen: pastelhemel met een warme zon en een paar zachte lichtvlakken. */
+export function makeEnvironment(renderer: WebGLRenderer): Texture {
+  const scene = new Scene();
+  scene.add(new Mesh(new SphereGeometry(50, 32, 16), new ShaderMaterial({
+    side: BackSide,
+    vertexShader: 'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: `varying vec3 vD; void main(){ float y=normalize(vD).y;
+      vec3 c=mix(vec3(.55,.36,.50),vec3(1.,.80,.72),smoothstep(-.7,.02,y)); c=mix(c,vec3(.52,.78,1.),smoothstep(.0,.75,y)); gl_FragColor=vec4(c,1.); }`,
+  })));
+  for (const [x, y, z, r, k] of [[-22, 30, 18, 7, 9], [20, 24, 14, 4, 4], [4, 14, -34, 6, 2.5]]) {
+    const lamp = new Mesh(new SphereGeometry(r, 16, 12), new MeshBasicMaterial({ color: new Color(1, 0.94, 0.84).multiplyScalar(k) }));
+    lamp.position.set(x, y, z); scene.add(lamp);
+  }
+  const pmrem = new PMREMGenerator(renderer), tex = pmrem.fromScene(scene, 0.03).texture;
+  pmrem.dispose();
+  return tex;
+}

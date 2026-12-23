@@ -1,6 +1,7 @@
 import { NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Vector3, WebGLRenderer, type Scene } from 'three';
 import { ease, Timeline } from './tween';
 import { onSettings, settings } from './settings';
+import { makeEnvironment } from '../world/materials';
 
 export interface Pose { pos: Vector3; look: Vector3 }
 const PIXELS = { laag: 1, midden: 1.5, hoog: 2 }, SHADOW = { laag: 0, midden: 1024, hoog: 2048 };
@@ -25,6 +26,7 @@ export class Engine {
     this.renderer.toneMapping = NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.08;
     this.renderer.shadowMap.type = PCFShadowMap;
+    this.scene.environment = makeEnvironment(this.renderer);
     addEventListener('resize', () => { this.applyQuality(); this.renderer.render(this.scene, this.camera); });
     onSettings(() => { this.scale = 1; this.applyQuality(); });
     this.applyQuality();
