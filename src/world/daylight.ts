@@ -27,7 +27,7 @@ const MOODS: Record<LightName | 'grot', Mood> = {
     beam: 2.55, fill: 1.62, shadeR: 0.98, shadeG: 0.96, shadeB: 1.14, dirX: -0.36, dirY: 0.8, dirZ: 0.48, sunAz: 8, sunEl: 52, moonAz: -20, moonEl: -14, stars: 0, dusk: 0, near: 80, reachTo: 440, mirror: 0.45, trail: 0, deepLight: 0, veiled: 0,
   },
   goud: {
-    zenith: 0x2a83d0, high: 0x4fb0d8, low: 0xa6dcc4, horizon: 0xffcf73, disc: 0xfff4c4, glare: 0xffb93e, cloudLit: 0xfff1c6, cloudMid: 0xf8c98a, cloudShade: 0x9aa0d6,
+    zenith: 0x2a83d0, high: 0x55b6dc, low: 0xc6e6cb, horizon: 0xffcf73, disc: 0xfff4c4, glare: 0xffb93e, cloudLit: 0xfff1c6, cloudMid: 0xf8c98a, cloudShade: 0x9aa0d6,
     shallow: 0x8fe9cc, lagoon: 0x36cbc6, open: 0x2391d2, deep: 0x2465b6, far: 0x5fb0d0, foam: 0xfffbe8, glint: 0xffeeb0, fog: 0xc6e2cf, sun: 0xffd084, sky: 0xc6d2f4, ground: 0xa48cc8, veil: 0xffd9a8,
     beam: 2.75, fill: 1.5, shadeR: 1.0, shadeG: 0.93, shadeB: 1.18, dirX: -0.74, dirY: 0.52, dirZ: 0.44, sunAz: -28, sunEl: 9, moonAz: 24, moonEl: -10, stars: 0, dusk: 0.35, near: 75, reachTo: 420, mirror: 0.55, trail: 1, deepLight: 0, veiled: 0.06,
   },
@@ -55,7 +55,7 @@ export const day = {
   ...(Object.fromEntries(TINTS.map((k) => [k, { value: new Color() }])) as Record<Tint, { value: Color }>),
   /** Richting naar het zonlicht (na zonsondergang: het maanlicht), voor de lichte kant van wolken en golven. */
   uBeam: { value: new Vector3() }, uSun: { value: new Vector3() }, uMoon: { value: new Vector3() },
-  /** x = sterren, y = spiegeling, z = lichtbaan op het water, w = onder water. */
+  /** Sterren, spiegeling van de lucht in zee, en de lichtbaan op het water. */
   uStars: { value: 0 }, uMirror: { value: 0 }, uTrail: { value: 0 },
 };
 

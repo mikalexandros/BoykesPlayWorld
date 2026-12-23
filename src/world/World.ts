@@ -40,7 +40,7 @@ export class World {
     this.light = new Daylight(this.sun, this.hemi, scene);
     scene.add(this.hemi, this.sun, this.sun.target, this.sky);
     this.sun.castShadow = true;
-    this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.05;
+    this.sun.shadow.bias = -0.0006;
     this.setOverview(false);
 
     scene.add(this.terrain.mesh, makeSea(this.terrain.depthMap), buildBridges(this.map, h), buildScatter(this.terrain));
@@ -55,6 +55,8 @@ export class World {
   setOverview(on: boolean) {
     const c = this.sun.shadow.camera, r = this.range = on ? 105 : 36;
     c.left = c.bottom = -r; c.right = c.top = r; c.near = 1; c.far = on ? 330 : 190;
+    // Net genoeg afstand voor de zachte rand: zo tekent een klif geen strepen op zichzelf.
+    this.sun.shadow.normalBias = r * 0.0034;
     c.updateProjectionMatrix();
   }
   private range = 36;

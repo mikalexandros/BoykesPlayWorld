@@ -1,4 +1,4 @@
-import { BackSide, BufferGeometry, Color, DataTexture, DataUtils, Float32BufferAttribute, Group, HalfFloatType, LinearFilter, Mesh, RGFormat, type MeshToonMaterial } from 'three';
+import { BackSide, BufferAttribute, BufferGeometry, Color, DataTexture, DataUtils, Group, HalfFloatType, LinearFilter, Mesh, RGFormat, type MeshToonMaterial } from 'three';
 import { clamp, lerp, noise2, smoothstep } from '../core/noise';
 import type { Region } from '../game/board';
 import { STAGE } from './kit';
@@ -7,7 +7,7 @@ import { clay } from './materials';
 import { LAND } from './palette';
 
 export const BOUNDS = { minX: -92, maxX: 88, minZ: -128, maxZ: 88 };
-const SEA_FLOOR = -6, GRID = 0.5, STEP = 2.7, CHUNKS = 5;
+const SEA_FLOOR = -6, GRID = 0.5, STEP = 2.7, CHUNKS = 4;
 
 /** Gebieden in de volgorde van het pad. Buren op de kaart zijn altijd buren in deze lijst, dus één doorlopend getal wijst elke plek zijn gebied aan. */
 const REGIONS = Object.keys(LAND) as Region[];
@@ -20,6 +20,8 @@ const FALLS: [number, number, number, number, number | null][] = [[50, 18, 15.4,
 /** Plekken met vast decor: daar en langs de paden houdt de grond zijn eigen hoogte. x, z, straal. */
 const FIXED: readonly (readonly [number, number, number])[] = [
   [8, 58, 6], [-6.8, 42.7, 4], [-43.6, 27.6, 4], [-59.2, 30.9, 5.5], [-30, 68, 14], [6, -55, 12.5], [-47, -41, 3], [51, 7, 9], [-30, -19, 6], [15, -62, 9], [-22, -45, 6], [13, -8, 22.5], [5.5, 27.6, 2], [18.5, 30, 2.4], [35.2, 27, 2.2], [-25.5, 40.7, 2.8], [-33.5, 31, 2.2], [-20, 33.6, 2.2],
+  // Winkeltjes langs het pad
+  [-10.7, 35.2, 4.5], [30.9, 31, 4.5], [37.4, 8.2, 4.5], [17.6, -24.8, 4.5], [-35.4, -11.6, 4.5], [-43.2, -42.8, 4.5], [-7.9, -45.2, 4.5],
 ];
 /** Klifprofiel: een strandje, een steile wand en een vlakke top. `inland` = afstand tot de waterlijn. */
 const mesa = (inland: number, top: number) => { const foot = Math.min(0.9, top * 0.22), wall = clamp(top * 0.17, 0.9, 2.4); return foot * smoothstep(0, 1.9, inland) + (top - foot) * (0.95 * smoothstep(1.6, 1.6 + wall, inland) + 0.05 * smoothstep(1.6 + wall, 9, inland)); };
@@ -41,6 +43,10 @@ export class Terrain {
   private grid = new Map<number, Mark[]>();
   private out: Probe = { near: null, nearD: 0, ground: null, groundD: 0, pathY: 0, level: 0, sight: 99, calm: 1, region: 0 };
   private homes: number[];
+  /** Per eiland: afstand tot het midden, gedeeld door de straal, van de plek die `probe` het laatst bekeek. */
+  private far: number[] = [];
+  /** Per eiland: waar de waterlijn van zijn klif ligt. */
+  private shores: number[];
 
   constructor(readonly world: WorldMap) {
     let at = 0;
@@ -56,6 +62,7 @@ export class Terrain {
     });
     // Land zonder pad hoort bij het gebied van het dichtstbijzijnde pad.
     this.homes = world.def.blobs.map((b) => REGIONS.indexOf(world.samples.reduce((a, q) => (Math.hypot(q.x - b.x, q.z - b.z) < Math.hypot(a.x - b.x, a.z - b.z) ? q : a)).region));
+    this.shores = world.def.blobs.map((b) => waterline(b.h));
     const nx = Math.round((BOUNDS.maxX - BOUNDS.minX) / GRID) + 1, nz = Math.round((BOUNDS.maxZ - BOUNDS.minZ) / GRID) + 1;
     const h = new Float32Array(nx * nz);
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) h[j * nx + i] = this.height(BOUNDS.minX + i * GRID, BOUNDS.minZ + j * GRID);
@@ -76,11 +83,14 @@ export class Terrain {
 
   /** Vloeiend gewogen omgeving: gewichten lopen naar nul binnen het zoekbereik, dus nergens een naad. */
   private probe(x: number, z: number): Probe {
-    const o = this.out;
+    const o = this.out, { blobs } = this.world.def, marks = this.grid.get(Math.floor(x / 8) * 1000 + Math.floor(z / 8)) ?? [];
     let nd = Infinity, gd = Infinity, w = 0.012, level = w * 1.4, pw = 0, py = 0, sight = 99, other = Infinity, mw = 1e-6, mr = 0;
     o.near = o.ground = null;
-    this.world.def.blobs.forEach((b, i) => { const e = 1.5 - Math.hypot(x - b.x, z - b.z) / b.r; if (e > 0) { mw += e * e * 0.02; mr += e * e * 0.02 * this.homes[i]; } });
-    for (const mark of this.grid.get(Math.floor(x / 8) * 1000 + Math.floor(z / 8)) ?? []) {
+    for (let i = 0; i < blobs.length; i++) {
+      const b = blobs[i], e = 1.5 - (this.far[i] = Math.sqrt((x - b.x) ** 2 + (z - b.z) ** 2) / b.r);
+      if (e > 0) { mw += e * e * 0.02; mr += e * e * 0.02 * this.homes[i]; }
+    }
+    for (const mark of marks) {
       const s = mark.s, d = (s.x - x) ** 2 + (s.z - z) ** 2;
       if (d < nd) { nd = d; o.near = mark; }
       if (s.style === 'ground' && d < gd) { gd = d; o.ground = mark; }
@@ -96,7 +106,7 @@ export class Terrain {
         }
       }
     }
-    if (o.ground && gd < 36) for (const { s, at } of this.grid.get(Math.floor(x / 8) * 1000 + Math.floor(z / 8)) ?? []) {
+    if (o.ground && gd < 36) for (const { s, at } of marks) {
       if (s.style === 'ground' && (s.route !== o.ground.s.route || Math.abs(at - o.ground.at) > 9)) other = Math.min(other, (s.x - x) ** 2 + (s.z - z) ** 2);
     }
     o.sight = sight; o.calm = smoothstep(0.3, 1.5, Math.sqrt(other) - Math.sqrt(gd));
@@ -106,11 +116,15 @@ export class Terrain {
   }
 
   height(x: number, z: number): number {
-    const { near: n, nearD, ground: g, groundD, pathY, level, sight } = this.probe(x, z), near = n?.s, ground = g?.s;
+    const { near: n, nearD, ground: g, groundD, pathY, level, sight } = this.probe(x, z), near = n?.s, ground = g?.s, { blobs } = this.world.def, { far } = this;
+    if (!ground && blobs.every((b, i) => far[i] > 1.2 + 3.1 / b.r)) return SEA_FLOOR; // open zee
+    // Verder weg van pad en decor staan strakke tafelbergen in plaats van kussens.
+    let free = smoothstep(3.2, 6.5, nearD);
+    for (const [fx, fz, r] of FIXED) if (free > 0) free = Math.min(free, smoothstep(r, r + 3.5, Math.sqrt((x - fx) ** 2 + (z - fz) ** 2)));
     const coast = noise2(x * 0.1, z * 0.1) * 2.4 + noise2(x * 0.26, z * 0.26) * 0.7;
     let h = SEA_FLOOR, peak = SEA_FLOOR, cliff = SEA_FLOOR;
-    for (const b of this.world.def.blobs) {
-      const d = (Math.hypot(x - b.x, z - b.z) + coast) / b.r;
+    for (let i = 0; i < blobs.length; i++) {
+      const b = blobs[i], d = far[i] + coast / b.r;
       if (d > 1.2) continue;
       if (b.h > 30) {
         // De toverberg: een ranke klok met zachte plooien die naar de top toe draaien.
@@ -120,12 +134,12 @@ export class Terrain {
         peak = Math.min(peak, b.h - 0.6 + noise2(x * 0.2, z * 0.2) * 0.3);
       } else {
         const v = lerp(SEA_FLOOR, b.h, smoothstep(1.12, 0.3, d)); h = smax(h, v, 2.5);
-        cliff = smax(cliff, v > 0 && b.h > 3 ? mesa((1.12 - 0.82 * waterline(b.h) - d) * b.r, b.h) : v, 1.2);
+        if (free > 0) cliff = smax(cliff, v > 0 && b.h > 3 ? mesa((1.12 - 0.82 * this.shores[i] - d) * b.r, b.h) : v, 1.2);
       }
     }
     if (ground) {
       const R = ground.radius, v = lerp(SEA_FLOOR, ground.y + 0.2, smoothstep(R + 1.5, R * 0.38, groundD + coast)); h = smax(h, v, 1.8);
-      cliff = smax(cliff, v > 0 && ground.y > 3 ? mesa(R + 1.5 - (R * 0.62 + 1.5) * waterline(ground.y + 0.2) - groundD - coast, ground.y + 0.6) : v, 1.2);
+      if (free > 0) cliff = smax(cliff, v > 0 && ground.y > 3 ? mesa(R + 1.5 - (R * 0.62 + 1.5) * waterline(ground.y + 0.2) - groundD - coast, ground.y + 0.6) : v, 1.2);
     }
     // Zandrichel onder de grotheuvel, zodat die niet als muur in zee staat maar een strandje met schuimrand heeft.
     if (ground && ground.region === 'grot' && !ground.route) h = Math.max(h, lerp(SEA_FLOOR, 0.95, smoothstep(14.4, 11.2, groundD + coast * 0.35) * smoothstep(31.4, 33.8, ground.t + coast * 0.2) * smoothstep(40.8, 37.6, ground.t + coast * 0.3)));
@@ -136,8 +150,6 @@ export class Terrain {
       h = lerp(h, level + 0.75 + (i + pillow(f - i)) * STEP, smoothstep(1.6, 3.2, h) * 0.94);
       h += noise2(x * 0.22 + 31, z * 0.22) * 0.28;
     }
-    // Verder weg van pad en decor staan strakke tafelbergen in plaats van kussens.
-    const free = FIXED.reduce((k, [fx, fz, r]) => Math.min(k, smoothstep(r, r + 3.5, Math.hypot(x - fx, z - fz))), smoothstep(3.2, 6.5, nearD));
     if (free > 0) h = lerp(h, cliff + noise2(x * 0.12 + 7, z * 0.12) * 0.22 * smoothstep(1, 3, cliff), free);
     h = smax(h, peak, 3);
     for (const [fx, fz, lip, w, base] of FALLS) {
@@ -176,7 +188,7 @@ export class Terrain {
       // Het podiumeilandje krijgt een grasveld met een strandje eromheen.
       place.set([region, lerp(0.7, lerp(SAND[r], SAND[r + 1] ?? SAND[r], region - r), smoothstep(5, 9, Math.hypot(x - STAGE.x, z - STAGE.z)))], i * 2);
     }
-    g.setAttribute('aWay', new Float32BufferAttribute(way, 4)); g.setAttribute('aShape', new Float32BufferAttribute(shape, 4)); g.setAttribute('aPlace', new Float32BufferAttribute(place, 2));
+    g.setAttribute('aWay', new BufferAttribute(way, 4)); g.setAttribute('aShape', new BufferAttribute(shape, 4)); g.setAttribute('aPlace', new BufferAttribute(place, 2));
   }
 
   /** Zacht gemiddelde van de hoogte: het verschil met het echte land geeft bolling (rand van een klif) en luwte (voet). */
@@ -194,15 +206,12 @@ export class Terrain {
     return pass(pass(h, nz, nx, nx, 1), nx, nz, 1, nx);
   }
 
-  /** Hoogste punt binnen `r` rasterstappen: het verschil met de grond zelf is de afstand tot de rand erboven. */
-  private crown(h: Float32Array, nx: number, nz: number, r: number) {
-    const out = new Float32Array(h.length), ring: number[][] = [];
-    for (let q = -r; q <= r; q++) for (let p = -r; p <= r; p++) if (p * p + q * q <= r * r + 1) ring.push([p, q]);
-    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-      let m = -Infinity;
-      for (const [p, q] of ring) { const v = h[clamp(j + q, 0, nz - 1) * nx + clamp(i + p, 0, nx - 1)]; if (v > m) m = v; }
-      out[j * nx + i] = m;
-    }
+  /** Hoogste punt in een rondje van drie rasterstappen: het verschil met de grond zelf is de afstand tot de rand erboven. */
+  private crown(h: Float32Array, nx: number) {
+    const wider = (a: Float32Array) => a.map((v, k) => { const i = k % nx, l = i ? a[k - 1] : v, r = i < nx - 1 ? a[k + 1] : v; return l > v ? (r > l ? r : l) : r > v ? r : v; });
+    const one = wider(h), two = wider(one), three = wider(two), out = three.slice();
+    // Rij voor rij, naar boven en onder steeds smaller.
+    [three, two, one].forEach((a, n) => { const step = (n + 1) * nx; for (let k = 0; k < out.length; k++) { const up = a[k - step], down = a[k + step]; if (up > out[k]) out[k] = up; if (down > out[k]) out[k] = down; } });
     return out;
   }
 
@@ -220,25 +229,26 @@ export class Terrain {
       const out = land[k] > 1 ? clamp((land[k] - soft[k]) * 1.5, -0.45, 0.5) * smoothstep(0.4, 1.1, len) : 0;
       pos.set([x - gx / len * out, land[k], z - gz / len * out], k * 3);
     }
-    const even = this.blur(land, nx, nz, 1), top = this.blur(this.crown(land, nx, nz, 3), nx, nz, 1);
+    const even = this.blur(land, nx, nz, 1), top = this.blur(this.crown(land, nx), nx, nz, 1);
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
       const k = j * nx + i, gx = even[k + (i < nx - 1 ? 1 : 0)] - even[k - (i ? 1 : 0)], gz = even[k + (j < nz - 1 ? nx : 0)] - even[k - (j ? nx : 0)], len = Math.hypot(gx, 2 * GRID, gz);
       nor.set([-gx / len, 2 * GRID / len, -gz / len], k * 3);
     }
-    const mat = landMaterial(), cell = (n: number, i: number) => Math.min(CHUNKS - 1, Math.floor(i / n * CHUNKS)), tiles: number[][] = Array.from({ length: CHUNKS * CHUNKS }, () => []);
-    for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
-      const p = j * nx + i, q = p + nx;
-      if (Math.max(h[p], h[p + 1], h[q], h[q + 1]) < -3.4) continue; // te diep om door het water heen te zien
-      // Kies de diagonaal die de hoogtelijn volgt: geen zaagtanden langs schuine kliffen.
-      tiles[cell(nz, j) * CHUNKS + cell(nx, i)].push(...(Math.abs(h[q] - h[p + 1]) <= Math.abs(h[p] - h[q + 1]) ? [p, q, p + 1, p + 1, q, q + 1] : [p, q, q + 1, p, q + 1, p + 1]));
-    }
+    const mat = landMaterial(), id = new Int32Array(h.length), owner = new Int8Array(h.length).fill(-1), cut = (n: number, c: number) => Math.round((n - 1) * c / CHUNKS);
     // Alleen vlakken die van de zon af liggen werpen schaduw: geen rafels op de lichte kant van kliffen.
     mat.shadowSide = BackSide;
     // In stukken, zodat land buiten beeld niets kost.
-    for (const list of tiles) {
-      if (!list.length) continue;
-      const to = new Map<number, number>(), from: number[] = [], idx = list.map((k) => to.get(k) ?? (to.set(k, from.push(k) - 1), from.length - 1)), g = new BufferGeometry();
-      const pick = (a: Float32Array) => { const out = new Float32Array(from.length * 3); from.forEach((k, i) => { for (let c = 0; c < 3; c++) out[i * 3 + c] = a[k * 3 + c]; }); return new Float32BufferAttribute(out, 3); };
+    for (let c = 0; c < CHUNKS * CHUNKS; c++) {
+      const from: number[] = [], idx: number[] = [], v = (k: number) => { if (owner[k] !== c) { owner[k] = c; id[k] = from.push(k) - 1; } return id[k]; };
+      for (let j = cut(nz, Math.floor(c / CHUNKS)); j < cut(nz, Math.floor(c / CHUNKS) + 1); j++) for (let i = cut(nx, c % CHUNKS); i < cut(nx, c % CHUNKS + 1); i++) {
+        const p = j * nx + i, q = p + nx;
+        if (Math.max(h[p], h[p + 1], h[q], h[q + 1]) < -3.4) continue; // te diep om door het water heen te zien
+        const [a, b, e, f] = [v(p), v(p + 1), v(q), v(q + 1)];
+        // Kies de diagonaal die de hoogtelijn volgt: geen zaagtanden langs schuine kliffen.
+        if (Math.abs(h[q] - h[p + 1]) <= Math.abs(h[p] - h[q + 1])) idx.push(a, e, b, b, e, f); else idx.push(a, e, f, a, f, b);
+      }
+      if (!idx.length) continue;
+      const g = new BufferGeometry(), pick = (a: Float32Array) => { const out = new Float32Array(from.length * 3); from.forEach((k, i) => { out[i * 3] = a[k * 3]; out[i * 3 + 1] = a[k * 3 + 1]; out[i * 3 + 2] = a[k * 3 + 2]; }); return new BufferAttribute(out, 3); };
       g.setAttribute('position', pick(pos)); g.setAttribute('normal', pick(nor)); g.setIndex(idx);
       this.paint(g, (i) => { const k = from[i]; return [slope[k], (h[k] - soft[k]) * 2, clamp((wide[k] - h[k]) * 0.55, -0.6, 1), top[k] - land[k]]; });
       const mesh = new Mesh(g, mat); mesh.receiveShadow = mesh.castShadow = true;
@@ -248,19 +258,19 @@ export class Terrain {
 
   /** Kustkaart voor de zee: r = afstand tot de waterlijn (land is negatief), g = hoogte van de bodem. */
   private buildCoast(h: Float32Array, nx: number, nz: number): DataTexture {
-    const d = new Float32Array(h.length).fill(1e3), at = (i: number, j: number) => d[clamp(j, 0, nz - 1) * nx + clamp(i, 0, nx - 1)];
+    const d = new Float32Array(h.length).fill(1e3), sea = (k: number) => h[k] <= 0;
     // Begin bij de waterlijn zelf, op de plek tussen twee punten waar de grond door nul gaat.
-    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-      const k = j * nx + i, cross = (q: number, ok: boolean) => (ok && h[k] > 0 !== h[q] > 0 ? (h[k] / (h[k] - h[q])) * GRID : 1e3);
-      const x = Math.min(cross(k - 1, i > 0), cross(k + 1, i < nx - 1)), z = Math.min(cross(k - nx, j > 0), cross(k + nx, j < nz - 1));
-      if (Math.min(x, z) < 1e3) d[k] = 1 / Math.hypot(1 / Math.max(x, 1e-3), 1 / Math.max(z, 1e-3));
+    const cross = (k: number, q: number) => (sea(k) === sea(q) ? 1e3 : (h[k] / (h[k] - h[q])) * GRID);
+    for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) {
+      const k = j * nx + i, x = Math.min(cross(k, k - 1), cross(k, k + 1)), z = Math.min(cross(k, k - nx), cross(k, k + nx));
+      if (x < 1e3 || z < 1e3) d[k] = 1 / Math.hypot(1 / Math.max(x, 1e-3), 1 / Math.max(z, 1e-3));
     }
     const seed = d.map((v) => (v < 1e3 ? 1 : 0));
     // Vegend in vier richtingen loopt de afstand vanaf de kust over de hele kaart uit.
-    for (let pass = 0; pass < 8; pass++) for (let q = 0; q < nz; q++) for (let p = 0; p < nx; p++) {
-      const i = pass & 1 ? nx - 1 - p : p, j = pass & 2 ? nz - 1 - q : q, k = j * nx + i; if (seed[k]) continue;
-      const a = Math.min(at(i - 1, j), at(i + 1, j)), b = Math.min(at(i, j - 1), at(i, j + 1)), far = Math.abs(a - b) >= GRID;
-      d[k] = Math.min(d[k], far ? Math.min(a, b) + GRID : (a + b + Math.sqrt(2 * GRID * GRID - (a - b) ** 2)) / 2);
+    for (const [right, down] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) for (let j = down > 0 ? 0 : nz - 1; j >= 0 && j < nz; j += down) for (let i = right > 0 ? 0 : nx - 1; i >= 0 && i < nx; i += right) {
+      const k = j * nx + i; if (seed[k]) continue;
+      const a = Math.min(i ? d[k - 1] : 1e3, i < nx - 1 ? d[k + 1] : 1e3), b = Math.min(j ? d[k - nx] : 1e3, j < nz - 1 ? d[k + nx] : 1e3), gap = Math.abs(a - b);
+      d[k] = Math.min(d[k], gap >= GRID ? Math.min(a, b) + GRID : (a + b + Math.sqrt(2 * GRID * GRID - gap * gap)) / 2);
     }
     const signed = this.blur(d.map((v, i) => (h[i] > 0 ? -v : v)), nx, nz, 1), data = new Uint16Array(h.length * 2);
     for (let i = 0; i < h.length; i++) { data[i * 2] = DataUtils.toHalfFloat(signed[i]); data[i * 2 + 1] = DataUtils.toHalfFloat(h[i]); }

@@ -58,7 +58,7 @@ export class Sky extends Group {
       vertexShader: `attribute vec2 fold; varying vec3 vN; varying vec2 vF; varying float vY; void main(){ mat4 m = modelMatrix*instanceMatrix; vec4 w = m*vec4(position,1.);
         vN = normalize(mat3(m)*normal); vF = fold; vY = normalize(w.xyz-cameraPosition).y; gl_Position = projectionMatrix*viewMatrix*w; }`,
       fragmentShader: /* glsl */ `varying vec3 vN; varying vec2 vF; varying float vY; uniform vec3 cloudLit, cloudMid, cloudShade, low, horizon, uBeam; uniform float uStars, uTrail;
-        void main(){ vec3 n = normalize(vN); float k = dot(n,uBeam)*.5+.5 + vF.y*.16 - (1.-vF.x)*.30;
+        void main(){ vec3 n = normalize(vN); float k = dot(n,uBeam)*.5+.5 + vF.y*.16 - (1.-vF.x)*.20;
           vec3 c = mix(cloudShade, cloudMid, smoothstep(.44,.52,k)); c = mix(c, cloudLit, smoothstep(.66,.74,k));
           // De avondzon schijnt nog net tegen de onderkant.
           c = mix(c, horizon, max(uStars,uTrail*.5)*smoothstep(.15,-.75,n.y)*.75);
@@ -78,7 +78,7 @@ export class Sky extends Group {
     // Grote stapelwolken met ruimte ertussen, kleine plukjes ernaast en een lage bank ver weg.
     ring(cumulus(3, 5, 1.25), 0.0011, [[-27, 300, 6.5, 15], [62, 290, 9, 13, -1], [148, 310, 7, 15], [-118, 300, 8, 14, -1]]);
     ring(cumulus(11, 4, 0.95), 0.0016, [[17, 320, 9.5, 11], [-66, 300, 11, 9, -1], [104, 300, 6, 11], [-166, 310, 10, 10]]);
-    ring(cumulus(23, 2, 0.7), 0.0022, [[-6, 280, 14, 5], [39, 290, 16, 5.5, -1], [-46, 285, 17, 4.5], [84, 300, 15, 5], [-95, 290, 16, 5, -1], [126, 290, 14, 5.5], [-142, 285, 17, 5], [172, 290, 15, 5, -1]]);
+    ring(cumulus(23, 3, 0.62), 0.0022, [[-6, 280, 14, 5], [39, 290, 16, 5.5, -1], [-46, 285, 17, 4.5], [84, 300, 15, 5], [-95, 290, 16, 5, -1], [126, 290, 14, 5.5], [-142, 285, 17, 5], [172, 290, 15, 5, -1]]);
     ring(cumulus(41, 6, 0.6), 0.0006, [[-14, 400, 1.2, 14], [36, 400, 1.0, 16, -1], [-52, 400, 1.3, 15], [88, 400, 1.1, 14], [-96, 400, 1.2, 16, -1], [134, 400, 1.0, 15], [-146, 400, 1.2, 14], [180, 400, 1.1, 16]]);
   }
 
@@ -91,38 +91,49 @@ export class Sky extends Group {
   }
 }
 
+interface Ball { x: number; y: number; z: number; r: number }
+/** Hoe breed twee bollen van een wolk in elkaar overvloeien. */
+const SOFT = 0.085;
+
 /**
- * Stapelwolk: een paar grote bollen op een rij, met steeds kleinere bollen op hun schouders en een platte onderkant.
+ * Stapelwolk: een rij grote bollen met kleinere op hun schouders, als klei in elkaar gewreven, met een platte onderkant.
  * `fold` = [luwte in de plooien, hoogte]; de normaal is deels die van de hele wolk, zodat licht en schaduw grote vlakken vormen.
  */
 function cumulus(seed: number, heaps: number, tall: number): BufferGeometry {
-  const r = makeRandom(seed), balls: { x: number; y: number; z: number; r: number }[] = [];
-  const top = 0.3 + r() * 0.35, span = heaps * 0.92;
+  const r = makeRandom(seed), balls: Ball[] = [], top = 0.3 + r() * 0.35, span = heaps * 1.32;
   for (let i = 0; i < heaps; i++) {
-    const u = heaps > 1 ? i / (heaps - 1) : 0.5, s = 0.62 + 0.75 * Math.exp(-(((u - top) / 0.3) ** 2)) + r() * 0.12;
-    balls.push({ x: (u - 0.5) * span * 1.5, y: s * 0.42 * tall, z: (r() - 0.5) * 0.4, r: s });
-    if (s > 1.05) balls.push({ x: (u - 0.5) * span * 1.5 + (r() - 0.5) * 0.5, y: s * (0.42 + 0.62 * tall), z: (r() - 0.5) * 0.3, r: s * 0.74 });
+    const u = heaps > 1 ? i / (heaps - 1) : 0.5, s = 0.6 + 0.78 * Math.exp(-(((u - top) / 0.3) ** 2)) + r() * 0.12;
+    balls.push({ x: (u - 0.5) * span, y: s * 0.42 * tall, z: (r() - 0.5) * 0.4, r: s });
+    if (s > 1.05) balls.push({ x: (u - 0.5) * span + (r() - 0.5) * 0.5, y: s * (0.42 + 0.66 * tall), z: (r() - 0.5) * 0.3, r: s * 0.74 });
   }
-  for (const [parents, n, size] of [[balls.slice(), 7, 0.5], [balls.slice(), 3, 0.3]] as const) for (const b of parents) for (let i = 0; i < n; i++) {
-    const a = (i + r() * 0.7) / n * Math.PI * 2, e = 0.1 + r() * 1.15, s = b.r * size * (0.8 + r() * 0.45), d = b.r * 0.86;
+  const heads = balls.slice();
+  for (const [n, size, low] of [[5, 0.56, 0.05], [3, 0.3, 0.45]]) for (const b of heads) for (let i = 0; i < n; i++) {
+    const a = (i + r() * 0.8) / n * Math.PI * 2, e = low + r() * 1.05, s = b.r * size * (0.78 + r() * 0.5), d = b.r * 0.84;
     balls.push({ x: b.x + Math.cos(a) * Math.cos(e) * d, y: Math.max(s * 0.35, b.y + Math.sin(e) * d), z: b.z + Math.sin(a) * Math.cos(e) * d, r: s });
   }
   const lo = Math.min(...balls.map((b) => b.x - b.r)), hi = Math.max(...balls.map((b) => b.x + b.r)), peak = Math.max(...balls.map((b) => b.y + b.r)), mid = (lo + hi) / 2, wide = (hi - lo) / 2;
   const pos: number[] = [], nor: number[] = [], fold: number[] = [], idx: number[] = [], p = new Vector3(), n = new Vector3();
-  const shapes = [2, 5].map((k) => mergeVertices(new IcosahedronGeometry(1, k).deleteAttribute('uv').deleteAttribute('normal'), 1e-3));
+  const shapes = [1, 2, 3].map((k) => mergeVertices(new IcosahedronGeometry(1, k).deleteAttribute('uv').deleteAttribute('normal'), 1e-3));
   for (const b of balls) {
-    const s = shapes[b.r > 0.55 ? 1 : 0], at = s.attributes.position, face = s.index!, near = balls.filter((q) => q !== b && Math.hypot(q.x - b.x, q.y - b.y, q.z - b.z) < (q.r + b.r) * 1.2), to = new Int32Array(at.count).fill(-1), shut: boolean[] = [];
-    const gap = (x: number, y: number, z: number) => near.reduce((m, q) => Math.min(m, Math.hypot(x - q.x, y - q.y, z - q.z) - q.r), 9);
-    for (let i = 0; i < at.count; i++) { p.fromBufferAttribute(at, i).multiplyScalar(b.r); const y = p.y + b.y; shut.push(gap(p.x + b.x, y, p.z + b.z) < -0.02 || y < -b.r * 0.5); }
+    const s = shapes[b.r > 0.75 ? 2 : b.r > 0.36 ? 1 : 0], at = s.attributes.position, face = s.index!, near = balls.filter((q) => Math.hypot(q.x - b.x, q.y - b.y, q.z - b.z) < q.r + b.r + SOFT * 4), to = new Int32Array(at.count).fill(-1), shut: boolean[] = [];
+    // Gladde vereniging van de bollen: `gap` is de harde afstand, `n` wijst naar buiten.
+    let gap = 0;
+    const field = () => {
+      let sum = 0, x = 0, y = 0, z = 0; gap = 9;
+      for (const q of near) { const dx = p.x - q.x, dy = p.y - q.y, dz = p.z - q.z, d = Math.hypot(dx, dy, dz), w = Math.exp((q.r - d) / SOFT); sum += w; x += dx / d * w; y += dy / d * w; z += dz / d * w; gap = Math.min(gap, d - q.r); }
+      n.set(x, y, z).multiplyScalar(1 / sum); return -SOFT * Math.log(sum);
+    };
+    for (let i = 0; i < at.count; i++) { p.fromBufferAttribute(at, i).multiplyScalar(b.r); p.set(p.x + b.x, p.y + b.y, p.z + b.z); field(); shut.push(gap < -0.12 || p.y < -b.r * 0.5); }
     for (let t = 0; t < face.count; t += 3) {
       const tri = [face.getX(t), face.getX(t + 1), face.getX(t + 2)];
       if (tri.every((i) => shut[i])) continue; // helemaal binnenin een andere bol
       for (const i of tri) {
         if (to[i] < 0) {
-          to[i] = pos.length / 3; p.fromBufferAttribute(at, i);
-          const x = b.x + p.x * b.r, y = b.y + p.y * b.r, z = b.z + p.z * b.r, under = y < 0;
-          n.set((x - mid) / wide, (y / peak - 0.32) * 1.5, z / 1.5).normalize().lerp(p, 0.55); if (under) n.lerp(p.set(0, -1, 0), 0.8);
-          n.normalize(); pos.push(x, under ? y * 0.16 : y, z); nor.push(n.x, n.y, n.z); fold.push(clamp(gap(x, y, z) / (b.r * 0.34)), Math.max(0, y) / peak);
+          to[i] = pos.length / 3; p.fromBufferAttribute(at, i).multiplyScalar(b.r); p.set(p.x + b.x, p.y + b.y, p.z + b.z);
+          for (let k = 0; k < 3; k++) { const f = field(); p.addScaledVector(n, -f / Math.max(0.25, n.lengthSq())); }
+          field(); const { x, y, z } = p, under = y < 0;
+          n.normalize().lerp(p.set((x - mid) / wide, (y / peak - 0.32) * 1.5, z / 1.5).normalize(), 0.42); if (under) n.lerp(p.set(0, -1, 0), 0.8);
+          n.normalize(); pos.push(x, under ? y * 0.16 : y, z); nor.push(n.x, n.y, n.z); fold.push(1 - clamp(gap / (SOFT * 0.9)), Math.max(0, y) / peak);
         }
         idx.push(to[i]);
       }

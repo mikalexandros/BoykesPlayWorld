@@ -50,7 +50,7 @@ vec3 rockColor(vec3 p, float fine){ return strata(p, vec3(.205,.158,.672), vec3(
 /** Licht-ramp: egale schaduw, één duidelijke zachte grens en daarna een rustig oplopende lichte kant. */
 const ramp = (() => {
   const data = new Uint8Array(256), s = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-  for (let i = 0; i < 256; i++) { const v = i / 255; data[i] = 255 * (0.7 * s(0.47, 0.6, v) + 0.3 * s(0.52, 0.94, v)); }
+  for (let i = 0; i < 256; i++) { const v = i / 255; data[i] = 255 * (0.7 * s(0.53, 0.64, v) + 0.3 * s(0.55, 0.94, v)); }
   const tex = new DataTexture(data, 256, 1, RedFormat);
   tex.magFilter = tex.minFilter = LinearFilter;
   tex.needsUpdate = true;
