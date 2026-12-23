@@ -14,12 +14,12 @@ export const PAL = {
 } as const;
 
 /** Grond per gebied, zodat paden, borden en decor bij hun omgeving passen. Gras in twee tonen, rots van licht naar donker. */
-export interface LandTones { grass: readonly [number, number]; sand: number; rock: readonly [light: number, full: number, dark: number]; path: number }
+export interface LandTones { grass: readonly [number, number]; sand: number; rock: readonly [light: number, full: number, dark: number]; path: number; /** Platte stenen langs het pad. */ curb: number }
 export const LAND: Record<Region, LandTones> = {
-  strand: { grass: [0x78d351, 0x66c644], sand: 0xffe7b3, rock: [0xf8d09a, 0xeeb877, 0xd08f55], path: 0xfff3d4 },
-  jungle: { grass: [0x3fae5c, 0x31984f], sand: 0xf1dfa6, rock: [0xaebf9d, 0x8aa183, 0x5f7f68], path: 0xf6e4b4 },
-  kloof: { grass: [0xbfd45a, 0xaac54a], sand: 0xffd9a0, rock: [0xf3a868, 0xe8794a, 0xbd4f3a], path: 0xffe7c2 },
-  grot: { grass: [0x4fbf9c, 0x3eab8d], sand: 0xe9dfe4, rock: [0x7d6fd6, 0x5a4bb8, 0x3a2f86], path: 0xe6dcff },
-  eilanden: { grass: [0x74d99e, 0x5fcb8c], sand: 0xfff1cf, rock: [0xfbf3dd, 0xf1e3c4, 0xcdb58c], path: 0xfffaf0 },
-  top: { grass: [0x92de6c, 0x7fd05b], sand: 0xffe9c4, rock: [0x9d8bb8, 0x7d6a9a, 0x5a4a7c], path: 0xfff0d6 },
+  strand: { grass: [0x78d351, 0x66c644], sand: 0xffe7b3, rock: [0xf8d09a, 0xeeb877, 0xd08f55], path: 0xfffaea, curb: 0xf3c48c },
+  jungle: { grass: [0x3fae5c, 0x31984f], sand: 0xf1dfa6, rock: [0xaebf9d, 0x8aa183, 0x5f7f68], path: 0xfbedc6, curb: 0xc6d2ae },
+  kloof: { grass: [0xbfd45a, 0xaac54a], sand: 0xffd9a0, rock: [0xf3a868, 0xe8794a, 0xbd4f3a], path: 0xffeccb, curb: 0xf6b585 },
+  grot: { grass: [0x4fbf9c, 0x3eab8d], sand: 0xe9dfe4, rock: [0x7d6fd6, 0x5a4bb8, 0x3a2f86], path: 0xd3cbff, curb: 0x8fdcf4 },
+  eilanden: { grass: [0x74d99e, 0x5fcb8c], sand: 0xfff1cf, rock: [0xfbf3dd, 0xf1e3c4, 0xcdb58c], path: 0xffffff, curb: 0xe2cda6 },
+  top: { grass: [0x92de6c, 0x7fd05b], sand: 0xffe9c4, rock: [0x9d8bb8, 0x7d6a9a, 0x5a4a7c], path: 0xfff3dc, curb: 0xbba9da },
 };

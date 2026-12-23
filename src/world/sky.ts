@@ -59,7 +59,7 @@ export class Sky extends Group {
         vN = normalize(mat3(m)*normal); vF = fold; vY = normalize(w.xyz-cameraPosition).y; gl_Position = projectionMatrix*viewMatrix*w; }`,
       fragmentShader: /* glsl */ `varying vec3 vN; varying vec2 vF; varying float vY; uniform vec3 cloudLit, cloudMid, cloudShade, low, horizon, uBeam; uniform float uStars, uTrail;
         void main(){ vec3 n = normalize(vN); float k = dot(n,uBeam)*.5+.5 + vF.y*.16 - (1.-vF.x)*.30;
-          vec3 c = mix(cloudShade, cloudMid, smoothstep(.40,.50,k)); c = mix(c, cloudLit, smoothstep(.60,.70,k));
+          vec3 c = mix(cloudShade, cloudMid, smoothstep(.44,.52,k)); c = mix(c, cloudLit, smoothstep(.66,.74,k));
           // De avondzon schijnt nog net tegen de onderkant.
           c = mix(c, horizon, max(uStars,uTrail*.5)*smoothstep(.15,-.75,n.y)*.75);
           c = mix(c, mix(low,horizon,.4), .10+.50*smoothstep(.16,.0,vY));
@@ -85,6 +85,8 @@ export class Sky extends Group {
   update(time: number, camera: PerspectiveCamera) {
     // Kijkt de camera omlaag, dan is er geen lucht in beeld en kosten de wolken niets.
     this.clouds.visible = Math.asin(camera.getWorldDirection(this.look).y) * MathUtils.RAD2DEG + camera.fov / 2 > -3 && shared.uDeep.value < 0.5;
+    // Net als de horizon blijven ze op gelijke hoogte in beeld, hoe hoog de camera ook hangt.
+    this.clouds.position.set(camera.position.x * 0.5, camera.position.y, camera.position.z * 0.5);
     if (!reducedMotion()) for (const { mesh, speed } of this.rings) mesh.rotation.y = time * speed;
   }
 }

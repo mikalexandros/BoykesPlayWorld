@@ -33,7 +33,7 @@ export function makeSea(coast: DataTexture): Mesh {
         float swell = sin(vP.x*.045+uTime*.05)*sin(vP.z*.06-uTime*.04), e = s+swell*1.6*smoothstep(3.,14.,s);
         vec3 c = mix(shallow, lagoon, smoothstep(.1,2.6,e)); c = mix(c, open, smoothstep(2.6,11.,e)); c = mix(c, deep, smoothstep(12.,40.,e)*(.82+.18*swell));
         // Deining: spiegelt laag over het water de lucht, en hoog bekeken bijna niets.
-        float calm = 1./(1.+dist*.02); vec2 w = vec2(sin(vP.x*.9+vP.z*.35+uTime*.9)+sin(vP.x*.43-vP.z*.71-uTime*.6), sin(vP.z*1.1-vP.x*.3+uTime*.8)+sin(vP.z*.52+vP.x*.62+uTime*.5))*.035*calm;
+        float calm = 1./(1.+dist*.02); vec2 w = vec2(sin(vP.x*.9+vP.z*.35+uTime*.9)+sin(vP.x*.43-vP.z*.71-uTime*.6), sin(vP.z*1.1-vP.x*.3+uTime*.8)+sin(vP.z*.52+vP.x*.62+uTime*.5))*.035*calm*(1.-smoothstep(60.,170.,dist));
         vec3 N = normalize(vec3(w.x,1.,w.y)); float fres = 1.-max(dot(N,V),0.); fres *= fres; fres *= fres;
         vec3 R = reflect(-V,N); c = mix(c, mix(horizon,low,smoothstep(.0,.22,R.y)), fres*uMirror);
         // Witte streken, op grote afstand een maat groter zodat ze leesbaar blijven.
@@ -65,9 +65,9 @@ export function makeSea(coast: DataTexture): Mesh {
 }
 
 const FALL = /* glsl */ `varying vec2 vUv; uniform float uTime; uniform vec2 uSize; uniform vec3 foam, lagoon, open, glint; ${GLSL_NOISE}
-  // Baan van afgeronde strepen; elke kolom valt in zijn eigen tempo.
-  float streaks(float x, float y, float n, float pace, float len, float often){ float c = x*n, i = floor(c), h = h21(vec2(i,n)), v = y/len-uTime*pace*(.85+.3*h)+h*9., j = floor(v), k = h21(vec2(i+n,j)); if (k > often) return 0.;
-    vec2 f = vec2((fract(c)-.5)/n*uSize.x, (fract(v)-.5)*len); float r = uSize.x/n*mix(.22,.44,fract(k*37.)), d = length(vec2(f.x, max(abs(f.y)-len*.42+r,0.)))-r; return smoothstep(-1.,1.,-d/max(fwidth(f.x),.004)); }`;
+  // Lange spitse strepen; elke kolom valt in zijn eigen tempo.
+  float streaks(float x, float y, float n, float pace, float len, float often, float wide){ float c = x*n, i = floor(c), h = h21(vec2(i,n)), v = y/len-uTime*pace*(.85+.3*h)+h*9., j = floor(v), k = h21(vec2(i+n,j)), f = fract(v)-.5; if (k > often) return 0.;
+    float r = wide*(.6+.4*fract(k*37.))*(1.-4.*f*f), a = fwidth(c); return smoothstep(-a,a,.5*r-abs(fract(c)-.5+(fract(k*91.)-.5)*(1.-r)*.7)); }`;
 
 /** Waterval als dikke blauwe baan met stevige witte strepen, een schuimrand langs de zijkanten en mollige schuimkoppen aan de voet. */
 export function makeWaterfall(width: number, drop: number, reach = 3): Group {
@@ -88,11 +88,12 @@ export function makeWaterfall(width: number, drop: number, reach = 3): Group {
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader: /* glsl */ `${FALL}
       void main(){ float x = vUv.x, y = vUv.y*uSize.y, e = min(x,1.-x)*uSize.x, wave = .16*sin(y*1.7-uTime*5.+(x > .5 ? 2. : 0.))+.08*sin(y*3.9-uTime*8.);
-        float n = floor(uSize.x*1.15+.5); vec3 c = mix(open, lagoon, .35);
-        c = mix(c, mix(lagoon,glint,.45), streaks(x, y, n, 1.5, 4.6, .72));
-        c = mix(c, foam, streaks(x+.031, y, floor(n*1.9), 2.6, 3.2, .42));
-        c = mix(c, foam, smoothstep(-1.,1.,(.30+wave-e)/fwidth(e)));
-        c = mix(c, foam, smoothstep(-1.,1.,(y-uSize.y+1.7+.5*sin(x*uSize.x*2.6+uTime*2.)+.3*sin(x*uSize.x*5.3-uTime*3.))/fwidth(y)));
+        float n = floor(uSize.x*.8+.5), b = x+.10/uSize.x*sin(y*1.3-uTime*3.6); vec3 c = mix(open, lagoon, .30);
+        c = mix(c, lagoon, streaks(b, y, n, 1.0, 7.5, .85, 1.1));
+        c = mix(c, mix(lagoon,glint,.62), streaks(b+.37, y, floor(n*1.5), 1.5, 5.4, .62, .95));
+        c = mix(c, foam, streaks(b+.11, y, floor(n*2.4), 2.1, 4.2, .46, .72));
+        c = mix(c, foam, smoothstep(-1.,1.,(.26+wave-e)/fwidth(e)));
+        c = mix(c, foam, smoothstep(-1.,1.,(y-uSize.y+1.0+.75*abs(sin(x*uSize.x*1.5+uTime*1.4))+.25*sin(x*uSize.x*3.7-uTime*2.))/fwidth(y)));
         gl_FragColor = vec4(c, smoothstep(-1.,1.,(e-.05-.5*abs(wave))/fwidth(e)));
         #include <colorspace_fragment>
       }`,
@@ -112,7 +113,7 @@ const FROTH = new ShaderMaterial({
   uniforms: { ...day, uTime: shared.uTime },
   vertexShader: `varying vec3 vN; uniform float uTime; void main(){ float k = float(gl_InstanceID)*2.4, b = sin(uTime*2.6+k), s = 1.+.16*b; vec4 w = modelMatrix*instanceMatrix*vec4(position*vec3(s,s*1.05,s),1.); w.y += .14*b;
     vN = normalize(mat3(modelMatrix*instanceMatrix)*position); gl_Position = projectionMatrix*viewMatrix*w; }`,
-  fragmentShader: `varying vec3 vN; uniform vec3 foam, glint, lagoon, uBeam; void main(){ float k = dot(normalize(vN),uBeam)*.5+.5; gl_FragColor = vec4(mix(mix(glint,lagoon,.35), foam, smoothstep(.42,.52,k)),1.);
+  fragmentShader: `varying vec3 vN; uniform vec3 foam, glint, lagoon, uBeam; void main(){ float k = dot(normalize(vN),uBeam)*.5+.5; gl_FragColor = vec4(mix(mix(glint,lagoon,.35), foam, smoothstep(.60,.70,k)),1.);
     #include <colorspace_fragment>
   }`,
 });
