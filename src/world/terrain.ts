@@ -242,7 +242,7 @@ export class Terrain {
       const from: number[] = [], idx: number[] = [], v = (k: number) => { if (owner[k] !== c) { owner[k] = c; id[k] = from.push(k) - 1; } return id[k]; };
       for (let j = cut(nz, Math.floor(c / CHUNKS)); j < cut(nz, Math.floor(c / CHUNKS) + 1); j++) for (let i = cut(nx, c % CHUNKS); i < cut(nx, c % CHUNKS + 1); i++) {
         const p = j * nx + i, q = p + nx;
-        if (Math.max(h[p], h[p + 1], h[q], h[q + 1]) < -3.4) continue; // te diep om door het water heen te zien
+        if (Math.max(h[p], h[p + 1], h[q], h[q + 1]) < -2.75) continue; // te diep om door het water heen te zien
         const [a, b, e, f] = [v(p), v(p + 1), v(q), v(q + 1)];
         // Kies de diagonaal die de hoogtelijn volgt: geen zaagtanden langs schuine kliffen.
         if (Math.abs(h[q] - h[p + 1]) <= Math.abs(h[p] - h[q + 1])) idx.push(a, e, b, b, e, f); else idx.push(a, e, f, a, f, b);

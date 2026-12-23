@@ -19,7 +19,7 @@ const MOODS: Record<LightName | 'schemer' | 'grot', Mood> = {
   ochtend: {
     zenith: 0x4fa9ee, high: 0x79c2f4, low: 0xb4e0f6, horizon: 0xffefc9, disc: 0xfffbe6, glare: 0xffe08a, cloudLit: 0xfffaec, cloudMid: 0xdfe9f7, cloudShade: 0xadc4e8,
     shallow: 0x8ceede, lagoon: 0x3bd2d6, open: 0x2f9fe4, deep: 0x2b74cc, far: 0x74bdea, foam: 0xffffff, glint: 0xd8fbff, fog: 0xbfe3f5, sun: 0xffe3a6, sky: 0xc9defd, ground: 0xa79cd6, veil: 0xffffff,
-    beam: 2.5, fill: 1.6, shadeR: 0.98, shadeG: 0.96, shadeB: 1.12, dirX: 0.62, dirY: 0.62, dirZ: 0.5, sunAz: 36, sunEl: 11, moonAz: -20, moonEl: -14, stars: 0, dusk: 0, near: 70, reachTo: 420, mirror: 0.5, trail: 0.35, deepLight: 0, veiled: 0,
+    beam: 2.5, fill: 1.6, shadeR: 0.98, shadeG: 0.96, shadeB: 1.12, dirX: 0.66, dirY: 0.53, dirZ: 0.5, sunAz: 36, sunEl: 11, moonAz: -20, moonEl: -14, stars: 0, dusk: 0, near: 70, reachTo: 420, mirror: 0.5, trail: 0.35, deepLight: 0, veiled: 0,
   },
   dag: {
     zenith: 0x2b8cec, high: 0x3fa3f3, low: 0x7fcbfb, horizon: 0xb9e7ff, disc: 0xffffff, glare: 0xfff6cf, cloudLit: 0xffffff, cloudMid: 0xdbebfc, cloudShade: 0xa3c3ef,
@@ -28,8 +28,8 @@ const MOODS: Record<LightName | 'schemer' | 'grot', Mood> = {
   },
   goud: {
     zenith: 0x2a83d0, high: 0x55b6dc, low: 0xc6e6cb, horizon: 0xffcf73, disc: 0xfff4c4, glare: 0xffb93e, cloudLit: 0xfff1c6, cloudMid: 0xf8c98a, cloudShade: 0x9aa0d6,
-    shallow: 0x8fe9cc, lagoon: 0x36cbc6, open: 0x2391d2, deep: 0x2465b6, far: 0x5fb0d0, foam: 0xfffbe8, glint: 0xffeeb0, fog: 0xc6e2cf, sun: 0xffd084, sky: 0xc6d2f4, ground: 0xa48cc8, veil: 0xffd9a8,
-    beam: 2.75, fill: 1.5, shadeR: 1.0, shadeG: 0.93, shadeB: 1.18, dirX: -0.74, dirY: 0.52, dirZ: 0.44, sunAz: -28, sunEl: 9, moonAz: 24, moonEl: -10, stars: 0, dusk: 0.35, near: 75, reachTo: 420, mirror: 0.55, trail: 1, deepLight: 0, veiled: 0.06,
+    shallow: 0x9debc4, lagoon: 0x3bcdbd, open: 0x2797cc, deep: 0x2a6bb2, far: 0x66b4cc, foam: 0xfffbe8, glint: 0xffeeb0, fog: 0xcbe3cc, sun: 0xffcc7e, sky: 0xc2c8f6, ground: 0xa488cc, veil: 0xffd59a,
+    beam: 2.95, fill: 1.46, shadeR: 1.0, shadeG: 0.92, shadeB: 1.2, dirX: -0.76, dirY: 0.5, dirZ: 0.42, sunAz: -28, sunEl: 9, moonAz: 24, moonEl: -10, stars: 0, dusk: 0.35, near: 75, reachTo: 420, mirror: 0.55, trail: 1, deepLight: 0, veiled: 0.08,
   },
   // Zonsondergang, alleen onderweg van goud naar avond: rechtstreeks gemengd wordt die lucht grijs.
   schemer: {
