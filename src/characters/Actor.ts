@@ -11,6 +11,7 @@ import { spawn, type FlexUniforms } from './model';
 import { AT, FRAME, newFrame, ROUND, SPRING, type Clip, type ClipDef } from './poses';
 import { clipOf, Puppet, SIDES, type Template } from './rig';
 import type { CharacterDef } from './roster';
+import { Shade } from './shade';
 import { TEMPERS, type Temper } from './tempers';
 
 export type Mood = 'idle' | 'cheer' | 'sad' | 'ready' | 'slip'
@@ -40,6 +41,8 @@ export class Actor extends Group {
   carry = false;
   /** Poseert: geen geintjes, knipperen of rondkijken. */
   still = false;
+  /** Zachte vlek op de grond. Zet hem uit als er geen grond onder de voeten is. */
+  shade = true;
   /** Een voet komt neer (0,2 = schuifelen, 1 = stamp). */
   onStep?: (strength: number) => void;
   /** Landing na een sprong (0,3 = hupje, 1,5 = van hoog). */
@@ -61,6 +64,8 @@ export class Actor extends Group {
   private limp = { raise: 0, raiseV: 0, fold: 0, foldV: 0, gills: 0, gillsV: 0, tail: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], beat: 0 };
   private leaps = 0; private turning: { from: number; by: number; t: number; time: number; done: () => void } | null = null; private stint: { mood: Mood; before: Mood; left: number; done: () => void } | null = null;
   private lefty: boolean; private lead = 0;
+  /** Vlek onder de voeten, hoogte van de grond, en of die nog te vertrouwen is. */
+  private spot = new Shade(); private ground = 0; private lost = false;
   readonly dispose: () => void;
 
   constructor(readonly def: CharacterDef) {
@@ -68,8 +73,8 @@ export class Actor extends Group {
     const s = spawn(def);
     this.rig = s.template; this.bones = s.bones; this.flex = s.flex; this.face0 = s.face; this.temper = TEMPERS[def.temper]; this.lefty = !!this.temper.lefty;
     this.puppet = new Puppet(s.template, s.bones); this.footing = new Footing(s.template, SIZE); this.restFor = between(...this.temper.rest);
-    s.model.scale.setScalar(SIZE); this.body.add(s.model); this.add(this.body); this.body.rotation.order = 'YXZ';
-    cast.add(this); this.dispose = () => { cast.delete(this); s.dispose(); };
+    s.model.scale.setScalar(SIZE); this.body.add(s.model); this.add(this.body, this.spot); this.body.rotation.order = 'YXZ';
+    cast.add(this); this.dispose = () => { cast.delete(this); s.dispose(); this.spot.material.dispose(); };
   }
 
   /** Kijkt met ogen, hoofd en borst naar een punt in de wereld, tot er `null` komt. Roep het elk beeld aan om iets te volgen. */
@@ -136,14 +141,18 @@ export class Actor extends Group {
     this.bored = this.fidget.length + between(6, 13); stage = clock + this.fidget.length + between(0.6, 2.2);
   }
 
+  private land() { this.ground = this.position.y; this.lost = false; }
+
   /** Meet hoe snel en waarheen de scène het personage verplaatst. */
   private measure(dt: number) {
     const { v, last } = this;
-    if (Number.isNaN(last.x)) { last.copy(this.position); this.lastYaw = this.rotation.y; this.pace = this.slow = 0; }
+    if (Number.isNaN(last.x)) { last.copy(this.position); this.lastYaw = this.rotation.y; this.pace = this.slow = 0; this.land(); }
     v.copy(this.position).sub(last); last.copy(this.position);
     const far = Math.hypot(v.x, v.z), h = Math.max(dt, 1e-3), yaw = this.rotation.y, turn = wrap(yaw - this.lastYaw) / h; this.lastYaw = yaw;
     // Een grote sprong in één beeld is een verplaatsing door de scène, geen beweging.
-    const moved = far > 0.4 && far / h > 40 ? 0 : far; if (far && !moved) { v.setScalar(0); this.footing.free(); } v.divideScalar(h).clampLength(0, 16);
+    const moved = far > 0.4 && far / h > 40 ? 0 : far; if (far && !moved) { v.setScalar(0); this.footing.free(); this.land(); } v.divideScalar(h).clampLength(0, 16);
+    // De grond loopt mee over een helling. Wie zonder sprong recht omhoog gaat, klimt of vliegt: dan is er geen grond meer om op te vertrouwen.
+    const rise = Math.abs(v.y), along = moved / h; if (this.jump === null || this.jump >= 1) { if (along > 0.8 && rise < along * 1.5 || rise < 0.25 && Math.abs(this.position.y - this.ground) < 0.12) this.land(); else if (this.jump === null && rise > 0.6 && Math.abs(this.position.y - this.ground) > 0.5) this.lost = true; }
     const cos = Math.cos(yaw), sin = Math.sin(yaw), x = v.x * cos - v.z * sin, z = v.x * sin + v.z * cos; v.x = x; v.z = z;
     this.pace = damp(this.pace, moved / h, 16, dt); this.slow = damp(this.slow, this.pace, 5, dt); this.spun = damp(this.spun, clamp(turn, -9, 9), 9, dt);
     if (moved / h > 0.3) { const n = Math.hypot(x, z), k = 1 - Math.exp(-20 * dt); this.dir.x += (x / n - this.dir.x) * k; this.dir.z += (z / n - this.dir.z) * k; }
@@ -207,7 +216,7 @@ export class Actor extends Group {
     if ((j !== null) !== this.leaping) { this.leaping = j !== null; if (j === null || j > -0.9) this.shift(1.4); }
     if (j !== null) { clipOf(rig, JUMP, this.lefty).sample(j + 1, f); this.react = null; }
     if (aloft) this.fall = Math.max(this.fall, -v.y);
-    else if (this.fall > 0 && (j === null || j >= 1)) { this.onLand?.(clamp(this.fall / 6, 0.3, 1.5)); this.fall = 0; }
+    else if (this.fall > 0 && (j === null || j >= 1)) { this.onLand?.(clamp(this.fall / 6, 0.3, 1.5)); this.fall = 0; this.land(); }
     if (name === 'sit' && quiet) this.sit(f);
     if (calm) { f[AT.air] = 0; f[AT.spin] = 0; f[AT.move + 1] *= 0.6; f[AT.lean] *= 0.5; f[AT.lean + 1] *= 0.5; }
 
@@ -258,6 +267,18 @@ export class Actor extends Group {
     if (this.acting === 'scared' && this.at > 0.7 && !reducedMotion()) { const q = Math.sin(this.at * 71) * 0.022 * (0.35 + 0.65 * Math.max(0, Math.sin(this.at * 5.1))); s[AT.hips + 1] += q; s[AT.head + 2] += q * 1.4; s[AT.move] += q * 1.5; }
   }
 
+  /** Legt de vlekken onder lijf en voeten, en laat ze vervagen met de hoogte. */
+  private settle(s: Float32Array, air: number) {
+    const { spot, puppet, rig, rotation } = this, high = this.position.y - this.ground + air, on = this.shade && !this.lost && high > -0.4 && high < 1.6 && Math.abs(rotation.x) + Math.abs(rotation.z) < 0.05 && this.mood !== 'swim' && this.mood !== 'climb' && this.acting !== 'sit';
+    spot.visible = on; if (!on) return;
+    spot.position.y = this.ground - this.position.y + 0.035;
+    const cos = Math.cos(s[AT.spin]) * SIZE, sin = Math.sin(s[AT.spin]) * SIZE, hips = puppet.where('hips'); spot.spots[0].set(hips.x * cos + hips.z * sin, hips.z * cos - hips.x * sin, Math.max(0, 1 - high / 1.5));
+    for (const [n, side] of SIDES.entries()) {
+      const foot = puppet.where(`foot${side}`), yaw = s[AT[`sole${side}`] + 1], x = foot.x + Math.sin(yaw) * 0.07, z = foot.z + Math.cos(yaw) * 0.07, up = high + (foot.y - rig.at[rig.joints[`foot${side}`]].y) * SIZE;
+      spot.spots[n + 1].set(x * cos + z * sin, z * cos - x * sin, Math.max(0, 1 - Math.max(0, up) / 0.4));
+    }
+  }
+
   /** Nasleep: veren van het lijf, vleugels, staart en kieuwen, en het gezicht. */
   private finish(dt: number, blink: number, aloft: boolean) {
     const { shown: s, limp, puppet, v, body, face0: { uLids, uGaze, uLips } } = this, air = s[AT.air] * SIZE, vy = clamp(v.y + (dt ? (air - this.lastAir) / dt : 0), -9, 9); this.lastAir = air;
@@ -288,7 +309,7 @@ export class Actor extends Group {
     this.flex.uBend.value.copy(bend); this.flex.uLife.value += dt;
     if (!dt) { limp.raise = s[AT.wings]; limp.fold = s[AT.wings + 1]; limp.gills = s[AT.gills]; }
 
-    puppet.solve(s);
+    puppet.solve(s); this.settle(s, air);
     this.wince = Math.max(0, this.wince - dt);
     const l = AT.lids, g = AT.gaze, happy = clamp(s[l + 2], 0, 1), hurt = clamp(Math.max(s[l + 3], this.wince > 0 ? Math.min(1, this.wince * 12) : 0), 0, 1), shut = blink * (1 - happy) * (1 - hurt);
     uLids.value.set(clamp(Math.max(s[l], shut), 0, 1), clamp(Math.max(s[l + 1], shut), 0, 1), happy * (1 - hurt), hurt);

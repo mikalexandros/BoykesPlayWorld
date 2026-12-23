@@ -79,7 +79,6 @@ export class Puppet {
 
   /** Plek van een gewricht in modelruimte na `solve`. */
   where(j: Joint) { return this.spot.get(j)!; }
-  facing(j: Joint) { return this.turned.get(j)!; }
 
   private chain(j: Joint, from: Joint, f: Frame, c: Channel) {
     const { t } = this, a = this.turned.get(j)!, i = t.joints[j], k = AT[c], up = this.turned.get(from)!;
