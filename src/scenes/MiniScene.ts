@@ -4,10 +4,10 @@ import { characterById } from '../characters/roster';
 import { audio, type Sound } from '../core/audio';
 import type { Engine } from '../core/Engine';
 import { Timeline } from '../core/tween';
-import type { MiniRound } from '../game/match';
+import type { MinigameSetup } from '../game/minigame-rules';
 import { createMini } from '../game/minigames';
 import type { MiniCue, MiniGame } from '../game/minigames/base';
-import { miniInfo } from '../game/minigames/list';
+import { miniInfo, type MiniId } from '../game/minigames/list';
 import type { Link, LiveMessage } from '../net/link';
 import { MiniHud } from '../ui/minihud';
 import type { Portraits } from '../ui/screens';
@@ -30,7 +30,7 @@ export class MiniScene {
   private finish: (() => void) | null = null;
   private alive = true;
 
-  constructor(private engine: Engine, private world: World, private link: Link, private round: MiniRound, private key: string, portraits: Portraits) {
+  constructor(private engine: Engine, private world: World, private link: Link, private round: MinigameSetup<MiniId>, private key: string, portraits: Portraits) {
     const { players } = round, seats = players.map((p) => link.config.seats[p]);
     this.game = createMini(round.game, players.length, round.seed);
     players.forEach((p, i) => { this.game.owned[i] = link.owns(p); });
@@ -44,7 +44,7 @@ export class MiniScene {
     this.view.update(0, engine.time); engine.snap(this.view.pose());
   }
 
-  /** Geeft de spelers van winnaar naar laatste. Alleen de host kent de definitieve volgorde. */
+  /** Geeft de seats van winnaar naar laatste. Alleen de host kent de definitieve volgorde. */
   async run(): Promise<number[]> {
     const { hud, tl } = this;
     this.labels();
@@ -59,12 +59,11 @@ export class MiniScene {
     hud.play((seat) => { if (this.running && this.game.press(seat)) this.share(seat); });
     await new Promise<void>((r) => { this.finish = r; });
     hud.stop();
-    return this.game.ranking().map((seat) => this.round.players[seat]);
+    return this.game.ranking();
   }
 
   /** Toont de uitslag die voor iedereen geldt. */
-  async showResult(ranking: number[]) {
-    const order = ranking.map((p) => this.round.players.indexOf(p));
+  async showResult(order: number[]) {
     this.actors.forEach((a, i) => { a.gait = 'none'; a.mood = i === order[0] ? 'cheer' : 'sad'; });
     this.fx.confetti(this.actors[order[0]].position.clone());
     const spinner = this.link.config.seats[this.round.players[0]].name;

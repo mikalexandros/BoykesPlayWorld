@@ -2,21 +2,20 @@ import { characterById, ROSTER } from '../characters/roster';
 import { settings } from '../core/settings';
 import type { Board } from '../game/board';
 import type { Command } from '../game/match';
-import { Gates, Log, Referee, type Link, type LiveMessage, type RaceConfig } from './link';
+import { Gates, Log, Referee, type Link, type LiveMessage, type RaceConfig, type RaceRules, type SyncMessage } from './link';
 import { joinRoom, openRoom, type Hosting, type NetError, type Wire } from './wire';
 
 /** Verhoog dit als oude en nieuwe versies elkaar niet meer begrijpen. */
-const VERSION = 1;
+const VERSION = 2;
 const SEATS = 4, READY_LIMIT = 45_000, TURN_LIMIT = 75_000;
 /** Zo lang mag een gast het slot van de vorige race nog afkijken als de host al een nieuwe start. */
 const ENDING = 15_000;
 
 /** Plek in de wachtkamer. Zonder `human` speelt een bot. */
 export interface RoomSeat { character: string; name: string; human: boolean }
-export interface RoomState {
+export interface RoomState extends RaceRules {
   code: string;
   seats: RoomSeat[];
-  tileEffects: boolean;
   /** Er loopt een race. */
   playing: boolean;
 }
@@ -24,12 +23,12 @@ export interface RoomState {
 type ToHost =
   | { t: 'hello'; v: number; name: string; character: string }
   | { t: 'me'; name: string; character: string }
-  | { t: 'cmd'; cmd: Command } | { t: 'live'; msg: LiveMessage } | { t: 'ready'; key: string };
+  | { t: 'cmd'; cmd: Command } | { t: 'live'; msg: LiveMessage } | { t: 'sync'; msg: SyncMessage } | { t: 'ready'; key: string };
 type ToGuest =
   | { t: 'room'; state: RoomState; you: number }
   | { t: 'refused'; reason: 'vol' | 'bezig' | 'versie' }
   | { t: 'start'; seed: number }
-  | { t: 'log'; cmd: Command; last: boolean } | { t: 'live'; msg: LiveMessage } | { t: 'go'; key: string } | { t: 'bot'; player: number }
+  | { t: 'log'; cmd: Command; last: boolean } | { t: 'live'; msg: LiveMessage } | { t: 'sync'; msg: SyncMessage } | { t: 'go'; key: string } | { t: 'bot'; player: number }
   | { t: 'end' };
 
 const nickname = (text: unknown) => String(text ?? '').replace(/[\p{C}<>]/gu, '').trim().slice(0, 12);
@@ -66,12 +65,12 @@ export abstract class Room {
   /** Eigen naam of personage wijzigen. Een personage van een medespeler blijft van die medespeler. */
   abstract change(me: { name: string; character: string }): void;
   /** Alleen de host: spelregels aanpassen en de race starten. */
-  abstract setEffects(on: boolean): void;
+  abstract setRules(rules: Partial<RaceRules>): void;
   abstract start(): void;
   abstract leave(): void;
 
   protected race(seed: number): RaceConfig {
-    return { seed, tileEffects: this.state.tileEffects, seats: this.state.seats.map((s, i) => ({ ...s, local: i === this.you })) };
+    return { seed, tileEffects: this.state.tileEffects, minigames: this.state.minigames, seats: this.state.seats.map((s, i) => ({ ...s, local: i === this.you })) };
   }
 }
 
@@ -79,6 +78,11 @@ abstract class NetLink implements Link {
   readonly online = true;
   abstract readonly host: boolean;
   onLive: (msg: LiveMessage) => void = () => {};
+  private hear: (msg: SyncMessage) => void = () => {}; private latest: SyncMessage | null = null;
+  get onSync() { return this.hear; }
+  set onSync(fn) { this.hear = fn; if (this.latest) fn(this.latest); }
+  /** Het laatste bericht blijft liggen voor wie er nu nog niet naar luistert. */
+  hearSync(msg: SyncMessage) { this.latest = msg; this.hear(msg); }
   onSeat: (player: number) => void = () => {};
   crowd: readonly boolean[];
   private log = new Log<{ cmd: Command; crowd: boolean[] }>();
@@ -89,6 +93,7 @@ abstract class NetLink implements Link {
   human(player: number) { return this.config.seats[player].human; }
   /** Commando's en vertrekkende spelers komen overal in dezelfde volgorde binnen, dus deze foto is overal gelijk. */
   protected record(cmd: Command) { this.log.push({ cmd, crowd: this.humans() }); }
+  get behind() { return this.log.size > 0; }
   async next() { const { cmd, crowd } = await this.log.next(); this.crowd = crowd; return cmd; }
   abstract ready(key: string): void;
   opened(key: string) { return this.gates.opened(key); }
@@ -96,6 +101,7 @@ abstract class NetLink implements Link {
   go(key: string) { this.gates.open(key); }
   abstract send(cmd: Command): void;
   abstract live(msg: LiveMessage): void;
+  abstract sync(msg: SyncMessage, spare?: boolean): void;
   takeOver(player: number) { this.config.seats[player].human = false; this.onSeat(player); }
   abstract close(): void;
 }
@@ -115,7 +121,7 @@ class HostRoom extends Room {
   async open() {
     this.hosting = await openRoom((w) => this.welcome(w), () => this.shut(ROOM_ERRORS['geen-verbinding']));
     const [first] = settings.characters, order = [first, ...ROSTER.map((r) => r.id).filter((id) => id !== first)].slice(0, SEATS);
-    this.state = { code: this.hosting.code, tileEffects: settings.tileEffects, playing: false, seats: order.map((character) => this.bot(character)) };
+    this.state = { code: this.hosting.code, tileEffects: settings.tileEffects, minigames: settings.minigames, playing: false, seats: order.map((character) => this.bot(character)) };
     this.state.seats[0] = { character: first, human: true, name: nickname(settings.nickname) || characterById(first).name };
   }
   private bot(character: string): RoomSeat { return { character, name: characterById(character).name, human: false }; }
@@ -136,7 +142,7 @@ class HostRoom extends Room {
         this.edit(seat, m);
         return;
       }
-      if (m.t === 'me' && !this.state.playing) this.edit(guest.seat, m); else this.link?.receive(guest.seat, m);
+      if (m?.t === 'me' && !this.state.playing) this.edit(guest.seat, m); else this.link?.receive(guest.seat, m);
     };
     wire.onClose = () => { if (guest) this.drop(guest); };
   }
@@ -161,7 +167,7 @@ class HostRoom extends Room {
   }
 
   change(me: { name: string; character: string }) { this.edit(0, me); }
-  setEffects(on: boolean) { this.state.tileEffects = on; this.share(); }
+  setRules(rules: Partial<RaceRules>) { Object.assign(this.state, rules); this.share(); }
 
   start() {
     const seed = crypto.getRandomValues(new Int32Array(1))[0];
@@ -190,7 +196,7 @@ class HostLink extends NetLink {
 
   /** De host beslist over zichzelf en over alle bots. */
   override owns(player: number) { return player === 0 || !this.config.seats[player].human; }
-  private tell(msg: ToGuest, except = -1) { for (const g of this.guests()) if (g.seat !== except) g.wire.send(msg); }
+  private tell(msg: ToGuest, except = -1, spare = false) { for (const g of this.guests()) if (g.seat !== except && !(spare && g.wire.busy)) g.wire.send(msg); }
 
   send(cmd: Command) {
     if (!this.referee.allows(cmd)) return;
@@ -201,10 +207,11 @@ class HostLink extends NetLink {
   whenIdle(act: () => void) { clearTimeout(this.idle); this.idle = setTimeout(act, TURN_LIMIT); }
 
   receive(seat: number, m: ToHost) {
-    switch (m.t) {
+    switch (m?.t) {
       // Uitslagen komen alleen van de host zelf.
       case 'cmd': if (m.cmd?.player === seat && m.cmd.type !== 'result' && this.config.seats[seat].human) this.send(m.cmd); break;
       case 'live': if (m.msg?.player === seat && Array.isArray(m.msg.data) && m.msg.data.every(Number.isFinite)) { this.tell({ t: 'live', msg: m.msg }, seat); this.onLive(m.msg); } break;
+      case 'sync': if (m.msg?.player === seat && this.config.seats[seat].human) this.hearSync(m.msg); break;
       case 'ready': if (typeof m.key === 'string') this.mark(m.key, seat); break;
     }
   }
@@ -219,6 +226,7 @@ class HostLink extends NetLink {
   private pass(key: string) { if (this.passed.has(key)) return; this.passed.add(key); this.tell({ t: 'go', key }); this.go(key); }
 
   live(msg: LiveMessage) { this.tell({ t: 'live', msg }); }
+  sync(msg: SyncMessage, spare?: boolean) { this.tell({ t: 'sync', msg }, -1, spare); }
   lost(seat: number) {
     this.tell({ t: 'bot', player: seat }); this.takeOver(seat);
     for (const key of this.arrived.keys()) if (!this.passed.has(key)) this.check(key);
@@ -261,13 +269,14 @@ class GuestRoom extends Room {
       }
       case 'log': this.link?.receive(m.cmd, m.last); break;
       case 'live': this.link?.onLive(m.msg); break;
+      case 'sync': this.link?.hearSync(m.msg); break;
       case 'go': this.link?.go(m.key); break;
       case 'bot': this.link?.takeOver(m.player); break;
       case 'end': this.shut(); break;
     }
   }
   change(me: { name: string; character: string }) { this.wire.send({ t: 'me', name: nickname(me.name), character: me.character } satisfies ToHost); }
-  setEffects() {} start() {}
+  setRules() {} start() {}
   leave() { this.over = true; this.wire.close(); }
   private shut() { if (this.over) return; this.leave(); this.afterEnding(this.link, () => this.onClosed(ROOM_ERRORS.weg)); }
   /** Is de race beslist maar kijkt deze speler nog naar de uitslag, dan wacht `act` tot die klaar is. */
@@ -289,6 +298,7 @@ class GuestLink extends NetLink {
   onClose = () => {};
   receive(cmd: Command, last: boolean) { this.decided ||= last; this.record(cmd); }
   live(msg: LiveMessage) { this.post({ t: 'live', msg }); }
+  sync(msg: SyncMessage) { this.post({ t: 'sync', msg }); }
   ready(key: string) { this.post({ t: 'ready', key }); }
   close() { if (this.closed) return; this.closed = true; this.onClose(); }
 }

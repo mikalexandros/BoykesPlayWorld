@@ -1,9 +1,11 @@
-import { NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Vector3, WebGLRenderer, type Scene } from 'three';
+import { NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Vector3, WebGLRenderer, type Scene, type ToneMapping } from 'three';
 import { ease, Timeline } from './tween';
 import { onSettings, reducedMotion, settings } from './settings';
 import { makeEnvironment } from '../world/materials';
 
 export interface Pose { pos: Vector3; look: Vector3 }
+/** Een eigen scène die tijdelijk de wereld vervangt, zoals een minigame. */
+export interface Stage { scene: Scene; camera: PerspectiveCamera; toneMapping: ToneMapping; exposure: number; update(dt: number, time: number): void }
 const PIXELS = { laag: 1, midden: 1.5, hoog: 2 }, SHADOW = { laag: 0, midden: 1024, hoog: 2048 };
 
 /** Renderer, camera en hoofdlus. Scènes hangen hun update-functie aan `onUpdate`. */
@@ -19,15 +21,15 @@ export class Engine {
   private goal: () => Pose = () => ({ pos: this.pos, look: this.look });
   private stiffness = 3; private flight = 0; private drift = 0;
   private slow = 0; private scale = 1; private last = 0;
-  private shadowSize = -1;
+  private shadowSize = -1; private stage: Stage | null = null;
 
-  constructor(canvas: HTMLCanvasElement, private scene: Scene, private sunShadow: { mapSize: { set(x: number, y: number): void }; map: { dispose(): void } | null }, private setShadow: (on: boolean) => void) {
+  constructor(canvas: HTMLCanvasElement, readonly scene: Scene, private sunShadow: { mapSize: { set(x: number, y: number): void }; map: { dispose(): void } | null }, private setShadow: (on: boolean) => void) {
     this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.toneMapping = NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.08;
     this.renderer.shadowMap.type = PCFShadowMap;
     this.scene.environment = makeEnvironment(this.renderer);
-    addEventListener('resize', () => { this.applyQuality(); this.renderer.render(this.scene, this.camera); });
+    addEventListener('resize', () => { this.applyQuality(); this.render(); });
     onSettings(() => { this.scale = 1; this.applyQuality(); });
     this.applyQuality();
   }
@@ -41,6 +43,7 @@ export class Engine {
     this.renderer.setSize(innerWidth, innerHeight);
     this.camera.aspect = innerWidth / innerHeight;
     this.camera.updateProjectionMatrix();
+    if (this.stage) { this.stage.camera.aspect = this.camera.aspect; this.stage.camera.updateProjectionMatrix(); }
     if (size !== this.shadowSize) {
       this.shadowSize = size;
       this.renderer.shadowMap.enabled = size > 0;
@@ -50,6 +53,16 @@ export class Engine {
     }
     this.onResize.forEach((fn) => fn());
   }
+
+  /** Zet een andere scène in beeld; null brengt de wereld terug. De wereld staat zolang stil. */
+  show(stage: Stage | null) {
+    this.stage = stage;
+    this.renderer.toneMapping = stage?.toneMapping ?? NeutralToneMapping;
+    this.renderer.toneMappingExposure = stage?.exposure ?? 1.08;
+    if (stage) { stage.camera.aspect = this.camera.aspect; stage.camera.updateProjectionMatrix(); }
+    this.slow = 0;
+  }
+  render() { const s = this.stage ?? this; this.renderer.render(s.scene, s.camera); }
 
   /** Camera volgt een (bewegend) doel met demping. */
   follow(goal: () => Pose, stiffness = 3, drift = 0) { this.flight++; this.goal = goal; this.stiffness = stiffness; this.drift = reducedMotion() ? 0 : drift; }
@@ -103,14 +116,15 @@ export class Engine {
       this.frame(Math.min(raw, 0.1));
       // Eerst eventueel schalen, dan tekenen: setSize wist het canvas.
       this.adapt(raw);
-      this.renderer.render(this.scene, this.camera);
+      this.render();
     });
   }
 
-  /** Eén stap van de hele wereld, zonder te tekenen. */
-  private frame(dt: number) {
+  /** Eén stap van de hele wereld (of van de scène die ervoor in de plaats staat), zonder te tekenen. */
+  frame(dt: number) {
     this.time += dt;
     this.timeline.update(dt);
+    if (this.stage) return this.stage.update(dt, this.time);
     this.onUpdate(dt, this.time);
     const g = this.goal(), k = 1 - Math.exp(-dt * this.stiffness);
     this.pos.lerp(g.pos, k); this.look.lerp(g.look, k);
@@ -124,7 +138,7 @@ export class Engine {
   async step(seconds: number, dt = 1 / 30) {
     this.renderer.setAnimationLoop(null);
     for (let t = 0; t < seconds; t += dt) { this.frame(dt); await new Promise((r) => setTimeout(r)); }
-    this.renderer.render(this.scene, this.camera);
+    this.render();
   }
 
   /** Verlaagt de resolutie stapsgewijs als het apparaat het niet bijhoudt. */

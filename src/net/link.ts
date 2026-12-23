@@ -1,12 +1,18 @@
 import type { Board } from '../game/board';
-import { DEFAULT_RULES, Match, type Command } from '../game/match';
+import { DEFAULT_RULES, Match, type Command, type Rules } from '../game/match';
 
 /** Een plek in de race. `local` = dit apparaat bestuurt hem met een mens. */
 export interface Seat { character: string; name: string; human: boolean; local: boolean }
-export interface RaceConfig { seed: number; tileEffects: boolean; seats: Seat[] }
+/** Spelregels die je voor een race aan- of uitzet. */
+export interface RaceRules { tileEffects: boolean; minigames: boolean }
+export interface RaceConfig extends RaceRules { seed: number; seats: Seat[] }
+export const rulesOf = ({ tileEffects, minigames }: RaceRules): Rules => ({ ...DEFAULT_RULES, tileEffects, minigames });
 
 /** Stand van één plek in een minigame, of de einduitslag daarvan (`final`). */
 export interface LiveMessage { key: string; player: number; data: number[]; final: boolean }
+
+/** Bericht tijdens een grote minigame, tussen de host (`player` 0) en één gast. Alleen `src/minigames/net.ts` kent de inhoud. */
+export interface SyncMessage { key: string; player: number; data: unknown }
 
 /**
  * Verbinding tussen de spelregels en wie er speelt. De wedstrijd stuurt commando's met `send` en speelt alleen af wat
@@ -22,6 +28,8 @@ export interface Link {
   readonly host: boolean;
   send(cmd: Command): void;
   next(): Promise<Command>;
+  /** Er ligt al een volgend commando klaar: de host is verder dan dit apparaat. */
+  readonly behind: boolean;
   /** Alleen online op de host: roept `act` aan als er heel lang geen commando komt. */
   whenIdle?(act: () => void): void;
   /**
@@ -35,6 +43,10 @@ export interface Link {
   opened(key: string): Promise<void>;
   live(msg: LiveMessage): void;
   onLive: (msg: LiveMessage) => void;
+  /** Van een gast naar de host, of van de host naar alle gasten. Een `spare` bericht vervalt voor wie een volle lijn heeft: er komt zo een nieuwer. */
+  sync(msg: SyncMessage, spare?: boolean): void;
+  /** Wie hier pas later naar luistert, bijvoorbeeld omdat een game traag laadde, krijgt meteen het laatste bericht. */
+  onSync: (msg: SyncMessage) => void;
   /** Iemand is weggevallen: een bot neemt de plek over. */
   onSeat: (player: number) => void;
   close(): void;
@@ -56,6 +68,7 @@ export class Gates {
 export class Log<T = Command> {
   private queue: T[] = [];
   private wake: ((item: T) => void) | null = null;
+  get size() { return this.queue.length; }
   push(item: T) { if (this.wake) { const w = this.wake; this.wake = null; w(item); } else this.queue.push(item); }
   next(): Promise<T> { return this.queue.length ? Promise.resolve(this.queue.shift()!) : new Promise((r) => { this.wake = r; }); }
 }
@@ -63,15 +76,15 @@ export class Log<T = Command> {
 /** Scheidsrechter: speelt de race zonder beeld mee en laat alleen geldige commando's door. */
 export class Referee {
   private match: Match;
-  constructor(board: Board, config: RaceConfig) { this.match = new Match(board, config.seats.length, config.seed, { ...DEFAULT_RULES, tileEffects: config.tileEffects }); }
+  constructor(board: Board, config: RaceConfig) { this.match = new Match(board, config.seats.length, config.seed, rulesOf(config)); }
   get over() { return this.match.state.phase === 'over'; }
   allows(cmd: Command) { try { this.match.dispatch(cmd); return true; } catch { return false; } }
 }
 
 /** Alles op één apparaat. */
 export class LocalLink implements Link {
-  readonly online = false; readonly host = true;
-  onLive = () => {}; onSeat = () => {};
+  readonly online = false; readonly host = true; readonly behind = false;
+  onLive = () => {}; onSync = () => {}; onSeat = () => {};
   readonly crowd: boolean[];
   private log = new Log(); private gates = new Gates();
   constructor(readonly config: RaceConfig) { this.crowd = config.seats.map((s) => s.human); }
@@ -81,6 +94,6 @@ export class LocalLink implements Link {
   next() { return this.log.next(); }
   ready(key: string) { this.gates.open(key); }
   opened(key: string) { return this.gates.opened(key); }
-  live() {}
+  live() {} sync() {}
   close() {}
 }

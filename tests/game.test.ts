@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { distancesToFinish } from '../src/game/board';
-import { Match, type GameEvent } from '../src/game/match';
+import { DEFAULT_RULES, Match, type GameEvent } from '../src/game/match';
+import { fromRanking } from '../src/game/minigame-rules';
 import { botCommand } from '../src/game/ai';
 import { TREASURE, WHEEL } from '../src/game/wheel';
 import { makeRandom } from '../src/core/rng';
@@ -9,14 +10,16 @@ import { buildWorldMap } from '../src/world/islandMap';
 const map = buildWorldMap();
 const { board } = map;
 
+/** Alleen draaien en lopen: de minigamevakjes staan uit, die hebben hun eigen tests in minigame-rules.test.ts. */
+const PLAIN = { ...DEFAULT_RULES, minigames: false };
 /** Speelt een hele race uit; minigames hebben een willekeurige winnaar. */
 function play(seed: number, pick?: (m: Match, options: number[]) => number) {
-  const m = new Match(board, 4, seed), rand = makeRandom(seed), log: GameEvent[] = [];
+  const m = new Match(board, 4, seed, PLAIN), rand = makeRandom(seed), log: GameEvent[] = [];
   for (let guard = 0; m.state.phase !== 'over' && guard < 4000; guard++) {
     const s = m.state, player = s.current;
     if (s.phase === 'minigame') {
-      const ranking = [...s.mini!.players]; ranking.unshift(...ranking.splice(Math.floor(rand() * ranking.length), 1));
-      log.push(...m.dispatch({ type: 'result', player, ranking }));
+      const order = s.mini!.players.map((_, i) => i); order.unshift(...order.splice(Math.floor(rand() * order.length), 1));
+      log.push(...m.dispatch({ type: 'result', player, result: fromRanking(order) }));
     } else if (s.phase === 'choose' && pick) log.push(...m.dispatch({ type: 'choose', player, to: pick(m, board.tiles[s.players[player].tile].next) }));
     else log.push(...m.dispatch(botCommand(m, rand)));
   }
@@ -24,7 +27,7 @@ function play(seed: number, pick?: (m: Match, options: number[]) => number) {
 }
 /** Zoekt een seed waarvan de eerste draai op `slot` uitkomt. */
 function spinTo(slot: number) {
-  for (let seed = 1; ; seed++) { const m = new Match(board, 4, seed), [e] = m.dispatch({ type: 'spin', player: 0 }); if (e.type === 'spun' && e.slot === slot) return { m, seed }; }
+  for (let seed = 1; ; seed++) { const m = new Match(board, 4, seed, PLAIN), [e] = m.dispatch({ type: 'spin', player: 0 }); if (e.type === 'spun' && e.slot === slot) return { m, seed }; }
 }
 const slotOf = (kind: string) => WHEEL.findIndex((s) => s.kind === kind);
 
@@ -54,7 +57,7 @@ describe('rad', () => {
   });
   it('geeft elk vak evenveel kans', () => {
     const hits = WHEEL.map(() => 0), n = 90_000;
-    for (let seed = 0; seed < n; seed++) { const [e] = new Match(board, 4, seed * 7919).dispatch({ type: 'spin', player: 0 }); if (e.type === 'spun') hits[e.slot]++; }
+    for (let seed = 0; seed < n; seed++) { const [e] = new Match(board, 4, seed * 7919, PLAIN).dispatch({ type: 'spin', player: 0 }); if (e.type === 'spun') hits[e.slot]++; }
     for (const h of hits) expect(h / n).toBeCloseTo(1 / WHEEL.length, 2);
   });
 });
@@ -94,9 +97,9 @@ describe('spelregels', () => {
       expect(m.state.phase).toBe('opponent');
       expect(() => m.dispatch({ type: 'challenge', player: 0, opponent: 0 })).toThrow();
       m.dispatch({ type: 'challenge', player: 0, opponent: 2 });
-      expect(m.state.mini!.players).toEqual([0, 2]);
-      expect(() => m.dispatch({ type: 'result', player: 0, ranking: [0, 1] })).toThrow();
-      m.dispatch({ type: 'result', player: 0, ranking: wins ? [0, 2] : [2, 0] });
+      expect([...m.state.mini!.players].sort()).toEqual([0, 2]);
+      expect(() => m.dispatch({ type: 'result', player: 0, result: fromRanking([0, 1, 2]) })).toThrow();
+      m.dispatch({ type: 'result', player: 0, result: fromRanking(m.state.mini!.players[0] === 0 === wins ? [0, 1] : [1, 0]) });
       expect(m.state.phase).toBe(wins ? 'treasure' : 'spin');
       if (wins) { const e = m.dispatch({ type: 'open', player: 0, shell: 1 })[0]; expect(e.type === 'treasure' && [...e.values].sort()).toEqual([...TREASURE.duel].sort()); }
       expect(m.state.players[2].tile).toBe(0);
@@ -117,6 +120,15 @@ describe('spelregels', () => {
     expect(JSON.stringify(m.state)).toBe(before);
     const duel = spinTo(slotOf('duel')).m;
     expect(() => duel.dispatch({ type: 'challenge', player: 0, opponent: '1' as never })).toThrow();
+  });
+  it('laat een bot vaker de korte route nemen als hij achterligt', () => {
+    const split = board.tiles.find((t) => t.kind === 'split')!, dist = distancesToFinish(board), short = [...split.next].sort((a, b) => dist[a] - dist[b])[0], rand = makeRandom(6);
+    const share = (others: number) => {
+      const m = new Match(board, 4, 1, PLAIN); m.state.phase = 'choose'; m.state.remaining = 2; m.state.players.forEach((p, i) => { p.tile = i ? others : split.id; });
+      let n = 0; for (let i = 0; i < 2000; i++) { const c = botCommand(m, rand); if (c.type === 'choose' && c.to === short) n++; }
+      return n / 2000;
+    };
+    expect(share(board.start)).toBeCloseTo(0.35, 1); expect(share(60)).toBeCloseTo(0.74, 1);
   });
   it('duurt lang genoeg en houdt beide routes aantrekkelijk', () => {
     let rounds = 0;

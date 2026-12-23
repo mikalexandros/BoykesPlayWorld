@@ -113,14 +113,14 @@ const CONFETTI = `<g stroke-linecap="round" fill="none" stroke-width="6"><path d
   <rect x="364" y="-28" width="13" height="13" rx="3.5" transform="rotate(24 370 -22)" fill="#2fb4f5"/><circle cx="432" cy="-8" r="6.5" fill="#ff5c8f"/><rect x="440" y="58" width="12" height="12" rx="3" transform="rotate(-18 446 64)" fill="#a763f2"/><circle cx="338" cy="-14" r="5" fill="#fffaf0"/>`;
 
 const SHELL = 'M50 62 C34 62 24 56 20 50 C6 46 4 30 14 24 C14 12 28 6 36 12 C42 2 58 2 64 12 C72 6 86 12 86 24 C96 30 94 46 80 50 C76 56 66 62 50 62Z';
-/** Paneel van parelmoer met een schelp als sluitsteen. Een kop vooraan wordt een vaste luifel; de rest scrolt eronder. */
+/** Paneel van parelmoer met een schelp als sluitsteen. Een kop vooraan wordt een vaste luifel en een knoppenrij achteraan een vaste voet, zodat je altijd ziet hoe je verdergaat; wat ertussen staat kan scrollen. */
 export function panel(cls: string, ...children: Child[]) {
-  const head = children[0] instanceof HTMLHeadingElement ? h('div', { class: 'board-head' }, children.shift()) : null;
+  const head = children[0] instanceof HTMLHeadingElement ? h('div', { class: 'board-head' }, children.shift()) : null, last = children.at(-1), foot = last instanceof HTMLElement && last.matches('.row') ? children.pop() : null;
   return h('div', { class: `board ${cls}` },
     svg('0 0 180 70', 'crest', `<defs><linearGradient id="cr-s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8ee"/><stop offset=".55" stop-color="#ffc0cf"/><stop offset="1" stop-color="#e8789c"/></linearGradient><radialGradient id="cr-p" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#fdeaf0"/><stop offset="1" stop-color="#c9a6e0"/></radialGradient><linearGradient id="cr-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe38f"/><stop offset="1" stop-color="#e59a35"/></linearGradient></defs>
       <path d="M58 50 C40 60 22 58 13 48 C7 40 14 31 22 35 C28 39 23 46 18 43 M122 50 C140 60 158 58 167 48 C173 40 166 31 158 35 C152 39 157 46 162 43" fill="none" stroke="url(#cr-g)" stroke-width="5" stroke-linecap="round"/>
       <g transform="translate(40 2)"><path d="${SHELL}" fill="url(#cr-s)" stroke="url(#cr-g)" stroke-width="3.5"/><path d="M50 56 C44 40 28 30 20 27 M50 56 C47 36 41 22 37 16 M50 56 V10 M50 56 C53 36 59 22 63 16 M50 56 C56 40 72 30 80 27" fill="none" stroke="#fff8ee" stroke-width="3" stroke-linecap="round" opacity=".85"/><circle cx="50" cy="57" r="9.5" fill="url(#cr-p)"/></g>`),
-    head, h('div', { class: 'board-in' }, ...children));
+    head, h('div', { class: 'sheet' }, h('div', { class: 'board-in' }, ...children), foot));
 }
 
 export function button(label: string, onClick: () => void, cls = '', props: Props = {}) {
@@ -134,6 +134,7 @@ const ICONS = {
   share: '<path d="M12 14 V3.5 M7.5 7.5 L12 3 L16.5 7.5 M5 12 V18 Q5 20.5 7.5 20.5 H16.5 Q19 20.5 19 18 V12"/>',
   human: '<path d="M8 7.5 H16 C20 7.5 21.5 12 21.5 15.5 C21.5 19.5 18 19.5 16.5 16.5 L15.5 15 H8.5 L7.5 16.5 C6 19.5 2.5 19.5 2.5 15.5 C2.5 12 4 7.5 8 7.5Z M8 10 V13 M6.5 11.5 H9.5 M16 11.5 H16.1"/>',
   bot: '<rect x="4" y="8" width="16" height="12" rx="4.5"/><path d="M12 8 V4 M9 13 V14.5 M15 13 V14.5 M1.5 13 V15.5 M22.5 13 V15.5"/>',
+  pad: '<path d="M7.500 6.500 H16.500 C20 6.500 22 11 22 15 C22 19 18.500 19.500 16.500 15.500 H7.500 C5.500 19.500 2 19 2 15 C2 11 4 6.500 7.500 6.500Z M8 9.500 V12.500 M6.500 11 H9.500 M16 11 V11.010"/>',
   flag: '<path d="M6 21 V4 C10 1.5 14 6.5 19 4 V13 C14 15.5 10 10.5 6 13"/>',
   check: '<path d="M5 12.5 L10 17.5 L19.5 6.5"/>',
   crown: '<path d="M4 18 L3 7.5 L8.5 11.5 L12 5 L15.5 11.5 L21 7.5 L20 18Z" fill="currentColor"/>',

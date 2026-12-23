@@ -20,7 +20,7 @@ const MUSIC_LEVEL = 0.62, EFFECTS_LEVEL = 1;
 class Audio {
   private ctx: AudioContext | null = null; private mixer!: Mixer; private effects!: Effects;
   private bank = new Bank(); private player: Player | null = null;
-  private track: Track | null = null; private woken = 0; private visits: Partial<Record<Track, number>> = {};
+  private track: Track | null = null; private held = false; private live: { ctx: AudioContext; music: GainNode; fx: GainNode; noise: AudioBuffer } | null = null; private woken = 0; private visits: Partial<Record<Track, number>> = {};
 
   /** Browsers staan geluid pas toe na een aanraking of toets. */
   unlock() {
@@ -32,6 +32,22 @@ class Audio {
     this.prepare(); apply(); onSettings(apply);
     setInterval(() => this.tick(), 90);
     document.addEventListener('visibilitychange', () => void (document.hidden ? this.ctx!.suspend() : this.ctx!.resume()));
+  }
+
+  /** Zolang dit aanstaat zwijgt de muziek van de wereld; de vijf minigames in `src/minigames` spelen hun eigen muziek via `bus`. */
+  set hold(on: boolean) { this.held = on; if (this.ctx) this.follow(); }
+  /** Ingangen voor klanken die live gemaakt worden, of null zolang er nog geen geluid mag zijn. */
+  get bus() {
+    const { ctx, mixer } = this;
+    if (ctx?.state !== 'running') return null;
+    if (!this.live) {
+      const music = ctx.createGain(), fx = ctx.createGain(), noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = noise.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      // Live klanken zijn voller dan de opnamen van de wereld; zo klinken ze samen even hard.
+      music.gain.value = 0.52; fx.gain.value = 0.6; music.connect(mixer.music); fx.connect(mixer.effects);
+      this.live = { ctx, music, fx, noise };
+    }
+    return this.live;
   }
 
   /** Welke muziek er speelt; mag al voor de eerste aanraking worden gekozen. */
@@ -50,7 +66,7 @@ class Audio {
 
   /** Brengt de muziek in lijn met het gekozen nummer. Staat de muziek uit, dan wordt er ook niets berekend. */
   private follow() {
-    const want = settings.music > 0 ? this.track : null;
+    const want = settings.music > 0 && !this.held ? this.track : null;
     if (want === (this.player?.name ?? null)) return;
     if (this.player) this.player.stop(this.ctx!.currentTime, want === 'win' ? 0.3 : FADE);
     this.player = null;
