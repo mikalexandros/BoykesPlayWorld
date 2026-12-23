@@ -28,7 +28,7 @@ export class Actor extends Group {
   jump: number | null = null;
 
   private body = new Group();
-  private rig: Template; private bones: Bone[]; private flex: FlexUniforms;
+  private rig: Template; private bones: Bone[]; private flex: FlexUniforms; readonly face: import('./face').FaceUniforms;
   private pose: Quaternion[]; private hips = new Vector3();
   private weight: Record<string, number> = { walk: 0, run: 0, cheer: 0, sad: 0, ready: 0, slip: 0 };
   private cycle = Math.random(); private cheerAt = Math.random();
@@ -43,7 +43,7 @@ export class Actor extends Group {
   constructor(readonly def: CharacterDef) {
     super();
     const s = spawn(def);
-    this.rig = s.template; this.bones = s.bones; this.flex = s.flex; this.dispose = s.dispose;
+    this.rig = s.template; this.bones = s.bones; this.flex = s.flex; this.face = s.face; this.dispose = s.dispose;
     this.pose = s.template.rest.map((q) => q.clone());
     s.model.scale.setScalar(SIZE); this.body.add(s.model); this.add(this.body);
   }

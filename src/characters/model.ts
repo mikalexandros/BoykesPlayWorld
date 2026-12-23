@@ -1,8 +1,9 @@
-import { Bone, Quaternion, SkinnedMesh, Vector3, type AnimationClip, type Interpolant, type KeyframeTrack, type MeshToonMaterial, type Object3D, type Texture } from 'three';
+import { Bone, Quaternion, SkinnedMesh, Vector3, Vector4, type AnimationClip, type Interpolant, type KeyframeTrack, type MeshToonMaterial, type Object3D, type Texture } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { clay } from '../world/materials';
+import { FACE_NORMAL, FACE_PARS, FACE_VERTEX, faceGLSL, FacePhoto, type FaceUniforms } from './face';
 import { BONES, PAIRED, POSES, type Joint, type PoseDef, type PoseName } from './poses';
 import { ROSTER, type CharacterDef, type Flex } from './roster';
 
@@ -22,7 +23,7 @@ export interface Template {
   poses: Record<PoseName, Pose>;
   walk: Gait; run: Gait;
 }
-const templates = new Map<string, Template>();
+const templates = new Map<string, Template>(), photos = new Map<string, FacePhoto>();
 
 const FLEX: Record<Flex, string> = {
   wings: `{ float w = smoothstep(.3,.5,abs(position.x)) * smoothstep(-.12,-.17,position.z) * smoothstep(.62,.72,position.y);
@@ -78,8 +79,10 @@ function buildTemplate(scene: Object3D, clips: AnimationClip[]): Template {
 
 function material(def: CharacterDef, map: Texture, normalMap: Texture | null): MeshToonMaterial {
   map.anisotropy = 8;
-  const m = clay({ rim: 0.55, glow: 0.34, textured: true, colorGLSL: '', attributesGLSL: { vertex: 'uniform float uFlap; uniform float uLife; uniform vec3 uBend;', assign: def.flex.map((f) => FLEX[f]).join('\n'), fragment: '' } });
+  const m = clay({ rim: 0.55, glow: 0.34, textured: true, colorGLSL: faceGLSL(def.face), attributesGLSL: { vertex: `uniform float uFlap; uniform float uLife; uniform vec3 uBend; ${FACE_VERTEX.pars}`, assign: FACE_VERTEX.assign + def.flex.map((f) => FLEX[f]).join('\n'), fragment: FACE_PARS } });
   m.map = map; m.normalMap = normalMap;
+  const base = m.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => { base(s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FACE_NORMAL}`); };
   return m;
 }
 
@@ -93,6 +96,7 @@ export async function loadCharacters() {
       const old = o.material;
       o.material = material(def, old.map, old.normalMap);
       old.dispose();
+      photos.set(def.id, new FacePhoto(o.geometry, old.map, def.face.lid));
     });
     templates.set(def.id, buildTemplate(gltf.scene, gltf.animations));
   }));
@@ -103,16 +107,18 @@ export function spawn(def: CharacterDef) {
   const template = templates.get(def.id);
   if (!template) throw new Error(`Model van ${def.name} is nog niet geladen`);
   const model = clone(template.scene), flex: FlexUniforms = { uFlap: { value: 0 }, uLife: { value: 0 }, uBend: { value: new Vector3() } };
+  const photo = photos.get(def.id)!, face: FaceUniforms = { uFace: { value: photo.texture }, uLids: { value: new Vector4(0, 0, 0, 0) }, uGaze: { value: new Vector4(0, 0, 0, 0) }, uLips: { value: new Vector4(0, 0, 0, 0) } };
   const bones = template.names.map((n) => model.getObjectByName(n) as Bone), owned: { dispose(): void }[] = [];
   model.traverse((o) => {
     if (!(o instanceof SkinnedMesh)) return;
     const src = o.material as MeshToonMaterial, m = src.clone();
-    m.onBeforeCompile = (s, r) => { src.onBeforeCompile(s, r); Object.assign(s.uniforms, flex); };
+    m.onBeforeCompile = (s, r) => { src.onBeforeCompile(s, r); Object.assign(s.uniforms, flex, face); };
     m.customProgramCacheKey = src.customProgramCacheKey;
     o.material = m; o.castShadow = o.receiveShadow = true;
     // De houding verandert voortdurend; de vaste omhullende van het model klopt dan niet.
     o.frustumCulled = false;
+    o.onBeforeRender = (gl) => photo.take(gl);
     owned.push(m, o.skeleton);
   });
-  return { template, model, bones, flex, dispose: () => owned.forEach((o) => o.dispose()) };
+  return { template, model, bones, flex, face, dispose: () => owned.forEach((o) => o.dispose()) };
 }
