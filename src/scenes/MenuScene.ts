@@ -58,8 +58,8 @@ export class MenuScene {
       return { pos: new Vector3(this.spot.x + side * 0.8, y + 2.2, this.spot.z + 8 * Math.min(fit, 1.5)), look: new Vector3(this.spot.x + side, y + (tall ? 2.35 : 1.25), this.spot.z) };
     }
     if (this.screen === 'menu') return tall
-      ? { pos: new Vector3(STAGE.x, 7, STAGE.z + 2 + 14 / camera.aspect), look: new Vector3(STAGE.x, 1.2, STAGE.z) } // de hele rij past in de breedte
-      : { pos: new Vector3(STAGE.x - 4.4, 4.4, STAGE.z + 18), look: new Vector3(STAGE.x - 2.9, 4.5, STAGE.z - 4) };
+      ? { pos: new Vector3(STAGE.x, 7, STAGE.z + 2 + 14 / camera.aspect), look: new Vector3(STAGE.x, 2, STAGE.z) } // de hele rij past in de breedte
+      : { pos: new Vector3(STAGE.x - 3.5, 4.3, STAGE.z + 15.2), look: new Vector3(STAGE.x - 2.5, 4.1, STAGE.z - 4) };
     return { pos: new Vector3(STAGE.x + 6, 15, STAGE.z + 14), look: new Vector3(STAGE.x + 14, 5, STAGE.z - 30) };
   };
 
