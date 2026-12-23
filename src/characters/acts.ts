@@ -6,6 +6,8 @@ export interface Act {
   clips: ClipDef[];
   /** Hoeveel hij intussen om zich heen kijkt (0-1), en of hij zelf een kijkdoel mag kiezen. */
   alert: number; free?: boolean;
+  /** Zo ver mag hij hoogstens van de camera af gedraaid staan; anders draait hij bij, zodat iedereen zijn gezicht ziet. */
+  front?: number;
 }
 
 /** Eén houding, zonder beweging. */
@@ -158,10 +160,12 @@ const STROKE: ClipDef = { free: true, loop: 0, keys: [
   [0.85, { arm: [-0.9, 0, 0.3], forearm: [-1.7, 0, 0], hand: [0, 0, 0], foot: [0.45, 0.4, 0.1], sole: [0.3, 0.6, 0], squash: -0.03 }], [1.05, { arm: [-2.5, 0, 0.25], forearm: [0, 0, 0], foot: [0.05, 0, -0.1], sole: [1.1, 0, 0], neck: [-0.24, 0, 0], head: [-0.8, 0, 0], spine: [0, 0, 0], squash: 0.05, tail: [0, 0, 0] }, 'out'], [1.25, { arm: [-2.5, 0, 0.25], squash: 0.05 }],
 ] };
 
+/** Bij een groot gevoel bijna recht naar het publiek, anders hoogstens in driekwart. */
+export const FRONT = 0.35, ASIDE = 1.1;
 export const ACTS = {
-  cheer: { clips: [HOORAY, YES, SKIP], alert: 0.35 }, sad: { clips: [DOWN], alert: 0.3 }, ready: { clips: [SET], alert: 0.5 }, flail: { clips: [FLAIL], alert: 0 }, dizzy: { clips: [DIZZY], alert: 0 },
-  wave: { clips: [HELLO], alert: 0.7 }, sit: { clips: [SEAT], alert: 0.9, free: true }, think: { clips: [THINK], alert: 0.25 }, scared: { clips: [FRIGHT], alert: 0.5 }, climb: { clips: [CLIMB], alert: 0.3 },
-  tread: { clips: [TREAD], alert: 0.8, free: true }, stroke: { clips: [STROKE], alert: 0.3 }, clap: { clips: [APPLAUD], alert: 0.7 },
+  cheer: { clips: [HOORAY, YES, SKIP], alert: 0.35, front: FRONT }, sad: { clips: [DOWN], alert: 0.3, front: FRONT }, ready: { clips: [SET], alert: 0.5, front: FRONT }, flail: { clips: [FLAIL], alert: 0 }, dizzy: { clips: [DIZZY], alert: 0 },
+  wave: { clips: [HELLO], alert: 0.7, front: FRONT }, sit: { clips: [SEAT], alert: 0.9, free: true }, think: { clips: [THINK], alert: 0.25, front: FRONT }, scared: { clips: [FRIGHT], alert: 0.5, front: FRONT }, climb: { clips: [CLIMB], alert: 0.3 },
+  tread: { clips: [TREAD], alert: 0.8, free: true }, stroke: { clips: [STROKE], alert: 0.3 }, clap: { clips: [APPLAUD], alert: 0.7, front: ASIDE },
 } satisfies Record<string, Act>;
 export type ActName = keyof typeof ACTS;
 

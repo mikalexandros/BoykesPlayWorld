@@ -3,10 +3,10 @@ import { reducedMotion } from '../core/settings';
 import { ease, type Timeline } from '../core/tween';
 import type { Emote } from '../world/life';
 import { emotes } from '../world/life/emotes';
-import { ACTS, JUMP, SKID, type Act } from './acts';
+import { ACTS, ASIDE, FRONT, JUMP, SKID, type Act } from './acts';
 import type { FaceUniforms } from './face';
 import { Footing, stride, walk } from './gait';
-import { cast, Gaze } from './gaze';
+import { cast, Gaze, viewer } from './gaze';
 import { spawn, type FlexUniforms } from './model';
 import { AT, FRAME, newFrame, ROUND, SPRING, type Clip, type ClipDef } from './poses';
 import { clipOf, Puppet, SIDES, type Template } from './rig';
@@ -57,13 +57,15 @@ export class Actor extends Group {
   private stance = 0; private restFor = 0; private fidget: Clip | null = null; private fidgetAt = 0; private last2 = -1; private bored = between(2.5, 7);
   private react: Clip | null = null; private reactAt = 0; private reactBy = 1;
   private footing: Footing; private gaze = new Gaze(this);
-  private cycle = 0; private running = 0; private pace = 0; private slow = 0; private going = false; private leaping = false; private carrying = 0;
+  private cycle = 0; private running = 0; private pace = 0; private slow = 0; private going = false; private paused = 0; private leaping = false; private carrying = 0;
   private dir = { x: 0, z: 1 }; private spun = 0; private lastYaw = 0; private fall = 0; private puff = 0; private breath = Math.random();
   private squash = 1; private squashV = 0; private wince = 0; private flip = 0; private prone = 0;
   private last = new Vector3(NaN); private v = new Vector3(); private bend = new Vector3(); private bendV = new Vector3(); private lastAir = 0;
   private limp = { raise: 0, raiseV: 0, fold: 0, foldV: 0, gills: 0, gillsV: 0, tail: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], beat: 0 };
   private leaps = 0; private turning: { from: number; by: number; t: number; time: number; done: () => void } | null = null; private stint: { mood: Mood; before: Mood; left: number; done: () => void } | null = null;
   private lefty: boolean; private lead = 0;
+  /** Hoever het lijf naar het publiek gedraaid staat, bovenop `rotation.y`. */
+  private aside = 0; private asideV = 0; private audience = 0;
   /** Vlek onder de voeten, hoogte van de grond, en of die nog te vertrouwen is. */
   private spot = new Shade(); private ground = 0; private lost = false;
   readonly dispose: () => void;
@@ -115,7 +117,7 @@ export class Actor extends Group {
   }
 
   /** Breekt lopen en springen af, bijvoorbeeld omdat de scène het personage verplaatst. */
-  halt() { this.leaps++; this.jump = null; this.flip = 0; this.gait = 'none'; this.last.set(NaN, 0, 0); this.footing.free(); this.settled = false; }
+  halt() { this.leaps++; this.jump = null; this.flip = 0; this.gait = 'none'; this.last.set(NaN, 0, 0); this.footing.free(); this.settled = false; this.aside = this.asideV = 0; }
 
   /** Nieuwe doelhouding: het verschil met wat er nu te zien is veert uit. `tempo` 1 = vlot, 0,5 = op zijn gemak. */
   private shift(tempo = 1) { this.fresh = true; this.tempo = tempo; }
@@ -124,18 +126,27 @@ export class Actor extends Group {
   /** Welke bewegingen horen bij de stemming van nu? */
   private choose(): [string, Act] {
     const { mood } = this;
-    if (mood === 'dance') return ['dance', { clips: [this.temper.dance], alert: 0.25 }];
+    if (mood === 'dance') return ['dance', { clips: [this.temper.dance], alert: 0.25, front: FRONT }];
     // Wie nog glijdt of net struikelt, maait met zijn armen; daarna draait de wereld nog even na.
     if (mood === 'slip') { const wild = this.acting !== 'dizzy' && this.at < 0.85 || this.pace > 1; return wild ? ['flail', ACTS.flail] : ['dizzy', ACTS.dizzy]; }
     if (mood === 'swim') return this.pace > 0.7 ? ['stroke', ACTS.stroke] : ['tread', ACTS.tread];
-    return mood === 'idle' ? ['idle', { clips: [], alert: 1, free: true }] : [mood, ACTS[mood]];
+    return mood === 'idle' ? ['idle', { clips: [], alert: 1, free: true, front: ASIDE }] : [mood, ACTS[mood]];
+  }
+
+  /** Draait bij naar de camera als zijn gezicht anders niet te zien is, en daarna weer terug. Wie met opzet met zijn rug naar ons toe rust, blijft zo staan. */
+  private present(front: number | undefined, dt: number) {
+    const a = front === undefined ? 0 : wrap(Math.atan2(viewer.x - this.position.x, viewer.z - this.position.z) - this.rotation.y), most = front !== ASIDE ? 2.5 : Math.abs(a) < 2.2 ? 0.6 : 0, want = Math.sign(a) * clamp(Math.abs(a) - (front ?? 0), 0, most);
+    // Een camera die een beetje schuift, hoeft hij niet te volgen.
+    if (front === undefined || !this.audience || !want || Math.abs(want - this.audience) > 0.5) this.audience = want;
+    if (this.jump !== null && this.jump > 0) return;
+    const w = this.gait === 'none' ? 8.5 : 16; this.asideV = (this.asideV + (this.audience - this.aside) * w * w * dt) / (1 + 2 * w * dt + w * w * dt * dt); this.aside += this.asideV * dt;
   }
 
   /** Rusten: het gewicht gaat af en toe naar het andere been, en soms is er tijd voor een geintje. */
   private wait(dt: number) {
     const { temper } = this;
     if ((this.restFor -= dt) < 0) { this.stance = (this.stance + 1 + Math.floor(Math.random() * (temper.stances.length - 1))) % temper.stances.length; this.restFor = between(...temper.rest); this.shift(temper.pace); }
-    if ((this.bored -= dt) > 0 || clock < stage || !this.visible || reducedMotion()) return;
+    if ((this.bored -= dt) > 0 || clock < stage || !this.visible || this.lost || reducedMotion()) return;
     let i = Math.floor(Math.random() * temper.fidgets.length); if (i === this.last2) i = (i + 1) % temper.fidgets.length;
     this.last2 = i; this.fidget = clipOf(this.rig, temper.fidgets[i], this.lefty && Math.random() < 0.5); this.fidgetAt = 0; this.stance = 0; this.restFor = this.fidget.length + between(...temper.rest); this.shift(temper.pace);
     this.bored = this.fidget.length + between(6, 13); stage = clock + this.fidget.length + between(0.6, 2.2);
@@ -146,9 +157,9 @@ export class Actor extends Group {
   /** Meet hoe snel en waarheen de scène het personage verplaatst. */
   private measure(dt: number) {
     const { v, last } = this;
-    if (Number.isNaN(last.x)) { last.copy(this.position); this.lastYaw = this.rotation.y; this.pace = this.slow = 0; this.land(); }
+    if (Number.isNaN(last.x)) { last.copy(this.position); this.lastYaw = this.rotation.y + this.aside; this.pace = this.slow = 0; this.land(); }
     v.copy(this.position).sub(last); last.copy(this.position);
-    const far = Math.hypot(v.x, v.z), h = Math.max(dt, 1e-3), yaw = this.rotation.y, turn = wrap(yaw - this.lastYaw) / h; this.lastYaw = yaw;
+    const far = Math.hypot(v.x, v.z), h = Math.max(dt, 1e-3), yaw = this.rotation.y + this.aside, turn = wrap(yaw - this.lastYaw) / h; this.lastYaw = yaw;
     // Een grote sprong in één beeld is een verplaatsing door de scène, geen beweging.
     const moved = far > 0.4 && far / h > 40 ? 0 : far; if (far && !moved) { v.setScalar(0); this.footing.free(); this.land(); } v.divideScalar(h).clampLength(0, 16);
     // De grond loopt mee over een helling. Wie zonder sprong recht omhoog gaat, klimt of vliegt: dan is er geen grond meer om op te vertrouwen.
@@ -187,8 +198,11 @@ export class Actor extends Group {
       const n = act.clips.length; this.turnOf = this.turnOf < 0 ? Math.floor(Math.random() * n) : (this.turnOf + 1 + Math.floor(Math.random() * Math.max(1, n - 1))) % n; this.play(act.clips[this.turnOf]);
     }
     if (!quiet || this.still) this.fidget = null;
+    this.present(quiet && !this.still ? act.front : undefined, dt);
 
-    const go = this.gait !== 'none';
+    // Tussen twee vakjes staat een scène soms één beeld stil: dat is nog geen stoppen.
+    this.paused = this.gait === 'none' ? this.paused + dt : 0;
+    const go = this.gait !== 'none' || this.going && this.paused < 0.05 && this.jump === null;
     // 2. De doelhouding: ruststand, dan de stemming, dan lopen of springen.
     f.fill(0); clipOf(rig, temper.stances[name === 'idle' && quiet ? this.stance : 0]).sample(0, f);
     // Alleen in rust houden de handen de riemen of heupen vast.
@@ -222,7 +236,7 @@ export class Actor extends Group {
 
     // 3. Voeten: vast op de grond, behalve in de lucht, in het water of tijdens het lopen.
     if (go || aloft || this.clip?.free || name === 'sit') this.footing.free();
-    else { this.footing.hold(f, this.settled ? out : f, this.position, this.rotation.y, dt); if (this.footing.landed) this.onStep?.(this.footing.landed); }
+    else { this.footing.hold(f, this.settled ? out : f, this.position, this.rotation.y + this.aside, dt); if (this.footing.landed) this.onStep?.(this.footing.landed); }
 
     // 4. Overgang: het lijf veert met zijn eigen gewicht naar de nieuwe houding.
     if (!this.settled || !dt) { out.set(f); off.fill(0); offV.fill(0); speed.fill(0); this.settled = true; this.fresh = false; } else {
@@ -238,9 +252,9 @@ export class Actor extends Group {
 
     // 5. Leven eroverheen: blik, knipperen, adem. Bij omdraaien gaat het hoofd voorop.
     const { look } = this.gaze, { turning } = this;
-    this.lead = damp(this.lead, turning ? clamp(turning.by * (1 - ease.inOut(turning.t)), -0.85, 0.85) : 0, 15, dt); shown[AT.head + 1] += this.lead * 0.6; shown[AT.chest + 1] += this.lead * 0.22; shown[AT.gaze] += this.lead * 0.3;
+    this.lead = damp(this.lead, clamp((turning ? turning.by * (1 - ease.inOut(turning.t)) : 0) + this.audience - this.aside, -0.85, 0.85), 15, dt); shown[AT.head + 1] += this.lead * 0.6; shown[AT.chest + 1] += this.lead * 0.22; shown[AT.gaze] += this.lead * 0.3;
     if (!this.still && dt) {
-      this.gaze.update(dt, aloft ? 0.3 : this.fidget ? 0.25 : go ? act.alert * 0.6 : act.alert, !!act.free && !this.fidget && !go);
+      this.gaze.update(dt, this.rotation.y + this.aside, aloft ? 0.3 : this.fidget ? 0.25 : go ? act.alert * 0.6 : act.alert, !!act.free && !this.fidget && !go);
       const { yaw, pitch } = look;
       shown[AT.chest + 1] += yaw * 0.16; shown[AT.neck + 1] += yaw * 0.24; shown[AT.head + 1] += yaw * 0.6; shown[AT.chest] += pitch * 0.1; shown[AT.neck] += pitch * 0.22; shown[AT.head] += pitch * 0.68; shown[AT.head + 2] += look.tilt;
       shown[AT.gaze] += look.x; shown[AT.gaze + 1] += look.y;
@@ -272,7 +286,7 @@ export class Actor extends Group {
     const { spot, puppet, rig, rotation } = this, high = this.position.y - this.ground + air, on = this.shade && !this.lost && high > -0.4 && high < 1.6 && Math.abs(rotation.x) + Math.abs(rotation.z) < 0.05 && this.mood !== 'swim' && this.mood !== 'climb' && this.acting !== 'sit';
     spot.visible = on; if (!on) return;
     spot.position.y = this.ground - this.position.y + 0.035;
-    const cos = Math.cos(s[AT.spin]) * SIZE, sin = Math.sin(s[AT.spin]) * SIZE, hips = puppet.where('hips'); spot.spots[0].set(hips.x * cos + hips.z * sin, hips.z * cos - hips.x * sin, Math.max(0, 1 - high / 1.5));
+    const cos = Math.cos(this.body.rotation.y) * SIZE, sin = Math.sin(this.body.rotation.y) * SIZE, hips = puppet.where('hips'); spot.spots[0].set(hips.x * cos + hips.z * sin, hips.z * cos - hips.x * sin, Math.max(0, 1 - high / 1.5));
     for (const [n, side] of SIDES.entries()) {
       const foot = puppet.where(`foot${side}`), yaw = s[AT[`sole${side}`] + 1], x = foot.x + Math.sin(yaw) * 0.07, z = foot.z + Math.cos(yaw) * 0.07, up = high + (foot.y - rig.at[rig.joints[`foot${side}`]].y) * SIZE;
       spot.spots[n + 1].set(x * cos + z * sin, z * cos - x * sin, Math.max(0, 1 - Math.max(0, up) / 0.4));
@@ -286,9 +300,9 @@ export class Actor extends Group {
     this.squashV = (this.squashV + (want - this.squash) * 300 * dt) / (1 + 17 * dt + 300 * dt * dt); this.squash = dt ? clamp(this.squash + this.squashV * dt, 0.76, 1.22) : want;
     const wide = 1 / Math.sqrt(this.squash), swim = this.acting === 'stroke' ? 1.2 : 0; this.prone = damp(this.prone, swim, 6, dt || 1);
     // Zwemmen: `position` is het wateroppervlak, het lijf hangt er tot de borst in.
-    const tip = this.flip + this.prone, sunk = this.mood === 'swim' && this.jump === null ? -0.86 + 0.06 * this.prone : 0;
-    body.scale.set(wide, this.squash, wide); body.rotation.set(tip, s[AT.spin], 0); body.position.set(0, air + sunk * SIZE, 0);
-    if (tip) { const c = Math.cos(tip), n = Math.sin(tip), z = -n * MIDDLE; body.position.y += MIDDLE * (1 - c); body.position.x += Math.sin(s[AT.spin]) * z; body.position.z += Math.cos(s[AT.spin]) * z; }
+    const spin = s[AT.spin] + this.aside, tip = this.flip + this.prone, sunk = this.mood === 'swim' && this.jump === null ? -0.86 + 0.06 * this.prone : 0;
+    body.scale.set(wide, this.squash, wide); body.rotation.set(tip, spin, 0); body.position.set(0, air + sunk * SIZE, 0);
+    if (tip) { const c = Math.cos(tip), n = Math.sin(tip), z = -n * MIDDLE; body.position.y += MIDDLE * (1 - c); body.position.x += Math.sin(spin) * z; body.position.z += Math.cos(spin) * z; }
 
     const spring = (x: number, vel: number, goal: number, w: number, z: number) => (vel + (goal - x) * w * w * dt) / (1 + 2 * z * w * dt + w * w * dt * dt), side = clamp(this.spun * 0.14 + v.x * 0.05, -0.9, 0.9);
     limp.raiseV = spring(limp.raise, limp.raiseV, s[AT.wings] - vy * 0.09, 15, 0.42); limp.raise = clamp(limp.raise + limp.raiseV * dt, -0.9, 1.5);

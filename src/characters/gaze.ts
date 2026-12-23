@@ -44,8 +44,8 @@ export class Gaze {
     else { const a = me.rotation.y + between(-0.9, 0.9); at.spot.set(Math.sin(a) * 6, between(0, 3), Math.cos(a) * 6).add(me.position); }
   }
 
-  /** `alert` = hoeveel het personage om zich heen kijkt, `free` = mag zelf een doel kiezen. */
-  update(dt: number, alert: number, free: boolean) {
+  /** `facing` = waar het lijf heen wijst, `alert` = hoeveel het personage om zich heen kijkt, `free` = mag zelf een doel kiezen. */
+  update(dt: number, facing: number, alert: number, free: boolean) {
     const { look, me, v, at } = this;
     if (!this.told && free && (this.next -= dt) < 0) this.wander();
     if (this.wait > 0) this.wait -= dt;
@@ -53,7 +53,7 @@ export class Gaze {
       const on = this.told ?? (free && at.on ? (at.who ? v.copy(at.who.position).setY(at.who.position.y + EYES) : at.spot) : null); let yaw = 0, pitch = 0;
       if (on) {
         v.copy(on).sub(me.position); v.y -= EYES;
-        const a = Math.atan2(v.x, v.z) - me.rotation.y; yaw = Math.atan2(Math.sin(a), Math.cos(a)); pitch = -Math.atan2(v.y, Math.hypot(v.x, v.z));
+        const a = Math.atan2(v.x, v.z) - facing; yaw = Math.atan2(Math.sin(a), Math.cos(a)); pitch = -Math.atan2(v.y, Math.hypot(v.x, v.z));
         if (Math.abs(yaw) > BEHIND) yaw = pitch = 0;
       }
       yaw = clamp(yaw, -WIDE, WIDE); pitch = clamp(pitch, -0.55, 0.6);
