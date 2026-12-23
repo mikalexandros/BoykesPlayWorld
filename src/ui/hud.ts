@@ -1,9 +1,14 @@
 import type { CharacterDef } from '../characters/roster';
-import { button, h } from './dom';
+import { button, h, panel, svg } from './dom';
 import type { Portraits } from './screens';
 
 export interface RouteOption { to: number; name: string; hint: string; steps: number; color: string }
 export interface Result { def: CharacterDef; human: boolean; left: number; rolls: number }
+
+/** Kroontje van bladgoud met parels, voor de winnaar. */
+const CROWN = `<defs><linearGradient id="kr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b4"/><stop offset="1" stop-color="#eda236"/></linearGradient></defs>
+  <path d="M14 40 C10 28 8 20 6 14 C16 16 22 20 28 26 C32 16 40 8 50 4 C60 8 68 16 72 26 C78 20 84 16 94 14 C92 20 90 28 86 40 C64 46 36 46 14 40Z" fill="url(#kr)"/><path d="M18 36 C38 41 62 41 82 36" fill="none" stroke="#fffbe6" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="6" cy="12" r="5" fill="#fff8ee"/><circle cx="94" cy="12" r="5" fill="#fff8ee"/><circle cx="50" cy="25" r="6" fill="#e2497a"/><circle cx="48" cy="23" r="2" fill="#ffd3e0"/>`;
 
 /** In-game overlay. Weet niets van spelregels: krijgt alleen kant-en-klare waarden. */
 export class Hud {
@@ -62,15 +67,17 @@ export class Hud {
   }
 
   private confirm(leave: () => void) {
-    const close = () => box.remove(), box = h('div', { class: 'overlay' }, h('div', { class: 'board' }, h('h2', {}, 'Race verlaten?'), h('p', {}, 'De tussenstand gaat verloren.'), h('div', { class: 'row' }, button('Doorspelen', close, 'primary', { 'data-back': true }), button('Verlaten', leave))));
+    const close = () => box.remove(), box = h('div', { class: 'overlay' }, panel('', h('h2', {}, 'Race verlaten?'), h('p', {}, 'De tussenstand gaat verloren.'), h('div', { class: 'row' }, button('Doorspelen', close, 'primary', { 'data-back': true }), button('Verlaten', leave))));
     this.root.append(box); box.querySelector('button')!.focus();
   }
 
   results(list: Result[], portraits: Portraits, again: () => void, leave: () => void) {
     this.setCount(null);
     this.root.classList.add('done');
-    this.root.append(h('div', { class: 'overlay results' }, h('div', { class: 'board' }, h('h2', {}, `${list[0].def.name} wint!`),
-      h('ol', {}, ...list.map((r, i) => h('li', { style: `--c:${r.def.color};--i:${i}` }, h('b', {}, String(i + 1)), h('img', { src: portraits[r.def.id], alt: '' }), h('span', {}, r.def.name), h('small', {}, r.left ? `nog ${r.left} te gaan` : `binnen in ${r.rolls} ${r.rolls === 1 ? 'worp' : 'worpen'}`)))),
+    this.root.append(h('div', { class: 'overlay results' }, panel('', h('h2', {}, `${list[0].def.name} wint!`),
+      h('ol', {}, ...list.map((r, i) => h('li', { style: `--c:${r.def.color};--i:${i}` },
+        h('div', { class: 'medal' }, h('img', { src: portraits[r.def.id], alt: '' }), i ? null : svg('0 0 100 44', 'crown', CROWN)),
+        h('strong', {}, r.def.name), h('div', { class: 'step' }, h('b', {}, String(i + 1)), h('small', {}, r.left ? `nog ${r.left} te gaan` : `binnen in ${r.rolls} ${r.rolls === 1 ? 'worp' : 'worpen'}`))))),
       h('div', { class: 'row' }, button('Nog een race', again, 'primary'), button('Hoofdmenu', leave)))));
   }
 }

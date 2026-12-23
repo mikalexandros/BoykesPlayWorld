@@ -30,7 +30,7 @@ export class Kit {
   sign(text: string, x: number, y: number, z: number, ry: number, w: number) {
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128;
     const g = cv.getContext('2d')!;
-    g.font = '96px Chango, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.font = '96px "Cherry Bomb One", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     g.lineWidth = 22; g.strokeStyle = '#2b1b4d'; g.strokeText(text, 256, 68, 480); g.fillStyle = '#fff4dc'; g.fillText(text, 256, 68, 480);
     const tex = new CanvasTexture(cv); tex.colorSpace = SRGBColorSpace; tex.anisotropy = 4;
     const m = new Mesh(new PlaneGeometry(w, w / 4), new MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.1, side: DoubleSide }));

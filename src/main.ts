@@ -1,4 +1,4 @@
-import '@fontsource/chango/400.css';
+import '@fontsource/cherry-bomb-one/latin-400.css';
 import '@fontsource-variable/grandstander/wght.css';
 import './ui/style.css';
 import { audio } from './core/audio';
@@ -15,7 +15,7 @@ const nextFrame = () => new Promise((r) => setTimeout(r, 30));
 
 async function boot() {
   // De borden in de wereld tekenen tekst op canvas, dus het lettertype moet er eerst zijn.
-  await Promise.race([document.fonts.load('40px Chango'), new Promise((r) => setTimeout(r, 2500))]);
+  await Promise.race([document.fonts.load('40px "Cherry Bomb One"'), new Promise((r) => setTimeout(r, 2500))]);
   await nextFrame();
   const world = new World();
   const engine = new Engine(document.querySelector('canvas')!, world.scene, world.sun.shadow, (on) => { world.sun.castShadow = on; });
