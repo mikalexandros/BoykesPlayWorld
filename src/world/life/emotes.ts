@@ -92,7 +92,9 @@ class Emotes {
         void main() { vec2 p = position.xy * vec2(1. - how.w * .25, 1. + how.w * .3) * how.y * at.w * .5; float c = cos(how.z), s = sin(how.z); p = mat2(c, s, -s, c) * p;
           vUv = (vec2(mod(how.x, 4.), 1. - floor(how.x / 4.)) + vec2(position.x * .5 + .5, position.y * .5)) * vec2(.25, .5);
           vec4 mv = viewMatrix * vec4(at.xyz, 1.); mv.xy += p; gl_Position = projectionMatrix * mv; vec4 near = projectionMatrix * vec4(mv.xy, mv.z + 1.4, 1.); gl_Position.z = near.z / near.w * gl_Position.w; }`,
-      fragmentShader: /* glsl */ `uniform sampler2D uAtlas; varying vec2 vUv; void main() { vec4 c = texture2D(uAtlas, vUv, -.6); if (c.a < .02) discard; gl_FragColor = c; #include <colorspace_fragment>
+      fragmentShader: /* glsl */ `uniform sampler2D uAtlas; varying vec2 vUv;
+        void main() { vec4 c = texture2D(uAtlas, vUv, -.6); if (c.a < .02) discard; gl_FragColor = c;
+          #include <colorspace_fragment>
         }`,
     }));
     m.frustumCulled = false; m.renderOrder = 20; this.group.add(m);
