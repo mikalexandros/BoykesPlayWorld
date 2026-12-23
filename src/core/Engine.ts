@@ -1,6 +1,7 @@
 import { NeutralToneMapping, PCFShadowMap, PerspectiveCamera, WebGLRenderer, type Scene } from 'three';
 import { Timeline } from './tween';
 import { LENS, Rig, type Pose, type Shot } from './camera';
+import { Post, type Look } from './post';
 import { onSettings, settings } from './settings';
 import { makeEnvironment } from '../world/materials';
 
@@ -18,7 +19,10 @@ export class Engine {
   onUpdate: (dt: number, time: number) => void = () => {};
   onResize = new Set<() => void>();
   time = 0;
-  private slow = 0; private scale = 1; private last = 0;
+  private post: Post;
+  /** Sterkte van alle beeldeffecten samen, en of ze nog aan mogen. */
+  private power = 0; private effects = true; private quality = settings.quality;
+  private slow = 0; private mean = 0; private before = 0; private scale = 1; private last = 0;
   private shadowSize = -1;
 
   constructor(canvas: HTMLCanvasElement, private scene: Scene, private sunShadow: { mapSize: { set(x: number, y: number): void }; map: { dispose(): void } | null }, private setShadow: (on: boolean) => void) {
@@ -26,17 +30,28 @@ export class Engine {
     this.renderer.toneMapping = NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.08;
     this.renderer.shadowMap.type = PCFShadowMap;
+    // Een beeld bestaat uit meerdere rondes; de tellers horen over het hele beeld te gaan.
+    this.renderer.info.autoReset = false;
     this.scene.environment = makeEnvironment(this.renderer);
-    addEventListener('resize', () => { this.applyQuality(); this.rig.apply(this.camera, this.time); this.renderer.render(this.scene, this.camera); });
-    onSettings(() => { this.scale = 1; this.applyQuality(); });
+    this.post = new Post(this.renderer);
+    addEventListener('resize', () => { this.applyQuality(); this.rig.apply(this.camera, this.time); this.draw(); });
+    onSettings(() => {
+      if (settings.quality !== this.quality) { this.scale = 1; this.slow = this.before = 0; this.effects = true; }
+      this.applyQuality();
+    });
     this.applyQuality();
   }
 
   /** Op smalle schermen gaat de camera verder weg, zodat dezelfde breedte zichtbaar blijft. */
   get fit() { return Math.min(1.75, Math.max(1, 1.25 / this.camera.aspect)); }
 
+  /** Sterkte van gloed, onscherpe randen, vignet en onderwaterbeeld. Zet een of meer waarden: `engine.look = { water: 1 }`. */
+  get look(): Look { return this.post.look; }
+  set look(look: Partial<Look>) { Object.assign(this.post.look, look); }
+
   private applyQuality() {
-    const q = settings.quality, size = SHADOW[q];
+    const q = this.quality = settings.quality, size = SHADOW[q];
+    this.power = q === 'laag' || !this.effects ? 0 : 1;
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, PIXELS[q]) * this.scale);
     this.renderer.setSize(innerWidth, innerHeight);
     this.camera.aspect = innerWidth / innerHeight;
@@ -101,7 +116,7 @@ export class Engine {
       this.frame(Math.min(raw, 0.1));
       // Eerst eventueel schalen, dan tekenen: setSize wist het canvas.
       this.adapt(raw);
-      this.renderer.render(this.scene, this.camera);
+      this.draw();
     });
   }
 
@@ -110,20 +125,35 @@ export class Engine {
     this.time += dt;
     this.timeline.update(dt);
     this.onUpdate(dt, this.time);
-    this.rig.update(dt); this.rig.apply(this.camera, this.time);
+    this.rig.update(dt); this.rig.apply(this.camera, this.time); this.post.look.update(dt);
+  }
+
+  private draw() {
+    this.renderer.info.reset();
+    if (this.power > 0) this.post.draw(this.scene, this.camera, this.power, settings.quality === 'hoog', this.time); else this.renderer.render(this.scene, this.camera);
   }
 
   /** Voor controle tijdens ontwikkelen: zet de lus stil en speelt `seconds` af in vaste stappen, met één beeld aan het eind. */
   async step(seconds: number, dt = 1 / 30) {
     this.renderer.setAnimationLoop(null);
     for (let t = 0; t < seconds; t += dt) { this.frame(dt); await new Promise((r) => setTimeout(r)); }
-    this.renderer.render(this.scene, this.camera);
+    this.draw();
   }
 
-  /** Verlaagt de resolutie stapsgewijs als het apparaat het niet bijhoudt. */
+  /**
+   * Houdt het apparaat het niet bij, dan doven eerst de effecten uit en daalt daarna de resolutie, stap voor stap. Er is geen weg terug:
+   * een beeld dat heen en weer springt valt meer op dan een beeld dat iets zachter is.
+   */
   private adapt(dt: number) {
     if (dt > 0.5) return;
+    if (!this.effects && this.power > 0) { this.power = Math.max(0, this.power - dt * 2); if (!this.power) this.post.release(); }
+    this.mean += (dt - this.mean) * 0.05;
     this.slow = dt > 1 / 32 ? this.slow + dt : Math.max(0, this.slow - dt * 2);
-    if (this.slow > 2.5 && this.scale > 0.55) { this.scale *= 0.82; this.slow = 0; this.applyQuality(); }
+    if (this.slow < 2.5) return;
+    this.slow = 0;
+    if (this.power > 0) { this.effects = false; return; }
+    // Hielp de vorige stap niet, dan ligt het niet aan het aantal beeldpunten en wordt nog minder alleen lelijker.
+    if (this.scale < 0.6 || this.before && this.mean > this.before * 0.92) return;
+    this.before = this.mean; this.scale *= 0.82; this.applyQuality();
   }
 }
