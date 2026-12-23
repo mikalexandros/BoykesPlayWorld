@@ -170,7 +170,7 @@ export class Ambience {
   tick(want: Place | null, now: number, key: number, player: Player | null) {
     if (want !== (this.bed?.place ?? null)) {
       const voices = want ? bedVoices(want) : [];
-      if (voices.every(([v, m]) => this.bank.has(v, m))) { this.bed?.leave(now); this.bed = want ? new Bed(this.mixer, this.bank, want, now, key) : null; } else this.bank.want(voices);
+      if (voices.every(([v, m]) => this.bank.has(v, m))) { this.bed?.leave(now); this.bed = want ? new Bed(this.mixer, this.bank, want, now, player?.home ?? key) : null; } else this.bank.want(voices);
     }
     this.bed?.tick(now, key, player);
   }

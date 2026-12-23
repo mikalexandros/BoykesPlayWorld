@@ -105,4 +105,5 @@ const vang: Song = {
   ],
 };
 
-export const MINIS: Record<MiniId, Song> = { golf, palm, parel, vang };
+/** Een spel zonder eigen nummer leent dat van het palmklimmen. */
+export const MINIS: Partial<Record<MiniId, Song>> & { palm: Song } = { golf, palm, parel, vang };

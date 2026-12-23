@@ -19,7 +19,7 @@ export type Sound = 'hover' | 'click' | 'hop' | 'dice' | 'hit' | 'boost' | 'slip
   | 'chest' | 'join' | 'leave'
   /** Overgang dicht en open (pitch: 0 iris, 1 golf, 2 blad, 3 stoom), menu terug, titel valt op zijn plek, race begint (de muziek valt twee tellen later in), naambord van een nieuw gebied. */
   | 'wipe' | 'unwipe' | 'back' | 'title' | 'start' | 'region'
-  /** Zeetrein: fluit (pitch 0-1 = hoe ver weg) en stoompuf (pitch 0-1 = snelheid); kaartje knippen. */
+  /** Zeetrein: fluit (pitch 0-1 = hoe ver weg) en stoompuf (pitch 0-1 = snelheid); kaartje knippen (pitch = de hoeveelste op rij). */
   | 'whistle' | 'chug' | 'punch'
   /** Publiek (pitch 0-1 = hoe groot): juichen, teleurgesteld, schrikken; en één bewoner die iets zegt (pitch = soort, 0-9). */
   | 'crowd' | 'aww' | 'gasp' | 'chirp'
@@ -36,7 +36,7 @@ const FADE = 0.8;
 const MUSIC_LEVEL = 0.62, EFFECTS_LEVEL = 1, AMBIENCE_LEVEL = 0.3;
 /** Waar je vanuit een gebied naartoe loopt: dat bandje wordt alvast uitgerekend. */
 const NEXT: Partial<Record<Place, Place>> = { strand: 'jungle', jungle: 'kloof', kloof: 'grot', grot: 'eilanden', eilanden: 'top' };
-const GROUND: Record<MiniId, Place> = { golf: 'strand', palm: 'jungle', parel: 'onderwater', vang: 'feest' };
+const GROUND: Partial<Record<MiniId, Place>> = { golf: 'strand', palm: 'jungle', parel: 'onderwater', vang: 'feest' };
 /** Waar het lied begint: in de aanloop, bij het thema, of bij het deel voor na afloop. */
 type Phase = 'aanloop' | 'thema' | 'rust';
 
@@ -70,7 +70,7 @@ class Audio {
     if (track === 'menu') { this.home = 'strand'; this.mark = { pass: 0, part: 0 }; }
     this.track = track; this.phase = 'aanloop'; if (game) this.game = game;
     // Elke scène begint op zijn eigen plek; wie het anders wil, zegt het daarna met `place`.
-    this.where = track === 'mini' ? game ? GROUND[game] : this.where : track === 'win' ? 'feest' : this.home;
+    this.where = track === 'mini' ? game ? GROUND[game] ?? 'feest' : this.where : track === 'win' ? 'feest' : this.home;
     // Voor de eerste aanraking kan er al gerekend worden: de eerste klik meteen, de rest pas na de laadanimatie, zodat die soepel blijft.
     if (this.ctx) this.follow(); else { if (settings.effects > 0) this.bank.want(FIRST_VOICES, true, true); setTimeout(() => this.prepare(), 1500); }
   }
@@ -91,7 +91,7 @@ class Audio {
     if (settings.effects > 0) { this.bank.want(EFFECT_VOICES, false, true); this.bank.want(FIRST_VOICES, true, true); }
     if (settings.music > 0 && this.track && !this.player) this.bank.want(opening(this.song()));
   }
-  private song() { return this.track === 'board' ? BANDS[this.where ?? 'strand'] : this.track === 'mini' ? MINIS[this.game] : SONGS[this.track === 'win' ? 'win' : 'menu']; }
+  private song() { return this.track === 'board' ? BANDS[this.where ?? 'strand'] : this.track === 'mini' ? MINIS[this.game] ?? MINIS.palm : SONGS[this.track === 'win' ? 'win' : 'menu']; }
 
   /** Brengt de muziek in lijn met waar we zijn. Staat de muziek uit, dan wordt er ook niets berekend. */
   private follow() {
@@ -119,7 +119,7 @@ class Audio {
     if (!player.started && player.ready) player.start(now + 0.06, this.track === 'win' ? 0 : this.phase === 'aanloop' ? FADE : 0.05);
     player.schedule(now);
   }
-  private key(now: number) { return this.player?.key(now) ?? 5; }
+  private key(now: number) { return this.player?.key(now) ?? this.song().key; }
   /** Laat de muziek over `wait` seconden invallen bij het thema of bij het deel voor na afloop. */
   private turn(to: 'thema' | 'rust', wait: number, fade = 0) {
     this.phase = to; if (!this.player) return;

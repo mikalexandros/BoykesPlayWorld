@@ -1,12 +1,8 @@
 import { stereo } from './mixer';
-import { hall } from './hall';
-import { loops, record, rootOf, type Voice } from './samples';
+import { compute, loops, rootOf, type Job, type Voice } from './samples';
 import { RATE, type Work } from './synth';
 
 export interface Sample { buffer: AudioBuffer; root: number; loop: boolean; used: number }
-/** Eén klank op één toonhoogte, of de galm van de zaal op een bemonsteringssnelheid. */
-export type Job = [what: Voice | 'zaal', root: number];
-export const compute = ([what, root]: Job): Work => what === 'zaal' ? hall(root) : record(what, root);
 
 /** Zoveel opnamen liggen tegelijk bij de worker: hij hoeft dan niet op een druk beeld te wachten, en iets dringends kan nog voor. */
 const AHEAD = 6;
