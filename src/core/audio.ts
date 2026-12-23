@@ -14,6 +14,9 @@ class Audio {
   private ctx: AudioContext | null = null;
   private music!: GainNode; private fx!: GainNode; private noise!: AudioBuffer;
   private step = 0; private next = 0;
+  /** Zolang dit aanstaat zwijgt de muziek van de wereld; minigames spelen hun eigen muziek via `bus`. */
+  hold = false;
+  get bus() { return this.ctx && this.ctx.state === 'running' ? { ctx: this.ctx, music: this.music, fx: this.fx, noise: this.noise } : null; }
 
   /** Browsers staan geluid pas toe na een aanraking of toets. */
   unlock() {
@@ -33,7 +36,7 @@ class Audio {
 
   private schedule() {
     const c = this.ctx!;
-    if (c.state !== 'running') return;
+    if (c.state !== 'running' || this.hold) return;
     if (this.next < c.currentTime) this.next = c.currentTime + 0.05;
     while (this.next < c.currentTime + 0.3) {
       const s = this.step % 64, t = this.next + (s % 2 ? BEAT * 0.12 : 0), chord = CHORDS[Math.floor(s / 8)], b = s % 8, m = MELODY[s];

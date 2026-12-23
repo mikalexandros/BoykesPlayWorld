@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { distancesToFinish } from '../src/game/board';
-import { Match, type GameEvent } from '../src/game/match';
+import { DEFAULT_RULES, Match, type GameEvent } from '../src/game/match';
 import { chooseRoute } from '../src/game/ai';
 import { makeRandom } from '../src/core/rng';
 import { buildWorldMap } from '../src/world/islandMap';
@@ -8,8 +8,9 @@ import { buildWorldMap } from '../src/world/islandMap';
 const map = buildWorldMap();
 const { board } = map;
 
+/** Alleen de race zelf; minigames hebben hun eigen tests in minigames.test.ts. */
 function play(seed: number, pick?: (m: Match, options: number[]) => number) {
-  const m = new Match(board, 4, seed), rand = makeRandom(seed), log: GameEvent[] = [];
+  const m = new Match(board, 4, seed, { ...DEFAULT_RULES, minigames: false }), rand = makeRandom(seed), log: GameEvent[] = [];
   for (let guard = 0; m.state.phase !== 'over' && guard < 2000; guard++) {
     const player = m.state.current;
     if (m.state.phase === 'roll') log.push(...m.dispatch({ type: 'roll', player }));

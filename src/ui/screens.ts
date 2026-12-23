@@ -3,7 +3,7 @@ import { changeSettings, settings, type Quality } from '../core/settings';
 import { audio } from '../core/audio';
 import { button, h, panel, pebbleButton } from './dom';
 
-export type Screen = 'menu' | 'characters' | 'online' | 'settings' | 'setup';
+export type Screen = 'menu' | 'characters' | 'online' | 'settings' | 'setup' | 'minigames';
 export type Portraits = Record<string, string>;
 type Go = (s: Screen) => void;
 
@@ -79,9 +79,9 @@ export function setupScreen(go: Go, portraits: Portraits, start: () => void) {
       button(human ? `Speler ${i + 1}` : 'Bot', () => { const humans = [...settings.humans]; humans[i] = !human; changeSettings({ humans }); draw(); }, human ? 'human' : 'bot', { 'aria-label': `Plek ${i + 1} is ${human ? 'een speler' : 'een bot'}. Wissel` }));
   }));
   draw();
-  const effects = h('input', { type: 'checkbox', checked: settings.tileEffects, onchange: (e) => changeSettings({ tileEffects: (e.target as HTMLInputElement).checked }) });
+  const toggle = (key: 'tileEffects' | 'minigames', label: string) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: settings[key], onchange: (e) => changeSettings({ [key]: (e.target as HTMLInputElement).checked }) }), h('span', {}, label));
   return h('section', { class: 'screen center' }, panel('wide', h('h2', {}, 'Wie doet er mee?'),
     h('p', {}, 'Tik op een gezicht om van personage te ruilen, tik eronder om te wisselen tussen speler en bot.'), slots,
-    h('label', { class: 'check' }, effects, h('span', {}, 'Stroming en gladde plekken op de zijroutes')),
-    h('div', { class: 'row' }, button('Start de race', start, 'primary large', { 'data-start': true }), back(go))));
+    toggle('minigames', 'Minigames op willekeurige vakjes'), toggle('tileEffects', 'Stroming en gladde plekken op de zijroutes'),
+    h('div', { class: 'row' }, button('Start de race', start, 'primary large', { 'data-start': true }), button('Minigames oefenen', () => go('minigames')), back(go))));
 }

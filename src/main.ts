@@ -4,6 +4,11 @@ import './ui/style.css';
 import { loadCharacters } from './characters/model';
 import { audio } from './core/audio';
 import { Engine } from './core/Engine';
+import { characterById } from './characters/roster';
+import { settings } from './core/settings';
+import { drawMinigame, type GameId, type Mode } from './game/minigames';
+import { MinigameRun } from './minigames/run';
+import { practiceScreen } from './minigames/practice';
 import { MatchScene } from './scenes/MatchScene';
 import { MenuScene } from './scenes/MenuScene';
 import { makePortraits } from './scenes/portraits';
@@ -28,7 +33,7 @@ async function boot() {
   const portraits = makePortraits(engine.renderer, world.scene.environment);
   await nextFrame();
   const menu = new MenuScene(engine, world);
-  let match: MatchScene | null = null;
+  let match: MatchScene | null = null, practice: MinigameRun | null = null;
 
   const swap = (el: HTMLElement) => {
     for (const old of [...ui.children]) { old.classList.add('out'); old.setAttribute('inert', ''); setTimeout(() => old.remove(), 320); }
@@ -36,7 +41,7 @@ async function boot() {
   };
   const go = (s: Screen) => {
     swap(s === 'menu' ? menuScreen(go) : s === 'online' ? onlineScreen(go) : s === 'settings' ? settingsScreen(go)
-      : s === 'setup' ? setupScreen(go, portraits, startMatch) : charactersScreen(go, portraits, (id) => menu.pick(id)));
+      : s === 'setup' ? setupScreen(go, portraits, startMatch) : s === 'minigames' ? practiceScreen(go, startPractice) : charactersScreen(go, portraits, (id) => menu.pick(id)));
     void menu.go(s);
   };
   const startMatch = () => {
@@ -48,6 +53,19 @@ async function boot() {
     });
     swap(match.hud.root);
     void match.run();
+  };
+
+  /** Eén minigame los spelen, met de spelers die op het startscherm gekozen zijn. */
+  const startPractice = async (game: GameId, mode: Mode): Promise<void> => {
+    const host = Math.max(0, settings.humans.indexOf(true)), leave = () => { practice?.dispose(); practice = null; go('minigames'); };
+    practice = new MinigameRun({ engine, setup: drawMinigame(Math.random, 4, host, { game, mode }), players: settings.characters.map((id, i) => ({ def: characterById(id), human: settings.humans[i] })), portraits, mount: ui, leave, practice: true });
+    const run = practice, below = [...ui.children].filter((el) => el !== run.ui.root);
+    below.forEach((el) => { el.setAttribute('inert', ''); el.classList.add('away'); });
+    const result = await run.play();
+    if (!result || practice !== run) return;
+    practice = null;
+    if (run.choice === 'again') return startPractice(game, mode);
+    below.forEach((el) => { el.removeAttribute('inert'); el.classList.remove('away'); });
   };
 
   engine.onUpdate = (dt, time) => { menu.update(dt, time); match?.update(dt, time); world.update(dt, time, engine.focus); };

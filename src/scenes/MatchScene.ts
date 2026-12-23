@@ -10,6 +10,8 @@ import { ease, Timeline } from '../core/tween';
 import { chooseRoute } from '../game/ai';
 import { distancesToFinish, type Region } from '../game/board';
 import { DEFAULT_RULES, Match, type GameEvent } from '../game/match';
+import type { MiniResult, MinigameSetup } from '../game/minigames';
+import { MinigameRun } from '../minigames/run';
 import { Hud, type RouteOption } from '../ui/hud';
 import type { Portraits } from '../ui/screens';
 import { merge, part } from '../world/geo';
@@ -17,7 +19,11 @@ import { gloss, MAT, shared } from '../world/materials';
 import { PAL } from '../world/palette';
 import type { World } from '../world/World';
 import { Dice } from './Dice';
+import { MinigameTiles } from './MinigameTiles';
 import { Particles, SHAPE, SoftSprites } from './Particles';
+
+/** Events waarna de regels op een antwoord wachten. */
+type Question = Extract<GameEvent, { type: 'choice' | 'minigame' }>;
 
 const ROUTE_COLORS = ['#ffb070', '#4cc9c0'];
 /** Kleur van de landingsrimpel per streek. */
@@ -62,18 +68,20 @@ export class MatchScene {
   private intro = true;
   private ended = false;
   private tmp = new Vector3();
+  private spots: MinigameTiles; private mini: MinigameRun | null = null;
   private readonly offs: (() => void)[] = [];
 
   constructor(private engine: Engine, private world: World, private portraits: Portraits, private exit: (again: boolean) => void, seed = (Math.random() * 2 ** 31) | 0) {
     const { board } = world.map;
-    this.match = new Match(board, 4, seed, { ...DEFAULT_RULES, tileEffects: settings.tileEffects });
+    this.match = new Match(board, 4, seed, { ...DEFAULT_RULES, tileEffects: settings.tileEffects, minigames: settings.minigames });
     this.dist = distancesToFinish(board);
     this.actors = settings.characters.map((id) => new Actor(characterById(id)));
     this.arrows = routePointers().map(([glass, gold]) => { const g = new Group(); g.add(new Mesh(glass, SEAGLASS), new Mesh(gold, MAT.gold)); g.children.forEach((m) => { m.castShadow = true; }); g.visible = false; return g; });
     ROUTE_COLORS.forEach((c, i) => this.auras.tint(ROUTE + i, c));
     this.dice.onSettle = () => this.fx.reveal(this.tmp.copy(this.dice.position).sub(this.engine.camera.position).setLength(1.7).add(this.dice.position));
     this.actors.forEach((a, i) => { a.position.copy(this.slot(i)); a.rotation.y = 1.2; });
-    this.group.add(...this.actors, this.dice, this.auras, this.fx, ...this.arrows);
+    this.spots = new MinigameTiles(this.match.state.minigames.map((id) => world.map.positions[id]));
+    this.group.add(...this.actors, this.dice, this.auras, this.fx, this.spots, ...this.arrows);
     world.scene.add(this.group);
     this.hud = new Hud(this.actors.map((a, i) => ({ def: a.def, human: settings.humans[i] })), portraits, { map: () => this.toggleMap(), leave: () => this.exit(false) });
     this.refresh();
@@ -152,14 +160,19 @@ export class MatchScene {
     if (!this.alive) return;
     let events = this.match.dispatch({ type: 'roll', player: me });
     for (;;) {
-      const choice = await this.play(events);
-      if (!choice || !this.alive) break;
-      events = this.match.dispatch({ type: 'choose', player: me, to: await this.pickRoute(me, choice) });
+      const ask = await this.play(events);
+      if (!ask || !this.alive) break;
+      if (ask.type === 'choice') events = this.match.dispatch({ type: 'choose', player: me, to: await this.pickRoute(me, ask) });
+      else {
+        const result = await this.playMinigame(ask.setup);
+        if (!result || !this.alive) return;
+        events = this.match.dispatch({ type: 'minigame', player: me, result });
+      }
     }
   }
 
-  /** Speelt events op volgorde af. Geeft het keuze-event terug als de speler een route moet kiezen. */
-  private async play(events: GameEvent[]): Promise<Extract<GameEvent, { type: 'choice' }> | null> {
+  /** Speelt events op volgorde af. Geeft het laatste event terug als de regels op een routekeuze of minigame wachten. */
+  private async play(events: GameEvent[]): Promise<Question | null> {
     const { tl } = this;
     for (const e of events) {
       if (!this.alive) return null;
@@ -182,6 +195,15 @@ export class MatchScene {
           if (e.left) await this.runTo(e.player, e.to); else await this.hop(e.player, e.to, 0.5, 1.5);
           this.counting = e.left || null; audio.play('hop', e.left); break;
         case 'choice': return e;
+        case 'minigame': {
+          this.counting = null; actor.mood = 'cheer';
+          this.fx.reveal(this.tmp.copy(actor.position).setY(actor.position.y + 1)); audio.play('boost');
+          await tl.wait(0.7);
+          actor.mood = 'idle';
+          return e;
+        }
+        case 'placed': await tl.wait(0.35); break;
+        case 'bonus': await this.bonus(e); break;
         case 'effect': {
           this.counting = null;
           const good = e.amount > 0;
@@ -208,6 +230,32 @@ export class MatchScene {
       }
     }
     return null;
+  }
+
+  /** De wereld maakt plaats voor de minigame; de uitslag gaat terug naar de spelregels. */
+  private async playMinigame(setup: MinigameSetup): Promise<MiniResult | null> {
+    if (this.overview) this.toggleMap();
+    const { root } = this.hud;
+    root.setAttribute('inert', ''); root.classList.add('away');
+    this.mini = new MinigameRun({ engine: this.engine, setup, players: this.actors.map((a, i) => ({ def: a.def, human: settings.humans[i] })), portraits: this.portraits, mount: root.parentElement!, leave: () => this.exit(false) });
+    const result = await this.mini.play();
+    if (!this.alive) return null;
+    this.mini = null; root.removeAttribute('inert'); root.classList.remove('away');
+    return result;
+  }
+
+  /** Stappen die een minigame oplevert: vooruit huppelen of achteruit glijden. */
+  private async bonus({ player, amount, path }: Extract<GameEvent, { type: 'bonus' }>) {
+    const actor = this.actors[player], good = amount > 0;
+    this.active = player; this.ground = actor.position.y; this.auras.tint(ACTIVE, actor.def.color);
+    this.hud.say(path.length ? `${actor.def.name}: ${path.length} ${path.length === 1 ? 'stap' : 'stappen'} ${good ? 'vooruit' : 'terug'}` : `${actor.def.name} blijft op de start`, good ? '#4cc9c0' : '#ff8fb3', 1300);
+    await this.tl.wait(0.6);
+    audio.play(good ? 'boost' : 'slip');
+    actor.mood = good ? 'idle' : 'slip';
+    for (const [i, to] of path.entries()) { await (good ? this.hop(player, to, 0.34, 1) : this.slide(player, to)); if (good) audio.play('hop', i); }
+    actor.mood = good ? 'cheer' : 'sad';
+    await this.tl.wait(good ? 0.45 : 0.6);
+    actor.mood = 'idle';
   }
 
   /** Landingsrimpel in de kleur van het gebied. */
@@ -288,7 +336,7 @@ export class MatchScene {
     if (!this.intro) this.tl.speed = settings.speed;
     if (!this.hud.paused) this.tl.update(dt);
     for (const a of this.actors) a.update(dt, time);
-    this.dice.update(dt, this.engine.camera); this.fx.update(dt, this.engine.camera);
+    this.dice.update(dt, this.engine.camera); this.fx.update(dt, this.engine.camera); this.spots.update(time, this.overview);
     if (this.dice.visible && Math.sin(time * 22) > 0.97) audio.play('dice');
     this.arrows.forEach((m, i) => {
       if (!m.visible) return this.auras.hide(ROUTE + i);
@@ -320,10 +368,10 @@ export class MatchScene {
   private spin(a: number) { return TURNED.setFromAxisAngle(UP, a).multiply(FLAT); }
 
   dispose() {
-    this.alive = false; this.tl.clear(); this.engine.cancelFlight();
+    this.alive = false; this.tl.clear(); this.engine.cancelFlight(); this.mini?.dispose();
     this.offs.forEach((f) => f());
     if (this.overview) this.world.setOverview(false);
     this.world.dim = 0; shared.uCutRadius.value = 0; Object.assign(this.world.scene.fog as Fog, { near: 95, far: 400 });
-    this.world.scene.remove(this.group); this.fx.dispose(); this.auras.dispose(); this.dice.dispose(); this.actors.forEach((a) => a.dispose()); this.hud.root.remove();
+    this.world.scene.remove(this.group); this.fx.dispose(); this.auras.dispose(); this.spots.dispose(); this.dice.dispose(); this.actors.forEach((a) => a.dispose()); this.hud.root.remove();
   }
 }

@@ -4,12 +4,14 @@ export type Quality = 'laag' | 'midden' | 'hoog';
 export interface Settings {
   music: number; effects: number; quality: Quality; speed: number;
   tileEffects: boolean;
+  /** Willekeurige vakjes met een minigame. */
+  minigames: boolean;
   /** Personage-id per spelersplek en wie door een mens wordt bestuurd. */
   characters: string[]; humans: boolean[];
 }
 const KEY = 'boykesPlayWorld.settings.v1';
 const defaults: Settings = {
-  music: 0.5, effects: 0.7, quality: matchMedia('(pointer: coarse)').matches ? 'midden' : 'hoog', speed: 1, tileEffects: true,
+  music: 0.5, effects: 0.7, quality: matchMedia('(pointer: coarse)').matches ? 'midden' : 'hoog', speed: 1, tileEffects: true, minigames: true,
   characters: ROSTER.slice(0, 4).map((c) => c.id), humans: [true, false, false, false],
 };
 
