@@ -8,15 +8,17 @@ import { Gems } from './gems';
 import { buildWorldMap, type WorldMap } from './islandMap';
 import { Kit } from './kit';
 import { buildLandmarks } from './landmarks';
-import { Life } from './life';
+import type { Life } from './life';
 import { emotes } from './life/emotes';
 import { shared } from './materials';
+import { buildPlaces } from './places';
 import { buildScatter } from './scatter';
 import { buildSetPieces } from './setpieces';
 import { buildShops, type Shop } from './shops';
 import { Sky } from './sky';
 import { Terrain } from './terrain';
 import { buildTiles } from './tiles';
+import { Train } from './train';
 import { makeSea } from './water';
 
 export { STAGE } from './kit';
@@ -34,6 +36,7 @@ export class World {
   /** De winkeltjes langs het pad, op id. */
   readonly shops: ReadonlyMap<string, Shop>;
   readonly gems: Gems;
+  readonly train: Train;
   private sky = new Sky();
   private kit: Kit;
 
@@ -46,13 +49,12 @@ export class World {
     scene.add(this.hemi, this.sun, this.sun.target, this.sky);
     this.sun.castShadow = true;
     this.sun.shadow.bias = -0.0006;
-    this.setOverview(false);
 
     scene.add(this.terrain.mesh, makeSea(this.terrain.depthMap), buildBridges(this.map, h), buildScatter(this.terrain));
-    this.life = new Life(scene, h); scene.add(emotes.group);
-    this.kit = new Kit(scene, this.map, this.terrain, this.life, this.light);
-    for (const build of [buildTiles, buildCave, buildLandmarks, buildFinish, buildSetPieces, buildAmbience]) build(this.kit);
-    this.shops = buildShops(this.kit); this.gems = new Gems(scene, this.map);
+    this.kit = new Kit(scene, this.map, this.terrain, this.light); this.life = this.kit.life; scene.add(emotes.group);
+    this.setOverview(false);
+    for (const build of [buildTiles, buildCave, buildLandmarks, buildFinish, buildSetPieces, buildAmbience, buildPlaces]) build(this.kit);
+    this.shops = buildShops(this.kit); this.gems = new Gems(scene, this.map); this.train = new Train(this.kit);
   }
 
   tilePos(id: number) { return this.map.positions[id].clone().setY(this.map.positions[id].y + 0.24); }
@@ -60,6 +62,7 @@ export class World {
   /** Kaartweergave: groter schaduwbereik zodat de hele archipel is belicht. */
   setOverview(on: boolean) {
     const c = this.sun.shadow.camera, r = this.range = on ? 105 : 36;
+    this.kit.wide = on;
     c.left = c.bottom = -r; c.right = c.top = r; c.near = 1; c.far = on ? 330 : 190;
     // Net genoeg afstand voor de zachte rand: zo tekent een klif geen strepen op zichzelf.
     this.sun.shadow.normalBias = r * 0.0034;
@@ -73,7 +76,7 @@ export class World {
     shared.uTime.value = time;
     this.light.update(dt); this.life.update(dt, time, camera); emotes.update(dt, camera); this.gems.update(dt, time);
     this.sky.update(time, camera);
-    for (const fn of this.kit.animations) fn(dt, time);
+    this.kit.update(dt, time, camera);
     // De schaduwkaart verspringt in hele beeldpunten, gemeten in het vlak van het licht: dan trillen de randen niet als de camera beweegt.
     const { beam } = this.light, { right, up, sun } = this, texel = this.range * 2 / sun.shadow.mapSize.x;
     right.set(beam.z, 0, -beam.x).normalize(); up.crossVectors(beam, right);

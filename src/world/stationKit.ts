@@ -25,12 +25,12 @@ export class Joiner extends Sculpt {
   at(f: Fit, make: () => void) { const outer = this.m; this.m = outer.clone().multiply(frame(f)); make(); this.m = outer; }
   override vertex(p: Vector3, n: Vector3, c: Color, sway = 0) { return super.vertex(p.clone().applyMatrix4(this.m), n.clone().transformDirection(this.m), c, sway); }
 
-  /** Blok met zachte randen in 44 driehoeken: elk hoekpunt draagt de normaal van één vlak, dus de afschuining leest als een bolle rand. */
-  block(w: number, h: number, d: number, hex: number, f: Fit = {}, r = 0.05, foot = 0.88) {
+  /** Blok met zachte randen in 44 driehoeken: elk hoekpunt draagt de normaal van één vlak, dus de afschuining leest als een bolle rand. `top`: hoeveel breder (of smaller) de bovenkant is. */
+  block(w: number, h: number, d: number, hex: number, f: Fit = {}, r = 0.05, foot = 0.88, top = 1) {
     this.at(f, () => {
-      const X = w / 2, Y = h / 2, Z = d / 2, ids: number[] = [], low = this.c.setHex(hex).clone().multiplyScalar(foot), high = this.c.setHex(hex).clone();
+      const Y = h / 2, ids: number[] = [], low = this.c.setHex(hex).clone().multiplyScalar(foot), high = this.c.setHex(hex).clone();
       for (let i = 0; i < 8; i++) {
-        const sx = i & 1 ? 1 : -1, sy = i & 2 ? 1 : -1, sz = i & 4 ? 1 : -1, c = sy > 0 ? high : low;
+        const sy = i & 2 ? 1 : -1, k = sy > 0 ? top : 1, X = w / 2 * k, Z = d / 2 * k, sx = i & 1 ? 1 : -1, sz = i & 4 ? 1 : -1, c = sy > 0 ? high : low;
         ids.push(this.vertex(V(sx * X, sy * (Y - r), sz * (Z - r)), V(sx, 0, 0), c), this.vertex(V(sx * (X - r), sy * Y, sz * (Z - r)), V(0, sy, 0), c), this.vertex(V(sx * (X - r), sy * (Y - r), sz * Z), V(0, 0, sz), c));
       }
       const bit = [1, 2, 4], quad = (a: number, b: number, c: number, e: number) => { this.triangle(a, b, c); this.triangle(b, e, c); };
