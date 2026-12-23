@@ -125,7 +125,7 @@ export class Title extends Group {
     this.unit = 2 * d * Math.tan(camera.fov * Math.PI / 360) / H; this.scale.setScalar(this.unit); this.position.z = -d;
     let bottom: number;
     if (tall) { this.fit('hoog', 'titel', { x: W * 0.08, y: H * 0.055, w: W * 0.84, h: H * 0.4 }); bottom = this.fit('breed', 'menu', { x: 14, y: Math.max(14, H * 0.022), w: W - 28, h: H * 0.2 }); }
-    else { this.fit('breed', 'titel', { x: W * 0.1, y: H * 0.03, w: W * 0.8, h: H * (low ? 0.44 : 0.41) }); bottom = this.fit('breed', 'menu', { x: low ? 14 : W * 0.022, y: H * 0.03, w: Math.min(W * 0.43, H * 0.8), h: H * (low ? 0.24 : 0.275), left: true }); }
+    else { this.fit('breed', 'titel', { x: W * 0.1, y: H * 0.022, w: W * 0.8, h: H * (low ? 0.42 : 0.395) }); bottom = this.fit('breed', 'menu', { x: low ? 14 : W * 0.022, y: H * 0.03, w: Math.min(W * 0.43, H * 0.8), h: H * (low ? 0.24 : 0.275), left: true }); }
     document.documentElement.style.setProperty('--logo', `${Math.round(bottom)}px`);
   }
 

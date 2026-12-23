@@ -46,7 +46,7 @@ const small = { h: 86, lip: 10 };
 /** De vier borden aan de wegwijzer: elk zo lang als zijn woord nodig heeft, met een vlak pictogram op een wit schildje. */
 const PEBBLES = {
   // De zeetrein van voren
-  play: { w: 452, h: 138, lip: 14, tone: 'rood', icon: `<g fill="#1d2b53"><path d="M38 78 L30 91 M62 78 L70 91" stroke="#1d2b53" stroke-width="6" stroke-linecap="round"/><path d="M27 88 H73" stroke="#1d2b53" stroke-width="5" stroke-linecap="round"/><rect x="41" y="10" width="18" height="16" rx="3"/><rect x="36" y="8" width="28" height="9" rx="4.5"/><rect x="19" y="68" width="62" height="12" rx="6"/></g>
+  play: { w: 440, h: 138, lip: 14, tone: 'rood', icon: `<g fill="#1d2b53"><path d="M38 78 L30 91 M62 78 L70 91" stroke="#1d2b53" stroke-width="6" stroke-linecap="round"/><path d="M27 88 H73" stroke="#1d2b53" stroke-width="5" stroke-linecap="round"/><rect x="41" y="10" width="18" height="16" rx="3"/><rect x="36" y="8" width="28" height="9" rx="4.5"/><rect x="19" y="68" width="62" height="12" rx="6"/></g>
     <rect x="24" y="21" width="52" height="52" rx="15" fill="#ef3e36"/><path d="M24 58 H76 V60 A13 13 0 0 1 63 73 H37 A13 13 0 0 1 24 60Z" fill="#b3262a"/><rect x="32" y="29" width="36" height="21" rx="8" fill="#1d2b53"/><path d="M37 45 L46 33 H53 L44 45Z" fill="#fff" fill-opacity=".9"/><circle cx="35" cy="61" r="6.5" fill="#ffc61a"/><circle cx="65" cy="61" r="6.5" fill="#ffc61a"/><rect x="45" y="56" width="10" height="10" rx="5" fill="#fff"/>` },
   // Wereldbol met twee kaartprikkers
   online: { ...small, w: 326, tone: 'blauw', icon: `<circle cx="50" cy="54" r="33" fill="#1789e6"/><path d="M24 41 C30 29 44 22 53 24 C57 30 48 35 42 36 C42 44 35 49 28 47Z M62 27 C73 31 81 41 82 52 C76 57 68 53 66 46 C60 43 57 33 62 27Z M36 71 C44 64 58 65 63 71 C62 79 54 85 46 83 C40 82 34 77 36 71Z" fill="#2fb457"/>
@@ -80,7 +80,7 @@ export function button(label: string, onClick: () => void, cls = '', props: Prop
 }
 /** Terugknop: een klein wegwijzertje dat naar links wijst. */
 export function backButton(label: string, onClick: () => void) {
-  const { base, face } = arrowSign(200, 66, 8, true), b = h('button', { type: 'button', class: 'terug papier', 'data-back': true, onclick: () => { audio.play('back'); onClick(); } });
+  const w = Math.max(200, 92 + label.length * 12), { base, face } = arrowSign(w, 66, 8, true), b = h('button', { type: 'button', class: 'terug papier', style: `--w:${w}`, 'data-back': true, onclick: () => { audio.play('back'); onClick(); } });
   b.append(base, h('span', { class: 'vlak' }, face, h('span', {}, label)));
   return b;
 }

@@ -112,9 +112,11 @@ export function punch(root: HTMLElement, i: number) {
 /** Wachtkamer: de code op één groot kaartje, iedereen op het perron, en de host laat vertrekken. */
 export function roomScreen(go: Go, stage: Stage, room: Room) {
   const { code } = room.state, link = `${location.origin}${location.pathname}?kamer=${code}`;
-  const shareText = h('span', {}, 'Deel de link');
+  // Op een smal kaartje past alleen het eerste woord
+  const shareText = h('span', {}), say = (short: string, rest: string) => shareText.replaceChildren(short, h('em', {}, rest));
+  say('Deel', ' de link');
   const share = button('', async () => {
-    try { if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: 'boykesPlayWorld', text: `Speel mee! Kamer ${code}`, url: link }); else { await navigator.clipboard.writeText(link); shareText.textContent = 'Link gekopieerd'; share.classList.add('done'); setTimeout(() => { shareText.textContent = 'Deel de link'; share.classList.remove('done'); }, 1800); } }
+    try { if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: 'boykesPlayWorld', text: `Speel mee! Kamer ${code}`, url: link }); else { await navigator.clipboard.writeText(link); say('Gekopieerd', '!'); share.classList.add('done'); setTimeout(() => { say('Deel', ' de link'); share.classList.remove('done'); }, 1800); } }
     catch { /* delen afgebroken */ }
   }, 'primary share');
   share.append(icon('share'), shareText);
