@@ -15,7 +15,7 @@ export function lampLight(gl: WebGLRenderer) {
   const s = new Scene(), box = new Mesh(new SphereGeometry(10, 24, 16), new MeshBasicMaterial({ color: 0x3a141c, side: BackSide })); s.add(box);
   const lamp = (x: number, y: number, z: number, r: number, c: Color) => { const m = new Mesh(new SphereGeometry(r, 12, 10), new MeshBasicMaterial({ color: c })); m.position.set(x, y, z); s.add(m); };
   lamp(0, 8, 0, 2.6, new Color(9, 6.6, 3.8)); lamp(-7, 4, 5, 1.4, new Color(8, 6, 3.6)); lamp(7, 5, 4, 1.2, new Color(7, 5.6, 3.6)); lamp(6, 3, -7, 1.6, new Color(6, 2.4, 1.4)); lamp(-6, 3, -7, 1.4, new Color(4, 3, 3.6)); lamp(0, -8, 0, 3.4, new Color(0.9, 0.4, 0.2));
-  const gen = new PMREMGenerator(gl), map = gen.fromScene(s, 0.02).texture;
+  const gen = new PMREMGenerator(gl), map = gen.fromScene(s, 0.02);
   gen.dispose(); s.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); (o.material as MeshBasicMaterial).dispose(); } });
   return map;
 }

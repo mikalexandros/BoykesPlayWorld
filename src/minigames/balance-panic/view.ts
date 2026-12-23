@@ -1,4 +1,4 @@
-import { Color, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial, NeutralToneMapping, Quaternion, Scene, SphereGeometry, Vector3, type Texture } from 'three';
+import { Color, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial, NeutralToneMapping, Quaternion, Scene, SphereGeometry, Vector3 } from 'three';
 import { SHAPE, Particles } from '../../scenes/Particles';
 import { blob, disposeTree, Shake } from '../kit';
 import type { SimEvent } from '../sim';
@@ -19,7 +19,7 @@ interface BallView { mesh: Mesh; shade: Mesh; r: number; last: Vector3; v: Vecto
 export class BalancePanicView implements MiniView {
   readonly scene = new Scene(); readonly toneMapping = NeutralToneMapping; readonly exposure = 1.05;
   private plate: Plate; private tent = new Tent(); private cushion = new Cushion(); private confetti = new Confetti(); private bits = new Particles();
-  private people: Acrobat[]; private podium: Podium | null = null; private env: Texture;
+  private people: Acrobat[]; private podium: Podium | null = null; private env: ReturnType<typeof lampLight>;
   private balls = new Map<number, BallView>(); private ballShape = new SphereGeometry(1, 32, 22); private paint: MeshStandardMaterial[];
   private shake: Shake; private key = new DirectionalLight(0xffe9c6, 2.7);
   private lean: Vec = { x: 0, y: 0 }; private leanV: Vec = { x: 0, y: 0 };
@@ -30,7 +30,7 @@ export class BalancePanicView implements MiniView {
   constructor(private ctx: ViewContext<BalancePanicSim>) {
     const { scene, key } = this, low = ctx.quality === 'laag';
     this.plate = new Plate(low ? 1024 : 2048); this.shake = new Shake(ctx.still);
-    scene.background = new Color(0x14040a); scene.environment = this.env = lampLight(ctx.renderer); scene.environmentIntensity = 0.75;
+    scene.background = new Color(0x14040a); this.env = lampLight(ctx.renderer); scene.environment = this.env.texture; scene.environmentIntensity = 0.75;
     key.position.set(-7, 20, 11); key.target.position.set(0, -2, 0); key.castShadow = !low; key.shadow.mapSize.setScalar(ctx.quality === 'hoog' ? 2048 : 1024); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03;
     Object.assign(key.shadow.camera, { left: -12, right: 12, top: 12, bottom: -11, near: 5, far: 42 });
     const back = new DirectionalLight(0xff8a5c, 1.5); back.position.set(6, 9, -14);
