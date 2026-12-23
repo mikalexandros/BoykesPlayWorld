@@ -16,6 +16,7 @@ import { pinguin } from './pinguin';
  *   `hold` laat één klomp overlopen van het ene bot in het andere (nek van de pinguïn). `extraA` en `extraB` zijn vrij: dop, wenkbrauw, vleugel, huisje.
  * - Kleur 1 tot en met 4 is een vak uit `looks` (vier varianten), elk ander getal een vaste kleur. Vlak en mat, twee of drie kleuren per soort.
  * - `b.eyes()` en `b.mouth()` zijn voor iedereen hetzelfde; `eye` en `mouth` zeggen op welke bol ze liggen en hoe groot ze zijn. Zonder mond: `mouth: null`.
+ *   Is het gezicht donker, leg dan achter elk oog een lichte bol (zie krab), anders zie je alleen de glimlichtjes.
  * - Onderste helft zwaar, één kenmerk dat je op twintig passen herkent. Ongeveer 1200 tot 1900 driehoeken.
  *
  * BEWEGING (`pose`). Alle bezigheden en gebaren draaien aan dezelfde knoppen `P`; hier vertaal je die naar dit lijf. Wie een hoofd, twee armen en
@@ -23,7 +24,8 @@ import { pinguin } from './pinguin';
  * behalve voeten, ogen, mond en spullen, moet hier elk beeld een stand krijgen, en een ouder komt vóór zijn kind.
  * - Pas eerst `p` aan waar het lijf anders is: korte armen, scharen die nooit hangen, geen nek.
  * - Geef `joy` en `fear` een eigen trekje (dop lichten, scharen klepperen, wenkbrauwen) en laat `tuft` en `sway` iets na-veren.
- * - Zonder armen: laat de armbotten weg en zet `up`, `fore` om in iets anders, bijvoorbeeld een staart die zwaait.
+ * - Zonder armen: boetseer ze niet en zet `up` en `fore` om in iets anders, bijvoorbeeld een staart die zwaait. Roep `r.arm` wel aan, want daar hangen
+ *   hoed noch voeten, maar wel zijn spullen aan.
  *
  * VOETEN. `foot` beschrijft de linkervoet en zijn pas; het systeem zet hem neer en houdt hem vast op de grond. Zonder voeten (`null`) glijdt hij,
  * zoals een slak. `gait`: 'stap', 'zij' (zijwaarts) of 'wip' (sprongetjes). `reach` klein en `seconds` kort geeft drukke pasjes.

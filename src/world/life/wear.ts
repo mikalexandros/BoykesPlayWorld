@@ -3,6 +3,7 @@ import type { Hat, Hold } from './index';
 import type { Carry } from './acts';
 import type { Grip } from './rig';
 import { Body, BONE } from './body';
+import { shelve, type Closet } from './skin';
 
 /**
  * De kledingkast: hoeden en spullen die bij elke soort passen.
@@ -129,15 +130,14 @@ export const HOLDS: Record<Exclude<Hold, 'geen'>, Ware> = {
   } },
 };
 
-/** Alle modellen als losse driehoeken achter elkaar in één textuur, drie beeldpunten per hoek. */
-export function closet() {
-  const soup: number[] = [], slots = new Map<string, readonly [start: number, size: number]>(); let longest = 0;
+/** Boetseert alle hoeden en spullen; `fine` zoals bij `Body`. */
+export function closet(fine = 1): Closet {
+  const soup: number[] = [], slots = new Map<string, readonly [start: number, size: number]>();
   for (const [name, { build }] of [...Object.entries(HATS), ...Object.entries(HOLDS)]) {
-    const b = new Body(), start = soup.length / 12; build(b);
+    const b = new Body(fine), start = soup.length / 12; build(b);
     const { index, attributes: { position: p, normal: n, color: c, skin: s, spec } } = b.build();
     for (const i of index!.array) soup.push(p.getX(i), p.getY(i), p.getZ(i), s.getX(i), n.getX(i), n.getY(i), n.getZ(i), s.getZ(i), c.getX(i), c.getY(i), c.getZ(i), s.getY(i) + s.getW(i) * 16 + spec.getY(i) * 0.9);
-    slots.set(name, [start, soup.length / 12 - start]); longest = Math.max(longest, soup.length / 12 - start);
+    slots.set(name, [start, soup.length / 12 - start]);
   }
-  const wide = 256, data = new Float32Array(Math.ceil(soup.length / 12 / wide) * wide * 12); data.set(soup);
-  return { data, wide, longest, slots };
+  return shelve(soup, slots);
 }

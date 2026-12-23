@@ -138,7 +138,7 @@ export const ACTS: Record<Act, Routine> = {
   idle: { pose: (p, m) => { stand(p, m); carry(p, m); }, gestures: ['krab', 'gaap', 'rek', 'tuur', 'nies', 'wip', 'voetje', 'neurie'], rest: [3.5, 9], planted: true },
   wave: { pose: (p, m) => { stand(p, m); carry(p, m); p[P.smile] = 0.9; }, gestures: ['zwaai', 'zwaai', 'dag'], rest: [1.2, 3.4], planted: true },
   cheer: {
-    pose: (p, m) => { const f = frac(m.beat), k = dip(f); stand(p, m, 0.5); carry(p, m, 0.6); p[P.y] = -0.03 * k; p[P.squash] = 0.03 - 0.07 * k; p[P.upL] = Math.max(p[P.upL], 1.0 + 0.4 * k); p[P.upR] = Math.max(p[P.upR], 1.0 + 0.4 * k); p[P.foreL] = p[P.foreR] = 1.0; p[P.smile] = 1; p[P.gape] = 0.35; },
+    pose: (p, m) => { const f = frac(m.beat), k = dip(f); stand(p, m, 0.5); carry(p, m, 0.6); p[P.y] = -0.03 * k; p[P.squash] = 0.03 - 0.07 * k; p[P.upL] = Math.max(p[P.upL], 1.2 + 0.5 * k); p[P.upR] = Math.max(p[P.upR], 1.2 + 0.5 * k); p[P.foreL] = p[P.foreR] = 0.9; p[P.smile] = 1; p[P.gape] = 0.35; if (chance(Math.floor(m.beat / 3) + m.seed * 53) < 0.6) { p[P.shutL] = p[P.shutR] = p[P.arc] = 1; } },
     gestures: ['juich', 'juich', 'klap'], rest: [0.35, 1.5], planted: true,
   },
   clap: { pose: (p, m) => { stand(p, m, 0.7); carry(p, m); p[P.smile] = 0.9; }, gestures: ['klap', 'klap', 'klap', 'juich'], rest: [0.5, 1.6], planted: true },

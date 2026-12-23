@@ -27,6 +27,8 @@ export interface Stage {
 }
 /** Hoe zwaar iets weegt (belangrijker gaat voor) en hoelang het duurt. */
 const NEWS: Record<Happening, readonly [weight: number, seconds: number]> = { pass: [0, 2.4], land: [1, 1.8], start: [2, 3.8], good: [3, 3.6], bad: [3, 3.8], win: [4, 8] };
+/** Na een overwinning houdt niemand zich in: steeds opnieuw, met nauwelijks een adempauze. */
+const PARTY: readonly Gesture[] = ['juich', 'juich', 'klap', 'wip'], WILD = [0.05, 0.7] as const;
 /** Wat iemand nog doet als er minder beweging gewenst is: niets waarbij hij van de grond komt. */
 const EASY: readonly Gesture[] = ['zwaai', 'knik'];
 
@@ -51,7 +53,7 @@ export class Dweller implements Resident {
   readonly row = new Float32Array(STRIDE);
   /** Waar hij echt staat, ook op een rijdende wagon; ballonnetjes en blikken volgen dit punt. */
   readonly world = new Vector3(); private turned = 0; private slopeAt = 1e9;
-  seen = false; px = 0; debt = 0; gone = false;
+  seen = false; close = false; px = 0; debt = 0; gone = false;
   readonly scale: number; readonly on: Object3D | null;
   /** Wie er samen danst, deelt dit nummer. */
   troop = 0;
@@ -84,7 +86,7 @@ export class Dweller implements Resident {
   get act() { return this.doing; }
   set act(a: Act) { if (a === this.doing) return; this.doing = a; this.cut(); this.clip = this.next = null; this.rest = between(0.2, 1.4); }
   get tall() { return this.kind.tall * this.scale; }
-  remove() { if (!this.gone) { this.gone = true; this.bye(this); } }
+  remove() { if (!this.gone) { this.gone = true; this.leave(); this.bye(this); } }
   emote(kind: Emote, seconds = 1.4) { emotes.show(kind, this.world, this.tall + 0.28, seconds); }
   hop(height = 0.3) { if (this.crouch <= 0 && this.air <= 0) { this.crouch = 0.09; this.leap = height; } }
   /** Verrast door een tik op het scherm. */
@@ -112,11 +114,14 @@ export class Dweller implements Resident {
   }
   /** Komt net in beeld: niemand zag hem aankomen, dus hij staat er gewoon. */
   enter(stage: Stage) {
-    this.aim = this.yaw; this.plant(stage.ground); this.clip = this.next = null; this.air = this.vy = this.crouch = this.q = this.qv = this.blend = this.headYaw = this.headNod = this.headYawV = this.headNodV = 0; this.grounded = 1; this.lastBeat = Math.floor(stage.beat);
+    this.aim = this.yaw; this.plant(stage.ground); this.clip = this.next = null; this.air = this.vy = this.crouch = this.q = this.qv = this.blend = this.headYaw = this.headNod = this.headYawV = this.headNodV = 0; this.grounded = this.debt = 1; this.lastBeat = Math.floor(stage.beat); this.seen = true;
   }
 
+  /** Verdwijnt uit beeld, en zijn ballonnetje gaat mee. */
+  leave() { this.seen = false; emotes.hide(this.world); }
+
   /** Is hij even afgeleid van zijn bezigheid? Zitten, slapen en zwemmen gaat gewoon door. */
-  private get mode(): Act { return this.news && this.newsIn <= 0 && ACTS[this.doing].planted ? 'idle' : this.doing; }
+  private get mode(): Act { return !this.news || this.newsIn > 0 || !ACTS[this.doing].planted ? this.doing : this.news === 'good' || this.news === 'win' ? 'cheer' : 'idle'; }
   private cut() { this.was.set(this.now); this.blend = 1; }
 
   private answer(what: Happening, stage: Stage) {
@@ -125,10 +130,10 @@ export class Dweller implements Resident {
     switch (what) {
       case 'pass': if (roll < 0.36 && this.t - this.wavedAt > 9) { this.wavedAt = this.t; this.perform('zwaai'); } else if (roll < 0.55) this.perform('knik'); break;
       case 'land': this.perform(roll < 0.6 ? 'knik' : 'wip'); break;
-      case 'good': this.perform(roll < 0.62 ? 'juich' : 'klap'); if (roll < 0.22) this.emote('ster'); break;
-      case 'bad': this.perform('schrik'); this.next = Math.random() < 0.55 ? 'giechel' : 'zucht'; if (roll < 0.35) this.emote('uitroep', 1); break;
+      case 'good': this.perform(roll < 0.62 ? 'juich' : 'klap'); this.say('ster', stage); break;
+      case 'bad': this.perform('schrik'); this.next = Math.random() < 0.55 ? 'giechel' : 'zucht'; this.say('uitroep', stage); break;
       case 'start': this.perform('dag'); break;
-      case 'win': this.perform(this.doing === 'sleep' ? 'schrikwakker' : roll < 0.7 ? 'juich' : 'klap'); if (roll < 0.3) this.emote(pick<Emote>(['ster', 'hart', 'noot']), 1.6); break;
+      case 'win': this.perform(this.doing === 'sleep' ? 'schrikwakker' : roll < 0.7 ? 'juich' : 'klap'); this.say(pick<Emote>(['ster', 'hart', 'noot']), stage); break;
     }
   }
   private perform(g: Gesture, own = false) {
@@ -138,20 +143,25 @@ export class Dweller implements Resident {
   }
 
   private gesture(dt: number, stage: Stage) {
-    const c = this.clip, was = this.clipT, planted = ACTS[this.doing].planted;
-    if (this.doing === 'dance' && this.mode === 'dance' && !stage.calm) { const b = Math.floor(stage.beat); if (b !== this.lastBeat) { this.lastBeat = b; if (leapsAt(b, this.troop)) this.hop(0.36); } }
+    const c = this.clip, was = this.clipT, planted = ACTS[this.doing].planted, b = Math.floor(stage.beat), { mode } = this;
+    if (b !== this.lastBeat) {
+      this.lastBeat = b;
+      // Op de maat: dansers springen samen, wie juicht springt wanneer hij het niet meer houdt.
+      if (!stage.calm && mode === 'dance' && leapsAt(b, this.troop)) this.hop(0.36);
+      if (!stage.calm && mode === 'cheer' && !c && Math.random() < 0.4) this.hop(0.13);
+    }
     if (c) {
       this.clipT += dt * this.tempo;
       for (const [at, height] of c.hops) if (was <= at && this.clipT > at && !stage.calm) this.hop(planted ? height : height * 0.35);
-      if (c.emote && was <= c.emote[0] && this.clipT > c.emote[0] && stage.hush <= 0) { this.emote(c.emote[1]); stage.hush = 1.1; }
+      if (c.emote && was <= c.emote[0] && this.clipT > c.emote[0]) this.say(c.emote[1], stage);
       if (this.clipT >= c.seconds) {
-        this.clip = null; const [min, max] = this.job()?.rest ?? ACTS[this.doing].rest; this.rest = between(min, max);
+        this.clip = null; const [min, max] = this.news === 'win' ? WILD : this.job()?.rest ?? ACTS[this.doing].rest; this.rest = between(min, max);
         if (this.next) { const n = this.next; this.next = null; this.perform(n); }
       }
       return;
     }
     this.murmur(dt, stage);
-    if (this.news) { if (this.news === 'win' && this.newsIn <= 0 && this.newsFor > 1.5 && this.doing !== 'sleep' && !stage.calm && (this.rest -= dt * 4) <= 0) { this.perform(pick(['juich', 'juich', 'klap', 'wip'])); } return; }
+    if (this.news) { if (this.news === 'win' && this.newsIn <= 0 && this.newsFor > 1.5 && this.doing !== 'sleep' && !stage.calm && (this.rest -= dt) <= 0) this.perform(pick(PARTY)); return; }
     if ((this.doing === 'walk' && this.pause <= 0) || stage.calm) return;
     this.rest -= dt; if (this.rest > 0) return;
     const job = this.job(), list = job ? (this.doing === 'work' ? job.work : job.pause ?? job.work) : ACTS[this.doing].gestures;
@@ -162,9 +172,11 @@ export class Dweller implements Resident {
   private job() { return this.doing === 'work' || this.doing === 'idle' || this.doing === 'walk' ? JOBS[this.hold] : undefined; }
   /** Muzikanten en slapers laten af en toe iets van zich horen. */
   private murmur(dt: number, stage: Stage) {
-    if (stage.hush > 0 || this.px < 26 || this.news || Math.random() > dt * 0.34) return;
-    if (this.doing === 'sleep') { this.emote('zzz', 2.2); stage.hush = 1.6; } else if (this.doing === 'music') { this.emote('noot', 1.5); stage.hush = 1.3; }
+    if (this.news || Math.random() > dt * 0.34) return;
+    if (this.doing === 'sleep') this.say('zzz', stage, 2.2); else if (this.doing === 'music') this.say('noot', stage);
   }
+  /** Ballonnetje uit zichzelf: om de beurt, zodat een groep er nooit vol mee hangt. */
+  private say(kind: Emote, stage: Stage, seconds = 1.5) { if (stage.hush > 0 || this.px < 16) return; stage.hush = this.news ? 0.35 : 1.3; this.emote(kind, seconds); }
 
   // --- lopen ---
   private measure() {
@@ -327,7 +339,8 @@ export class Dweller implements Resident {
     else for (let i = 0; i < n; i++) row[i] = b[i];
     row[ROW.lids] = Math.max(p[P.shutL], shut); row[ROW.lids + 1] = Math.max(p[P.shutR], shut); row[ROW.lids + 2] = arc; row[ROW.lips] = p[P.gape]; row[ROW.lips + 1] = p[P.smile]; row[ROW.lips + 2] = kind.eye.w / (kind.eye.r * 0.84); row[ROW.lips + 3] = kind.eye.h ** 2 / (kind.eye.r * kind.eye.w * 0.84);
     row[ROW.spot] = at.x + b[o] * p[P.x] + b[o + 2] * p[P.z]; row[ROW.spot + 1] = at.y; row[ROW.spot + 2] = at.z + b[o + 8] * p[P.x] + b[o + 10] * p[P.z];
-    row[ROW.spot + 3] = on || this.doing === 'swim' ? 0 : kind.shade * s * (1 - 0.45 * clamp(this.air / 0.5));
+    // Op een bankje, een rand of een voertuig zou de vlek ernaast in de lucht hangen.
+    row[ROW.spot + 3] = on || this.doing === 'swim' || (this.flat && this.doing === 'sit') ? 0 : kind.shade * s * (1 - 0.45 * clamp(this.air / 0.5));
     this.debt = 0;
   }
   /** Legt de schaduwvlek op de helling waar hij staat. */
