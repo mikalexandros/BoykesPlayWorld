@@ -5,7 +5,7 @@ import type { Region } from '../game/board';
  * Reliëfkaart met alle motieven. Elk motief wordt met pennen getekend in tegelmaten (x = oost, y = zuid, straal van de tegel = 1,5)
  * en daarna geboetseerd: vlakken worden bol, naden worden groeven. Kanalen: RG = helling, B = goud (1) / parelmoer (0) / niets (0,5), A = holteschaduw en bolling.
  */
-const CELL = 512, COLS = 4, SPAN = 3.1, K = CELL / SPAN, TAU = Math.PI * 2;
+const CELL = matchMedia('(pointer: coarse)').matches ? 256 : 512, FINE = CELL / 512, COLS = 4, SPAN = 3.1, K = CELL / SPAN, TAU = Math.PI * 2;
 const GOLD = '#f00', PEARL = '#0f0', RELIEF = '#00f';
 type Pen = CanvasRenderingContext2D;
 
@@ -194,12 +194,12 @@ export function motifAtlas(keys: string[]) {
     g.save(); ((REGION as typeof SPECIAL)[name] ?? SPECIAL[name])(g, +amount); g.restore();
     const px = g.getImageData(0, 0, CELL, CELL).data;
     for (let i = 0; i < N; i++) body[i] = px[i * 4 + 3] / 255 * (px[i * 4 + 2] > 128 ? 0.6 : 1);
-    const tight = blur(body, 3), wide = blur(body, 8), h = tight.map((v, i) => v * 0.55 + wide[i] * 0.6);
+    const tight = blur(body, Math.round(3 * FINE)), wide = blur(body, 8 * FINE), h = tight.map((v, i) => v * 0.55 + wide[i] * 0.6);
     const ox = (cell % COLS) * CELL, oy = Math.floor(cell / COLS) * CELL;
     for (let y = 1; y < CELL - 1; y++) for (let x = 1; x < CELL - 1; x++) {
       const i = y * CELL + x, o = ((oy + y) * W + ox + x) * 4, a = px[i * 4 + 3] / 255;
-      data[o] = 127.5 - 127 * Math.max(-1, Math.min(1, (h[i + 1] - h[i - 1]) * 4.5));
-      data[o + 1] = 127.5 - 127 * Math.max(-1, Math.min(1, (h[i + CELL] - h[i - CELL]) * 4.5));
+      data[o] = 127.5 - 127 * Math.max(-1, Math.min(1, (h[i + 1] - h[i - 1]) * 4.5 * FINE));
+      data[o + 1] = 127.5 - 127 * Math.max(-1, Math.min(1, (h[i + CELL] - h[i - CELL]) * 4.5 * FINE));
       data[o + 2] = 127.5 + (px[i * 4] - px[i * 4 + 1]) * a * 0.5;
       // Buiten het motief: schaduw in de voeg. Erop: licht op de bolling, donkerder naar de rand.
       data[o + 3] = 255 * Math.min(1, body[i] * Math.min(1, wide[i] * 1.25) + (1 - body[i]) * Math.max(0, 1 - wide[i] * 1.7));

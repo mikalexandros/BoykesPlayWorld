@@ -5,7 +5,7 @@ import { bud, paint, sweep, TAU } from '../characters/sculpt';
 import { audio } from '../core/audio';
 import type { Engine, Pose } from '../core/Engine';
 import { clamp, lerp } from '../core/noise';
-import { settings } from '../core/settings';
+import { reducedMotion, settings } from '../core/settings';
 import { ease, Timeline } from '../core/tween';
 import { chooseRoute } from '../game/ai';
 import { distancesToFinish, type Region } from '../game/board';
@@ -40,6 +40,10 @@ function pointer(deep: number, full: number) {
     part(new SphereGeometry(0.06, 14, 10), g[1], g[2], { p: [0, -1.02, 0] })])];
 }
 
+let pointers: ReturnType<typeof pointer>[] | undefined;
+/** Eén keer modelleren, daarna hergebruiken in elke wedstrijd. */
+const routePointers = () => (pointers ??= [pointer(0xf0622a, 0xffa050), pointer(0x0c8488, 0x46d6c4)]);
+
 /** Speelt een wedstrijd af: stuurt commando's naar `Match` en zet de events om in beeld en geluid. */
 export class MatchScene {
   readonly hud: Hud;
@@ -56,6 +60,7 @@ export class MatchScene {
   private alive = true;
   private choosing = false;
   private intro = true;
+  private ended = false;
   private tmp = new Vector3();
   private readonly offs: (() => void)[] = [];
 
@@ -64,7 +69,7 @@ export class MatchScene {
     this.match = new Match(board, 4, seed, { ...DEFAULT_RULES, tileEffects: settings.tileEffects });
     this.dist = distancesToFinish(board);
     this.actors = settings.characters.map((id) => new Actor(characterById(id)));
-    this.arrows = [[0xf0622a, 0xffa050], [0x0c8488, 0x46d6c4]].map(([deep, full]) => { const g = new Group(), [glass, gold] = pointer(deep, full); g.add(new Mesh(glass, SEAGLASS), new Mesh(gold, MAT.gold)); g.children.forEach((m) => { m.castShadow = true; }); g.visible = false; return g; });
+    this.arrows = routePointers().map(([glass, gold]) => { const g = new Group(); g.add(new Mesh(glass, SEAGLASS), new Mesh(gold, MAT.gold)); g.children.forEach((m) => { m.castShadow = true; }); g.visible = false; return g; });
     ROUTE_COLORS.forEach((c, i) => this.auras.tint(ROUTE + i, c));
     this.dice.onSettle = () => this.fx.reveal(this.tmp.copy(this.dice.position).sub(this.engine.camera.position).setLength(1.7).add(this.dice.position));
     this.actors.forEach((a, i) => { a.position.copy(this.slot(i)); a.rotation.y = 1.2; });
@@ -89,11 +94,11 @@ export class MatchScene {
   private left(id: number) { return this.dist[this.match.state.players[id].tile]; }
   private refresh(active = this.active) { this.hud.setPlayers(active, this.actors.map((_, i) => this.left(i))); }
 
-  /** Plek op een vakje: alleen in het midden, samen in een kring. */
+  /** Plek op een vakje: alleen in het midden, samen in een kring met wie aan de beurt is vooraan. */
   private slot(player: number, tile = this.match.state.players[player].tile): Vector3 {
     const here = this.match.state.players.filter((p) => p.tile === tile || p.id === player).map((p) => p.id), n = here.length, p = this.world.tilePos(tile);
     if (n === 1) return p;
-    const a = here.indexOf(player) / n * Math.PI * 2 + 0.6, r = tile === 0 ? 1.25 : 0.86;
+    const front = Math.max(0, here.indexOf(this.match.state.current)), a = (here.indexOf(player) - front) / n * TAU + Math.PI / 2 + (n === 2 ? 0.5 : 0), r = tile === 0 ? 1.25 : 0.86;
     return p.add(new Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
   }
 
@@ -108,9 +113,9 @@ export class MatchScene {
   };
 
   private toggleMap() {
-    if (this.intro) return;
+    if (this.intro || this.ended) return;
     this.overview = !this.overview;
-    if (this.overview) this.pan.set(this.actors[this.active].position.x * 0.35, 0, clamp(this.actors[this.active].position.z, -40, 20) * 0.3 - 8);
+    if (this.overview) this.pan.set(this.actors[this.active].position.x * (this.engine.camera.aspect < 1.15 ? 0.75 : 0.35), 0, clamp(this.actors[this.active].position.z, -40, 20) * 0.3 - 8);
     this.world.setOverview(this.overview);
     this.hud.setMap(this.overview);
     this.engine.follow(this.pose, this.overview ? 3.5 : 3);
@@ -122,9 +127,11 @@ export class MatchScene {
     this.actors.forEach((a) => { a.mood = 'cheer'; });
     this.hud.waitSkip(() => { tl.speed = 14; });
     this.hud.say('Wie bereikt als eerste de gouden kokosnoot?', '#ffc94d', 3400);
-    await engine.fly(3, at(end.x + 4, end.y + 9, end.z + 24, end.x, end.y + 4, end.z - 4), 12, tl);
-    await tl.wait(1);
-    await engine.fly(2.6, at(-28, 22, 14, -30, 0, -14), 6, tl);
+    if (!reducedMotion()) {
+      await engine.fly(3, at(end.x + 4, end.y + 9, end.z + 24, end.x, end.y + 4, end.z - 4), 12, tl);
+      await tl.wait(1);
+      await engine.fly(2.6, at(-28, 22, 14, -30, 0, -14), 6, tl);
+    }
     await engine.fly(2.2, this.pose, 8, tl);
     this.hud.clear();
     this.intro = false;
@@ -241,11 +248,12 @@ export class MatchScene {
     this.active = winner; this.counting = null; this.refresh();
     this.actors.forEach((o, i) => { o.mood = i === winner ? 'cheer' : 'sad'; });
     if (this.overview) this.toggleMap();
+    this.ended = true; this.hud.finish();
     audio.play('win');
     const yaw = a.rotation.y; void tl.tween(0.5, (t) => { a.rotation.y = lerp(yaw, 0.1, t); });
     // Winnaar links naast het uitslagbord, of erboven op een smal scherm.
-    const f = this.engine.fit, tall = this.engine.camera.aspect < 1.15, side = tall ? 0 : 3.4;
-    void this.engine.fly(1.8, () => ({ pos: a.position.clone().add(new Vector3(side - 1, 4 * f, 13 * f)), look: a.position.clone().add(new Vector3(side, tall ? -1.6 : 2.2, -2)) }), 0, tl);
+    const f = this.engine.fit, { aspect } = this.engine.camera, tall = aspect < 1.15, side = tall ? 0 : aspect > 2 ? 7.2 : 4.8;
+    void this.engine.fly(1.8, () => ({ pos: a.position.clone().add(new Vector3(side - 1, 5.5 * f, 21 * f)), look: a.position.clone().add(new Vector3(side, tall ? 0.5 : 4.9, -2)) }), 0, tl);
     for (let i = 0; i < 6; i++) { this.fx.confetti(a.position.clone().add(new Vector3((i % 3 - 1) * 3.4, 1, -1))); await tl.wait(0.45); }
     const order = this.actors.map((_, i) => i).sort((p, q) => this.left(p) - this.left(q));
     this.hud.results(order.map((i) => ({ def: this.actors[i].def, human: settings.humans[i], left: this.left(i), rolls: this.match.state.players[i].rolls })), this.portraits, () => this.exit(true), () => this.exit(false));
@@ -253,7 +261,7 @@ export class MatchScene {
 
   update(dt: number, time: number) {
     if (!this.intro) this.tl.speed = settings.speed;
-    this.tl.update(dt);
+    if (!this.hud.paused) this.tl.update(dt);
     for (const a of this.actors) a.update(dt, time);
     this.dice.update(dt, this.engine.camera); this.fx.update(dt, this.engine.camera);
     if (this.dice.visible && Math.sin(time * 22) > 0.97) audio.play('dice');
@@ -272,15 +280,16 @@ export class MatchScene {
     // Grotdak openen rond de actieve speler
     const p = this.actors[this.active].position, inCave = !this.overview && p.x > -6 && p.x < 32 && p.z > -11.5 && p.z < 1;
     shared.uCut.value.lerp(p, 1 - Math.exp(-dt * 6));
-    shared.uCutRadius.value = lerp(shared.uCutRadius.value, inCave ? 9.5 : 0, 1 - Math.exp(-dt * 4));
+    shared.uCutRadius.value = lerp(shared.uCutRadius.value, inCave ? 26 : 0, 1 - Math.exp(-dt * 4));
     this.world.dim = lerp(this.world.dim, inCave ? 1 : 0, 1 - Math.exp(-dt * 3));
     const fog = this.world.scene.fog as Fog; fog.near = lerp(fog.near, this.overview ? 190 * this.engine.fit : this.intro ? 190 : 95, 1 - Math.exp(-dt * 3));
     fog.far = fog.near + 305; // op smalle schermen hangt de kaartcamera hoger
 
-    if (this.counting !== null && !this.overview) {
-      const v = this.tmp.copy(p).setY(p.y + 2.75).project(this.engine.camera);
+    if (this.counting !== null && !this.overview && !this.choosing) {
+      const v = this.tmp.copy(p).setY(p.y + 2.2).project(this.engine.camera);
       this.hud.setCount(this.counting, (v.x * 0.5 + 0.5) * innerWidth, (-v.y * 0.5 + 0.5) * innerHeight);
     } else this.hud.setCount(null);
+    this.hud.setMarkers(this.overview ? this.actors.map((a) => { const v = this.tmp.copy(a.position).project(this.engine.camera); return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight }; }) : null, this.active);
   }
 
   private spin(a: number) { return TURNED.setFromAxisAngle(UP, a).multiply(FLAT); }

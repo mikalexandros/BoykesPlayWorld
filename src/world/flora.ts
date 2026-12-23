@@ -163,11 +163,11 @@ export function hibiscus(petal: number, tip: number, seed: number, leafs: Family
   const puffs: [number, number, number, number][] = [[0, 0.42, 0, 0.62], [0.55, 0.28, 0.12, 0.45], [-0.5, 0.3, 0.2, 0.48], [0.05, 0.24, -0.5, 0.45]];
   for (const [i, [x, y, z, q]] of puffs.entries()) {
     g.blob(V(x, y, z), [q, q * 0.8, q], (t, p) => tone(leafs, p.y * 0.55 + t * 0.15), { n: 6, m: 11, wob: 0.06, seed: seed + i, sway: 0.03, proxy: mid, soft: 0.4 });
-    const count = Math.round(q * q * 120);
+    const count = Math.round(q * q * 165);
     for (let k = 0; k < count; k++) {
       const h = 1 - (k + 0.5) / count * 1.15, a = k * 2.39996, w = Math.sqrt(1 - h * h), n = V(w * Math.cos(a), h, w * Math.sin(a)), p = V(x + n.x * q, y + n.y * q * 0.8, z + n.z * q);
       if (puffs.some(([u, v, e, f], j) => j !== i && Math.hypot(p.x - u, (p.y - v) / 0.8, p.z - e) < f * 0.9)) continue;
-      g.dab(p, n.clone().add(V(r() - 0.5, 0.3, r() - 0.5)).normalize(), V(n.x + r() - 0.5, -0.5 + r(), n.z + r() - 0.5), 0.19 + r() * 0.08, tone(leafs, p.y * 0.6 + r() * 0.3), n, 0.04);
+      g.dab(p, n.clone().add(V(r() - 0.5, 0.3, r() - 0.5)).normalize(), V(n.x + r() - 0.5, -0.5 + r(), n.z + r() - 0.5), 0.15 + r() * 0.07, tone(leafs, p.y * 0.6 + r() * 0.3), n, 0.04);
     }
   }
   const spots: [number, number, number][] = [[0.2, 1.15, 0.3], [1.5, 0.75, 0.24], [2.9, 0.6, 0.27], [4.3, 0.8, 0.22], [5.35, 0.5, 0.29], [2.1, 1.3, 0.2]];

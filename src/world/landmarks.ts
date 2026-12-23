@@ -1,4 +1,5 @@
 import { InstancedMesh, MeshBasicMaterial, Object3D } from 'three';
+import type { WorldMap } from './islandMap';
 import { STAGE, type Kit } from './kit';
 import { MAT } from './materials';
 import { PORCELAIN } from './models/craft';
@@ -8,6 +9,14 @@ import { bellLantern, craterLip, guardian, LAMP, nutBoat, pearlShell, petalSign,
 import { PAL } from './palette';
 import * as F from './flora';
 import { makeWaterfall } from './water';
+
+/** Lantaarns langs de richel en de slotklim, altijd aan de noordkant van het pad zodat ze het zicht vrijlaten. */
+export const lampSpots = (map: WorldMap) => [84, 86, 88, 90, 92, 57, 59, 61, 63, 65, 67, 69].flatMap((id) => {
+  const s = map.samples.find((q) => (q.route ? id >= 83 && q.route === 'richel' && q.t === id - 82 : q.t === id));
+  if (!s) return [];
+  const k = s.dx < 0 ? -2.75 : 2.75;
+  return [{ id, s, x: s.x + s.dz * k, z: s.z - s.dx * k }];
+});
 
 /** Start, strand, wachters, lantaarns, wegwijzers, watervallen, vulkaan en het menupodium. */
 export function buildLandmarks(kit: Kit) {
@@ -25,29 +34,29 @@ export function buildLandmarks(kit: Kit) {
   const boats = ([[-52, 55, 0.5, 1, PAL.lagoon, PAL.coral], [22, 58, -0.7, 1.2, PAL.coral, PAL.apricot], [-62, -30, 1.9, 1, PAL.rose, PAL.mint]] as const).map(([x, z, ry, s, hull, sail]) => kit.add(nutBoat(hull, sail), PORCELAIN, x, z, { ry, s }));
   kit.animate((_, t) => boats.forEach((b, i) => { b.position.y = -0.12 + Math.sin(t * 1.1 + i) * 0.12; b.rotation.x = Math.sin(t * 0.9 + i) * 0.06; b.rotation.z = Math.sin(t * 0.7 + i * 2) * 0.05; }));
   // Slaperige wachters bij de jungle-ingang en het bergpad
-  for (const [x, z, k] of [[5.5, 27.6, 0], [18.5, 30, 1], [38.2, 29.4, 2], [-47, -41, 3]] as const) kit.add(guardian(k), PORCELAIN, x, z, { ry: 0.15 - k * 0.12 });
+  for (const [x, z, k] of [[5.5, 27.6, 0], [18.5, 30, 1], [35.2, 27, 2], [-47, -41, 3]] as const) kit.add(guardian(k), PORCELAIN, x, z, { ry: 0.15 - k * 0.12 });
 
   // Lantaarns langs de richel en de slotklim, wegwijzers bij splitsingen
   const o = new Object3D(), lamps: Object3D['matrix'][] = [], signs: Object3D['matrix'][] = [];
   const stand = (list: Object3D['matrix'][], x: number, z: number, ry: number, s = 1) => { o.position.set(x, terrain.height(x, z), z); o.rotation.set(0, ry, 0); o.scale.setScalar(s); o.updateMatrix(); list.push(o.matrix.clone()); };
-  for (const id of [84, 86, 88, 90, 92, 57, 59, 61, 63, 65, 67, 69]) {
-    const s = map.samples.find((q) => (q.route ? id >= 83 && q.route === 'richel' && q.t === id - 82 : q.t === id));
-    if (!s) continue;
+  for (const { id, s, x, z } of lampSpots(map)) {
     // Het klokje hangt naar het pad toe, iets naar de camera gedraaid.
-    const x = s.x + s.dz * 2.75, z = s.z - s.dx * 2.75, ry = Math.atan2(-(s.z - z), s.x - x) + (id % 4 ? 0.35 : -0.3), k = 0.95 + (id % 3) * 0.09, y = terrain.height(x, z);
+    const ry = Math.atan2(-(s.z - z), s.x - x) + (id % 4 ? 0.35 : -0.3), k = 0.95 + (id % 3) * 0.09, y = terrain.height(x, z);
     stand(lamps, x, z, ry, k);
     glow.halo_(x + Math.cos(ry) * LAMP[0] * k, y + (LAMP[1] - 0.18) * k, z - Math.sin(ry) * LAMP[0] * k, 1.15, PAL.gold[1], 0.5);
     for (let i = 0; i < 2; i++) glow.mote_(x + Math.cos(ry + i * 2) * 0.9, y + 0.7, z + Math.sin(ry + i * 2) * 0.9, 0.07, i ? PAL.rose[2] : PAL.gold[2], 2);
   }
   for (const b of map.def.branches) {
     const p = map.positions[b.from], a = map.positions[map.board.tiles[b.from].next[1]];
-    stand(signs, p.x + (a.x > p.x ? -2 : 2), p.z - 2, 0.12, 1.15);
+    // Bij richel en rif loopt er al een pad langs de gewone plek.
+    const [dx, dz] = ({ richel: [3.4, -1.2], rif: [-0.6, -3.1] } as Record<string, [number, number]>)[b.id] ?? [a.x > p.x ? -2 : 2, -2];
+    stand(signs, p.x + dx, p.z + dz, 0.12, 1.15);
   }
   for (const [geo, list] of [[bellLantern(), lamps], [petalSign(), signs]] as const) {
     const m = new InstancedMesh(geo, PORCELAIN, list.length); list.forEach((q, i) => m.setMatrixAt(i, q)); m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); scene.add(m);
   }
   // Watervallen
-  for (const [x, zFrom, y, w, ry, reach] of [[51, 18, 11.5, 6, -0.3, 3], [-30, -18, 5.2, 4.5, 0, 3], [15.5, -58, 24, 5, -0.05, 6.2], [-22, -44, 11.4, 3.5, 0.1, 3]] as const) {
+  for (const [x, zFrom, y, w, ry, reach] of [[51, 18, 14.9, 6, -0.3, 4.2], [-30, -18, 5.2, 4.5, 0, 3], [15.5, -58, 24, 5, -0.05, 6.2], [-22, -44, 11.4, 3.5, 0.1, 3]] as const) {
     // Zoek vanaf de voet naar het noorden waar de klif de gewenste hoogte bereikt.
     let z: number = zFrom;
     while (terrain.height(x, z) < y && z > zFrom - 26) z -= 0.25;

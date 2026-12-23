@@ -1,4 +1,4 @@
-import { BackSide, Color, DataTexture, DoubleSide, LinearFilter, Mesh, MeshBasicMaterial, MeshStandardMaterial, MeshToonMaterial, PMREMGenerator, RedFormat, Scene, ShaderMaterial, SphereGeometry, Vector3, type Texture, type WebGLProgramParametersWithUniforms, type WebGLRenderer } from 'three';
+import { BackSide, Color, DataTexture, DoubleSide, LinearFilter, Mesh, MeshBasicMaterial, MeshStandardMaterial, MeshToonMaterial, PMREMGenerator, RedFormat, Scene, ShaderMaterial, SphereGeometry, Vector3, type Points, type Texture, type WebGLProgramParametersWithUniforms, type WebGLRenderer } from 'three';
 
 /** Gedeelde uniforms: één keer per frame bijwerken voor de hele wereld. */
 export const shared = {
@@ -6,10 +6,19 @@ export const shared = {
   /** Middelpunt en straal van het kijkgat waarmee grotdaken openvallen rond de actieve speler. */
   uCut: { value: new Vector3() },
   uCutRadius: { value: 0 },
+  /** Halve hoogte van het tekenvlak in pixels, zodat lichtpuntjes op elk scherm even groot zijn. */
+  uHalf: { value: 360 },
 };
 
+/** Lichtpuntjes die altijd in beeld horen en met de schermhoogte meeschalen. */
+export function sized(p: Points, order = 5): Points {
+  p.frustumCulled = false; p.renderOrder = order;
+  p.onBeforeRender = (gl) => { shared.uHalf.value = gl.domElement.height / 2; };
+  return p;
+}
+
 export const GLSL_NOISE = /* glsl */ `
-float h21(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
+float h21(vec2 p){ p = mod(p, 289.); p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }
 float fbm(vec2 p){ return vn(p)*.55 + vn(p*2.1+7.)*.3 + vn(p*4.3+3.)*.15; }
@@ -106,8 +115,6 @@ export const MAT = {
       totalEmissiveRadiance += vein*vec3(.05,.34,.48)*(.7+.3*sin(uTime*.7+vWP.x*.4));`,
   }),
 };
-
-export const color = (hex: number) => new Color(hex);
 
 /** Omgevingsreflectie voor de glansmaterialen: pastelhemel met een warme zon en een paar zachte lichtvlakken. */
 export function makeEnvironment(renderer: WebGLRenderer): Texture {

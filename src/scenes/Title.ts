@@ -1,5 +1,6 @@
 import { AdditiveBlending, BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, Raycaster, ShaderMaterial, SphereGeometry, Vector2, type PerspectiveCamera } from 'three';
 import { Font, type FontData } from 'three/addons/loaders/FontLoader.js';
+import { reducedMotion } from '../core/settings';
 import { ease, type Timeline } from '../core/tween';
 import { merge, part } from '../world/geo';
 import { gloss, shared } from '../world/materials';
@@ -52,6 +53,8 @@ export class Title extends Group {
   private words: { group: Group; width: number; letters: Letter[] }[] = [];
   private ray = new Raycaster();
   private shown = 0;
+  /** Telt elke opkomst en aftocht, zodat een oudere animatie de letters loslaat. */
+  private run = 0;
   private dust: ShaderMaterial;
 
   constructor() {
@@ -101,18 +104,21 @@ export class Title extends Group {
   }
 
   async show(tl: Timeline) {
+    const run = ++this.run, fresh = !this.visible;
     this.visible = true; this.shown = 1;
+    if (reducedMotion()) { for (const l of this.letters) l.hop = 0; return; }
     await Promise.all(this.letters.map(async (l) => {
-      l.hop = 9;
+      const from = fresh ? (l.hop = 9) : l.hop;
       await tl.wait(0.055 * l.i);
-      await tl.tween(0.85, (t) => { l.hop = (1 - t) * 9; }, ease.bounce);
+      await tl.tween(0.85, (t) => { if (run === this.run) l.hop = (1 - t) * from; }, ease.bounce);
     }));
   }
   async hide(tl: Timeline) {
     if (!this.shown) return;
     this.shown = 0;
-    await tl.tween(0.45, (t) => { for (const l of this.letters) l.hop = t * 9; }, (t) => t * t * t);
-    if (!this.shown) this.visible = false;
+    const run = ++this.run, from = this.letters.map((l) => l.hop);
+    if (!reducedMotion()) await tl.tween(0.45, (t) => { if (run === this.run) this.letters.forEach((l, i) => { l.hop = from[i] + (9 - from[i]) * t; }); }, (t) => t * t * t);
+    if (run === this.run) this.visible = false;
   }
 
   /** Aanraking (NDC). Geeft true als er een letter is geraakt. */
@@ -121,7 +127,8 @@ export class Title extends Group {
     this.ray.setFromCamera(p, camera);
     const hit = this.ray.intersectObjects(this.letters.map((l) => l.mesh), true)[0], l = hit && this.letters.find((k) => k.mesh === hit.object.parent);
     if (!l || l.hop > 0.01) return false;
-    tl.tween(0.55, (t) => { l.hop = Math.sin(t * Math.PI) * 0.55 * (1 - t * 0.3); l.mesh.rotation.y = ease.out(t) * Math.PI * 2; }, ease.linear);
+    const run = this.run;
+    tl.tween(0.55, (t) => { if (run === this.run) l.hop = Math.sin(t * Math.PI) * 0.55 * (1 - t * 0.3); l.mesh.rotation.y = ease.out(t) * Math.PI * 2; }, ease.linear);
     return true;
   }
 

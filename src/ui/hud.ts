@@ -19,15 +19,19 @@ export class Hud {
   private count = h('div', { class: 'count', 'aria-hidden': 'true' });
   private mapBtn: HTMLButtonElement;
   private toastTimer = 0;
+  private markers: HTMLElement[];
+  /** Er staat een vraag open: het spel wacht. */
+  paused = false;
 
   constructor(players: { def: CharacterDef; human: boolean }[], portraits: Portraits, cb: { map: () => void; leave: () => void }) {
     this.cards = players.map(({ def, human }) => {
       const left = h('b', {}), rank = h('i', {});
       return { left, rank, el: h('div', { class: 'pcard', style: `--c:${def.color}` }, h('img', { src: portraits[def.id], alt: '' }), h('div', {}, h('span', {}, def.name), h('small', {}, left, human ? null : ' (bot)')), rank) };
     });
+    this.markers = players.map(({ def }) => h('div', { class: 'marker', style: `--c:${def.color}`, 'aria-hidden': 'true' }, h('img', { src: portraits[def.id], alt: '' })));
     this.mapBtn = button('Kaart', cb.map, 'small', { 'aria-pressed': 'false' });
     this.root = h('section', { class: 'screen hud' }, h('div', { class: 'players' }, ...this.cards.map((c) => c.el)),
-      h('div', { class: 'tools' }, this.mapBtn, button('Menu', () => this.confirm(cb.leave), 'small')), this.toast, this.count, this.action);
+      h('div', { class: 'tools' }, this.mapBtn, button('Menu', () => this.confirm(cb.leave), 'small')), this.toast, this.count, ...this.markers, this.action);
   }
 
   setMap(on: boolean) { this.mapBtn.setAttribute('aria-pressed', String(on)); this.mapBtn.textContent = on ? 'Terug' : 'Kaart'; this.root.classList.toggle('mapmode', on); }
@@ -49,10 +53,24 @@ export class Hud {
 
   setCount(n: number | null, x = 0, y = 0) {
     this.count.classList.toggle('on', n !== null);
-    if (n !== null) { this.count.textContent = String(n); this.count.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`; }
+    if (n !== null) { this.count.textContent = String(n); this.count.style.transform = `translate(${x}px, ${y}px) translate(-50%, calc(-100% - 6px))`; }
   }
 
-  private ask(...nodes: HTMLElement[]) { this.action.replaceChildren(...nodes); this.action.classList.add('on'); (nodes[0].matches('button') ? nodes[0] : nodes[0].querySelector('button'))?.focus({ preventScroll: true }); }
+  /** Portretten op de kaart. Wie dicht bij elkaar staat, waaiert uit. */
+  setMarkers(at: { x: number; y: number }[] | null, active: number) {
+    this.markers.forEach((m, i) => {
+      m.classList.toggle('on', !!at); m.classList.toggle('active', i === active);
+      if (!at) return;
+      const near = at.flatMap((q, k) => (Math.hypot(q.x - at[i].x, q.y - at[i].y) < 24 ? [k] : [])), shift = (near.indexOf(i) - (near.length - 1) / 2) * 42;
+      m.style.transform = `translate(${at[i].x + shift}px, ${at[i].y}px) translate(-50%, -100%)`;
+    });
+  }
+
+  /** De race is gelopen: de knoppen bovenin verdwijnen. */
+  finish() { this.root.classList.add('won'); }
+
+
+  private ask(...nodes: HTMLElement[]) { this.action.replaceChildren(...nodes); this.action.classList.add('on'); if (!this.paused) (nodes[0].matches('button') ? nodes[0] : nodes[0].querySelector('button'))?.focus({ preventScroll: true }); }
   clear() { this.action.classList.remove('on'); this.action.replaceChildren(); }
 
   waitRoll(name: string): Promise<void> {
@@ -67,8 +85,10 @@ export class Hud {
   }
 
   private confirm(leave: () => void) {
-    const close = () => box.remove(), box = h('div', { class: 'overlay' }, panel('', h('h2', {}, 'Race verlaten?'), h('p', {}, 'De tussenstand gaat verloren.'), h('div', { class: 'row' }, button('Doorspelen', close, 'primary', { 'data-back': true }), button('Verlaten', leave))));
-    this.root.append(box); box.querySelector('button')!.focus();
+    const back = [...this.root.children], from = document.activeElement as HTMLElement | null;
+    const close = () => { this.paused = false; back.forEach((el) => el.removeAttribute('inert')); box.remove(); from?.focus({ preventScroll: true }); }, box = h('div', { class: 'overlay' }, panel('', h('h2', {}, 'Race verlaten?'), h('p', {}, 'De tussenstand gaat verloren.'), h('div', { class: 'row' }, button('Doorspelen', close, 'primary', { 'data-back': true }), button('Verlaten', leave))));
+    this.paused = true; back.forEach((el) => el.setAttribute('inert', ''));
+    this.root.append(box); box.querySelector<HTMLElement>('[data-back]')!.focus();
   }
 
   results(list: Result[], portraits: Portraits, again: () => void, leave: () => void) {

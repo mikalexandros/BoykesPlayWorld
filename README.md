@@ -34,6 +34,6 @@ Online spelen en minigames zijn er nog niet.
 ## Uitbreiden
 
 - **Personage:** voeg een object toe aan `ROSTER` in `roster.ts`.
-- **Kaart:** maak een nieuw `MapDef` naast `KOKOS`. Pad, bruggen, terrein en zijroutes volgen uit de data; landmarks staan in `World.ts`.
+- **Kaart:** maak een nieuw `MapDef` naast `KOKOS`. Pad, bruggen, terrein en zijroutes volgen uit de data; landmarks staan in `landmarks.ts` en `finish.ts`.
 - **Online:** `Match` neemt commando's aan (`roll`, `choose`) en geeft events terug. Laat de server `Match` draaien en stuur de events naar elke client.
 - **Minigames:** voeg een event toe in `match.ts` (bijvoorbeeld na een ronde) en speel het af in `MatchScene.play`.

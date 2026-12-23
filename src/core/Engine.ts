@@ -1,6 +1,6 @@
 import { NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Vector3, WebGLRenderer, type Scene } from 'three';
 import { ease, Timeline } from './tween';
-import { onSettings, settings } from './settings';
+import { onSettings, reducedMotion, settings } from './settings';
 import { makeEnvironment } from '../world/materials';
 
 export interface Pose { pos: Vector3; look: Vector3 }
@@ -52,10 +52,11 @@ export class Engine {
   }
 
   /** Camera volgt een (bewegend) doel met demping. */
-  follow(goal: () => Pose, stiffness = 3, drift = 0) { this.flight++; this.goal = goal; this.stiffness = stiffness; this.drift = drift; }
+  follow(goal: () => Pose, stiffness = 3, drift = 0) { this.flight++; this.goal = goal; this.stiffness = stiffness; this.drift = reducedMotion() ? 0 : drift; }
 
   /** Vlucht naar een pose en blijft die daarna volgen. Geeft false als een andere camerabeweging het overnam. */
   async fly(duration: number, goal: () => Pose, lift = 0, tl = this.timeline): Promise<boolean> {
+    if (reducedMotion()) { this.snap(goal()); this.goal = goal; return true; }
     const id = ++this.flight, p0 = this.pos.clone(), l0 = this.look.clone();
     this.goal = () => ({ pos: this.pos, look: this.look });
     await tl.tween(duration, (t) => {
@@ -74,7 +75,8 @@ export class Engine {
   start() {
     this.last = performance.now();
     this.renderer.setAnimationLoop((now) => {
-      const raw = (now - this.last) / 1000, dt = Math.min(raw, 0.1);
+      // De tijd van het eerste beeld kan vóór de start liggen; terugspoelen mag nooit.
+      const raw = Math.max(0, now - this.last) / 1000, dt = Math.min(raw, 0.1);
       this.last = now; this.time += dt;
       this.timeline.update(dt);
       this.onUpdate(dt, this.time);

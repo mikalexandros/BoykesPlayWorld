@@ -3,7 +3,7 @@ import { makeRandom } from '../core/rng';
 import type { Region, Tile } from '../game/board';
 import { merge, part } from './geo';
 import type { Kit } from './kit';
-import { gloss, MAT, shared } from './materials';
+import { gloss, MAT, shared, sized } from './materials';
 import { PAL } from './palette';
 import { motifAtlas } from './tileMotifs';
 
@@ -179,7 +179,7 @@ function auras(kit: Kit, tiles: Tile[], pose: (t: Tile) => Object3D['matrix']) {
     for (let k = 0; glow.array[i] && k < 7; k++) { const a = r() * 6.28, d = (0.9 + r() * 0.75) * big; spots.push(p.x + Math.cos(a) * d, p.y + 0.25, p.z + Math.sin(a) * d); c.setHex(k % 2 ? PAL.gold[2] : tone[2]).toArray(cols, cols.length); }
   });
   const motes = lights(spots, cols, true);
-  mesh.renderOrder = 1; motes.renderOrder = 2;
+  mesh.renderOrder = 1;
   kit.scene.add(mesh, motes);
 }
 
@@ -188,15 +188,14 @@ export function lights(spots: number[], cols: number[], drift: boolean): Points 
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(new Float32Array(spots), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(cols), 3));
   const m = new Points(g, new ShaderMaterial({
-    uniforms: { uTime: shared.uTime }, transparent: true, depthWrite: false, blending: AdditiveBlending,
-    vertexShader: `attribute vec3 color; varying vec3 vC; varying float vA; uniform float uTime;
+    uniforms: { uTime: shared.uTime, uHalf: shared.uHalf }, transparent: true, depthWrite: false, blending: AdditiveBlending,
+    vertexShader: `attribute vec3 color; varying vec3 vC; varying float vA; uniform float uTime, uHalf;
       void main(){ float s = fract(position.x*7.31 + position.z*3.17), t = fract(uTime*(.09 + s*.06) + s*9.); vec3 p = position; float size = 90. + 80.*s; vC = color;
         ${drift ? 'p.y += t*1.7; p.x += sin(t*5. + s*40.)*.16; p.z += cos(t*4. + s*20.)*.16; vA = sin(t*3.1416)*.8;' : 'size = 420.; vA = .34 + .1*sin(uTime*.9 + s*40.);'}
-        vec4 mv = viewMatrix*vec4(p,1.); gl_Position = projectionMatrix*mv; gl_PointSize = min(${drift ? '26.' : '90.'}, size*projectionMatrix[1][1]*.6/-mv.z); }`,
+        vec4 mv = viewMatrix*vec4(p,1.); gl_Position = projectionMatrix*mv; gl_PointSize = uHalf*min(${drift ? '.072' : '.25'}, size*projectionMatrix[1][1]/600./-mv.z); }`,
     fragmentShader: `varying vec3 vC; varying float vA; void main(){ float k = max(0., 1. - length(gl_PointCoord - .5)*2.); gl_FragColor = vec4(mix(vC, vec3(1.), k*k*${drift ? '.6' : '.2'}), k*k*vA);
       #include <colorspace_fragment>
       }`,
   }));
-  m.frustumCulled = false;
-  return m;
+  return sized(m, 2);
 }

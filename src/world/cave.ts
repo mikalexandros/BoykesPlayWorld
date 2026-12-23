@@ -3,7 +3,7 @@ import { noise2, noise3, smoothstep } from '../core/noise';
 import { makeRandom } from '../core/rng';
 import { merge, part, placed } from './geo';
 import type { Kit } from './kit';
-import { MAT, shared } from './materials';
+import { MAT, shared, sized } from './materials';
 import { PAL } from './palette';
 import * as F from './flora';
 import { landMaterial } from './terrain';
@@ -62,13 +62,13 @@ export function buildCave(kit: Kit) {
   const dust = new BufferGeometry();
   dust.setAttribute('position', new Float32BufferAttribute(motes.filter((_, i) => i % 4 < 3), 3)); dust.setAttribute('size', new Float32BufferAttribute(motes.filter((_, i) => i % 4 === 3), 1)); dust.setAttribute('color', new Float32BufferAttribute(tint, 3));
   const halo = new Points(dust, new ShaderMaterial({
-    transparent: true, depthWrite: false, blending: AdditiveBlending, vertexColors: true, uniforms: { uTime: shared.uTime },
-    vertexShader: `attribute float size; uniform float uTime; varying vec3 vC; void main(){ float k=position.x*3.+position.z*5.; vec3 p=position; float small=step(size,1.);
+    transparent: true, depthWrite: false, blending: AdditiveBlending, vertexColors: true, uniforms: { uTime: shared.uTime, uHalf: shared.uHalf },
+    vertexShader: `attribute float size; uniform float uTime, uHalf; varying vec3 vC; void main(){ float k=position.x*3.+position.z*5.; vec3 p=position; float small=step(size,1.);
       p+=small*vec3(sin(uTime*.31+k),sin(uTime*.43+k*1.7),cos(uTime*.27+k))*.6; vC=color*(.75+.25*sin(uTime*.9+k));
-      vec4 v=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v; gl_PointSize=min(256.,size*projectionMatrix[1][1]*420./-v.z); }`,
+      vec4 v=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v; gl_PointSize=uHalf*min(.7,size*projectionMatrix[1][1]*1.17/-v.z); }`,
     fragmentShader: `varying vec3 vC; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=pow(max(0.,1.-d),2.2); gl_FragColor=vec4(vC*a,1.); }`,
   }));
-  halo.renderOrder = 3; kit.scene.add(halo);
+  kit.scene.add(sized(halo, 3));
   for (const [t, col2] of [[34.2, PAL.lagoon[2]], [36.8, PAL.lilac[1]]] as const) { const p = at(t), l = new PointLight(col2, 30, 11, 1.6); l.position.set(p.x, p.y + 2.8, p.z - 1.5); kit.scene.add(l); }
 }
 

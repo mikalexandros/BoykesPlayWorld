@@ -14,12 +14,15 @@ const loader = document.querySelector<HTMLElement>('#loader')!;
 const nextFrame = () => new Promise((r) => setTimeout(r, 30));
 
 async function boot() {
-  // De borden in de wereld tekenen tekst op canvas, dus het lettertype moet er eerst zijn.
-  await Promise.race([document.fonts.load('40px "Cherry Bomb One"'), new Promise((r) => setTimeout(r, 2500))]);
+  // Heel even op het lettertype wachten, zodat het menu niet van letter verspringt.
+  await Promise.race([document.fonts.load('40px "Cherry Bomb One"'), new Promise((r) => setTimeout(r, 800))]);
   await nextFrame();
   const world = new World();
   const engine = new Engine(document.querySelector('canvas')!, world.scene, world.sun.shadow, (on) => { world.sun.castShadow = on; });
-  const portraits = makePortraits(engine.renderer);
+  // Tussendoor ademen, zodat de lader blijft draaien.
+  await nextFrame();
+  const portraits = makePortraits(engine.renderer, world.scene.environment);
+  await nextFrame();
   const menu = new MenuScene(engine, world);
   let match: MatchScene | null = null;
 
@@ -49,7 +52,7 @@ async function boot() {
     audio.unlock();
     const live = [...ui.children].at(-1);
     if (e.key === 'Escape') { const b = [...(live?.querySelectorAll<HTMLElement>('[data-back]') ?? [])].at(-1); if (b) b.click(); else match?.back(); }
-    if (e.code === 'Space' && !(e.target as HTMLElement).closest('button, input')) { const b = live?.querySelector<HTMLElement>('.roll'); if (b) { e.preventDefault(); b.click(); } }
+    if (e.code === 'Space' && !live?.matches('.mapmode') && !live?.querySelector('.overlay') && !(e.target as HTMLElement).closest('button, input')) { const b = live?.querySelector<HTMLElement>('.roll'); if (b) { e.preventDefault(); b.click(); } }
   });
 
   swap(menuScreen(go));

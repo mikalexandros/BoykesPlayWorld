@@ -1,7 +1,7 @@
 /* Zeeglas, parelmoer en bloesem: gladde kiezels, warme parel, pruimkleurige tekst en schaduw. */
 :root {
-  --plum: #4a2c5e; --plum-soft: #6b4a80; --pearl: #fff8ee; --shell: #ffe3d3; --petal: #ffd3e0; --mist: #ecd8ff;
-  --rose: #c2356b; --gold: #ffc94d; --lagoon: #25b8c4; --mint: #7fe3c8;
+  --plum: #4a2c5e; --pearl: #fff8ee; --petal: #ffd3e0;
+  --rose: #c2356b;
   --display: 'Cherry Bomb One', 'Arial Rounded MT Bold', sans-serif; --text: 'Grandstander Variable', 'Trebuchet MS', sans-serif;
   --pad: max(16px, env(safe-area-inset-left)); --pop: cubic-bezier(.3, 1.6, .5, 1); --soft: cubic-bezier(.3, .7, .2, 1);
   /* Parelmoer, bladgoud en de gedeelde schaduwen */
@@ -111,7 +111,7 @@ input[type=range]:active::-webkit-slider-thumb { transform: scale(1.14); }
 .toast::before, .toast::after { content: ''; position: absolute; top: 50%; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff 0 16%, #fff1ec 34%, color-mix(in srgb, var(--c) 40%, #ffd3e0) 78%, var(--c)); box-shadow: 0 0 0 3px var(--pearl), 0 3px 7px rgb(74 30 92 / .35); } .toast::before { left: -15px; } .toast::after { right: -15px; }
 .toast.on { opacity: 1; transform: translate(-50%, 0) rotate(-.7deg); transition-timing-function: var(--pop); }
 /* Glazen bel met het aantal stappen */
-.count { position: absolute; left: 0; top: 0; width: 82px; height: 82px; display: grid; place-items: center; padding-top: 2px; font: 400 50px/1 var(--display); color: var(--plum); -webkit-text-stroke: 7px rgb(255 252 246 / .92); paint-order: stroke fill; opacity: 0; border-radius: 50%; background: radial-gradient(circle at 33% 24%, #fff 0 7%, transparent 13%), radial-gradient(circle at 70% 82%, rgb(255 211 224 / .95), transparent 34%), radial-gradient(circle, rgb(255 255 255 / .5) 30%, rgb(190 236 246 / .5) 62%, rgb(197 170 255 / .85)); box-shadow: inset 0 0 0 2px rgb(255 255 255 / .9), 0 5px 14px rgb(74 30 92 / .3); } .count.on { opacity: 1; }
+.count { --d: clamp(46px, 11vmin, 82px); position: absolute; left: 0; top: 0; width: var(--d); height: var(--d); display: grid; place-items: center; padding-top: 2px; font: 400 calc(var(--d) * .61)/1 var(--display); color: var(--plum); -webkit-text-stroke: calc(var(--d) * .085) rgb(255 252 246 / .92); paint-order: stroke fill; opacity: 0; border-radius: 50%; background: radial-gradient(circle at 33% 24%, #fff 0 7%, transparent 13%), radial-gradient(circle at 70% 82%, rgb(255 211 224 / .95), transparent 34%), radial-gradient(circle, rgb(255 255 255 / .5) 30%, rgb(190 236 246 / .5) 62%, rgb(197 170 255 / .85)); box-shadow: inset 0 0 0 2px rgb(255 255 255 / .9), 0 5px 14px rgb(74 30 92 / .3); } .count.on { opacity: 1; }
 .action { position: absolute; inset: auto 0 0; display: grid; place-items: center; padding: 0 var(--pad) max(28px, env(safe-area-inset-bottom)); }
 /* Werpknop: een juweel in goud gevat, met een trage lichtveeg */
 .roll { position: relative; font: 400 clamp(28px, 4.2vw, 42px)/1 var(--display) !important; padding: 21px 48px 20px !important; color: #fff !important; paint-order: stroke fill; -webkit-text-stroke: 5px #a3244f; border-radius: 54px 46px 58px 44px / 50px 58px 46px 54px !important; background: radial-gradient(60% 80% at 50% 118%, #ffc38a, transparent), linear-gradient(170deg, #ff93a4, #dd3f68 46%, #a92a70) !important; box-shadow: inset 0 3px 2px rgb(255 255 255 / .75), inset 0 -8px 16px rgb(255 190 130 / .55), 0 0 0 4px #ffe7a6, 0 0 0 7px #eba43c, 0 0 0 10px var(--pearl), 0 0 44px 10px rgb(255 214 150 / .65), 0 18px 34px rgb(120 30 90 / .45) !important; animation: beckon 2.6s infinite ease-in-out; }
@@ -128,7 +128,11 @@ input[type=range]:active::-webkit-slider-thumb { transform: scale(1.14); }
 .route strong { font: 400 26px/1.05 var(--display); } .route small { font-size: 14px; font-weight: 700; }
 .roll:focus-visible { outline-offset: 13px; } .route:focus-visible { outline-offset: 9px; }
 .route:hover { transform: translateY(-6px) rotate(-.6deg); } .route:active { transform: scale(.97); }
-.mapmode .action, .mapmode .toast, .done .action, .done .tools { visibility: hidden; }
+/* Op de kaart: wie staat waar */
+.marker { position: absolute; left: 0; top: 0; width: 36px; height: 36px; visibility: hidden; } .marker.on { visibility: visible; } .marker.active { width: 54px; height: 54px; z-index: 1; }
+.marker::before { content: ''; position: absolute; inset: 0; border-radius: 50% 50% 50% 6px; rotate: -45deg; background: var(--c); box-shadow: 0 0 0 3px var(--pearl), var(--lift); }
+.marker img { position: relative; width: 100%; height: 100%; display: block; border-radius: 50%; border: 3px solid var(--c); } .marker.active { animation: pulse 1.6s infinite ease-in-out; } @keyframes pulse { 50% { scale: 1.12; } }
+.mapmode .action, .mapmode .toast, .done .action, .won .tools { visibility: hidden; }
 
 /* Uitslag: schavot van schelpen, winnaar groot in het midden */
 .results { place-items: center end; background: none; padding-right: max(5vw, 16px); } .results .board { width: min(540px, 100%); animation: in .6s both var(--soft); } .results h2 { justify-self: center; text-align: center; } .hud.done .players { display: none; }
@@ -162,7 +166,7 @@ input[type=range]:active::-webkit-slider-thumb { transform: scale(1.14); }
 }
 @media (max-height: 520px) and (min-aspect-ratio: 1.15) {
   .pebbles { --unit: 52px; bottom: 12px; gap: 5px; } .pebble.play { --h: 70px; }
-  .players { gap: 8px; } .pcard { width: 172px; padding: 3px 7px 3px 3px; } .pcard img { width: 38px; height: 38px; } .pcard i { width: 32px; height: 32px; font-size: 14px; } .pcard span { font-size: 17px; }
+  .players { gap: 8px; } .pcard { width: 190px; padding: 3px 7px 3px 3px; } .pcard img { width: 38px; height: 38px; } .pcard i { width: 32px; height: 32px; font-size: 14px; } .pcard span { font-size: 17px; }
   .board { margin-top: 22px; max-height: calc(100% - 22px); } .center { padding-block: 8px; } .board-in { gap: 7px; padding: 26px 28px 13px; } .seg { padding: 2px; } .crest { width: 124px; top: -31px; } h2 { font-size: 30px; }
   .slots .face { width: 74px; } .board.wide p { display: none; } .slot { gap: 4px; } .btn { min-height: 44px; } .btn.large { font-size: 21px; padding-block: 9px; }
   .card-info { translate: 0 -62%; padding: 22px 26px 18px; font-size: 16px; gap: 6px; } .card-info h2 { font-size: 44px; } .chip { width: 56px; }
@@ -170,4 +174,4 @@ input[type=range]:active::-webkit-slider-thumb { transform: scale(1.14); }
   .results .board { width: min(430px, 100%); } .results .board-in { gap: 4px; padding-inline: 16px; } .results ol { margin-top: 4px; gap: 6px; } .step small { font-size: 13px; } .results li { --rise: 14px !important; gap: 3px; } .results li:nth-child(1) { --rise: 30px !important; } .medal { width: 50px; } .results li:nth-child(1) .medal { width: 78px; margin-top: 14px; } .crown { width: 52px; top: -20px; } .step b { font-size: 22px; } .results li:nth-child(1) .step b { font-size: 26px; } .step { padding-block: 5px; }
   .route { padding-block: 11px 10px; } .routes { gap: 12px 18px; }
 }
-@media (prefers-reduced-motion: reduce) { .roll, .roll::after, #loader svg { animation: none; } .screen, .pebble, .results li, .results .board, .routes { animation-duration: .01s !important; animation-delay: 0s !important; } * { transition-duration: .01s !important; } }
+@media (prefers-reduced-motion: reduce) { .roll, .roll::after, .marker.active, #loader svg { animation: none; } .screen, .pebble, .results li, .results .board, .routes { animation-duration: .01s !important; animation-delay: 0s !important; } * { transition-duration: .01s !important; } }

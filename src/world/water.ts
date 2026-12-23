@@ -26,8 +26,8 @@ export function makeSea(depthMap: DataTexture): Mesh {
         for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 o=vec2(x,y); float h=h21(i+o); vec2 q=o+.5+.34*sin(uTime*.35+6.28*vec2(h,fract(h*7.3)))-f; d=min(d,dot(q,q)); }
         return sqrt(d); }
       // Bodem, breed gemiddelde en helling (voor de echte afstand tot de kust)
-      vec3 seabed(vec2 uv){ vec2 e=.75/vec2(textureSize(uDepth,0)); vec2 a=texture2D(uDepth,uv+e).rg, b=texture2D(uDepth,uv-e).rg, c=texture2D(uDepth,uv+vec2(e.x,-e.y)).rg, d=texture2D(uDepth,uv+vec2(-e.x,e.y)).rg;
-        return vec3(.25*(a+b+c+d),length(vec2(a.r-b.r,c.r-d.r))*.94); }
+      vec3 seabed(vec2 uv){ vec2 e=2.2/vec2(textureSize(uDepth,0)); vec2 a=texture2D(uDepth,uv+e).rg, b=texture2D(uDepth,uv-e).rg, c=texture2D(uDepth,uv+vec2(e.x,-e.y)).rg, d=texture2D(uDepth,uv+vec2(-e.x,e.y)).rg;
+        return vec3(.25*(a+b+c+d),length(vec2(a.r-b.r,c.r-d.r))*.32); }
       void main(){
         vec2 uv=(vP.xz-uBounds.xy)/(uBounds.zw-uBounds.xy);
         vec2 e=min(uv,1.-uv); float inside=smoothstep(0.,.04,min(e.x,e.y));
@@ -54,7 +54,7 @@ export function makeSea(depthMap: DataTexture): Mesh {
         c+=glint*vec3(1.,.95,.85);
         // Schuim in ronde schulpen: een parelrand en een tweede golfje dat uitloopt
         float lb=shore<5.?lobes(vP.xz*.95):.5, tide=sin(uTime*.7+vP.x*.12+vP.z*.09);
-        float fw=max(fwidth(shore),.02), e1=shore-.34-.16*tide+(lb-.45)*.75;
+        float fw=max(fwidth(shore),.02), e1=shore-.34-.16*tide+(lb-.45)*.38;
         float edge=1.-smoothstep(-fw,fw,e1), halo=(1.-smoothstep(0.,.9,e1))*(1.-edge);
         float roll=fract(uTime*.09+n*.8), e2=shore-mix(3.4,.8,roll)+(lb-.45)*.9;
         float wave=(1.-smoothstep(.05,.05+fw+.10,abs(e2)))*sin(roll*3.14)*smoothstep(.40,.62,vn(vP.xz*.35+3.));
@@ -102,7 +102,7 @@ export function makeWaterfall(width: number, drop: number, reach = 3): Group {
         float foot=smoothstep(1.-2.6/uSize.y,1.,t); c=mix(c,vec3(1.,.99,.97),clamp(foot*1.15+puff*foot*.7,0.,1.));
         float brow=t-.02-.16*pow(abs(vUv.x*2.-1.),2.5); c=mix(c,vec3(.95,1.,.99),smoothstep(.09,.0,brow)*.8);
         float e=min(vUv.x,1.-vUv.x)*uSize.x, ragged=.18*vn(vec2(vUv.x>.5?9.:1.,y*.7-uTime*1.4))+.10*foot;
-        float alpha=smoothstep(ragged*.5,ragged+.28,e)*mix(.84,.97,silk)*smoothstep(-.012,.012,brow);
+        float alpha=smoothstep(ragged*.5,ragged+.28,e)*mix(.84,.97,silk)*smoothstep(-.02,.05,brow);
         alpha*=1.-smoothstep(.94,1.,t+(1.-puff)*.05*foot);
         gl_FragColor=vec4(c,alpha);
         #include <tonemapping_fragment>

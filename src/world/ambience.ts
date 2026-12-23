@@ -2,7 +2,7 @@ import { AdditiveBlending, BufferGeometry, Color, CustomBlending, DynamicDrawUsa
 import { smoothstep } from '../core/noise';
 import { makeRandom } from '../core/rng';
 import type { Kit } from './kit';
-import { clay, shared } from './materials';
+import { clay, shared, sized } from './materials';
 import { PAL } from './palette';
 import { Sculpt, V, tone, type Family } from './sculpt';
 
@@ -23,7 +23,7 @@ function bird(look: Family, belly: Family): BufferGeometry {
   for (const s of [-1, 1]) {
     g.blob(V(s * 0.17, 0.09, 0.27), 0.05, () => INK, { n: 6, m: 8 }); g.blob(V(s * 0.175, 0.112, 0.313), 0.016, () => WHITE, { n: 3, m: 5 }); g.blob(V(s * 0.22, 0.0, 0.235), [0.05, 0.034, 0.03], () => new Color(PAL.coral[2]), { n: 4, m: 6 });
     // Drie ronde slagpennen per vleugel
-    for (let i = 0; i < 3; i++) g.blade(V(s * 0.24, 0.07, 0.1 - i * 0.07), V(s, 0.05, 0.12 - i * 0.42), Y, 0.72 - i * 0.13, 0.17, (t) => tone(look, 0.95 - t * 0.85), { n: 5, bend: -0.35, cup: 0.12, sway: (p) => Math.max(0, Math.abs(p.x) - 0.24) });
+    for (let i = 0; i < 3; i++) g.blade(V(s * 0.24, 0.07, 0.1 - i * 0.07), V(s, 0.05, 0.12 - i * 0.42), Y, 0.72 - i * 0.13, 0.17, (t) => tone(look, 0.95 - t * 0.85), { n: 9, bend: -0.35, cup: 0.12, sway: (p) => Math.max(0, Math.abs(p.x) - 0.24) });
   }
   for (let i = -1; i <= 1; i++) g.blade(V(0, 0.04, -0.3), V(i * 0.36, 0.22, -1), Y, 0.42, 0.09, (t) => tone(i ? look : belly, t * 0.9), { n: 4, bend: 0.4 });
   for (let i = 0; i < 3; i++) g.blade(V(0, 0.27, 0.1 - i * 0.05), V((i - 1) * 0.3, 1, -0.5), V(0, 0.3, 1), 0.2 - i * 0.02, 0.045, (t) => tone(belly, 0.3 + t), { n: 3, bend: -0.8 });
@@ -58,9 +58,7 @@ function fish(): BufferGeometry {
 const FADE = /* glsl */ `#include <tonemapping_fragment>
   #include <colorspace_fragment>`;
 
-/** Halve hoogte van het tekenvlak in pixels, zodat lichtpuntjes op elk scherm even groot zijn. */
-const uHalf = { value: 360 };
-const sized = (p: Points) => { p.frustumCulled = false; p.renderOrder = 5; p.onBeforeRender = (gl) => { uHalf.value = gl.domElement.height / 2; }; return p; };
+const { uHalf } = shared;
 
 /** Lichtstofjes en bloesemblaadjes die in een meereizend vak rond de camera zweven; alles gebeurt in de shader. */
 function motes(): Points {
@@ -139,14 +137,14 @@ export function buildAmbience(kit: Kit) {
 
   // Vogels: twee zwermpjes met een eigen kleur, in ruime glijbochten
   const wings = flapping(9, 0.85, 0.85), looks: [Family, Family][] = [[PAL.sky, PAL.gold], [PAL.coral, PAL.gold], [PAL.mint, PAL.rose]];
-  const homes: [number, number][] = [[-30, 48], [-10, 30], [15, 30], [40, 10], [-35, -8], [0, -35], [20, -45], [-20, 58], [30, 34]];
+  const homes: [number, number][] = [[-30, 48], [-10, 30], [15, 30], [66, 8], [-35, -8], [0, -35], [36, -50], [-20, 58], [30, 34]];
   looks.forEach(([a, b], k) => {
     const m = flock(bird(a, b), wings, 3);
     kit.animate((_, t) => {
       for (let j = 0; j < 3; j++) {
         const i = j * 3 + k, [cx, cz] = homes[i], rad = 8 + i * 1.7, w = t * (0.2 + i * 0.01) + i * 2;
         o.position.set(cx + Math.cos(w) * rad, 11 + (i % 3) * 2.6 + Math.sin(t * 0.7 + i) * 1.1 + (cz < -20 ? 9 : 0), cz + Math.sin(w) * rad * 0.7);
-        o.rotation.set(Math.sin(t * 0.7 + i) * 0.12, Math.atan2(-Math.sin(w), Math.cos(w) * 0.7), 0.24, 'YXZ'); o.scale.setScalar(1.5); o.updateMatrix(); m.setMatrixAt(j, o.matrix);
+        o.rotation.set(Math.sin(t * 0.7 + i) * 0.12, Math.atan2(-Math.sin(w), Math.cos(w) * 0.7), 0.24, 'YXZ'); o.scale.setScalar(1.1); o.updateMatrix(); m.setMatrixAt(j, o.matrix);
       }
       m.instanceMatrix.needsUpdate = true;
     });

@@ -10,6 +10,7 @@ const material = () => new ShaderMaterial({
     void main(){ vP = position.xy*2.; vC = instanceColor; vK = look.x; vA = look.y;
       gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position,1.); }`,
   fragmentShader: /* glsl */ `varying vec2 vP; varying vec3 vC; varying float vK; varying float vA;
+    float sq(float x){ return x*x; }
     float edge(float d){ float w = fwidth(d)+.015; return smoothstep(w, -w, d); }
     void main(){
       float r = length(vP), a = 0., an = atan(vP.x, vP.y); vec3 c = vC;
@@ -21,11 +22,11 @@ const material = () => new ShaderMaterial({
         c = mix(c*vec3(.86,.62,.74), mix(c, vec3(1.), .38), smoothstep(.05,.95,y)); c *= .92 + .16*smoothstep(.0,.3,abs(vP.x)); }
       else if (vK < 3.5) { float d = r - .72 - .2*cos(an*5.); a = edge(d);
         c = mix(c, vec3(1.,.97,.86), .55*smoothstep(-.1,-.75,d)); c *= .82 + .24*smoothstep(-.8,.7,vP.y); }
-      else if (vK < 4.5) { a = exp(-pow((r-.78)*9.,2.)) + .35*exp(-pow((r-.52)*13.,2.)); c = mix(c, vec3(1.), .25); }
+      else if (vK < 4.5) { a = exp(-sq((r-.78)*9.)) + .35*exp(-sq((r-.52)*13.)); c = mix(c, vec3(1.), .25); }
       else if (vK < 5.5) { a = edge(r-.92)*(.14 + .7*smoothstep(.55,.92,r)) ; float h = smoothstep(.2,.1,length((vP-vec2(-.34,.4))*vec2(1.,1.3)));
         c = mix(c, vec3(1.), h*.9 + .25*vP.y); a = max(a, h*.95); }
       else if (vK < 6.5) { a = clamp(exp(-abs(vP.x*vP.y)*70.)*pow(max(0.,1.-r),1.3)*1.5 + pow(max(0.,1.-r*2.6),2.), 0., 1.); c = mix(c, vec3(1.), .55*smoothstep(.5,.0,r)); }
-      else { float ring = exp(-pow((r-.7)*15.,2.)), wide = exp(-pow((r-.7)*4.6,2.));
+      else { float ring = exp(-sq((r-.7)*15.)), wide = exp(-sq((r-.7)*4.6));
         // Krans van druppels rond de ring: groot en klein om en om
         float s = 6.2832/16., i = floor(an/s+.5), q = an - i*s, big = mod(i,2.);
         float drop = edge(length(vec2(q*.86, (r-.86)*.8)) - mix(.028,.05,big));

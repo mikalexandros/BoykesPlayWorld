@@ -21,7 +21,7 @@ const REGIONS = Object.keys(MOOD) as Region[];
 const TINT = REGIONS.map((r) => ({ ...MOOD[r], deep: new Color(MOOD[r].deep), light: new Color(MOOD[r].light), rock: new Color(MOOD[r].rock) }));
 
 /** Nissen waarin de watervallen vrij omlaag vallen: x, zuidgrens, lip, breedte en bodem (null = padhoogte ter plaatse). */
-const FALLS: [number, number, number, number, number | null][] = [[51, 18, 11.5, 6, -1.2], [-30, -18, 5.2, 4.5, -1.2], [4, -58, 24, 5, null], [-22, -44, 11.4, 3.5, null]];
+const FALLS: [number, number, number, number, number | null][] = [[51, 18, 15.4, 6, -1.2], [-30, -18, 5.2, 4.5, -1.2], [4, -58, 24, 5, null], [-22, -44, 11.4, 3.5, null]];
 
 const smax = (a: number, b: number, k: number) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * 0.25; };
 /** Kussenprofiel: steil aan de voet, bol en rustig naar boven toe. */
@@ -208,7 +208,7 @@ export class Terrain {
     g.setAttribute('normal', new Float32BufferAttribute(nor, 3));
     g.setIndex(idx);
     this.paint(g, (i) => [slope[i], (h[i] - soft[i]) * 2, clamp((wide[i] - h[i]) * 0.55, -0.6, 1)]);
-    const mat = landMaterial(), mesh = new Mesh(g, mat);
+    const mat = landMaterial(), mesh = new Mesh(compact(g), mat);
     // Alleen vlakken die van de zon af liggen werpen schaduw: geen rafels op de lichte kant van kliffen.
     mat.shadowSide = BackSide;
     mesh.receiveShadow = mesh.castShadow = true;
@@ -224,6 +224,19 @@ export class Terrain {
     t.needsUpdate = true;
     return t;
   }
+}
+
+/** Laat hoekpunten vallen die geen enkel vlak gebruikt (de diepe zeebodem). */
+function compact(g: BufferGeometry): BufferGeometry {
+  const old = g.index!.array, to = new Int32Array(g.attributes.position.count).fill(-1), from: number[] = [];
+  const idx = Array.from(old, (i) => (to[i] < 0 ? (to[i] = from.push(i) - 1) : to[i]));
+  for (const [name, a] of Object.entries(g.attributes)) {
+    const n = a.itemSize, out = new Float32Array(from.length * n);
+    from.forEach((i, k) => { for (let c = 0; c < n; c++) out[k * n + c] = a.array[i * n + c]; });
+    g.setAttribute(name, new Float32BufferAttribute(out, n));
+  }
+  g.setIndex(idx);
+  return g;
 }
 
 /** Het geschilderde land: gras, bloesem, strand, rots en het ingelegde parelpad. Grotdak gebruikt hetzelfde materiaal met kijkgat. */
@@ -259,11 +272,11 @@ export function landMaterial(cutaway = false): MeshToonMaterial {
       // Bloesem: tapijtjes van bloemblaadjes en losse bloemetjes
       float bed0 = fbm(q*.19+17.) + (vShape.w-1.)*.34 - .60 + lobe*.10, bloom = smoothstep(-.06,.10,bed0);
       float pa = atan(sp.y,sp.x)*5. + sp.w*20., petal = (.155+.05*cos(pa))*(.65+.6*fract(sp.w*9.1));
-      float flower = (1.-smoothstep(-px*1.2-.012,px*1.2+.012, sp.z-petal))*step(1.-.16-.62*bloom, fract(sp.w*5.7));
+      float flower = (1.-smoothstep(-px*1.2-.012,px*1.2+.012, sp.z-petal))*step(1.-.16-.70*bloom, fract(sp.w*5.7));
       vec3 fc = mix(vec3(1.,.56,.72), vec3(1.,.93,.90), step(.5,fract(sp.w*23.))); fc = mix(fc, vec3(1.,.76,.36), step(.86,fract(sp.w*41.))*(1.-bloom));
       fc = mix(fc, vec3(1.,.80,.36), (1.-smoothstep(.045,.06+px,sp.z)));
       cc *= 1. - vec3(.16,.10,.06)*smoothstep(-.035,0.,bed0)*(1.-aa(bed0));
-      cc = mix(cc, mix(mix(vec3(.93,.47,.63),vec3(1.,.68,.76),fract(sp.w*3.3)), vec3(1.,.84,.86), smoothstep(.1,.42,lobe)), aa(bed0)*.86);
+      cc = mix(cc, mix(mix(vec3(.93,.47,.63),vec3(1.,.68,.76),smoothstep(.3,.7,fine)), vec3(1.,.84,.86), smoothstep(-.1,.5,lobe)*.5), smoothstep(-.02,.10,bed0)*.8);
       cc = mix(cc, fc, flower*(1.-smoothstep(.12,.45,px)));
       // Strand: perzikzand met zachte windribbels en een natte parelrand
       vec3 sand = mix(vec3(.98,.75,.54), vec3(1.,.89,.70), smoothstep(.25,.75,n*.6+fine*.4));
@@ -299,7 +312,7 @@ export function landMaterial(cutaway = false): MeshToonMaterial {
       cc *= 1. - vec3(.20,.24,.12)*onWay*(1.-smoothstep(2.35,2.8,d))*(1.-bed);
       vec3 pearl = mix(vec3(.96,.84,.66), vec3(1.,.95,.82), smoothstep(.3,.7,vn(vec2(L*.35,d*1.4))));
       pearl += .05*cos(6.28*(n*2.+d*.35+vec3(0.,.33,.67)));
-      float comb = sin((d*3.6 + vn(vec2(L*.28,vWay.z*3.))*2.6)*4.); pearl *= 1.+.022*comb*near;
+      float comb = sin((d*3.6 + vn(vec2(L*.28,3.))*2.6)*4.); pearl *= 1.+.022*comb*near*calm;
       vec3 way = mix(pearl, vec3(.95,.76,.62), smoothstep(1.25,1.70,d)*.6);
       float big = 1.-smoothstep(.10,.30,px), seg = L/.66, si = floor(seg), sh = h21(vec2(si,vWay.z>0.?3.:7.));
       vec2 pq = vec2((fract(seg)-.5)*.66, d-2.05 - (sh-.5)*.05);
@@ -312,10 +325,10 @@ export function landMaterial(cutaway = false): MeshToonMaterial {
       vec2 kq = vec2((fract(seg+.5)-.5)*.66, d-1.83); float bead = 1.-smoothstep(-px*.6-.006,px*.6+.006,length(kq)-.062);
       vec3 band = mix(vec3(.86,.62,.42), mix(vec3(.68,.42,.36),pc,pebble), big); band = mix(band, vec3(1.,.72,.26), bead*big);
       band = mix(vec3(.86,.62,.42), band, calm);
-      float inlay = aa(d-1.72);
+      float inlay = aa(d-1.72)*calm;
       way = mix(way, band, inlay);
       // Licht dat over het pad naar de finish stroomt
-      float flow = pow(.5+.5*sin(L*.42-uTime*1.1+vn(vec2(L*.5,d*2.))*1.6),5.), thread = smoothstep(.45,.95,vn(vec2(L*.9-uTime*1.4,d*4.5+vWay.z*9.)));
+      float flow = pow(.5+.5*sin(L*.42-uTime*1.1+vn(vec2(L*.5,d*2.))*1.6),5.), thread = smoothstep(.45,.95,vn(vec2(L*.9-uTime*1.4,d*4.5)));
       float shine = bed*onWay*calm*flow*(1.-smoothstep(1.4,2.2,d))*(.25+.75*thread);
       cc = mix(cc, way*mix(vec3(1.),vec3(.62,.60,.95),cave), bed*onWay);
       totalEmissiveRadiance += shine*mix(vec3(.55,.42,.30),vec3(.12,.50,.60),cave) + cave*(vein*(1.-bed)*vec3(.03,.22,.34) + bed*inlay*pebble*pc*.45);

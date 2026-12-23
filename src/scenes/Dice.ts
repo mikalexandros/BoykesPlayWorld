@@ -61,7 +61,7 @@ const OPAL = gloss(0.12, 0, {
       return t<1. ? mix(a,b,smoothstep(0.,1.,t)) : t<2. ? mix(b,c,smoothstep(0.,1.,t-1.)) : t<3. ? mix(c,d,smoothstep(0.,1.,t-2.)) : mix(d,a,smoothstep(0.,1.,t-3.)); }` },
   colorGLSL: /* glsl */ `if (min(vColor.r, min(vColor.g, vColor.b)) > .98) {
       vec3 V = normalize(cameraPosition - vWP); float f = saturate(dot(normalize(vWN), V)); vec3 q = abs(vOP)/${HALF};
-      float top = max(q.x, max(q.y, q.z)); vec3 e = q*q*q*q; float side = pow(e.x+e.y+e.z - top*top*top*top, .25), band = smoothstep(.69,.73,side);
+      float top = max(q.x, max(q.y, q.z)); vec3 e = q*q*q*q; float side = pow(max(0., e.x+e.y+e.z - top*top*top*top), .25), band = smoothstep(.69,.73,side);
       float ph = vOP.y*.30 + vOP.x*.24 - vOP.z*.20 + f*.42 + vn(vOP.xy*1.7 + vOP.z*1.3 + uTime*.12)*.26;
       vec3 c = mix(opal(ph), vec3(1.,.95,.92), .30 + .20*vn(vOP.yz*2.6 + vOP.x*2.));
       c = mix(c, opal(ph + .16)*.80, band*.85);

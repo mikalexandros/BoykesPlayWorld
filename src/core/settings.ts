@@ -18,6 +18,9 @@ function load(): Settings {
   } catch { return { ...defaults }; }
 }
 export const settings = load();
+/** Systeemvoorkeur voor weinig beweging: de camera springt dan in plaats van te vliegen. */
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+export const reducedMotion = () => still.matches;
 const listeners = new Set<() => void>();
 export const onSettings = (fn: () => void) => listeners.add(fn);
 export function changeSettings(patch: Partial<Settings>) {

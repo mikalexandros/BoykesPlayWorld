@@ -1,8 +1,10 @@
 import { Color, Group, InstancedMesh, Matrix4, Object3D, Quaternion, Vector3, type BufferGeometry, type Material } from 'three';
 import { noise2 } from '../core/noise';
 import { makeRandom } from '../core/rng';
+import { onSettings, settings } from '../core/settings';
 import type { Region } from '../game/board';
 import * as F from './flora';
+import { lampSpots } from './landmarks';
 import { MAT } from './materials';
 import { PAL } from './palette';
 import type { Family } from './sculpt';
@@ -54,13 +56,13 @@ const SAND = new Set(['palmA', 'palmB', 'pebble', 'cairn', 'star', 'shell', 'tuf
 
 /** Plekken waar al iets staat of waar het zicht vrij moet blijven: [x, z, straal]. */
 const KEEP: [number, number, number][] = [
-  [-30, 68, 9.5], [-59.2, 30.9, 5], [-52, 38.5, 7], [-46.5, 47.2, 2.4], [-33.5, 31, 2.4], [-12, 45.6, 2.4], [5.5, 27.6, 2.2], [18.5, 30, 2.2], [38.2, 29.4, 2.2], [-47, -41, 2.2], [6, -55, 12], [51, 15, 4], [-30, -20, 3], [-22, -48, 3.5],
+  [-30, 68, 9.5], [-59.2, 30.9, 5], [-52, 38.5, 7], [-46.5, 47.2, 2.4], [-33.5, 31, 2.4], [-12, 45.6, 2.4], [5.5, 27.6, 2.2], [18.5, 30, 2.2], [35.2, 27, 2.2], [47, 31, 4], [-47, -41, 2.2], [6, -55, 12], [51, 15, 4], [-30, -20, 3], [-22, -48, 3.5],
 ];
 
 /** Tuiniert de archipel: eerst bomen en bloemranden langs het pad, dan groepen met ademruimte ertussen, dan het strand. */
 export function buildScatter(terrain: Terrain): Group {
   const kinds = makeKinds(), r = makeRandom(2024), o = new Object3D(), cells = new Map<string, { m: Matrix4; c: Color }[]>(), placed: { x: number; z: number; r: number }[] = [];
-  const CELL = 60, up = new Vector3(0, 1, 0), nrm = new Vector3(), tilt = new Quaternion();
+  const keep = [...KEEP, ...lampSpots(terrain.world).map(({ x, z }) => [x, z, 0.9] as const)], CELL = 60, up = new Vector3(0, 1, 0), nrm = new Vector3(), tilt = new Quaternion();
   const pick = (mix: Mix) => { let w = r() * mix.reduce((a, [, k]) => a + k, 0); for (const [k, v] of mix) if ((w -= v) <= 0) return k; return mix[0][0]; };
   const gardenAt = (x: number, z: number) => GARDENS[terrain.nearest(x, z)?.s.region ?? (z < -20 ? 'top' : x < -50 ? 'eilanden' : z > 40 ? 'strand' : 'jungle')];
 
@@ -69,7 +71,7 @@ export function buildScatter(terrain: Terrain): Group {
     const k = kinds[name], y = terrain.height(x, z), s = (k.scale[0] + r() ** 1.4 * (k.scale[1] - k.scale[0])) * (o2.shrink ?? 1), foot = k.foot * s, room = k.size === 1 ? 0.65 : (o2.shrink ?? 1) ** 2;
     if (y < (o2.sea ? -1 : SAND.has(name) ? 0.85 : 1.25)) return false;
     // Vulkaan, grottunnel en vaste decorstukken
-    if (Math.hypot(x - 14, z + 92) < 32 || (x > -12 && x < 28 && z > -14 && z < 3) || KEEP.some(([u, v, d]) => Math.hypot(x - u, z - v) < d + (k.size - 1) * 0.6)) return false;
+    if (Math.hypot(x - 14, z + 92) < 32 || (x > -12 && x < 28 && z > -14 && z < 3) || keep.some(([u, v, d]) => Math.hypot(x - u, z - v) < d + (k.size - 1) * 0.6)) return false;
     const e = terrain.height(x + foot, z), w = terrain.height(x - foot, z), a = terrain.height(x, z + foot), b = terrain.height(x, z - foot), steep = Math.max(Math.abs(e - w), Math.abs(a - b)) / (2 * foot);
     if (o2.sea ? steep > 1.3 : steep > (o2.shrink ? 0.7 : k.size === 1 ? 0.5 : 0.45) || Math.abs(e + w - 2 * y) + Math.abs(a + b - 2 * y) > 0.4 * foot + 0.1) return false;
     if (!o2.sea && [[0, 1.1], [1.1, 0], [-1.1, 0], [0, -1.1]].some(([u, v]) => Math.abs(terrain.height(x + u * room, z + v * room) - y) > (k.size > 1 ? 0.8 : 0.6))) return false;
@@ -130,13 +132,19 @@ export function buildScatter(terrain: Terrain): Group {
   }
 
   // Eén InstancedMesh per soort per cel: weinig draw calls én frustum culling.
-  const group = new Group();
+  const group = new Group(), thin: (() => void)[] = [];
   for (const [key, list] of cells) {
-    const k = kinds[key.split('|')[0]], mesh = new InstancedMesh(k.geo, k.mat ?? F.FLORA, list.length);
+    const k = kinds[key.split('|')[0]];
+    // Om en om: bij lage beeldkwaliteit valt de tweede helft weg, gelijkmatig over het land.
+    if (k.size === 1) list.splice(0, list.length, ...list.filter((_, i) => i % 2 === 0), ...list.filter((_, i) => i % 2));
+    const mesh = new InstancedMesh(k.geo, k.mat ?? F.FLORA, list.length);
     list.forEach(({ m, c }, i) => { mesh.setMatrixAt(i, m); mesh.setColorAt(i, c); });
     mesh.castShadow = !!k.shadow; mesh.receiveShadow = !k.crown;
     mesh.computeBoundingSphere();
+    if (k.size === 1) thin.push(() => { mesh.count = settings.quality === 'laag' ? Math.ceil(list.length / 2) : list.length; });
     group.add(mesh);
   }
+  const fit = () => thin.forEach((f) => f());
+  fit(); onSettings(fit);
   return group;
 }
