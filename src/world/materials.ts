@@ -15,16 +15,17 @@ float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
 float fbm(vec2 p){ return vn(p)*.55 + vn(p*2.1+7.)*.3 + vn(p*4.3+3.)*.15; }
 `;
 
-/** Gelaagde rots met brede, zacht golvende kleurbanden. Gedeeld door terrein en grotdak. */
+/** Rots als aquarel: ronde, in elkaar vloeiende lagen van room, roze, abrikoos en lila met een parelrand. Gedeeld door terrein en grot. */
 export const GLSL_ROCK = /* glsl */ `
 vec3 rockColor(vec3 p, float fine){
-  float bend = vn(p.xz*.13)*2.2 + vn(p.xz*.5+p.y*.2)*.28;
-  float s = fract((p.y + bend)*.21);
-  vec3 a = vec3(.76,.45,.31), b = vec3(.90,.60,.38), d = vec3(.55,.30,.32);
-  vec3 c = mix(a, b, smoothstep(.30,.36,s)); c = mix(c, d, smoothstep(.70,.75,s)*(1.-smoothstep(.93,.98,s)));
-  vec3 v = mix(vec3(.36,.24,.38), vec3(.52,.33,.44), smoothstep(.30,.36,s)); v = mix(v, vec3(.27,.17,.33), smoothstep(.70,.75,s)*(1.-smoothstep(.93,.98,s)));
-  c = mix(c, v, smoothstep(-60.,-64.,p.z)*smoothstep(13.,19.,p.y+bend));
-  return c * (.86 + .24*fine) * (.80 + .20*smoothstep(-1.,5.,p.y));
+  float bend = vn(p.xz*.11)*2.6 + vn(p.xz*.34+p.y*.12)*.7;
+  float s = p.y*.42 + bend, i = floor(s), f = s - i, h = h21(vec2(i,4.)), h2 = h21(vec2(i-1.,4.));
+  vec3 a = h<.34 ? vec3(1.,.77,.67) : h<.67 ? vec3(.80,.71,.90) : vec3(1.,.80,.60);
+  vec3 b = h2<.34 ? vec3(1.,.77,.67) : h2<.67 ? vec3(.80,.71,.90) : vec3(1.,.80,.60);
+  vec3 c = mix(b, a, smoothstep(.0,.42,f));
+  c = mix(c, vec3(1.,.93,.88), smoothstep(.52,.86,f)*(1.-smoothstep(.90,1.,f))*.62);
+  c *= 1. - vec3(.10,.17,.06)*(1.-smoothstep(.0,.26,f));
+  return c * (.93 + .14*fine) * mix(vec3(.80,.70,.90), vec3(1.), smoothstep(-1.,4.5,p.y));
 }`;
 
 /** Licht-ramp met een zachte knik: leest als geschilderde klei in plaats van harde cel-shading. */
@@ -73,7 +74,8 @@ function enrich<M extends MeshToonMaterial | MeshStandardMaterial>(m: M, o: Clay
         varying vec3 vWP; varying vec3 vWN; uniform float uTime; uniform vec3 uCut; uniform float uCutRadius; ${GLSL_NOISE} ${GLSL_ROCK} ${o.attributesGLSL?.fragment ?? ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${o.cutaway ? `{ vec2 cd = (vWP.xz - uCut.xz - vec2(0., 1.5)) * vec2(.72, 1.);
-          if (length(cd) + fbm(vWP.xy*.9)*1.6 < uCutRadius) discard; }` : ''}
+          float cr = length(cd) + fbm(vWP.xy*.5)*1.2 - uCutRadius; if (cr < 0.) discard;
+          totalEmissiveRadiance += vec3(.55,.42,.62) * exp(-cr*5.) * smoothstep(0.,1.,uCutRadius); }` : ''}
         ${o.colorGLSL ?? `diffuseColor.rgb *= .94 + .12*fbm(vWP.xz*1.7 + vWP.y*1.3);`}`)
       .replace('#include <opaque_fragment>', `
         float rimF = pow(1. - saturate(abs(dot(normalize(normal), normalize(vViewPosition)))), 2.6);
@@ -96,10 +98,12 @@ export const MAT = {
   gold: gloss(0.24, 0.9, { rim: 0.3, glow: 0.18 }),
   /** Edelsteen / zeeglas: diepe kleur die van binnenuit licht geeft. */
   jewel: gloss(0.1, 0.05, { rim: 1.1, glow: 0.28 }),
+  /** Binnenkant van de grot: indigo met zachte lichtaders. */
   roof: clay({
-    cutaway: true,
-    colorGLSL: /* glsl */ `float fine = fbm(vWP.xz*2.3 + vWP.y);
-      diffuseColor.rgb = gl_FrontFacing ? mix(rockColor(vWP, fine), mix(vec3(.24,.55,.30),vec3(.42,.72,.32),fine), smoothstep(.60,.68, normalize(vWN).y + (fine-.5)*.35)) : vec3(.36,.26,.52)*(.7+.5*fine);`,
+    cutaway: true, rim: 0.3,
+    colorGLSL: /* glsl */ `float fine = fbm(vWP.xz*1.1 + vWP.y*.8), vein = 1.-smoothstep(.0,.06,abs(vn(vWP.xz*.7+vWP.y*.5)-.5));
+      diffuseColor.rgb = mix(vec3(.20,.14,.46), vec3(.44,.30,.74), fine);
+      totalEmissiveRadiance += vein*vec3(.05,.34,.48)*(.7+.3*sin(uTime*.7+vWP.x*.4));`,
   }),
 };
 

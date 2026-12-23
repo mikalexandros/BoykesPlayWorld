@@ -19,10 +19,10 @@ export class World {
   readonly scene = new Scene();
   readonly map: WorldMap;
   readonly terrain: Terrain;
-  readonly sun = new DirectionalLight(0xffe9c4, 3.5);
+  readonly sun = new DirectionalLight(0xffe0b4, 2.95);
   /** 0 = volle zon, 1 = schemer (in de grot). */
   dim = 0;
-  private hemi = new HemisphereLight(0xb8e4ff, 0xb58a86, 1.75);
+  private hemi = new HemisphereLight(0xcfd4ff, 0xe0a8d8, 1.65);
   private sky = new Sky();
   private kit: Kit;
 
@@ -30,7 +30,7 @@ export class World {
     this.map = buildWorldMap();
     this.terrain = new Terrain(this.map);
     const { scene } = this, h = (x: number, z: number) => this.terrain.height(x, z);
-    scene.fog = new Fog(FOG, 95, 330);
+    scene.fog = new Fog(FOG, 95, 400);
     scene.add(this.hemi, this.sun, this.sun.target, this.sky);
     this.sun.castShadow = true;
     const cam = this.sun.shadow.camera;
@@ -56,11 +56,11 @@ export class World {
   /** `focus` stuurt de schaduwkaart mee met de camera. */
   update(dt: number, time: number, focus: Vector3) {
     shared.uTime.value = time;
-    this.sun.intensity = 3.5 - this.dim * 2.1; this.hemi.intensity = 1.75 - this.dim * 0.65;
+    this.sun.intensity = 2.95 - this.dim * 1.5; this.hemi.intensity = 1.65 - this.dim * 0.3;
     this.sky.update(time);
     for (const fn of this.kit.animations) fn(dt, time);
     const snap = 2, x = Math.round(focus.x / snap) * snap, z = Math.round(focus.z / snap) * snap;
     this.sun.target.position.set(x, focus.y, z);
-    this.sun.position.set(x - 34 * this.reach, focus.y + 62 * this.reach, z + 30 * this.reach);
+    this.sun.position.set(x - 46 * this.reach, focus.y + 56 * this.reach, z + 24 * this.reach);
   }
 }
