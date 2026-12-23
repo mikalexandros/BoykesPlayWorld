@@ -23,7 +23,7 @@ export const LENS = 36;
 /** Een stand als acht getallen: plek, kijkpunt, lens en rol. */
 type State = Float64Array;
 type Floor = ((x: number, z: number) => number) | null;
-const N = 8, state = (): State => new Float64Array(N), A = state(), B = state(), LIFT = new Float64Array(1);
+const N = 8, state = (): State => new Float64Array(N), A = state(), B = state(), LAST = state(), LIFT = new Float64Array(1);
 const write = (out: State, { pos, look, fov = LENS, roll = 0 }: Pose) => { out[0] = pos.x; out[1] = pos.y; out[2] = pos.z; out[3] = look.x; out[4] = look.y; out[5] = look.z; out[6] = fov; out[7] = roll; };
 const read = (s: State, to: Pose = { pos: new Vector3(), look: new Vector3() }): Pose => { to.pos.set(s[0], s[1], s[2]); to.look.set(s[3], s[4], s[5]); to.fov = s[6]; to.roll = s[7]; return to; };
 const apart = (a: State, b: State, at: number, bt = at) => Math.hypot(a[at] - b[bt], a[at + 1] - b[bt + 1], a[at + 2] - b[bt + 2]);
@@ -45,8 +45,8 @@ const CLEAR = 1.2;
 /** De camera staat iets later stil dan een vlucht duurt: wie daarna meteen verdergaat, ziet geen stop. */
 const TAIL = 1.16;
 
-/** Wat er van een afstand over is na een deel `t` van de tijd: vlotte start, lange uitloop. */
-const rest = (t: number) => { const w = t + 0.6 * t * (1 - t) ** 2; return 1 - w * w * w * (10 - 15 * w + 6 * w * w); };
+/** Wat er van een afstand over is na een deel `t` van de tijd. Met `haste` een vlottere start en langere uitloop. */
+const rest = (t: number, haste: number) => { const w = t + haste * t * (1 - t) ** 2; return 1 - w * w * w * (10 - 15 * w + 6 * w * w); };
 /** Hetzelfde voor de snelheid en versnelling die de camera al had. Alle drie eindigen zonder snelheid of versnelling. */
 const push = (t: number) => t * (1 - t) ** 3 * (1 + 3 * t), pull = (t: number) => t * t * (1 - t) ** 3 / 2;
 
@@ -129,7 +129,12 @@ class Rail {
     while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (way[mid] > want) hi = mid; else lo = mid; }
     return (lo + (want - way[lo]) / (way[hi] - way[lo])) / STEPS;
   }
-  sample(t: number, out: State) { if (this.live) this.at(this.along(this.pacing(clamp(t))), out); else trace(this.ride, t, out); }
+  sample(t: number, out: State) {
+    if (this.live) return this.at(this.along(this.pacing(clamp(t))), out);
+    trace(this.ride, t, out);
+    // Het laatste beeld valt meestal net na het eind: wie op snelheid blijft rijdt dan rechtdoor.
+    if (t > 1) { trace(this.ride, 1 - 1 / STEPS, LAST); for (let d = 0; d < N; d++) out[d] += (out[d] - LAST[d]) * (t - 1) * STEPS; }
+  }
 }
 
 /** Een lopende vlucht: `t` telt van 0 naar 1 op de tijdlijn van de aanroeper, in `total` seconden. `late` haalt het beeld in waarin hij begon. */
@@ -150,7 +155,7 @@ export class Rig {
   /** Het doel nu en in het vorige beeld, zijn geschatte snelheid, en de veer die het volgt. */
   private g = state(); private g0 = state(); private gv = state(); private s = state(); private sv = state();
   /** Rest van de vorige beweging: afstand, snelheid en versnelling. `t` telt in `span` seconden van 0 naar 1. */
-  private x0 = state(); private v0 = state(); private a0 = state(); private t = 1; private span = 1;
+  private x0 = state(); private v0 = state(); private a0 = state(); private t = 1; private span = 1; private haste = 0.6;
   private arc = state(); private rise: Float64Array[] | null = null; private up = 0; private upV = 0;
   private move: Move | null = null; private turn = 0;
   private stiffness = 3; private drift = 0; private sway = 0; private bank = 0;
@@ -197,7 +202,7 @@ export class Rig {
   private take(goal: () => Pose) { this.goal = goal; this.move = this.rise = null; this.arc.fill(0); this.gv.fill(0); return ++this.turn; }
   private start(total: number, tl: Timeline, rail: Rail | null, through = false) {
     const move: Move = this.move = { t: 0, late: 0, total, tl, rail, through };
-    void tl.tween(total, (t) => { move.t = Math.min(1, t + move.late); }, (t) => t);
+    void tl.tween(total + 1, (t) => { move.t = t * (total + 1) / total + move.late; }, (t) => t);
     return move;
   }
   /** Meteen op het doel, zonder iets mee te nemen. */
@@ -208,23 +213,24 @@ export class Rig {
   }
   /** Zonder nieuw doel: glijdt door in de richting waarin de camera ging en komt daar tot stilstand. */
   private coast() { for (let i = 0; i < N; i++) A[i] = this.c[i] + this.v[i] * 0.45; const at = read(A); this.take(() => at); this.aim(); }
-  /** Zonder vaste duur naar het doel van nu, in een tempo dat bij de afstand past. */
-  private aim(least = 0) {
+  /** Zonder vaste duur naar het doel van nu, in een tempo dat bij de afstand past. `dt` is de tijd sinds de camera voor het laatst bewoog. */
+  private aim(least = 0, dt = 0) {
     if (reducedMotion()) return this.jump();
     write(this.g, this.goal());
     const far = apart(this.g, this.c, 0), seconds = Math.max(least, 4.2 / this.stiffness * (1 + Math.min(0.5, far / 160)));
-    this.settle(seconds);
+    this.settle(seconds, 1, dt);
     if (far > 12) this.bend(Math.min(5, far * 0.06), seconds);
   }
   /** De veer staat meteen bij het doel; wat de camera daarvan scheelt, in plek, snelheid en versnelling, sterft in `seconds` uit. */
-  private settle(seconds: number, speed = 1) {
+  private settle(seconds: number, speed = 1, dt = 0) {
     const { c, v, a, g, gv, x0, v0, a0 } = this, calm = Math.min(1, RUN * speed / (Math.hypot(v[0], v[1], v[2]) || 1)); let far = 0, toward = 0;
     this.g0.set(g); this.s.set(g); this.sv.set(gv);
-    for (let i = 0; i < N; i++) { x0[i] = c[i] - g[i]; v0[i] = (v[i] * calm - gv[i]) / speed; a0[i] = a[i] * calm / (speed * speed); }
+    for (let i = 0; i < N; i++) { x0[i] = c[i] - g[i] + gv[i] * dt; v0[i] = (v[i] * calm - gv[i]) / speed; a0[i] = a[i] * calm / (speed * speed); }
     x0[1] -= this.up; v0[1] -= this.upV / speed;
     for (let i = 0; i < 3; i++) { far += x0[i] * x0[i]; toward -= x0[i] * v0[i]; }
     // Wie met vaart op zijn doel af gaat moet eerder klaar zijn, anders schiet hij erlangs.
     this.span = far > 1e-4 && toward > 0 ? Math.min(seconds, Math.max(0.4, 2 * far / toward)) : seconds;
+    this.haste = 0.6 * (1 - clamp(toward * this.span / (2 * far + 1e-4)));
     for (let i = 0; i < N; i++) { const T = this.span * SHARE[i]; v0[i] *= T; a0[i] *= T * T; }
     this.t = 0;
   }
@@ -247,13 +253,14 @@ export class Rig {
     const need = Array.from({ length: LOOKS + 1 }, (_, i) => { at(i / LOOKS, A); return i % LOOKS ? Math.max(0, floor(A[0], A[2]) + CLEAR + 0.4 - A[1]) : 0; });
     if (!need.some((n) => n > 0)) return;
     let r = need.map((_, i) => Math.max(...need.map((n, j) => (Math.abs(i - j) < 11 ? n * Math.cos((i - j) / 22 * Math.PI) ** 2 : 0))));
-    for (let k = 0; k < 4; k++) r = r.map((v, i) => (i % LOOKS ? Math.max(need[i], (r[i - 1] + 2 * v + r[i + 1]) / 4) : 0));
-    this.rise = r.map((v) => Float64Array.of(v));
+    for (let k = 0; k < 12; k++) r = r.map((v, i) => (i % LOOKS ? (r[i - 1] + 2 * v + r[i + 1]) / 4 : 0));
+    const more = Math.max(...need.map((n, i) => (n ? n / r[i] : 0)));
+    this.rise = r.map((v) => Float64Array.of(v * more));
   }
 
   /** Volgpunt plus de rest van de vorige beweging, op tijd `t` van de overgang. */
   private sum(t: number, base: State, out: State) {
-    const { x0, v0, a0, arc } = this, r = rest(t), p = push(t), q = pull(t), k = 4 * r * (1 - r), u = Math.min(1, t / SHARE[3]), ru = rest(u), pu = push(u), qu = pull(u);
+    const { x0, v0, a0, arc, haste } = this, r = rest(t, haste), p = push(t), q = pull(t), k = 4 * r * (1 - r), u = Math.min(1, t / SHARE[3]), ru = rest(u, haste), pu = push(u), qu = pull(u);
     for (let i = 0; i < N; i++) out[i] = base[i] + arc[i] * k + (SHARE[i] < 1 ? x0[i] * ru + v0[i] * pu + a0[i] * qu : x0[i] * r + v0[i] * p + a0[i] * q);
   }
 
@@ -282,7 +289,7 @@ export class Rig {
     const { g, g0, gv, s, sv, move } = this, hop = beyond(g, g0, RUN * dt);
     if (hop && !move?.rail && beyond(g, g0, LEAP)) {
       this.move = this.rise = null; this.arc.fill(0);
-      return this.aim(move ? move.total * (1 - move.t) / move.tl.speed : 0);
+      return this.aim(move ? move.total * (1 - move.t) / move.tl.speed : 0, dt);
     }
     if (dt <= 1e-5) return;
     const steps = Math.ceil(dt * 120), h = dt / steps, calm = reducedMotion() ? 0 : 1;
