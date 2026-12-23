@@ -1,9 +1,12 @@
 import { ROSTER, characterById } from '../characters/roster';
 import { changeSettings, settings, type Quality } from '../core/settings';
 import { audio } from '../core/audio';
+import type { Board } from '../game/board';
+import { Room, ROOM_ERRORS } from '../net/room';
+import { cleanCode } from '../net/wire';
 import { button, h, panel, pebbleButton } from './dom';
 
-export type Screen = 'menu' | 'characters' | 'online' | 'settings' | 'setup';
+export type Screen = 'menu' | 'characters' | 'online' | 'settings' | 'setup' | 'room';
 export type Portraits = Record<string, string>;
 type Go = (s: Screen) => void;
 
@@ -20,12 +23,66 @@ export function menuScreen(go: Go) {
       pebbleButton('settings', 'Settings', () => go('settings'))));
 }
 
-export function onlineScreen(go: Go) {
-  return h('section', { class: 'screen center' }, panel('',
-    h('h2', {}, 'Online'),
-    h('p', {}, 'Online kamers zijn er nog niet. De spelregels draaien al los van het beeld, zodat een server ze straks kan overnemen.'),
-    h('p', {}, 'Samen spelen kan nu al: met z\'n vieren om de beurt op één apparaat.'),
-    h('div', { class: 'row' }, button('Speel op dit apparaat', () => { changeSettings({ humans: [true, true, true, true] }); go('setup'); }, 'primary'), back(go))));
+const errorText = (e: unknown) => (typeof e === 'string' && e in ROOM_ERRORS ? ROOM_ERRORS[e as keyof typeof ROOM_ERRORS] : ROOM_ERRORS['geen-verbinding']);
+
+/** Kamer maken of meedoen met een code. `invite` is een code uit een gedeelde link; die verbindt meteen. */
+export function onlineScreen(go: Go, board: Board, enter: (r: Room) => void, invite: string) {
+  const note = h('p', { class: 'note', role: 'status' });
+  const code = h('input', { type: 'text', class: 'code', maxlength: 4, placeholder: 'ABCD', 'aria-label': 'Kamercode', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', value: invite });
+  const name = h('input', { type: 'text', class: 'name', maxlength: 12, placeholder: characterById(settings.characters[0]).name, 'aria-label': 'Jouw naam', autocomplete: 'nickname', value: settings.nickname, onchange: () => changeSettings({ nickname: name.value.trim() }) });
+  let busy = false, gone = false;
+  const attempt = async (text: string, connect: () => Promise<Room>) => {
+    if (busy) return;
+    changeSettings({ nickname: name.value.trim() });
+    busy = true; root.classList.add('busy'); note.className = 'note'; note.textContent = text;
+    try { const r = await connect(); if (gone) r.leave(); else enter(r); }
+    catch (e) { note.classList.add('bad'); note.textContent = errorText(e); }
+    busy = false; root.classList.remove('busy');
+  };
+  const join = () => { const c = cleanCode(code.value); if (c.length < 4) { note.classList.add('bad'); note.textContent = 'Een kamercode heeft vier letters.'; code.focus(); return; } void attempt(`Kamer ${c} zoeken…`, () => Room.join(c)); };
+  code.addEventListener('input', () => { code.value = cleanCode(code.value); });
+  code.addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
+  const root = h('section', { class: 'screen center online' }, panel('', h('h2', {}, 'Samen online'),
+    h('p', {}, 'Ieder op een eigen apparaat, rechtstreeks met elkaar verbonden. Lege plekken worden bots.'),
+    h('label', { class: 'field' }, h('span', {}, 'Jouw naam'), name),
+    h('div', { class: 'ways' },
+      h('div', { class: 'way' }, h('strong', {}, 'Nieuwe kamer'), h('p', {}, 'Je krijgt een code om te delen.'), button('Maak een kamer', () => void attempt('Kamer openen…', () => Room.create(board)), 'primary')),
+      h('div', { class: 'way' }, h('strong', {}, 'Meedoen'), code, button('Ga naar binnen', join, 'primary'))),
+    note, h('div', { class: 'row' }, button('Terug', () => { gone = true; go('menu'); }, 'back', { 'data-back': true }))));
+  root.addEventListener('melding', (e) => { note.classList.add('bad'); note.textContent = (e as CustomEvent<string>).detail; });
+  if (invite) queueMicrotask(join);
+  return root;
+}
+
+/** Wachtkamer: code delen, personage kiezen, en de host start. */
+export function roomScreen(go: Go, portraits: Portraits, room: Room) {
+  const { code } = room.state, link = `${location.origin}${location.pathname}?kamer=${code}`;
+  const slots = h('div', { class: 'slots' }), foot = h('div', { class: 'row' }), rules = h('div', {});
+  const share = button('Deel de link', async () => {
+    try { if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: 'boykesPlayWorld', text: `Speel mee! Kamer ${code}`, url: link }); else { await navigator.clipboard.writeText(link); share.textContent = 'Link gekopieerd'; setTimeout(() => { share.textContent = 'Deel de link'; }, 1800); } }
+    catch { /* delen afgebroken */ }
+  }, 'small');
+  let count = 0;
+  const draw = () => {
+    const { seats, tileEffects, playing } = room.state, people = seats.filter((s) => s.human).length;
+    if (count && people !== count) audio.play(people > count ? 'join' : 'leave');
+    count = people;
+    slots.replaceChildren(...seats.map((s, i) => {
+      const c = characterById(s.character), me = i === room.you;
+      // Alleen personages die niet van een medespeler zijn.
+      const next = () => { const free = ROSTER.filter((r) => r.id === s.character || !seats.some((o) => o.human && o.character === r.id)), to = free[(free.findIndex((r) => r.id === s.character) + 1) % free.length].id; assignCharacter(0, to); audio.play('letter', i); room.change({ name: settings.nickname, character: to }); };
+      return h('div', { class: `slot ${s.human ? 'taken' : 'open'} ${me ? 'me' : ''}`, style: `--c:${c.color}` },
+        h('button', { type: 'button', class: 'face', disabled: !me, 'aria-label': me ? `Jij bent ${c.name}. Ander personage kiezen` : s.name, onclick: next }, portrait(portraits, s.character)),
+        h('strong', {}, s.name), h('small', {}, me ? 'Jij' : s.human ? (i === 0 ? 'Host' : 'Speler') : 'Bot (plek vrij)'));
+    }));
+    rules.replaceChildren(room.host
+      ? h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: tileEffects, onchange: (e) => room.setEffects((e.target as HTMLInputElement).checked) }), h('span', {}, 'Stroming en gladde plekken op de zijroutes'))
+      : h('p', { class: 'note' }, playing ? 'De vorige race loopt nog bij de host.' : 'De host start de race.'));
+    foot.replaceChildren(...(room.host ? [button('Start de race', () => room.start(), 'primary large', { 'data-start': true })] : []), button('Kamer verlaten', () => go('menu'), 'back', { 'data-back': true }));
+  };
+  room.onChange = draw; draw();
+  return h('section', { class: 'screen center room' }, panel('wide', h('div', { class: 'roomcode' }, h('span', {}, 'Kamer'), h('b', {}, code), share),
+    h('p', {}, 'Laat je vrienden deze code invullen of deel de link. Tik op je eigen gezicht voor een ander personage.'), slots, rules, foot));
 }
 
 export function settingsScreen(go: Go) {

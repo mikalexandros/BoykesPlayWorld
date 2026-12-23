@@ -1,0 +1,21 @@
+/* Minigames: uitleg, aftellen, standen en de grote speelknoppen */
+.mini { position: fixed; inset: 0; pointer-events: none; }
+.mini button, .mini.live .mini-pad { pointer-events: auto; }
+.mini-pills { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 0; right: 0; display: flex; justify-content: center; gap: 12px; padding: 0 var(--pad); }
+.mini-pill { display: flex; align-items: center; gap: 8px; padding: 5px 16px 5px 5px; border-radius: 30px; background: var(--pearl); box-shadow: 0 0 0 3px var(--c), var(--lift); }
+.mini-pill img { width: 40px; height: 40px; border-radius: 50%; } .mini-pill b { font: 400 19px/1 var(--display); }
+.mini-center { position: absolute; inset: 0; display: grid; place-items: center; }
+.mini-card { width: min(480px, calc(100vw - 32px)); display: grid; justify-items: center; gap: 12px; padding: 26px; text-align: center; border-radius: 44px; background: var(--pearl); box-shadow: 0 26px 60px rgb(74 30 92 / .38); }
+.mini-faces { display: flex; align-items: center; gap: 14px; } .mini-face { display: grid; justify-items: center; } .mini-face .medal { width: 68px; }
+.mini-shout { font: 400 clamp(90px, 24vmin, 200px)/1 var(--display); color: #fff; -webkit-text-stroke: 14px var(--rose); paint-order: stroke fill; }
+.mini-pads { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 12px; padding: 0 var(--pad) max(18px, env(safe-area-inset-bottom)); justify-content: center; opacity: 0; }
+.mini.live .mini-pads { opacity: 1; }
+.mini-pad { flex: 1; max-width: 340px; min-height: 92px; display: flex; align-items: center; justify-content: center; gap: 12px; border-radius: 40px; background: var(--c); color: #fff; touch-action: none; }
+.mini-pad img { width: 46px; border-radius: 50%; } .mini-pad strong { font: 400 30px/1 var(--display); }
+.curtain { position: fixed; inset: 0; z-index: 9; background: linear-gradient(#58c6d4, #ffbfa8); animation: drop .48s both ease-in; } .curtain.out { transition: transform .55s; transform: translateY(-100%); }
+@keyframes drop { from { transform: translateY(100%); } }
+/* Duel en schatschelpen op het bord */
+.rivals, .treasure { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; width: min(620px, 100%); } .rivals p, .treasure p { grid-column: 1/-1; justify-self: center; padding: 9px 24px; border-radius: 24px; background: var(--pearl); }
+.rival { display: grid; justify-items: center; gap: 4px; padding: 14px; border-radius: 34px; background: var(--pearl); box-shadow: 0 0 0 4px var(--c), var(--lift); } .rival .medal { width: 78px; }
+.shell { position: relative; display: grid; place-items: center; } .shell svg { width: 100%; } .shell b { position: absolute; font: 400 40px/1 var(--display); } .shell.other { opacity: .5; }
+.wait { padding: 12px 26px; border-radius: 26px; background: var(--pearl); box-shadow: var(--lift); }

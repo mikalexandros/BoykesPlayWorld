@@ -10,6 +10,15 @@ const MELODY: (number | null)[] = [
 const CHORDS = [[48, 64, 67], [53, 65, 69], [55, 62, 71], [48, 64, 67], [57, 64, 72], [53, 65, 69], [55, 65, 71], [48, 64, 67]];
 const hz = (n: number) => 440 * 2 ** ((n - 69) / 12);
 
+export type Track = 'menu' | 'board' | 'mini' | 'win';
+export type Sound = 'hover' | 'click' | 'hop' | 'dice' | 'hit' | 'boost' | 'slip' | 'win' | 'letter' | 'turn'
+  /** Rad: aanzwengelen, een pin die langs de wijzer tikt, stilvallen op een vak. */
+  | 'whoosh' | 'tick' | 'land'
+  /** Minigames: aftellen, start, sprong, plons, klimtik (pitch 0-1 = hoogte), dreun, gemikt (pitch 0-3 = punten), gevangen, goud, uitslag. */
+  | 'count' | 'go' | 'jump' | 'splash' | 'climb' | 'bonk' | 'aim' | 'catch' | 'gold' | 'fanfare'
+  /** Schatschelp open, iemand komt de kamer binnen, iemand valt weg. */
+  | 'chest' | 'join' | 'leave';
+
 class Audio {
   private ctx: AudioContext | null = null;
   private music!: GainNode; private fx!: GainNode; private noise!: AudioBuffer;
@@ -62,7 +71,10 @@ class Audio {
     s.connect(f).connect(g).connect(out); s.start(t, Math.random() * 0.2, len + 0.02);
   }
 
-  play(name: 'hover' | 'click' | 'hop' | 'dice' | 'hit' | 'boost' | 'slip' | 'win' | 'letter' | 'turn', pitch = 0) {
+  /** Welke muziek er speelt. */
+  scene(_track: Track) {}
+
+  play(name: Sound, pitch = 0) {
     if (!this.ctx || this.ctx.state !== 'running' || settings.effects === 0) return;
     const t = this.ctx.currentTime, o = this.fx;
     switch (name) {
