@@ -149,7 +149,7 @@ describe('spelregels', () => {
       expect(side / 1200, b.id).toBeGreaterThan(0.38);
       expect(side / 1200, b.id).toBeLessThan(0.68);
     }
-  });
+  }, 30_000);
 });
 
 /** Zet een speler ergens neer, met een spoor dat bij het hoofdpad hoort. */

@@ -105,4 +105,4 @@ const vang: Song = {
   ],
 };
 
-export const MINIS: Record<MiniId, Song> = { golf, palm, parel, vang };
+export const MINIS: Record<MiniId, Song> = { golf, palm, parel, vang, perron: vang, koffer: golf, trommel: vang, ballon: palm };

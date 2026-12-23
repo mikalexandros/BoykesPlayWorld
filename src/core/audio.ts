@@ -36,7 +36,7 @@ const FADE = 0.8;
 const MUSIC_LEVEL = 0.62, EFFECTS_LEVEL = 1, AMBIENCE_LEVEL = 0.3;
 /** Waar je vanuit een gebied naartoe loopt: dat bandje wordt alvast uitgerekend. */
 const NEXT: Partial<Record<Place, Place>> = { strand: 'jungle', jungle: 'kloof', kloof: 'grot', grot: 'eilanden', eilanden: 'top' };
-const GROUND: Record<MiniId, Place> = { golf: 'strand', palm: 'jungle', parel: 'onderwater', vang: 'feest' };
+const GROUND: Record<MiniId, Place> = { golf: 'strand', palm: 'jungle', parel: 'onderwater', vang: 'feest', perron: 'strand', koffer: 'eilanden', trommel: 'strand', ballon: 'top' };
 /** Waar het lied begint: in de aanloop, bij het thema, of bij het deel voor na afloop. */
 type Phase = 'aanloop' | 'thema' | 'rust';
 
