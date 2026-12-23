@@ -2,8 +2,9 @@ import { reducedMotion } from '../core/settings';
 import type { GameId, MinigameSetup, Outcome, Placing } from '../game/minigame-rules';
 import { button, h, svg } from '../ui/dom';
 import type { Portraits } from '../ui/screens';
-import { CATALOG, MODE_NAME, TEAMS } from './catalog';
-import type { Controls, Hint } from './input';
+import { CATALOG, MODE_NAME, reason, TEAMS } from './catalog';
+import type { Controls } from './input';
+import type { Hint } from './keys';
 import type { Goal, LiveSeat } from './sim';
 import { Synth } from './synth';
 import type { Cast, GameMeta } from './types';
@@ -75,6 +76,9 @@ export class MiniUi {
     const live = (fn: () => void) => () => { if (this.root.isConnected) fn(); else ends.abort(); }, refit = live(() => fitCard(el));
     this.box.replaceChildren(el); this.hud.toggleAttribute('inert', true);
     refit(); addEventListener('resize', refit, { signal }); document.fonts.addEventListener('loadingdone', refit, { signal });
+    // Een controller meldt zich pas bij de eerste druk; de uitleg past zich daar meteen op aan.
+    const relearn = live(() => { if (this.controls) el.querySelector('.mg-hints')?.replaceWith(this.hints(this.controls)); refit(); });
+    for (const k of ['gamepadconnected', 'gamepaddisconnected']) addEventListener(k, relearn, { signal });
     // Vóór de speltoetsen langs: Enter en spatie bedienen hier het venster en mogen daarna niet alsnog als sprong of druk in het spel belanden.
     addEventListener('keydown', (e) => {
       if (!this.root.isConnected || !['Enter', 'NumpadEnter', 'Space'].includes(e.code)) return;
@@ -144,13 +148,13 @@ export class MiniUi {
 
   /**
    * Bedieningsuitleg met toetsdoppen of gebaren. Bij meer mensen is het een tabel: per actie een rij, per speler een kolom.
-   * Heeft iedereen dezelfde bediening, dan staat die er één keer.
+   * Heeft iedereen dezelfde bediening, dan staat die er één keer. Doet de uitdager iets anders met zijn stick, dan staat het bij elke speler zelf.
    */
   private hints(controls: Controls) {
-    const list = controls.hints(), text = list.map((x) => JSON.stringify(x.lines)), same = list.length > 1 && text.every((t) => t === text[0]), many = list.length > 1 && !same;
+    const list = controls.hints(), text = list.map((x) => JSON.stringify(x.lines)), same = list.length > 1 && text.every((t) => t === text[0]), many = list.length > 1 && !same, own = many && list.some((x) => x.lines.some((l, i) => l.does !== list[0].lines[i].does));
     const caps = (l: Hint) => h('span', { class: 'mg-caps', 'aria-hidden': 'true' }, ...(l.caps ?? []).flatMap((set, i) => [i ? h('small', {}, 'of') : null, h('span', { class: set.length === 4 ? 'cross' : '' }, ...set.map((k) => h('kbd', {}, k)))]), l.icon ? gesture(l.icon) : null);
-    const keys = ({ cast, lines }: { cast: Cast; lines: Hint[] }) => h('div', { class: 'mg-keys', style: `--c:${cast.color}` }, list.length > 1 ? h('span', {}, same ? lines[0]?.icon === 'stick' ? 'Ieder een eigen stick' : 'Ieder eigen knoppen' : cast.name) : null, ...lines.map((l) => h('p', {}, h('span', { class: 'sr' }, `${l.key}: `), caps(l), h('span', { class: many ? 'sr' : '' }, l.does))));
-    return h('div', { class: `mg-hints${many ? ' many' : ''}`, style: `--k:${list.length};--rows:${(list[0]?.lines.length ?? 0) + 1}` }, many ? h('div', { class: 'mg-keys mg-does', 'aria-hidden': 'true' }, ...list[0].lines.map((l) => h('p', {}, l.does))) : null, ...(same ? list.slice(0, 1) : list).map(keys), list.length ? null : h('p', { class: 'mg-watch' }, this.online ? 'Jij kijkt deze keer: moedig ze aan!' : 'Alleen bots: kijk en moedig aan.'));
+    const keys = ({ cast, lines }: { cast: Cast; lines: Hint[] }) => h('div', { class: 'mg-keys', style: `--c:${cast.color}` }, list.length > 1 ? h('span', {}, same ? lines[0]?.icon === 'stick' ? 'Ieder een eigen stick' : 'Ieder eigen knoppen' : cast.name) : null, ...lines.map((l) => h('p', {}, h('span', { class: 'sr' }, `${l.key}: `), caps(l), h('span', { class: many && !own ? 'sr' : '' }, l.does))));
+    return h('div', { class: `mg-hints${many ? ' many' : ''}${own ? ' own' : ''}`, style: `--k:${list.length};--rows:${(list[0]?.lines.length ?? 0) + 1}` }, many && !own ? h('div', { class: 'mg-keys mg-does', 'aria-hidden': 'true' }, ...list[0].lines.map((l) => h('p', {}, l.does))) : null, ...(same ? list.slice(0, 1) : list).map(keys), list.length ? null : h('p', { class: 'mg-watch' }, this.online ? 'Jij kijkt deze keer: moedig ze aan!' : 'Alleen bots: kijk en moedig aan.'));
   }
 
   /** Uitlegkaart: in één oogopslag het doel, wie tegen wie en de knoppen; de spelregels zitten achter een knop. `auto` start vanzelf, `back` geeft een weg terug bij los spelen. */
@@ -219,17 +223,11 @@ export class MiniUi {
   playing(on: boolean) { this.root.classList.toggle('playing', on); }
 
   /** Kop boven de uitslag. */
-  static headline(setup: MinigameSetup, o: Outcome, cast: Cast[]) {
-    if (o.success !== null) return o.success ? 'Samen gelukt!' : 'Net niet gelukt';
+  private headline(o: Outcome) {
+    const { lastGoal: goal } = this;
+    if (o.success !== null) return o.success ? 'Samen gelukt!' : goal && goal.value < goal.target * 0.75 ? 'Niet gelukt' : 'Net niet gelukt';
     if (o.winner === null) return 'Gelijkspel!';
-    const team = TEAMS[setup.mode]?.[o.winner];
-    return `${team ? team.name : cast[o.placings[0].seat].name} wint!`;
-  }
-
-  /** Eén zin die uitlegt hoe de uitslag tot stand komt; alleen als dat niet vanzelf spreekt. */
-  private moral(o: Outcome, practice: boolean) {
-    const { setup } = this, rest = setup.mode === 'coop' ? 'Samen gespeeld, dus iedereen krijgt hetzelfde.' : TEAMS[setup.mode] ? (o.winner === null ? 'De teams staan gelijk, dus je eigen punten tellen.' : 'Eerst telt het team, daarna je eigen punten.') : '';
-    return practice && setup.mode === 'coop' ? '' : rest;
+    return `${TEAMS[this.setup.mode]?.[o.winner].name ?? this.cast[o.placings[0].seat].name} wint!`;
   }
 
   /** Zet op het bord: vakjes met een pion die er straks overheen huppelt. */
@@ -262,7 +260,7 @@ export class MiniUi {
    * Een druk of tik maakt het verhaal meteen af; de knop om door te gaan verschijnt pas aan het eind, zodat niemand er per ongeluk doorheen drukt.
    */
   results(o: Outcome, opt: { practice: boolean; /** Na zoveel milliseconden gaat het vanzelf verder; 0 wacht op een druk. */ auto: number; /** Op het moment dat de winnaar bekend wordt. */ climax?: () => void }): Promise<'next' | 'again'> {
-    const { setup, cast } = this, coop = o.success !== null, teams = TEAMS[setup.mode], grouped = !!teams && o.winner !== null, wheel = setup.prize !== 'steps';
+    const { setup, cast } = this, humans = cast.filter((c) => c.human).length, coop = o.success !== null, teams = TEAMS[setup.mode], grouped = !!teams && o.winner !== null, wheel = setup.prize !== 'steps';
     return new Promise((done) => {
       let over = false, fast = this.still, timer = 0, rush = () => {};
       const rushed = new Promise<void>((r) => { rush = () => { fast = true; card.classList.add('fast'); r(); }; }), beat = (ms: number) => (fast ? Promise.resolve() : Promise.race([pause(ms), rushed]));
@@ -273,7 +271,7 @@ export class MiniUi {
         const badge = opt.practice || coop || wheel ? null : this.steps(p.steps, c);
         const el = h('li', { class: first ? 'first' : '', style: `--c:${c.color};--t:${c.teamColor};--w:${p.score / 1000}` },
           h('i', { class: 'mg-place', 'data-place': p.place }, coop ? '' : `${p.place}e`), h('span', { class: 'mg-face' }, h('img', { src: this.portraits[c.def.id], alt: '' }), first ? crown() : null),
-          h('div', { class: 'mg-who' }, h('strong', {}, c.name), h('div', { class: 'mg-score' }, h('i', {}))), points, badge);
+          h('div', { class: 'mg-who' }, h('div', {}, h('strong', {}, c.name), c.human && humans === 1 ? h('em', { class: 'mg-me' }, 'jij') : null), h('div', { class: 'mg-score' }, h('i', {}))), points, badge);
         return { p, el, points, badge };
       });
       const group = (t: number) => { const total = h('b', {}, '0'), own = rows.filter((r) => r.p.team === t); return { t, own, total, el: h('section', { class: `mg-group${t === o.winner ? ' first' : ''}`, style: `--t:${teams![t].color}` }, h('header', {}, h('span', {}, teams![t].name), total), h('ol', {}, ...own.map((r) => r.el))) }; };
@@ -282,8 +280,8 @@ export class MiniUi {
       // Van het rad: alleen wie draaide kan iets winnen, en dat is geen stap maar een schatschelp.
       const badge = opt.practice ? null : wheel ? h('div', { class: 'mg-shared' }, h('strong', {}, host?.name ?? ''), h('span', { class: `mg-steps mg-chest ${o.hostWon ? 'up' : 'none'}`, style: '--n:0' }, svg('0 0 48 44', 'mg-shell', SHELL), h('span', {}, o.hostWon ? 'opent een schatschelp!' : 'krijgt deze keer geen schat')))
         : shared ? h('div', { class: 'mg-shared' }, h('strong', {}, 'Iedereen'), this.steps(shared.steps, null)) : null;
-      const meter = goal ? h('div', { class: 'mg-goal mg-meter' }, h('span', {}, `${goal.label}: ${Math.round(goal.value)} van ${Math.round(goal.target)}`), h('div', { class: 'mg-bar' }, h('i', { style: `--to:${goal.value / max * 100}%` }), h('b', { style: `left:${goal.target / max * 100}%` }))) : null;
-      const title = h('h2', { class: 'mg-fit', 'aria-live': 'polite' }, coop ? 'Is het gelukt?' : teams ? 'Welk team wint?' : 'En de winnaar is…'), moral = this.moral(o, opt.practice);
+      const reached = h('b', {}, '0'), meter = goal ? h('div', { class: 'mg-goal mg-meter' }, h('span', {}, `${goal.label}: `, reached, ` van ${Math.round(goal.target)}`), h('div', { class: 'mg-bar' }, h('i', { style: `--to:${goal.value / max * 100}%` }), h('b', { style: `left:${goal.target / max * 100}%` }))) : null;
+      const title = h('h2', { class: 'mg-fit', 'aria-live': 'polite' }, coop ? 'Is het gelukt?' : teams ? 'Welk team wint?' : 'En de winnaar is…'), moral = reason(setup, o, opt.practice);
       const main = opt.practice ? button('Nog een keer', end('again'), 'primary') : button('Terug naar het bord', end('next'), 'primary', { 'data-back': true });
       const card = h('article', { class: `mg-results${this.still ? ' fast' : ''}`, 'data-kind': setup.mode }, title,
         meter, ...(grouped ? groups.map((g) => g.el) : [h('ol', { style: `--k:${rows.length}` }, ...rows.map((r) => r.el))]), badge,
@@ -301,14 +299,16 @@ export class MiniUi {
       void (async () => {
         const crowned = coop ? [] : rows.filter((r) => (grouped ? r.p.team === o.winner : r.p.place === 1)), rest = rows.filter((r) => !crowned.includes(r)).reverse();
         await beat(480);
-        card.classList.add('fill');
+        card.classList.add('fill'); if (goal) this.tally(reached, Math.round(goal.value), 1500, () => fast);
         for (const [i, r] of rest.entries()) { if (over) return; show(r); this.fx.fx('thud', i * 2); await beat(coop ? 260 : 430); }
         if (!coop) card.classList.add('tense');
         await beat(coop ? 700 : 620);
         for (const r of [...crowned].reverse()) { if (over) return; show(r); this.fx.fx('thud', 8); if (r !== crowned[0]) await beat(300); }
+        // Eerst staan alle punten stil, dan pas valt de naam van de winnaar.
+        if (!coop) await beat(700);
         if (over || !card.isConnected) return;
         card.classList.remove('tense'); card.classList.add('told', coop ? (o.success ? 'won' : 'lost') : o.winner === null ? 'tied' : 'won');
-        title.textContent = MiniUi.headline(setup, o, cast); fitCard(card); this.bump(title, 1.14);
+        title.textContent = this.headline(o); fitCard(card); this.bump(title, 1.14);
         opt.climax?.(); if (o.success !== false) { this.fx.fx('go'); const bits = fast ? null : this.confetti(38, [...this.meta.colors, '#fff', ...cast.map((c) => c.color)]); if (bits) this.box.append(bits); }
         await beat(coop ? 500 : 750);
         for (const b of [...rows.map((r) => r.badge), badge?.querySelector<HTMLElement>('.mg-steps') ?? null]) if (b) { if (over) return; this.hop(b); await beat(150); }
@@ -334,13 +334,16 @@ function fit(el: HTMLElement, scale: number) {
   if (k < 0.62 && /\s/.test(el.textContent ?? '')) { el.classList.add('two'); k = Math.min(0.8, share()); }
   if (k * scale < 1) el.style.fontSize = `${Math.floor(parseFloat(getComputedStyle(el).fontSize) * k * scale * 0.985)}px`;
 }
-/** Past een heel venster op het scherm: eerst de titel, en als het dan nog te hoog is krimpt alles een beetje mee. Scrollen hoeft zo nooit. */
+/**
+ * Past een heel venster op het scherm: eerst de titel, en als het dan nog te hoog is krimpt alles een beetje mee. Scrollen hoeft zo nooit.
+ * De hoogte komt uit de plek van de onderdelen en niet uit `scrollHeight`, want daarin telt een knop die nog aan komt vliegen ook mee.
+ */
 function fitCard(card: HTMLElement) {
   card.style.fontSize = '';
-  const base = parseFloat(getComputedStyle(card).fontSize), titles = card.querySelectorAll<HTMLElement>('.mg-fit');
+  const base = parseFloat(getComputedStyle(card).fontSize), high = () => Math.max(...[...card.children].map((e) => (e as HTMLElement).offsetTop + (e as HTMLElement).offsetHeight)) + parseFloat(getComputedStyle(card).paddingBottom), titles = card.querySelectorAll<HTMLElement>('.mg-fit');
   for (let s = 1; s > 0.66; s -= 0.04) {
     if (s < 1) card.style.fontSize = `${base * s}px`;
     titles.forEach((t) => fit(t, s));
-    if (card.scrollHeight <= card.clientHeight + 1) return;
+    if (high() <= card.clientHeight + 1) return;
   }
 }

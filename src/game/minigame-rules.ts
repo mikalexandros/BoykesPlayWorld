@@ -63,12 +63,14 @@ function shuffle<T>(list: readonly T[], random: () => number): T[] {
   return a;
 }
 
-/** Trekt de volgende game uit een zak met alle games, zodat je ze allemaal ziet voordat er één terugkomt. Past `bag` aan. */
-export function drawGame(bag: GameId[], random: () => number, last?: AnyGame | null): GameId {
-  // Nooit twee keer dezelfde achter elkaar, ook niet als het rad er een tussendoor koos.
-  if (bag.every((g) => g === last)) bag.unshift(...shuffle(GAMES, random));
-  let i = bag.length - 1; while (bag[i] === last) i--;
-  return bag.splice(i, 1)[0];
+/**
+ * Kiest de volgende game uit een zak, zodat je ze allemaal ziet voordat er één terugkomt, en nooit twee keer dezelfde achter elkaar.
+ * Vult een lege zak weer met `games`; wie kiest haalt de game er daarna zelf uit. `pick` geeft een geheel getal onder n.
+ */
+export function drawGame<G extends AnyGame>(bag: G[], games: readonly G[], pick: (n: number) => number, last: AnyGame | null): G {
+  if (bag.every((g) => g === last)) bag.splice(0, bag.length, ...games);
+  const free = bag.filter((g) => g !== last);
+  return free[pick(free.length)];
 }
 
 export interface DrawOptions<G extends AnyGame> { game: G; mode?: Mode; prize?: Prize; /** Gekozen tegenstander bij een duel. */ opponent?: number }
@@ -77,8 +79,10 @@ export interface DrawOptions<G extends AnyGame> { game: G; mode?: Mode; prize?: 
 export function drawMinigame<G extends AnyGame>(random: () => number, playerCount: number, host: number, { game, mode, prize = 'steps', opponent }: DrawOptions<G>): MinigameSetup<G> {
   const modes = modesFor(playerCount);
   if (!mode) {
-    let r = random() * modes.reduce((s, m) => s + WEIGHTS[m], 0);
-    mode = modes.find((m) => (r -= WEIGHTS[m]) < 0) ?? modes[0];
+    // Met zijn tweeën is een duel meteen ook iedereen tegen iedereen.
+    const weight = (m: Mode) => WEIGHTS[m] + (m === 'duel' && playerCount === 2 ? WEIGHTS.ffa : 0);
+    let r = random() * modes.reduce((s, m) => s + weight(m), 0);
+    mode = modes.find((m) => (r -= weight(m)) < 0) ?? modes[0];
   } else if (!modes.includes(mode)) mode = modes[0];
   const all = Array.from({ length: playerCount }, (_, i) => i), others = shuffle(all.filter((p) => p !== host), random);
   let players = all, teams = all.map((_, i) => i);
@@ -100,7 +104,8 @@ export function validResult({ players, teams, mode }: MinigameSetup, r: MiniResu
     && (mode !== 'coop' || typeof r.success === 'boolean');
 }
 
-const better = (a: SeatResult, b: SeatResult) => b.score - a.score || b.tie - a.tie;
+/** Wat op het scherm gelijk staat, telt ook als gelijk; dan beslist `tie`. */
+const better = (a: SeatResult, b: SeatResult) => Math.round(b.score) - Math.round(a.score) || b.tie - a.tie;
 
 /**
  * Maakt van punten een uitslag. In teams gaat het winnende team in zijn geheel voor; binnen een team telt de eigen score.
@@ -128,13 +133,16 @@ export function rankMinigame(setup: MinigameSetup, result: MiniResult): Outcome 
   return { placings, teamScores, winner: tied ? null : first.team, hostWon: placings.some((p) => p.player === host && (p.place === 1 || p.team === first.team)), success: null };
 }
 
-/** Verdeelt minigamevakjes willekeurig over het bord: nooit op een bijzonder vakje, vlak na de start, vlak voor de finish of naast elkaar. */
+/**
+ * Verdeelt minigamevakjes willekeurig over het bord: nooit op een bijzonder vakje, vlak na de start, vlak voor de finish of naast elkaar.
+ * De vakjes liggen in `board.tiles` op volgorde van het pad, met de zijroutes erachter. Elk even lang stuk daarvan krijgt één minigame, zodat er nergens een lang leeg stuk is.
+ */
 export function placeMinigames(board: Board, distance: number[], random: () => number, share = 0.12): number[] {
   const total = distance[board.start], free = board.tiles.filter((t) => t.kind === 'normal' && distance[t.id] > 3 && distance[t.id] < total - 1);
-  const picked = new Set<number>(), goal = Math.round(free.length * share);
-  for (const t of shuffle(free, random)) {
-    if (picked.size === goal) break;
-    if (![...t.next, ...t.prev].some((n) => picked.has(n))) picked.add(t.id);
+  const picked: number[] = [], goal = Math.round(free.length * share), at = (i: number) => Math.round(i * free.length / goal);
+  for (let i = 0; i < goal; i++) {
+    const part = free.slice(at(i), at(i + 1)).filter((t) => ![...t.next, ...t.prev].some((n) => picked.includes(n)));
+    if (part.length) picked.push(part[Math.floor(random() * part.length)].id);
   }
-  return [...picked].sort((a, b) => a - b);
+  return picked;
 }

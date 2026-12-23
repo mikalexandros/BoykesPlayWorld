@@ -48,8 +48,10 @@ export class MinigameRun {
   phase: StagePhase = 'intro';
   private cast: Cast[]; private camera = new PerspectiveCamera(40, 1, 0.1, 600);
   private synth = new Synth(); private controls!: Controls; private tl = new Timeline(); private flow!: Play;
-  private phaseT = 0; private halted = false; private alive = true; private staged = false;
-  private finished: (() => void) | null = null;
+  private phaseT = 0; private halted = false; private alive = true;
+  /** Beeld en geluid zijn van deze minigame. */
+  private staged = false;
+  private waits: { test: () => boolean; done: () => void }[] = []; private last = performance.now(); private quiet = false;
   /** 1 = er staat een venster open en de scène schuift opzij, 0 = de scène staat in het midden. */
   private aside = 1; private panel = true;
 
@@ -72,7 +74,7 @@ export class MinigameRun {
   async play(): Promise<MiniResult | null> {
     const { engine, setup, mount, link, key = '' } = this.o, { seed, mode, teams } = setup, still = reducedMotion();
     mount.append(this.ui.root);
-    audio.hold = true; this.synth.fx('reveal');
+    this.staged = audio.hold = true; this.synth.fx('reveal');
     const loading = loadGame(setup.game);
     loading.catch(() => {});
     if (!this.practice) await this.ui.reveal(still);
@@ -84,10 +86,11 @@ export class MinigameRun {
 
     this.controls = new Controls(this.cast, CATALOG[setup.game].controls, engine.renderer.domElement, mode === 'onevsthree' ? teams.indexOf(0) : -1);
     this.ui.root.append(this.controls.root);
-    this.sim = game.createSim({ seed, mode, teams, bots: setup.players.map((p, i) => (this.o.players[p].human ? null : skillOf(seed, i))) });
+    // Elk apparaat begint met dezelfde bezetting, ook als er tijdens het laden iemand wegviel. Daarna pas neemt een bot het over.
+    this.sim = game.createSim({ seed, mode, teams, bots: setup.players.map((p, i) => (link?.crowd[p] ?? this.o.players[p].human ? null : skillOf(seed, i))) });
     this.flow = startPlay(this.sim, link?.online ? { link, key, players: setup.players } : undefined);
+    setup.players.forEach((p, i) => { if (this.sim.config.bots[i] === null && !this.o.players[p].human) this.seatLost(p); });
     this.view = game.createView({ sim: this.sim, setup, cast: this.cast, camera: this.camera, renderer: engine.renderer, synth: this.synth, quality: settings.quality, still, layer: this.ui.layer, say: (t, c, ms) => this.ui.say(t, c, ms) });
-    this.staged = true;
     engine.show({ scene: this.view.scene, camera: this.camera, toneMapping: this.view.toneMapping, exposure: this.view.exposure, update: (dt, time) => this.update(dt, time) });
     this.ui.closeBox();
     // Twee beelden achter de cirkel, zodat het opbouwen niet als haperen te zien is.
@@ -98,22 +101,28 @@ export class MinigameRun {
     this.refresh();
     const started = this.ui.intro(this.controls, this.watching, this.practice ? () => this.o.leave() : undefined);
     // Online begint iedereen tegelijk. Wie heel lang wacht met Start houdt de rest niet tegen: het sein gaat dan vanzelf.
-    if (link) { void started.then(() => { if (this.alive) link.ready(key); }); await link.opened(key); } else await started;
+    if (link) {
+      let open = false;
+      void started.then(() => { if (this.alive) link.ready(key); }); void link.opened(key).then(() => { open = true; });
+      await this.until(() => open || link.behind);
+    } else await started;
     if (!this.alive) return null;
     this.ui.closeBox();
 
     this.panel = false;
     this.setPhase('countdown'); this.ui.playing(true);
     if (this.botsOnly && !this.online) this.ui.tools.prepend(button('Overslaan', () => this.skip(), 'small'));
-    for (const n of ['3', '2', '1']) { this.ui.count(n); this.synth.fx('tick'); await this.tl.wait(0.8); if (!this.alive) return null; }
+    // Wie te laat klaar is met laden, valt meteen in.
+    for (const n of ['3', '2', '1']) if (!this.flow.late && !link?.behind) { this.ui.count(n); this.synth.fx('tick'); await this.tl.wait(0.8); if (!this.alive) return null; }
     this.ui.count('Go!'); this.synth.fx('go'); void this.tl.wait(0.7).then(() => this.ui.count(''));
 
     this.setPhase('play'); this.controls.active = true;
-    if (!this.flow.finished) await new Promise<void>((r) => { this.finished = r; });
+    // Is de host al verder zonder dat het hier klaar is, dan wilde de game daar niet laden en beslist het lot.
+    await this.until(() => this.flow.finished || !!link?.behind);
     if (!this.alive) return null;
     this.controls.active = false; this.controls.release();
     this.setPhase('outro'); this.ui.closeBox(); this.ui.playing(false); this.refresh();
-    this.synth.fx('end'); this.ui.say('Klaar!', '', 1300);
+    this.synth.fx('end'); this.ui.say(this.flow.finished ? 'Klaar!' : 'Het lot beslist!', '', 1300);
     return this.sim.results();
   }
 
@@ -146,8 +155,9 @@ export class MinigameRun {
   }
 
   /** Alleen bots: reken de rest uit zonder te kijken. */
-  private skip() { if (this.phase !== 'play') return; runToEnd(this.sim); this.sim.events.length = 0; this.finish(); }
-  private finish() { const f = this.finished; this.finished = null; f?.(); }
+  private skip() { if (this.phase !== 'play') return; runToEnd(this.sim); this.sim.events.length = 0; }
+  /** Wacht tot iets waar is; daar wordt na elk beeld naar gekeken. */
+  private until(test: () => boolean) { return new Promise<void>((done) => { this.waits.push({ test, done }); }); }
 
   /** Online loopt de game door achter het venster, want anderen spelen gewoon verder. */
   private pause() {
@@ -166,14 +176,17 @@ export class MinigameRun {
   private update(dt: number, time: number) {
     if (!this.alive || this.halted) return;
     shared.uTime.value = time;
-    this.tl.update(dt); this.phaseT += dt;
+    // Online telt de echte tijd, ook als dit apparaat maar een paar beelden per seconde haalt: de anderen spelen gewoon door.
+    const now = performance.now(), step = this.online ? Math.min(0.5, (now - this.last) / 1000) : dt; this.last = now;
+    this.tl.update(step); this.phaseT += step;
     if (this.phase === 'play') {
-      for (const e of this.flow.advance(dt, () => this.controls.read())) this.view.handle(e);
+      for (const e of this.flow.advance(step, () => this.controls.read())) this.view.handle(e);
       this.refresh();
+      const quiet = this.flow.quiet > 1.5; if (quiet !== this.quiet) { this.quiet = quiet; this.ui.say(quiet ? 'De verbinding hapert even…' : '', '', quiet ? 30_000 : 0); }
     }
     this.flow.draw(() => this.view.update(dt, time, this.phase, this.phaseT));
     this.slide(dt);
-    if (this.phase === 'play' && this.flow.finished) this.finish();
+    this.waits = this.waits.filter(({ test, done }) => { const met = test(); if (met) done(); return !met; });
   }
 
   /** Houdt de scène zichtbaar naast (of op een staand scherm boven) een open venster. */
@@ -183,16 +196,16 @@ export class MinigameRun {
     if (k < 0.002) { if (camera.view) { camera.clearViewOffset(); camera.aspect = w / h; camera.updateProjectionMatrix(); } } else camera.setViewOffset(w, h, tall ? 0 : -w * 0.235 * k, tall ? h * 0.27 * k : 0, w, h);
   }
 
+  /** Eén keer, want even later kan er al een volgende minigame bezig zijn. */
   private leaveStage() {
     if (!this.staged) return;
-    this.staged = false;
-    this.o.engine.show(null); this.view.dispose(); this.synth.stop(); audio.hold = false;
+    this.staged = audio.hold = false; this.flow?.dispose(); this.synth.stop();
+    if (this.view) { this.o.engine.show(null); this.view.dispose(); }
   }
 
   dispose() {
     if (!this.alive) return;
-    this.alive = false; this.tl.clear(); this.finish();
-    this.leaveStage(); audio.hold = false;
-    this.flow?.dispose(); this.controls?.dispose(); this.ui.root.remove();
+    this.alive = false; this.tl.clear(); this.waits.splice(0).forEach((w) => w.done());
+    this.leaveStage(); this.controls?.dispose(); this.ui.root.remove();
   }
 }

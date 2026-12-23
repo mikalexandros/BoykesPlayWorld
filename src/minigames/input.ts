@@ -1,23 +1,15 @@
 import { h, svg } from '../ui/dom';
+import { hintLines, KEYS, padNames, readKeys, type Hint } from './keys';
 import { NO_INPUT, type PlayerInput } from './sim';
 import type { Cast, ControlSpec } from './types';
 
-/** Toetsen per menselijke speler, op volgorde. Speelt er één mens, dan werken de eerste twee sets allebei. */
-const KEYS = [
-  { up: ['KeyW'], left: ['KeyA'], down: ['KeyS'], right: ['KeyD'], a: ['Space'], b: ['KeyQ'], move: 'W A S D', sides: 'A en D', aName: 'spatie', bName: 'S' },
-  { up: ['ArrowUp'], left: ['ArrowLeft'], down: ['ArrowDown'], right: ['ArrowRight'], a: ['Enter', 'ShiftRight'], b: ['Backspace'], move: 'pijltjes', sides: '← en →', aName: 'Enter', bName: '↓' },
-  { up: ['KeyI'], left: ['KeyJ'], down: ['KeyK'], right: ['KeyL'], a: ['KeyO'], b: ['KeyU'], move: 'I J K L', sides: 'J en L', aName: 'O', bName: 'K' },
-  { up: ['Numpad8'], left: ['Numpad4'], down: ['Numpad5'], right: ['Numpad6'], a: ['Numpad0', 'NumpadEnter'], b: ['NumpadDecimal'], move: '8 4 5 6 (numeriek)', sides: '4 en 6 (numeriek)', aName: '0 (numeriek)', bName: '5' },
-];
-/** Losse toetsdoppen voor op de introkaart, in de volgorde omhoog, links, omlaag, rechts. */
-const CAPS = [['W', 'A', 'S', 'D'], ['↑', '←', '↓', '→'], ['I', 'J', 'K', 'L'], ['8', '4', '5', '6']];
 const chevron = (d: string) => svg('0 0 24 24', 'mg-chevron', `<path d="${d}" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`);
-/** Eén regel uitleg. `caps` zijn dezelfde toetsen als losse doppen (meer sets = kies zelf), `icon` is het gebaar bij aanraken. */
-export interface Hint { key: string; does: string; caps?: string[][]; icon?: 'drag' | 'stick' | 'tap' }
-type Dir = 'up' | 'left' | 'down' | 'right';
 interface Pad { stick: { id: number; x: number; y: number; dx: number; dy: number } | null; a: boolean; b: boolean; left: boolean; right: boolean }
 
 export const touchFirst = () => matchMedia('(pointer: coarse)').matches;
+
+/** Controllers op volgorde van aansluiten: de eerste is voor de eerste mens. */
+const gamepads = () => (navigator.getGamepads?.() ?? []).filter((g): g is Gamepad => !!g?.connected);
 
 /** Verzamelt toetsenbord, controllers en aanrakingen tot één invoer per seat. */
 export class Controls {
@@ -48,7 +40,7 @@ export class Controls {
   }
 
   private uses(code: string) { return KEYS.slice(0, Math.max(2, this.humans.length)).some((k) => [...k.up, ...k.down, ...k.left, ...k.right, ...k.a, ...k.b].includes(code)); }
-  release() { this.down.clear(); this.taps.clear(); this.pads.forEach((p) => Object.assign(p, { stick: null, a: false, b: false, left: false, right: false })); this.knobs.forEach((k) => k?.style.removeProperty('transform')); }
+  release() { this.down.clear(); this.taps.clear(); this.pads.forEach((p) => Object.assign(p, { stick: null, a: false, b: false, left: false, right: false })); this.knobs.forEach((k) => { k?.style.removeProperty('transform'); k?.parentElement!.classList.remove('on'); }); }
 
   /** Eén mens: het hele beeld is de bediening. Slepen is lopen, tikken is de actieknop. */
   private single(on: (t: EventTarget, k: string, fn: (e: never) => void) => void) {
@@ -102,17 +94,14 @@ export class Controls {
   /** Leest de invoer van dit beeld. Korte tikken tussen twee beelden in gaan niet verloren. */
   read(): PlayerInput[] {
     if (!this.active) return this.cast.map(() => NO_INPUT);
-    const gamepads = (navigator.getGamepads?.() ?? []).filter((g): g is Gamepad => !!g?.connected);
-    const hit = (codes: string[]) => codes.some((c) => this.down.has(c) || this.taps.has(c));
+    const connected = gamepads(), hit = (codes: string[]) => codes.some((c) => this.down.has(c) || this.taps.has(c));
     const out = this.cast.map((c) => {
       const k = this.humans.indexOf(c);
       if (k < 0) return NO_INPUT;
-      const sets = this.humans.length === 1 ? [KEYS[0], KEYS[1]] : [KEYS[k]], dir = (d: Dir) => sets.some((s) => hit(s[d])), pad = this.pads[k], g = gamepads[k];
-      const buttonsOnly = this.spec.stick !== 'free';
-      let x = +dir('right') - +dir('left') + +(pad.right || this.taps.has(`${k}right`)) - +(pad.left || this.taps.has(`${k}left`)), y = +dir('up') - +dir('down');
+      const keys = readKeys(k, this.humans.length, this.spec.stick, hit), pad = this.pads[k], g = connected[k];
+      let x = keys.x + +(pad.right || this.taps.has(`${k}right`)) - +(pad.left || this.taps.has(`${k}left`)), { y } = keys;
       if (pad.stick) { x += pad.stick.dx; y -= pad.stick.dy; }
-      let a = sets.some((s) => hit(s.a)) || pad.a || this.taps.has(`${k}a`) || (k === 0 && this.taps.has('tap')) || (buttonsOnly && dir('up'));
-      let b = sets.some((s) => hit(s.b)) || pad.b || this.taps.has(`${k}b`) || (buttonsOnly && dir('down'));
+      let a = keys.a || pad.a || this.taps.has(`${k}a`) || (k === 0 && this.taps.has('tap')), b = keys.b || pad.b || this.taps.has(`${k}b`);
       if (g) {
         const dead = (v: number) => (Math.abs(v) < 0.18 ? 0 : v);
         x += dead(g.axes[0] ?? 0) + +!!g.buttons[15]?.pressed - +!!g.buttons[14]?.pressed; y += -dead(g.axes[1] ?? 0) + +!!g.buttons[12]?.pressed - +!!g.buttons[13]?.pressed;
@@ -128,15 +117,8 @@ export class Controls {
 
   /** Bedieningsuitleg per mens, voor de introkaart. */
   hints(): { cast: Cast; lines: Hint[] }[] {
-    const touch = this.root.classList.contains('touch'), solo = this.humans.length === 1, { stick, a, b } = this.spec;
-    return this.humans.map((c, k) => {
-      const s = KEYS[k], lines: Hint[] = [], sides = (n: number) => [CAPS[n][1], CAPS[n][3]], walk = (this.boss === c.seat && this.spec.boss) || this.spec.move || 'Lopen';
-      if (stick === 'free') lines.push(touch ? { key: solo ? 'Sleep over het scherm' : 'Je eigen stick', does: walk, icon: solo ? 'drag' : 'stick' } : { key: solo ? 'W A S D of pijltjes' : s.move, does: walk, caps: solo ? CAPS.slice(0, 2) : [CAPS[k]] });
-      if (stick === 'sides') lines.push(touch ? { key: 'Links en rechts', does: 'Kiezen', caps: [['←', '→']] } : { key: solo ? '← en →' : s.sides, does: 'Kiezen', caps: [sides(solo ? 1 : k)] });
-      if (a) lines.push(touch ? (solo && !b && stick === 'none' ? { key: 'Tik op het scherm', does: a, icon: 'tap' } : { key: `Knop ${a}`, does: a, icon: 'tap' }) : { key: solo ? 'spatie of klik' : s.aName, does: a, caps: solo && stick !== 'free' ? [['spatie'], ['klik']] : [[solo ? 'spatie' : s.aName.replace(' (numeriek)', '')]] });
-      if (b) lines.push(touch ? { key: `Knop ${b}`, does: b, icon: 'tap' } : { key: solo ? '↓ of S' : s.bName, does: b, caps: solo ? [['↓'], ['S']] : [[s.bName]] });
-      return { cast: c, lines };
-    });
+    const touch = this.root.classList.contains('touch'), connected = gamepads();
+    return this.humans.map((cast, k) => ({ cast, lines: hintLines(k, this.humans.length, this.spec, { touch, boss: this.boss === cast.seat, pad: connected[k] && padNames(connected[k].id) }) }));
   }
 
   dispose() { this.offs.forEach((f) => f()); this.root.remove(); }

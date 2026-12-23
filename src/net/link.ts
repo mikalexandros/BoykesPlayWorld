@@ -28,6 +28,8 @@ export interface Link {
   readonly host: boolean;
   send(cmd: Command): void;
   next(): Promise<Command>;
+  /** Er ligt al een volgend commando klaar: de host is verder dan dit apparaat. */
+  readonly behind: boolean;
   /** Alleen online op de host: roept `act` aan als er heel lang geen commando komt. */
   whenIdle?(act: () => void): void;
   /**
@@ -41,8 +43,9 @@ export interface Link {
   opened(key: string): Promise<void>;
   live(msg: LiveMessage): void;
   onLive: (msg: LiveMessage) => void;
-  /** Van een gast naar de host, of van de host naar alle gasten. */
-  sync(msg: SyncMessage): void;
+  /** Van een gast naar de host, of van de host naar alle gasten. Een `spare` bericht vervalt voor wie een volle lijn heeft: er komt zo een nieuwer. */
+  sync(msg: SyncMessage, spare?: boolean): void;
+  /** Wie hier pas later naar luistert, bijvoorbeeld omdat een game traag laadde, krijgt meteen het laatste bericht. */
   onSync: (msg: SyncMessage) => void;
   /** Iemand is weggevallen: een bot neemt de plek over. */
   onSeat: (player: number) => void;
@@ -65,6 +68,7 @@ export class Gates {
 export class Log<T = Command> {
   private queue: T[] = [];
   private wake: ((item: T) => void) | null = null;
+  get size() { return this.queue.length; }
   push(item: T) { if (this.wake) { const w = this.wake; this.wake = null; w(item); } else this.queue.push(item); }
   next(): Promise<T> { return this.queue.length ? Promise.resolve(this.queue.shift()!) : new Promise((r) => { this.wake = r; }); }
 }
@@ -79,7 +83,7 @@ export class Referee {
 
 /** Alles op één apparaat. */
 export class LocalLink implements Link {
-  readonly online = false; readonly host = true;
+  readonly online = false; readonly host = true; readonly behind = false;
   onLive = () => {}; onSync = () => {}; onSeat = () => {};
   readonly crowd: boolean[];
   private log = new Log(); private gates = new Gates();

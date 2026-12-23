@@ -207,12 +207,16 @@ const build = () => (models ??= { coin: coin(), plate: plate(), coinMat: coinMat
 
 interface Spot { id: number; at: Vector3; up: Vector3; seed: number; size: number; speed: number; stay: number; held: boolean }
 interface Medal { who: Object3D | null; cell: number; age: number }
+/** Zo lang hangt een medaille boven een speler. */
+const SHOWN = 1.35;
 
 export class MinigameTiles extends Group {
   private spots: Spot[]; private coins: InstancedMesh; private look: Record<'aAt' | 'aLook', InstancedBufferAttribute>; private lights: InstancedBufferGeometry;
   private medals: Medal[] = Array.from({ length: 4 }, () => ({ who: null, cell: 0, age: 0 }));
   /** Het vakje dat openbarst: `rattle` bouwt op, `blast` loopt van 0 naar 1 na de klap. */
   private struck: Spot | null = null; private rattle = 0; private blast = 1;
+  /** Stand waarin de munt openbarst: recht naar de camera. */
+  private front = 0;
   private map = 0; private time = 0;
   private m = new Matrix4(); private p = new Vector3(); private q = new Quaternion(); private r = new Quaternion(); private e = new Euler(); private s = new Vector3(); private c = new Color();
 
@@ -245,6 +249,7 @@ export class MinigameTiles extends Group {
     const s = this.spots.find((o) => o.id === id);
     if (!s) return tl.wait(after);
     this.struck = s; s.held = true; s.size = Math.max(s.size, 0.6); this.blast = 0;
+    this.front = this.still ? 0 : Math.ceil(this.turn(s) / Math.PI + 1.3) * Math.PI;
     await tl.tween(after, (t) => { this.rattle = t; s.size = lerp(s.size, 1.1, 0.2); }, ease.linear);
     const at = this.p.copy(s.at).addScaledVector(UP, REST + DODGE).clone();
     fx.ripple(at, GOLD[2], 6, 0.6, true);
@@ -255,8 +260,16 @@ export class MinigameTiles extends Group {
     void tl.tween(1.2, (t) => { this.blast = t; }, ease.linear);
   }
 
+  /** Draait als een munt, met een aarzeling op elke voorkant. */
+  private turn(s: Spot) { const a = this.time * 1.25 + s.seed * TAU; return this.still ? Math.sin(a) * 0.3 : a - Math.sin(a * 2) * 0.42; }
+
   /** Toont boven een speler hoeveel stappen hij krijgt. */
-  award(who: Object3D, steps: number) { const cell = BADGES.indexOf(steps), free = this.medals.find((o) => !o.who) ?? this.medals[0]; if (cell >= 0) Object.assign(free, { who, cell, age: 0 }); }
+  award(tl: Timeline, who: Object3D, steps: number) {
+    const cell = BADGES.indexOf(steps), free = this.medals.find((o) => !o.who) ?? this.medals[0];
+    if (cell < 0) return;
+    Object.assign(free, { who, cell, age: 0 });
+    void tl.tween(SHOWN, (t) => { free.age = t * SHOWN; if (t === 1) free.who = null; }, ease.linear);
+  }
 
   /** Munten wijken voor spelers en maken plaats voor `taken` (de routewijzers). Op de kaart worden ze groot en kijken ze omhoog. */
   update(dt: number, map: boolean, camera: Vector3, players: readonly Object3D[], taken: readonly Object3D[]) {
@@ -271,14 +284,14 @@ export class MinigameTiles extends Group {
       const lift = smoothstep(3.3, 1.5, near) * DODGE * (1 - far), mine = this.struck === s ? this.rattle : 0;
       s.stay = near < 2 ? s.stay + dt : 0;
       this.p.copy(s.at); this.p.y += REST + lift + Math.sin(t * 1.7 + s.seed * 9) * 0.1;
-      // Wie blijft staan heeft geen munt boven zich; een munt vóór een speler of onder een routewijzer krimpt weg.
-      const gone = map ? near < 6 : s.stay > 0.7 || taken.some((o) => o.visible && Math.hypot(o.position.x - s.at.x, o.position.z - s.at.z) < 2) || (near > 2 && players.some((o) => covers(this.p, camera, o.position)));
-      if (!s.held) for (let left = dt; left > 1e-4; left -= h) { const k = Math.min(h, left); s.speed += ((gone ? 0 : 1) - s.size) * 150 * k - s.speed * (gone ? 25 : 13) * k; s.size = Math.max(0, s.size + s.speed * k); }
+      // Wie blijft staan heeft geen munt boven zich; een munt vóór een speler, naast een medaille of onder een routewijzer krimpt weg. Op de kaart is hij klein naast een portret.
+      const room = map ? (near < 2 ? 0 : near < 6 ? 0.62 : 1) : s.stay > 0.7 || this.medals.some((o) => o.who && Math.hypot(o.who.position.x - s.at.x, o.who.position.z - s.at.z) < 3.3) || taken.some((o) => o.visible && Math.hypot(o.position.x - s.at.x, o.position.z - s.at.z) < 2) || (near > 2 && players.some((o) => covers(this.p, camera, o.position))) ? 0 : 1;
+      if (!s.held) for (let left = dt; left > 1e-4; left -= h) { const k = Math.min(h, left); s.speed += (room - s.size) * 150 * k - s.speed * (room < 1 ? 25 : 13) * k; s.size = Math.max(0, s.size + s.speed * k); }
 
       // Op de kaart schuift de munt langs de kijklijn naar de camera: zo staat hij boven bomen en grotdak, maar nog wel precies op zijn vakje.
       if (far > 0) this.p.addScaledVector(this.s.copy(camera).sub(this.p).normalize(), far * 18);
-      // Draait als een munt, met een aarzeling op elke voorkant; op de kaart kijkt hij naar de camera.
-      const a = t * 1.25 + s.seed * TAU, spin = still ? Math.sin(a) * 0.3 : a - Math.sin(a * 2) * 0.42 + (this.struck === s ? mine * mine * 9 : 0), face = Math.sin(t * 1.4 + s.seed * 9) * 0.3;
+      // Op de kaart kijkt de munt naar de camera, en op het moment van de klap ook.
+      const spin = lerp(this.turn(s), this.front, ease.inOut(mine)), face = Math.sin(t * 1.4 + s.seed * 9) * 0.3;
       const tilt = lerp(-0.3, -1.02, far), dist = this.p.distanceTo(camera), big = lerp(1, 4.2 * Math.sqrt(dist / 170), far);
       this.q.setFromAxisAngle(X, tilt).multiply(this.r.setFromEuler(this.e.set(0, far > 0.5 ? face : spin, Math.sin(mine * 60) * 0.12 * mine)));
       this.p.x += Math.sin(mine * 90) * 0.05 * mine;
@@ -297,13 +310,12 @@ export class MinigameTiles extends Group {
     if (on) { this.put(base, RING, this.p.copy(on.at).addScaledVector(on.up, 0.4), 1.4 + ease.out(b) * 3.6, (1 - b) ** 1.5); this.put(base + 1, FLASH, this.p.copy(on.at).addScaledVector(UP, REST + DODGE), (still ? 1.4 : 2) + ease.out(b) * 1.6, (still ? 0.5 : 0.85) * Math.max(0, 1 - b * 2.6) ** 1.6); }
     else { this.put(base, RING, UP, 0, 0); this.put(base + 1, FLASH, UP, 0, 0); }
     this.medals.forEach((o, i) => {
-      if (o.who && (o.age += dt) > 1.35) o.who = null;
       if (!o.who) return this.put(base + 2 + i, BADGE, UP, 0, 0);
-      // Een stukje naar de camera toe, zodat hoeden en bladeren er niet voor hangen; ver weg groter. Op de kaart boven het portret.
-      this.p.copy(o.who.position); const d = this.p.distanceTo(camera), k = Math.min(1, o.age / 0.26), over = far * Math.sqrt(d / 170);
-      this.p.y += 2.95; this.p.z -= over * 16;
-      this.p.addScaledVector(this.s.copy(camera).sub(this.p).normalize(), d * 0.12);
-      this.put(base + 2 + i, BADGE, this.p, (still ? k : ease.back(k)) * (0.68 + far * 0.8) * Math.max(1, d / 22) ** 0.6, clamp((1.35 - o.age) * 5), o.cell);
+      // Een stukje naar de camera toe, zodat hoeden en bladeren er niet voor hangen; ver weg groter. Op de kaart even groot als de portretten, en erboven.
+      this.p.copy(o.who.position); const d = this.p.distanceTo(camera), k = Math.min(1, o.age / 0.26), pixel = 0.65 * d / innerHeight, near = 0.68 * Math.max(1, d / 22) ** 0.6;
+      this.p.y += 2.95 + (near - 0.68) * 1.4 * (1 - far); this.p.z -= far * 92 * pixel;
+      this.p.addScaledVector(this.s.copy(camera).sub(this.p).normalize(), d * lerp(0.12, 0.2, far));
+      this.put(base + 2 + i, BADGE, this.p, (still ? k : ease.back(k)) * lerp(near, 24 * pixel, far), clamp((SHOWN - o.age) * 5), o.cell);
     });
     this.look.aAt.needsUpdate = this.look.aLook.needsUpdate = this.coins.instanceMatrix.needsUpdate = this.coins.instanceColor!.needsUpdate = true;
   }

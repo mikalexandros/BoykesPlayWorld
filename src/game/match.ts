@@ -31,8 +31,10 @@ export interface MatchState {
   /** Minigame die op een uitslag wacht, of waarvan de schatschelp nog dicht is. */
   mini: MinigameSetup | null;
   lastGame: AnyGame | null;
-  /** Vakjes waarop een minigame begint; elke wedstrijd anders. En de games die daar nog niet aan de beurt zijn geweest. */
-  spots: number[]; bag: GameId[];
+  /** Vakjes waarop een minigame begint; elke wedstrijd anders. */
+  spots: number[];
+  /** Games die nog niet aan de beurt zijn geweest: `bag` voor de vakjes, `wheelBag` voor het rad. */
+  bag: GameId[]; wheelBag: AnyGame[];
   round: number;
   winner: number | null;
   rng: number;
@@ -70,6 +72,7 @@ export interface Rules {
   minigames: boolean;
 }
 export const DEFAULT_RULES: Rules = { dieSides: 6, tileEffects: true, minigames: true };
+const ALL_GAMES: readonly AnyGame[] = [...GAMES, ...MINIGAMES.map((g) => g.id)];
 
 /**
  * Spelregels zonder beeld of geluid. Commando's gaan erin, events komen eruit; de presentatie speelt alleen events af.
@@ -82,7 +85,7 @@ export class Match {
   constructor(readonly board: Board, playerCount: number, seed: number, readonly rules: Rules = DEFAULT_RULES) {
     this.state = {
       players: Array.from({ length: playerCount }, (_, id) => ({ id, tile: board.start, spins: 0, trail: [board.start] })),
-      current: 0, phase: 'spin', remaining: 0, dice: null, mini: null, lastGame: null, spots: [], bag: [], round: 1, winner: null, rng: seed | 0,
+      current: 0, phase: 'spin', remaining: 0, dice: null, mini: null, lastGame: null, spots: [], bag: [], wheelBag: [], round: 1, winner: null, rng: seed | 0,
     };
     if (rules.minigames && playerCount > 1) {
       // Eigen reeks, zodat het rad niet verandert door de vakjes.
@@ -133,9 +136,11 @@ export class Match {
         events.push({ type: 'placed', player: p.id, setup, outcome });
         if (setup.prize !== 'steps' && outcome.hostWon) { s.phase = 'treasure'; break; }
         s.mini = null;
-        for (const { player, steps } of outcome.placings) if (steps) events.push({ type: 'bonus', player, amount: steps, path: this.walk(s.players[player], steps) });
-        // Wie het hoogst eindigde gaat voor als meer spelers tegelijk de finish halen.
-        this.endTurn(events, outcome.placings.map((q) => q.player));
+        // Halen meer spelers de finish, dan wint de hoogste plaats. Op een gedeelde plaats, zoals na samenwerken, is wie het dichtstbij was er het eerst.
+        const moves = outcome.placings.map(({ player, place, steps }) => ({ player, place, steps, path: this.walk(s.players[player], steps) }))
+          .sort((a, b) => a.place - b.place || a.path.length - b.path.length);
+        for (const { player, steps, path } of moves) if (steps) events.push({ type: 'bonus', player, amount: steps, path });
+        this.endTurn(events, moves.map((q) => q.player));
         break;
       }
       case 'open': {
@@ -157,11 +162,13 @@ export class Match {
   private pick(n: number) { return Math.floor(this.random() * n); }
   private random = () => { const [rng, r] = nextRandom(this.state.rng); this.state.rng = rng; return r; };
 
-  /** Begint een minigame; de beurt gaat pas door na het commando `result`. Nooit twee keer dezelfde game achter elkaar. */
+  /** Begint een minigame; de beurt gaat pas door na het commando `result`. */
   private startMini(prize: Prize, events: GameEvent[], opponent?: number) {
-    const s = this.state, wheel = prize !== 'steps', games: AnyGame[] = [...GAMES, ...MINIGAMES.map((g) => g.id)].filter((id) => id !== s.lastGame);
+    const s = this.state, wheel = prize !== 'steps', pick = (n: number) => this.pick(n);
     // Het rad kiest uit alle games en speelt om de schatschelp; een bordvakje loot uit de vijf grote, met elke speelvorm.
-    const game = wheel ? games[this.pick(games.length)] : drawGame(s.bag, this.random, s.lastGame);
+    const game = wheel ? drawGame(s.wheelBag, ALL_GAMES, pick, s.lastGame) : drawGame(s.bag, GAMES, pick, s.lastGame);
+    // Wat het rad net koos hoeft een vakje niet ook nog te kiezen, en andersom.
+    s.bag = s.bag.filter((g) => g !== game); s.wheelBag = s.wheelBag.filter((g) => g !== game);
     const setup = drawMinigame(this.random, s.players.length, s.current, { game, prize, mode: wheel ? (prize === 'duel' || s.players.length === 2 ? 'duel' : 'ffa') : undefined, opponent });
     // Bij de strandspellen is plek 0 altijd wie aan het rad draaide.
     if (!isBig(game)) setup.players = [s.current, ...setup.players.filter((i) => i !== s.current)];

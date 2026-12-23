@@ -78,7 +78,11 @@ abstract class NetLink implements Link {
   readonly online = true;
   abstract readonly host: boolean;
   onLive: (msg: LiveMessage) => void = () => {};
-  onSync: (msg: SyncMessage) => void = () => {};
+  private hear: (msg: SyncMessage) => void = () => {}; private latest: SyncMessage | null = null;
+  get onSync() { return this.hear; }
+  set onSync(fn) { this.hear = fn; if (this.latest) fn(this.latest); }
+  /** Het laatste bericht blijft liggen voor wie er nu nog niet naar luistert. */
+  hearSync(msg: SyncMessage) { this.latest = msg; this.hear(msg); }
   onSeat: (player: number) => void = () => {};
   crowd: readonly boolean[];
   private log = new Log<{ cmd: Command; crowd: boolean[] }>();
@@ -89,6 +93,7 @@ abstract class NetLink implements Link {
   human(player: number) { return this.config.seats[player].human; }
   /** Commando's en vertrekkende spelers komen overal in dezelfde volgorde binnen, dus deze foto is overal gelijk. */
   protected record(cmd: Command) { this.log.push({ cmd, crowd: this.humans() }); }
+  get behind() { return this.log.size > 0; }
   async next() { const { cmd, crowd } = await this.log.next(); this.crowd = crowd; return cmd; }
   abstract ready(key: string): void;
   opened(key: string) { return this.gates.opened(key); }
@@ -96,7 +101,7 @@ abstract class NetLink implements Link {
   go(key: string) { this.gates.open(key); }
   abstract send(cmd: Command): void;
   abstract live(msg: LiveMessage): void;
-  abstract sync(msg: SyncMessage): void;
+  abstract sync(msg: SyncMessage, spare?: boolean): void;
   takeOver(player: number) { this.config.seats[player].human = false; this.onSeat(player); }
   abstract close(): void;
 }
@@ -137,7 +142,7 @@ class HostRoom extends Room {
         this.edit(seat, m);
         return;
       }
-      if (m.t === 'me' && !this.state.playing) this.edit(guest.seat, m); else this.link?.receive(guest.seat, m);
+      if (m?.t === 'me' && !this.state.playing) this.edit(guest.seat, m); else this.link?.receive(guest.seat, m);
     };
     wire.onClose = () => { if (guest) this.drop(guest); };
   }
@@ -191,7 +196,7 @@ class HostLink extends NetLink {
 
   /** De host beslist over zichzelf en over alle bots. */
   override owns(player: number) { return player === 0 || !this.config.seats[player].human; }
-  private tell(msg: ToGuest, except = -1) { for (const g of this.guests()) if (g.seat !== except) g.wire.send(msg); }
+  private tell(msg: ToGuest, except = -1, spare = false) { for (const g of this.guests()) if (g.seat !== except && !(spare && g.wire.busy)) g.wire.send(msg); }
 
   send(cmd: Command) {
     if (!this.referee.allows(cmd)) return;
@@ -202,11 +207,11 @@ class HostLink extends NetLink {
   whenIdle(act: () => void) { clearTimeout(this.idle); this.idle = setTimeout(act, TURN_LIMIT); }
 
   receive(seat: number, m: ToHost) {
-    switch (m.t) {
+    switch (m?.t) {
       // Uitslagen komen alleen van de host zelf.
       case 'cmd': if (m.cmd?.player === seat && m.cmd.type !== 'result' && this.config.seats[seat].human) this.send(m.cmd); break;
       case 'live': if (m.msg?.player === seat && Array.isArray(m.msg.data) && m.msg.data.every(Number.isFinite)) { this.tell({ t: 'live', msg: m.msg }, seat); this.onLive(m.msg); } break;
-      case 'sync': if (m.msg?.player === seat && this.config.seats[seat].human) this.onSync(m.msg); break;
+      case 'sync': if (m.msg?.player === seat && this.config.seats[seat].human) this.hearSync(m.msg); break;
       case 'ready': if (typeof m.key === 'string') this.mark(m.key, seat); break;
     }
   }
@@ -221,7 +226,7 @@ class HostLink extends NetLink {
   private pass(key: string) { if (this.passed.has(key)) return; this.passed.add(key); this.tell({ t: 'go', key }); this.go(key); }
 
   live(msg: LiveMessage) { this.tell({ t: 'live', msg }); }
-  sync(msg: SyncMessage) { this.tell({ t: 'sync', msg }); }
+  sync(msg: SyncMessage, spare?: boolean) { this.tell({ t: 'sync', msg }, -1, spare); }
   lost(seat: number) {
     this.tell({ t: 'bot', player: seat }); this.takeOver(seat);
     for (const key of this.arrived.keys()) if (!this.passed.has(key)) this.check(key);
@@ -264,7 +269,7 @@ class GuestRoom extends Room {
       }
       case 'log': this.link?.receive(m.cmd, m.last); break;
       case 'live': this.link?.onLive(m.msg); break;
-      case 'sync': this.link?.onSync(m.msg); break;
+      case 'sync': this.link?.hearSync(m.msg); break;
       case 'go': this.link?.go(m.key); break;
       case 'bot': this.link?.takeOver(m.player); break;
       case 'end': this.shut(); break;

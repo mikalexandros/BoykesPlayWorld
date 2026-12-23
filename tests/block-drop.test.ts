@@ -49,6 +49,8 @@ describe('Block Drop', () => {
       expect(sim.time).toBeLessThan(PLAY + 2); expect(r.seats).toHaveLength(TEAMS[mode].length); expect(r.success !== undefined).toBe(mode === 'coop'); expect(sim.goal() !== null).toBe(mode === 'coop');
       r.seats.forEach((s, i) => { expect(Number.isInteger(s.score)).toBe(true); expect(s.score).toBeGreaterThanOrEqual(0); expect(s.score).toBeLessThanOrEqual(1000); expect(live[i].points).toBe(s.score); });
       expect(!!r.teams).toBe(mode === 'teams' || mode === 'onevsthree');
+      // De punten van de leden tellen op tot die van hun team.
+      r.teams?.forEach((total, team) => expect(sim.members(team).reduce((n, i) => n + r.seats[i].score, 0)).toBe(total));
     }
     for (let n = 1; n <= 4; n++) for (const mode of ['ffa', 'coop'] as const) expect(runToEnd(make(mode, n, 0.7, Array.from({ length: n }, (_, i) => (mode === 'coop' ? 0 : i)))).seats).toHaveLength(n);
   });

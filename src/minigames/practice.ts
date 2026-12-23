@@ -1,7 +1,9 @@
-import type { GameId, Mode } from '../game/minigame-rules';
+import { characterById } from '../characters/roster';
 import { audio } from '../core/audio';
-import { button, h, panel, svg } from '../ui/dom';
-import type { Screen } from '../ui/screens';
+import { changeSettings, settings } from '../core/settings';
+import type { GameId, Mode } from '../game/minigame-rules';
+import { button, h, icon, panel, svg, withIcon } from '../ui/dom';
+import type { Portraits, Screen } from '../ui/screens';
 import { CATALOG, MODE_NAME, TEAMS } from './catalog';
 import { emblem } from './ui';
 
@@ -16,8 +18,8 @@ function pawns(m: Mode) {
   return svg(`0 0 ${x + 5} 28`, 'mg-pawns', parts.join(''));
 }
 
-/** Kies een minigame en een speelvorm om los te spelen. */
-export function practiceScreen(go: (s: Screen) => void, start: (game: GameId, mode: Mode) => void) {
+/** Kies een minigame, een speelvorm en wie er meedoen, om los te spelen. */
+export function practiceScreen(go: (s: Screen) => void, portraits: Portraits, start: (game: GameId, mode: Mode) => void) {
   const goal = h('strong', {}), rule = h('span', {});
   const games = Object.values(CATALOG).map((m) => h('button', { type: 'button', class: 'mg-pick', 'data-id': m.id, style: `--g0:${m.colors[0]};--g1:${m.colors[1]};--g2:${m.colors[2]}`,
     onpointerenter: () => audio.play('hover'), onclick: () => { game = m.id; audio.play('letter', games.findIndex((b) => b.dataset.id === m.id)); draw(); } }, emblem(m), h('strong', {}, m.title), h('span', {}, m.tagline)));
@@ -27,8 +29,14 @@ export function practiceScreen(go: (s: Screen) => void, start: (game: GameId, mo
     goal.textContent = CATALOG[game].goal; rule.textContent = CATALOG[game].modes[mode];
   };
   draw();
+  const seats = settings.characters.map((id, i) => {
+    const { name, color } = characterById(id), sign = h('i', {}), text = h('small', {});
+    const show = () => { const human = settings.humans[i]; seat.setAttribute('aria-pressed', String(human)); sign.replaceChildren(icon(human ? 'human' : 'bot')); text.textContent = human ? `Speler ${i + 1}` : 'Bot'; };
+    const seat = h('button', { type: 'button', class: 'mg-seat', style: `--c:${color}`, 'aria-label': `${name} is een speler`, onclick: () => { changeSettings({ humans: settings.humans.map((v, k) => (k === i ? !v : v)) }); audio.play('letter', i); show(); } }, h('img', { src: portraits[id], alt: '' }), sign, text);
+    show(); return seat;
+  });
   return h('section', { class: 'screen center' }, panel('wide mg-arcade', h('h2', {}, 'Minigames'),
     h('div', { class: 'mg-list', role: 'group', 'aria-label': 'Minigame' }, ...games), h('div', { class: 'mg-modes', role: 'group', 'aria-label': 'Speelvorm' }, ...modes),
     h('p', { class: 'mg-about', 'aria-live': 'polite' }, goal, ' ', rule),
-    h('div', { class: 'row' }, button('Speel', () => start(game, mode), 'primary large', { 'data-play': true }), button('Terug', () => go('setup'), 'back', { 'data-back': true }))));
+    h('div', { class: 'row' }, h('div', { class: 'mg-crew', role: 'group', 'aria-label': 'Wie spelen er?' }, ...seats), button('Speel', () => start(game, mode), 'primary large', { 'data-start': true }), withIcon(button('Terug', () => go('setup'), 'back', { 'data-back': true }), 'back'))));
 }

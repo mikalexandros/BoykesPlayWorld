@@ -57,7 +57,7 @@ describe('rad', () => {
   });
   it('geeft elk vak evenveel kans', () => {
     const hits = WHEEL.map(() => 0), n = 90_000;
-    for (let seed = 0; seed < n; seed++) { const [e] = new Match(board, 4, seed * 7919).dispatch({ type: 'spin', player: 0 }); if (e.type === 'spun') hits[e.slot]++; }
+    for (let seed = 0; seed < n; seed++) { const [e] = new Match(board, 4, seed * 7919, PLAIN).dispatch({ type: 'spin', player: 0 }); if (e.type === 'spun') hits[e.slot]++; }
     for (const h of hits) expect(h / n).toBeCloseTo(1 / WHEEL.length, 2);
   });
 });
@@ -120,6 +120,15 @@ describe('spelregels', () => {
     expect(JSON.stringify(m.state)).toBe(before);
     const duel = spinTo(slotOf('duel')).m;
     expect(() => duel.dispatch({ type: 'challenge', player: 0, opponent: '1' as never })).toThrow();
+  });
+  it('laat een bot vaker de korte route nemen als hij achterligt', () => {
+    const split = board.tiles.find((t) => t.kind === 'split')!, dist = distancesToFinish(board), short = [...split.next].sort((a, b) => dist[a] - dist[b])[0], rand = makeRandom(6);
+    const share = (others: number) => {
+      const m = new Match(board, 4, 1, PLAIN); m.state.phase = 'choose'; m.state.remaining = 2; m.state.players.forEach((p, i) => { p.tile = i ? others : split.id; });
+      let n = 0; for (let i = 0; i < 2000; i++) { const c = botCommand(m, rand); if (c.type === 'choose' && c.to === short) n++; }
+      return n / 2000;
+    };
+    expect(share(board.start)).toBeCloseTo(0.35, 1); expect(share(60)).toBeCloseTo(0.74, 1);
   });
   it('duurt lang genoeg en houdt beide routes aantrekkelijk', () => {
     let rounds = 0;

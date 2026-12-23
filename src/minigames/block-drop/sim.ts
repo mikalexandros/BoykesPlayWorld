@@ -1,6 +1,6 @@
 import type { MiniResult } from '../../game/minigame-rules';
 import { NO_INPUT, Sim, STEP, type Goal, type LiveSeat, type Mover, type PlayerInput, type SimConfig } from '../sim';
-import { balance, BASE, below, DROP, FALL, GRAVITY, lerp, LEVEL, PATIENCE, PERFECT, PLAY, swingX, topX, WARN_LEFT, type Block, type Storey, type Tower } from './rules';
+import { balance, BASE, below, DROP, FALL, GRAVITY, lerp, LEVEL, PATIENCE, PERFECT, PLAY, swingX, topX, WARN_LEFT, type Block, type Tower } from './rules';
 
 /** Zo hoog hangt de vlag bij samenwerken. */
 export const FLAG = 19;
@@ -170,13 +170,13 @@ export class BlockDropSim extends Sim<BlockDropState> {
 
   // ---- Punten
 
-  /** Punten van een toren: hoogte telt, netjes bouwen geeft per verdieping een beetje extra. */
-  towerScore(t: Tower) { return Math.min(1000, Math.round(t.storeys.reduce((n: number, s: Storey) => n + STOREY + NEAT * s.q, 0))); }
+  /** Punten van wat er staat: hoogte telt, netjes bouwen geeft per verdieping een beetje extra. */
+  towerScore(t: Tower, by?: number) { return Math.min(1000, t.storeys.reduce((n, s) => n + (by === undefined || s.by === by ? Math.round(STOREY + NEAT * s.q) : 0), 0)); }
 
-  /** Alleen op een eigen toren is de toren je score; op een gedeelde toren telt hoe goed je eigen blokken vielen. */
+  /** Op een gedeelde toren tellen je eigen verdiepingen, zodat de punten van het team precies optellen. Samen tegen de vlag telt hoe goed je blokken vielen. */
   private score(seat: number) {
-    const { towers, made, quality } = this.state, t = towers[this.towerOf(seat)];
-    return t.builders.length === 1 ? this.towerScore(t) : Math.min(1000, Math.round(1000 * quality[seat] / Math.max(3, made[seat])));
+    const { towers, made, quality } = this.state;
+    return this.config.mode === 'coop' ? Math.min(1000, Math.round(1000 * quality[seat] / Math.max(3, made[seat]))) : this.towerScore(towers[this.towerOf(seat)], seat);
   }
   results(): MiniResult {
     const { towers, exact, made, won } = this.state, shared = towers.some((t) => t.builders.length > 1);
