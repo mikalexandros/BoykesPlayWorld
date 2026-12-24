@@ -42,7 +42,7 @@ export const kokko: Kind = {
     for (const s of [1, -1] as const) {
       const [arm, leg] = s > 0 ? [armL, legL] : [armR, legR];
       // Wantjes: dunne arm, dikke hand, duim naar voren.
-      b.limb(arm, FLESH, [[s * 0.38, 0.51, 0.04, 0.06], [s * 0.5, 0.4, 0.07, 0.056], [s * 0.58, 0.29, 0.09, 0.066]], { n: 2, m: 7, cap: 1, weld: 0.05 });
+      b.limb(arm, FLESH, [[s * 0.38, 0.51, 0.04, 0.06], [s * 0.5, 0.4, 0.07, 0.056], [s * 0.58, 0.29, 0.09, 0.066]], { n: 2, m: 7, cap: [2, 1], loose: true });
       b.ball(arm, FLESH, [s * 0.605, 0.25, 0.095], [0.088, 0.098, 0.09], { m: 9, n: 6, weld: 0.05 }); b.ball(arm, FLESH, [s * 0.57, 0.275, 0.18], [0.036, 0.046, 0.042], { m: 6, n: 4, weld: 0.05 });
       b.ball(leg, DARK, [s * 0.18, 0.08, 0.06], [0.125, 0.085, 0.175], { m: 10, n: 5 });
       b.spot(head, 0xff9d7a, { at: C, r: 0.424, yaw: 0.74, pitch: -0.1, w: 0.064, h: 0.043 }, s, 9);
