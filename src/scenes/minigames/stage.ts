@@ -5,6 +5,7 @@ import type { Shot } from '../../core/camera';
 import type { Engine, Pose } from '../../core/Engine';
 import { Timeline } from '../../core/tween';
 import type { MiniGame } from '../../game/minigames/base';
+import { beside } from '../../minigames/flow';
 import type { Emote, Resident, ResidentOptions, Species } from '../../world/life';
 import type { V3 } from '../../world/models/craft';
 import type { World } from '../../world/World';
@@ -85,8 +86,7 @@ export class Shots {
   close(seats: readonly number[], { seconds = 1, pitch = 0.14, yaw = 0, tall = 2.9, wide = 1.5, aside = false } = {}) {
     const at: Pose = { pos: new Vector3(), look: new Vector3() }, who = seats.map((s) => this.actors[s]).filter(Boolean);
     if (!who.length) return this.home(seconds);
-    // Het paneel schuift het beeld opzij; wat overblijft is het midden van dit kader.
-    const goal = () => { const up = innerWidth / innerHeight < 1.15; return frame(this.engine.camera, who.flatMap(({ position: p }) => [-wide, wide].flatMap((s): V3[] => [[p.x - ARENA.x + s, p.y - 0.35, p.z - ARENA.z], [p.x - ARENA.x + s, p.y + tall, p.z - ARENA.z]])), pitch, !aside ? { top: innerHeight * 0.1, bottom: innerHeight * 0.1, yaw } : up ? { top: innerHeight * 0.29, bottom: innerHeight * 0.29, yaw } : { left: innerWidth * 0.24, right: innerWidth * 0.24, top: innerHeight * 0.08, bottom: innerHeight * 0.15, yaw }, at); };
+    const goal = () => frame(this.engine.camera, who.flatMap(({ position: p }) => [-wide, wide].flatMap((s): V3[] => [[p.x - ARENA.x + s, p.y - 0.35, p.z - ARENA.z], [p.x - ARENA.x + s, p.y + tall, p.z - ARENA.z]])), pitch, { ...(aside ? beside() : { top: innerHeight * 0.1, bottom: innerHeight * 0.1 }), yaw }, at);
     void this.engine.fly(seconds, goal, 0, this.steady);
   }
   /** Winnaars groot in beeld, naast de uitslag. */

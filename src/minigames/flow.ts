@@ -36,6 +36,9 @@ export interface Pads { readonly root: HTMLElement; /** Aan zodra er gespeeld wo
 
 /** Hoe snel de scène opzij schuift voor een venster, en hoever: het midden van het beeld komt in het midden van wat vrij blijft. */
 const SLIDE = 5, ASIDE = 0.235, ABOVE = 0.27;
+const upright = () => innerWidth / innerHeight < 1.15;
+/** Wat er naast een venster vrij blijft (op een staand scherm erboven), als marges rond het midden van de scène. */
+export const beside = () => (upright() ? { top: innerHeight * ABOVE, bottom: innerHeight * ABOVE, left: 0, right: 0 } : { top: innerHeight * 0.08, bottom: innerHeight * 0.1, left: innerWidth * ASIDE, right: innerWidth * ASIDE });
 
 /**
  * Eén minigame van loting tot uitslag. Dit verhaal is voor alle negen hetzelfde; wat er per soort verschilt (regels, beeld, geluid)
@@ -138,9 +141,10 @@ export abstract class Flow<G extends AnyGame = AnyGame> {
     if (!this.alive) return null;
     ui.closeBox();
 
-    this.panel = false; this.begin();
-    this.enter('countdown'); ui.playing(true);
-    if (this.botsOnly && !this.online) ui.tools.prepend(button('Overslaan', () => { if (this.phase === 'play') this.skip(); }, 'small'));
+    this.panel = false; this.enter('countdown');
+    this.begin(); ui.playing(true);
+    // Wie al tijdens het aftellen op Overslaan drukt, hoeft dat straks niet nog een keer te doen.
+    if (this.botsOnly && !this.online) ui.tools.prepend(button('Overslaan', () => void this.until(() => this.phase !== 'countdown').then(() => { if (this.alive && this.phase === 'play') this.skip(); }), 'small'));
     for (const n of ['3', '2', '1']) if (!this.late && !this.behind) { ui.count(n); this.sound('count'); await tl.wait(0.8); if (!this.alive) return null; }
     ui.count('Go!'); this.sound('go'); void tl.wait(0.7).then(() => ui.count(''));
 
@@ -199,7 +203,7 @@ export abstract class Flow<G extends AnyGame = AnyGame> {
   /** Eind van elk beeld: schuift de scène naast een open venster (op een staand scherm erboven), en kijkt of er iets verder kan. */
   protected tock(dt: number) {
     this.aside += ((this.panel ? 1 : 0) - this.aside) * (reducedMotion() ? 1 : 1 - Math.exp(-dt * SLIDE));
-    const { camera } = this, w = innerWidth, h = innerHeight, tall = w / h < 1.15, k = this.aside;
+    const { camera } = this, w = innerWidth, h = innerHeight, tall = upright(), k = this.aside;
     if (k < 0.002) this.centre(); else camera.setViewOffset(w, h, tall ? 0 : -w * ASIDE * k, tall ? h * ABOVE * k : 0, w, h);
     this.waits = this.waits.filter(({ test, done }) => { const met = test(); if (met) done(); return !met; });
   }

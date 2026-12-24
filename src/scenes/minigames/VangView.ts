@@ -11,7 +11,7 @@ import { PAL } from '../../world/palette';
 import { SHAPE, SoftSprites } from '../Particles';
 import { foamRing, hues, Pops, type Hues } from './reef';
 import { frame } from './stage';
-import { ARENA, type MiniStage, type MiniView } from './view';
+import { ARENA, type MiniStage, type MiniView, type Room } from './view';
 
 /** Halve lengte van de strook in meters; de mand is precies zo breed als de vangafstand. */
 const REEL = 3, BASKET = REACH * REEL, EDGE = 0.94;
@@ -149,7 +149,7 @@ export class VangView implements MiniView {
   private extras: Mesh[] = []; private owned: BufferGeometry[] = [];
   private used = [0, 0, 0]; private marked = 0; private first = 0; private before = -1; private aspect = 0; private ended = false; private glim = 0; private tail = 0;
   private m = new Matrix4(); private p = new Vector3(); private q = new Quaternion(); private e = new Euler(); private k = new Vector3(); private at = new Vector3();
-  private cam: Pose = { pos: new Vector3(), look: new Vector3() }; private framed = 0;
+  private cam: Pose = { pos: new Vector3(), look: new Vector3() }; private framed: Room | null = null;
   private resize = () => { if (this.engine.camera.aspect !== this.aspect) this.layout(); };
   private get engine() { return this.s.engine; }
   private get last() { return this.s.game.drops.at(-1)!.at; }
@@ -173,6 +173,7 @@ export class VangView implements MiniView {
     this.pops = new Pops(n);
     for (const m of [...this.things, this.marks, this.palms, this.gardens]) { m.frustumCulled = false; m.instanceMatrix.setUsage(DynamicDrawUsage); this.group.add(m); }
     this.group.add(this.stars, this.pops);
+    s.crowd.row([-13, 0, -7], [13, 0, -8], 8, ['kokko', 'pinguin', 'krab'], { act: 'swim' });
     this.layout(); s.engine.onResize.add(this.resize);
   }
 
@@ -199,11 +200,11 @@ export class VangView implements MiniView {
   }
 
   pose() {
-    const key = innerWidth * 1e4 + innerHeight;
-    if (key === this.framed) return this.cam;
-    this.framed = key;
+    const room = this.s.room();
+    if (room === this.framed) return this.cam;
+    this.framed = room;
     const points = this.seats.flatMap(({ root: { position: p } }) => [-1, 1].flatMap((s): V3[] => [[p.x - ARENA.x + s * (HALF + 0.12), p.y, p.z - ARENA.z + DEPTH], [p.x - ARENA.x + s * 3.2, p.y + CROWN + 0.9, p.z - ARENA.z - 0.8]]));
-    return frame(this.engine.camera, points, this.aspect < 1 ? 0.24 : 0.27, this.s.room(), this.cam);
+    return frame(this.engine.camera, points, this.aspect < 1 ? 0.24 : 0.27, room, this.cam);
   }
 
   score(seat: number) { const { points, stun } = this.s.game; return { points: points[seat], note: stun[seat] > 0 ? 'au!' : '' }; }
@@ -304,7 +305,7 @@ export class VangView implements MiniView {
       const k = KINDS.indexOf(game.drops[value].kind); s.pop = 1;
       // Volle mand: de onderste maakt plaats
       if (s.pile.length === PILE) s.pile.shift(); s.pile.push(k);
-      fx.burst(at, k ? GILT : WARM, k ? RICH : POP); if (k) fx.ripple(at, GOLDS[2], 3, 0.5, true);
+      fx.burst(at, k ? GILT : WARM, k ? RICH : POP); if (k) { fx.ripple(at, GOLDS[2], 3, 0.5, true); this.s.crowd.react('good', at); }
       this.pops.show(seat, k ? '+3' : '+1', at.x, at.y + 0.45, at.z + 0.4, k ? 1.05 : 0.8);
     }
   }

@@ -9,7 +9,7 @@ import { PAL } from '../../world/palette';
 import { SHAPE, SoftSprites } from '../Particles';
 import { foamRing, hues, Pops, type Hues, type PopText } from './reef';
 import { frame } from './stage';
-import { ARENA, type MiniStage, type MiniView } from './view';
+import { ARENA, type MiniStage, type MiniView, type Room } from './view';
 
 /** De baan is een cirkelboog, zodat gelijke stukken op de baan overal even lang zijn. */
 const LENGTH = 7.4, ARC = 0.62, R = LENGTH / ARC, RAIL = new Vector3(0, 1.0, 0.8), GROOVE = 0.4;
@@ -144,7 +144,7 @@ export class ParelView implements MiniView {
   private kit = (kit ??= buildKit());
   private aspect = 0; private ended = false;
   private o = new Object3D(); private v = new Vector3(); private c = new Color();
-  private cam: Pose = { pos: new Vector3(), look: new Vector3() }; private framed = 0;
+  private cam: Pose = { pos: new Vector3(), look: new Vector3() }; private framed: Room | null = null;
   private resize = () => { if (this.engine.camera.aspect !== this.aspect) this.layout(); };
   private get engine() { return this.s.engine; }
 
@@ -164,6 +164,7 @@ export class ParelView implements MiniView {
     for (let i = 0; i < n * ROUNDS; i++) this.lamps.setColorAt(i, WAITING);
     this.sprites = new SoftSprites(n * SPRITES); this.pops = new Pops(n); this.group.add(this.sprites, this.pops);
     s.actors.forEach((a, i) => { for (let j = 0; j < SPRITES; j++) this.sprites.tint(i * SPRITES + j, j ? hues(a.def.color)[2] : GOLDS[2]); });
+    s.crowd.row([-11, 0, -6.5], [11, 0, -7.5], 7, ['pinguin', 'krab', 'kokko'], { act: 'swim' });
     this.layout(); s.engine.onResize.add(this.resize);
   }
 
@@ -194,11 +195,11 @@ export class ParelView implements MiniView {
   }
 
   pose() {
-    const key = innerWidth * 1e4 + innerHeight;
-    if (key === this.framed) return this.cam;
-    this.framed = key;
+    const room = this.s.room();
+    if (room === this.framed) return this.cam;
+    this.framed = room;
     const points = this.seats.flatMap(({ root: { position: p } }) => [-1, 1].flatMap((x): V3[] => [[p.x - ARENA.x + x * 4.7, p.y - 0.35, p.z - ARENA.z + 1.7], [p.x - ARENA.x + x * 3.2, p.y + 3.35, p.z - ARENA.z - 1.4]]));
-    return frame(this.engine.camera, points, this.aspect < 1 ? 0.2 : 0.23, this.s.room(), this.cam);
+    return frame(this.engine.camera, points, this.aspect < 1 ? 0.2 : 0.23, room, this.cam);
   }
 
   score(seat: number) { return { points: this.s.game.points[seat] }; }
@@ -255,7 +256,7 @@ export class ParelView implements MiniView {
     const s = this.seats[seat], t = game.stopped[seat] ?? game.position(seat), at = this.v.set(railX(t), railY(t), 0.3).add(RAIL).add(s.root.position);
     s.results[game.round] = value; s.flash = value ? 1 : 0.35;
     if (value) this.pops.show(seat, `+${value}` as PopText, at.x, at.y + 0.95, at.z + 0.25, 0.62 + value * 0.12);
-    if (value === 3) { fx.ripple(at, GOLDS[2], 3, 0.55, true); fx.burst(at, GOLDEN, BURST); actors[seat].bump(-3); }
+    if (value === 3) { fx.ripple(at, GOLDS[2], 3, 0.55, true); fx.burst(at, GOLDEN, BURST); actors[seat].bump(-3); this.s.crowd.react('good', at); }
     else if (value === 2) { fx.ripple(at, PAL.mint[2], 2.2, 0.5, true); fx.burst(at, SILVER, SMALL); }
     else if (value === 1) fx.burst(at, BRONZE, SMALL);
     else fx.burst(at, GREYS, MISS);
