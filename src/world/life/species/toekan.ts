@@ -51,7 +51,7 @@ export const toekan: Kind = {
     for (const s of [1, -1] as const) {
       const [arm, leg] = s > 0 ? [armL, legL] : [armR, legR];
       b.spot(head, RING, { at: FACE, r: 0.233, yaw: 0.8, pitch: 0.1, w: 0.092, h: 0.118 }, s, 14, 0.02);
-      // Vleugel van drie veren over elkaar, zodat hij ook kan wijzen, zwaaien en iets vasthouden.
+      // Vleugel van twee lagen over elkaar, zodat hij ook kan wijzen, zwaaien en iets vasthouden.
       b.limb(arm, COAT, [[s * 0.2, 0.56, 0, 0.075], [s * 0.285, 0.41, -0.01, 0.115], [s * 0.335, 0.26, -0.03, 0.085], [s * 0.355, 0.15, -0.05, 0.035]], { flat: 0.42, up: [s, 0.35, 0], n: 4, m: 8, cap: 1, weld: 0.05 });
       b.limb(arm, COAT, [[s * 0.28, 0.36, -0.09, 0.07], [s * 0.325, 0.23, -0.12, 0.055], [s * 0.34, 0.15, -0.135, 0.024]], { flat: 0.42, up: [s, 0.35, 0], n: 2, m: 7, cap: 1, weld: 0.04 });
       b.ball(body, COAT, [s * 0.11, 0.2, 0], [0.095, 0.085, 0.1], { m: 7, n: 5, weld: 0.06 });
