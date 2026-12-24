@@ -322,7 +322,7 @@ export class Dweller implements Resident {
     p[P.squash] = clamp(p[P.squash] + this.q, -0.36, 0.32); p[P.tuft] += this.qv * 0.09;
     const shut = this.blink > 0 ? Math.sin(Math.PI * this.blink / BLINK) ** 0.5 : 0, arc = shut > p[P.shutL] ? p[P.arc] * p[P.shutL] : p[P.arc];
 
-    const y = at.y + this.air, spin = aim + p[P.spin]; rig.kind = kind; rig.root(at.x, y, at.z, spin, s); kind.pose(rig, p);
+    const y = at.y + this.air, spin = aim + p[P.spin]; rig.kind = kind; rig.root(at.x, y, at.z, spin, s); kind.pose(rig, p, m);
     if (foot) {
       const g = this.grounded, c = Math.cos(spin) * s, n = Math.sin(spin) * s, cs = Math.cos(p[P.spin]), sn = Math.sin(p[P.spin]);
       for (const f of this.feet) {
