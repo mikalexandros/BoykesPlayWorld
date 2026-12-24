@@ -1,6 +1,6 @@
 import { BufferGeometry, Color, DynamicDrawUsage, Float32BufferAttribute, Frustum, InstancedMesh, LOD, Matrix4, Mesh, Sphere, Vector3, type Camera, type Material } from 'three';
 import { settings } from '../../core/settings';
-import { FLORA } from './leaf';
+import { FLORA, FLORA_SHADE } from './leaf';
 
 /** Eén soort in het landschap. */
 export interface Species {
@@ -69,7 +69,7 @@ export class Grove extends LOD {
     for (const kind of species) {
       const total = plants.reduce((n, q) => n + Number(q.kind === kind), 0), [geo, cut] = kind.hull && kind.far ? join(kind.near, kind.far) : [kind.near, 0], mesh = new InstancedMesh(geo, kind.mat ?? FLORA, total);
       mesh.setColorAt(0, new Color(1, 1, 1)); mesh.instanceMatrix.setUsage(DynamicDrawUsage); mesh.instanceColor!.setUsage(DynamicDrawUsage);
-      mesh.frustumCulled = mesh.visible = false; mesh.castShadow = !!kind.shadow; mesh.receiveShadow = true;
+      mesh.frustumCulled = mesh.visible = false; mesh.castShadow = !!kind.shadow; mesh.receiveShadow = true; mesh.customDepthMaterial = FLORA_SHADE;
       const row = { mesh, seen: 0, all: 0, key: -1 }, rest = geo.index!.count - cut;
       mesh.onBeforeShadow = () => { mesh.count = row.all; if (cut) geo.setDrawRange(cut, rest); };
       mesh.onAfterShadow = () => { mesh.count = row.seen; if (cut) geo.setDrawRange(0, cut); };
@@ -81,7 +81,7 @@ export class Grove extends LOD {
       const items: Item[][] = species.map(() => []), distant = list.filter((q) => q.kind.far), box = new Sphere();
       for (const { kind, at, tint } of list) { const row = items[species.indexOf(kind)], ball = kind.near.boundingSphere!.clone().applyMatrix4(at), shade = kind.shadow ? new Sphere(ball.center, ball.radius + kind.near.boundingBox!.max.y * at.getMaxScaleOnAxis() * SHADOW) : ball; row.push({ id: id++, at, tint, ball, shade, low: !!kind.thin && row.length % 2 === 1 }); box.union(shade); }
       const far = distant.length ? new Mesh(bake(distant), FLORA) : null;
-      if (far) { far.receiveShadow = true; this.add(far); }
+      if (far) { far.receiveShadow = true; far.customDepthMaterial = FLORA_SHADE; this.add(far); }
       this.cells.push({ center: box.center, r: box.radius, far, near: false, items });
     }
   }

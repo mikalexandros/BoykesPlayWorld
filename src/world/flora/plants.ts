@@ -9,7 +9,7 @@ import { JUNGLE, MEADOW, Y, aim, arc, dome, frond, type Detail } from './leaf';
 /** Groot peddelblad op een steel: twee helften om een lichte nerf, met een paar scheuren in de rand. */
 function paddle(g: Sculpt, o: Vector3, a: number, el: number, len: number, look: Family, k: { stalk?: number; width?: number; bend?: number; splits?: number; heart?: number; q?: Detail; young?: number } = {}) {
   const { stalk = 0.4, width = 0.24, bend = -1.5, splits = 3, heart = 0, q = 1, young = 0 } = k, d = aim(a, el), u = aim(a, el + Math.PI / 2), side = d.clone().cross(u), n = q ? 6 : 3;
-  const at = (t: number) => o.clone().addScaledVector(d, len * Math.sin(bend * t) / bend).addScaledVector(u, len * (1 - Math.cos(bend * t)) / bend), give = (t: number) => 0.04 + 0.26 * t * t;
+  const at = (t: number) => o.clone().addScaledVector(d, len * Math.sin(bend * t) / bend).addScaledVector(u, len * (1 - Math.cos(bend * t)) / bend), give = (t: number) => 0.04 + 0.36 * t * t;
   g.tube((t) => at(t * (stalk + (q ? 0.5 : 0))), (t) => 0.055 * (1.2 - t * 0.7), () => tone(look, 0.86), q ? 5 : 2, q ? 5 : 3, (_, t) => give(t * stalk));
   for (const s of [-1, 1]) {
     let last = -1;
@@ -49,7 +49,7 @@ export function taro(seed: number, look: Family = JUNGLE, q: Detail = 1) {
 /** Varen: een kelk van geveerde bladen. */
 export function fern(seed: number, look: Family = JUNGLE, q: Detail = 1) {
   const g = new Sculpt(), r = makeRandom(seed * 11 + 3), n = q ? 8 : 5;
-  for (let i = 0; i < n; i++) frond(g, V(0, 0.02, 0), (i + r() * 0.4) / n * TAU, i % 2 ? 1.12 : 0.78, (i % 2 ? 1.05 : 1.2) * (0.92 + r() * 0.16), look, { q, fingers: 5, width: 0.2, bend: -1.7, sway: 0.2, heart: V(0, -0.8, 0), young: i % 2 ? 0.2 : 0.08 });
+  for (let i = 0; i < n; i++) frond(g, V(0, 0.02, 0), (i + r() * 0.4) / n * TAU, i % 2 ? 1.12 : 0.78, (i % 2 ? 1.05 : 1.2) * (0.92 + r() * 0.16), look, { q, fingers: 5, width: 0.2, bend: -1.7, sway: 0.3, heart: V(0, -0.8, 0), young: i % 2 ? 0.2 : 0.08 });
   if (q) g.blob(V(0, 0.05, 0), [0.16, 0.12, 0.16], () => tone(look, 0.1), { n: 3, m: 7 });
   return g.build();
 }
@@ -81,13 +81,13 @@ const HEAPS = {
 export function bush(look: Family, seed: number, { petal, heap = 'kussen', q = 1 }: { petal?: Family; heap?: keyof typeof HEAPS; q?: Detail } = {}) {
   const g = new Sculpt(), r = makeRandom(seed * 5 + 8), side = seed % 2 ? 1 : -1, balls = HEAPS[heap].map(([x, y, z, R]) => [x * side, y, z, R] as const), high = balls[0][1] + balls[0][3];
   for (const [i, [x, y, z, R]] of balls.entries()) {
-    const c = V(x, y, z), up = V(x * 0.3, 1, z * 0.3 + 0.12), w0 = r() * TAU, w1 = r() * TAU, sway = 0.03 + 0.02 * R, lit = (p: Vector3) => Math.max(0, p.y) / high;
+    const c = V(x, y, z), up = V(x * 0.3, 1, z * 0.3 + 0.12), w0 = r() * TAU, w1 = r() * TAU, sway = 0.05 + 0.04 * R, lit = (p: Vector3) => Math.max(0, p.y) / high;
     dome(g, c, up, R, (f, p) => tone(look, 0.02 + lit(p) * 0.42 - (f > 0.7 ? 0.08 : 0)), { n: q ? 5 : 2, m: q ? 18 - i * 2 : 8, wrap: 1.95, sway });
     dome(g, c, up, R * (q ? 1.05 : 1.08), (f, p) => tone(look, 0.6 + lit(p) * 0.3 + (1 - f) * 0.06), { n: q ? 3 : 2, m: q ? 30 : 10, wrap: 0.98, edge: (a) => 1 + (q ? 0.13 : 0.06) * Math.sin(a * 5 + w0) + 0.09 * Math.sin(a * 2 + w1), sway });
   }
   if (petal && q) for (const [i, x, y, z] of [[0, 0.3, 0.72, 0.8], [0, -0.42, 0.95, 0.42], [1, 0.25, 0.5, 0.82], [2, -0.2, 0.62, 0.75], [0, 0.55, 0.95, -0.2]] as const) if (balls[i]) {
     const [bx, by, bz, R] = balls[i], d = V(x * side, y, z).normalize();
-    daisy(g, V(bx, by, bz).addScaledVector(d, R * 1.06), d.addScaledVector(Y, 0.2), i ? 0.17 : 0.22, petal, PAL.gold, 5, r() * TAU, 0.08);
+    daisy(g, V(bx, by, bz).addScaledVector(d, R * 1.06), d.addScaledVector(Y, 0.2), i ? 0.17 : 0.22, petal, PAL.gold, 5, r() * TAU, 0.05 + 0.04 * R);
   }
   return g.build();
 }
@@ -106,12 +106,28 @@ function daisy(g: Sculpt, o: Vector3, axis: Vector3, r: number, petal: Family, h
 /** Hibiscus: bloeiende struik. De eerste twee kleuren zijn hart en rand van de bloem. */
 export const hibiscus = (petal: number, tip: number, seed: number, leafs: Family = MEADOW) => bush(leafs, seed, { petal: [tip, petal, 0xffffff] });
 
-/** Graspol: een bos dikke sprieten met een vouw en lichte punten, met een kleintje ernaast. */
-export function grassTuft(seed: number, look: Family = MEADOW, k: { n?: number; tall?: number; lean?: number; pups?: boolean } = {}) {
-  const { n = 7, tall = 0.74, lean = 0.5, pups = true } = k, g = new Sculpt(), r = makeRandom(seed * 3 + 1);
-  for (const [x, z, s, m] of pups ? [[0, 0, 1, n], [0.42, 0.16, 0.62, 5]] as const : [[0, 0, 1, n]] as const) for (let i = 0; i < m; i++) {
-    const a = (i + r() * 0.5) / (m - 1) * TAU + x * 5, el = Math.PI / 2 - (i ? lean * (0.7 + r() * 0.6) : 0.06), h = tall * s * (i ? 0.62 + r() * 0.36 : 1.12);
-    g.blade(V(x + Math.cos(a) * 0.08 * s, -0.05, z + Math.sin(a) * 0.08 * s), aim(a, el), aim(a, el + Math.PI / 2), h, 0.1 * s + 0.02, (t) => tone(look, 0.12 + t * 0.82), { n: 3, bend: -0.7, cup: 0.5, round: 0.34, taper: -0.9, sway: (_, t) => 0.2 * t * t * s });
+const LAWN: Family = [0x137058, 0x36a850, 0xc4ec74];
+/** Dikke grasspriet: een hoorn met een vouw in het midden, onderaan smal, halverwege op zijn breedst en met een ronde punt. */
+function horn(g: Sculpt, o: Vector3, a: number, el: number, len: number, wide: number, bend: number, look: Family, give: number) {
+  const d = aim(a, el), u = aim(a, el + Math.PI / 2), side = d.clone().cross(u); let last = -1;
+  for (const t of [0, 0.22, 0.45, 0.68, 0.87, 1]) {
+    const p = o.clone().addScaledVector(d, len * Math.sin(bend * t) / bend).addScaledVector(u, len * (1 - Math.cos(bend * t)) / bend), up = u.clone().multiplyScalar(Math.cos(bend * t)).addScaledVector(d, -Math.sin(bend * t));
+    const w = t === 1 ? 0 : wide * (0.62 + 0.75 * t) * (1 - t ** 3) ** 0.7, ink = 0.06 + 0.88 * Math.min(1, Math.max(0, (t - 0.12) / 0.72)), sway = give * t * t;
+    const first = g.vertex(p.clone().addScaledVector(side, -w).addScaledVector(up, w * 0.5), up.clone().addScaledVector(side, 0.6).normalize(), tone(look, ink), sway);
+    g.vertex(p, up, tone(look, ink * 0.8), sway); g.vertex(p.clone().addScaledVector(side, w).addScaledVector(up, w * 0.5), up.clone().addScaledVector(side, -0.6).normalize(), tone(look, ink), sway);
+    if (last >= 0) g.strip(last, first, 3);
+    last = first;
+  }
+}
+/** Graspol: een kelk van dikke sprieten om een paar rechte, met een kleintje ertegenaan. */
+export function grassTuft(seed: number, look: Family = LAWN, { n = 6, tall = 0.62, lean = 0.62, wide = 0.085, pups = true }: { n?: number; tall?: number; lean?: number; wide?: number; pups?: boolean } = {}) {
+  const g = new Sculpt(), r = makeRandom(seed * 3 + 1);
+  for (const [x, z, s, m, core] of pups ? [[0, 0, 1, n, 3], [0.46, 0.2, 0.66, 4, 1]] as const : [[0, 0, 1, n, 3]] as const) {
+    const turn = r() * TAU;
+    for (let i = 0; i < m + core; i++) {
+      const inner = i >= m, a = turn + (inner ? (i - m + 0.4) / core : (i + (r() - 0.5) * 0.35) / m) * TAU, off = (inner ? 0.035 : 0.1) * s;
+      horn(g, V(x + Math.cos(a) * off, -0.04, z + Math.sin(a) * off), a, Math.PI / 2 - (inner ? 0.14 : lean * (0.85 + r() * 0.3)), tall * s * (inner ? 1.08 - (i - m) * 0.1 : 0.78 + r() * 0.14), wide * (0.35 + 0.65 * s), inner ? -0.45 : -0.95, look, 0.28 * s);
+    }
   }
   return g.build();
 }
@@ -121,8 +137,8 @@ export function flowers(petal: Family, seed: number, k: { heart?: Family; petals
   const { heart = PAL.gold, petals = 5, tall = 0.46, size = 0.17, n = 5, leafs = MEADOW } = k, g = new Sculpt(), r = makeRandom(seed * 17 + 11);
   for (let i = 0; i < n; i++) {
     const a = i * 2.4 + seed, d = i ? 0.22 + 0.13 * Math.sqrt(i) : 0, h = tall * (i ? 0.62 + r() * 0.3 : 1.05), x = Math.cos(a) * d, z = Math.sin(a) * d, top = V(x * 1.2, h, z * 1.2), s = i ? size * (0.78 + r() * 0.2) : size * 1.15;
-    g.tube(arc(V(x * 0.7, -0.04, z * 0.7), V(x * 0.8, h * 0.6, z * 0.8), top), () => 0.022, (t) => tone(leafs, 0.2 + t * 0.4), 2, 4, (_, t) => 0.12 * t);
-    daisy(g, top, V(x * 0.5, 1, z * 0.5 + 0.35), s, petal, heart, petals, r() * TAU, 0.13);
+    g.tube(arc(V(x * 0.7, -0.04, z * 0.7), V(x * 0.8, h * 0.6, z * 0.8), top), () => 0.022, (t) => tone(leafs, 0.2 + t * 0.4), 2, 4, (_, t) => 0.16 * t);
+    daisy(g, top, V(x * 0.5, 1, z * 0.5 + 0.35), s, petal, heart, petals, r() * TAU, 0.16);
     for (const s2 of i % 2 ? [1] : [1, -1]) g.blade(V(x * 0.75, 0, z * 0.75), V(Math.cos(a + s2 * 1.3), 0.75, Math.sin(a + s2 * 1.3)), Y, 0.27, 0.075, (t) => tone(leafs, 0.15 + t * 0.6), { n: 2, bend: -0.8, flat: true, taper: 0 });
   }
   return g.build();
@@ -135,8 +151,11 @@ export function heliconia(petal: Family, seed: number, look: Family = JUNGLE) {
   for (const [a, h, s] of [[0.4, 1.5, 1], [2.6, 1.12, 0.8]] as const) {
     const stem = arc(V(0, 0, 0), V(Math.cos(a) * 0.05, h * 0.6, Math.sin(a) * 0.05), V(Math.cos(a) * 0.3, h, Math.sin(a) * 0.3));
     g.tube(stem, () => 0.04, (t) => t > 0.5 ? tone(petal, 0.4) : tone(look, 0.6), 6, 5, (_, t) => 0.12 * t);
-    // Schutbladen als dichte bootjes, om en om en naar de top kleiner
-    for (let i = 0; i < 5; i++) { const t = 0.5 + i * 0.115, w = i % 2 ? 1 : -1, o = stem(t), out = V(w * Math.sin(a), 0, -w * Math.cos(a)), tip = o.clone().addScaledVector(out, (0.34 - i * 0.03) * s).addScaledVector(Y, (0.2 + i * 0.03) * s); g.tube(arc(o, o.clone().addScaledVector(out, 0.2 * s).addScaledVector(Y, -0.02), tip), (u) => 0.085 * s * Math.sin(Math.PI * (0.22 + u * 0.78)), (u) => tone(petal, 0.25 + u * 0.7), 4, 6, () => 0.1 + 0.04 * i); }
+    // Schutbladen als dikke druppels, om en om en naar de top kleiner
+    for (let i = 0; i < 5; i++) {
+      const t = 0.46 + i * 0.13, w = i % 2 ? 1 : -1, k = s * (1 - i * 0.11), o = stem(t), out = V(w * Math.sin(a), 0, -w * Math.cos(a)), tip = o.clone().addScaledVector(out, 0.34 * k).addScaledVector(Y, 0.24 * k);
+      g.tube(arc(o, o.clone().addScaledVector(out, 0.26 * k).addScaledVector(Y, -0.05 * k), tip), (u) => 0.115 * k * Math.sin(Math.PI * Math.min(1, 0.16 + u * 0.84) ** 0.8), (u) => tone(petal, 0.1 + u * 0.9), 6, 8, () => 0.1 + 0.04 * i);
+    }
     dome(g, stem(1), Y, 0.06 * s, () => tone(petal, 0.8), { n: 2, m: 6, sway: 0.13 });
   }
   return g.build();
@@ -169,17 +188,17 @@ export function mushroom(cap: number, capTop: number, dots = 0xfff6e0) {
 }
 
 /** Zeegras: lange golvende linten vanaf de bodem. */
-export const seagrass = (seed: number) => grassTuft(seed, [0x0d6f74, 0x1fa88f, 0x8be3b4], { n: 6, tall: 1.05, lean: 0.36 });
+export const seagrass = (seed: number) => grassTuft(seed, [0x0d6f74, 0x1fa88f, 0x8be3b4], { n: 5, tall: 1.05, lean: 0.34, wide: 0.1 });
 
 /** Hangende rank met bladen om en om; hangt vanaf de oorsprong omlaag. */
 export function vine(length: number, seed: number, flower: Family | null = null) {
   const g = new Sculpt(), r = makeRandom(seed * 9 + 4), n = Math.max(3, Math.round(length * 3.2)), at = (t: number) => V(Math.sin(t * 3 + seed) * 0.12 * t, -length * t, Math.cos(t * 2.2 + seed) * 0.08 * t);
-  g.tube(at, (t) => 0.045 - 0.015 * t, (t) => tone(JUNGLE, 0.3 + t * 0.2), Math.max(4, Math.round(length * 2)), 5, (_, t) => 0.02 + 0.2 * t * t);
+  g.tube(at, (t) => 0.045 - 0.015 * t, (t) => tone(JUNGLE, 0.3 + t * 0.2), Math.max(4, Math.round(length * 2)), 5, (_, t) => 0.02 + 0.34 * t * t);
   for (let i = 0; i < n; i++) {
     const t = (i + 0.6) / n, a = i * 2.4 + r(), p = at(t);
-    g.blade(p, V(Math.cos(a), -0.7, Math.sin(a)), V(Math.cos(a) * 0.4, 1, Math.sin(a) * 0.4), 0.3 + r() * 0.08, 0.13, (u) => tone(JUNGLE, 0.4 + u * 0.45), { n: 3, bend: -0.5, taper: 0.1, flat: true, sway: 0.04 + 0.24 * t * t });
+    g.blade(p, V(Math.cos(a), -0.7, Math.sin(a)), V(Math.cos(a) * 0.4, 1, Math.sin(a) * 0.4), 0.3 + r() * 0.08, 0.13, (u) => tone(JUNGLE, 0.4 + u * 0.45), { n: 3, bend: -0.5, taper: 0.1, flat: true, sway: 0.03 + 0.38 * t * t });
   }
-  if (flower) daisy(g, at(1), V(0.2, -0.35, 1), 0.22, flower, PAL.gold, 5, 0, 0.22);
+  if (flower) daisy(g, at(1), V(0.2, -0.35, 1), 0.22, flower, PAL.gold, 5, 0, 0.36);
   return g.build();
 }
 
