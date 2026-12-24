@@ -23,7 +23,7 @@ export function friet(kit: Kit) {
   d.letters(512, { naam: { w: 512, h: 190, draw: (g, w, h) => { let px = h * 0.98; g.font = `${px}px "Cherry Bomb One", "Arial Rounded MT Bold", sans-serif`; px *= Math.min(1, w * 0.96 / g.measureText('FRIET').width); g.font = `${px}px "Cherry Bomb One", "Arial Rounded MT Bold", sans-serif`; g.fillStyle = '#ef4a3c'; g.fillRect(-w / 2, -h / 2, w, h); g.fillStyle = '#fffaf0'; g.fillText('FRIET', 0, h * 0.03); } } });
 
   deck(big, { x: X, y, z: Z }, 5.4, 3, 2.7);
-  big.at({ x: X - 0.1, y, z: Z - 0.72, rz: 0.02 }, () => zak(big)); d.text('naam', rounded(2.5, 0.86, 0.1), { x: X - 0.1, y, z: Z - 0.72, rz: 0.02 }, { y: 1.62, z: 0.795, rx: 0.09 });
+  big.at({ x: X - 0.1, y, z: Z - 0.72, rz: 0.02 }, () => zak(big)); d.text('naam', rounded(2.5, 0.86, 0.1), [{ x: X - 0.1, y, z: Z - 0.72, rz: 0.02 }, { y: 1.62, z: 0.795, rx: 0.09 }]);
   // Toonbank met een frituurbak; de sauzen staan aan de andere kant.
   const front = Z + 0.98;
   for (let i = 0; i < 6; i++) big.block(0.5, 0.86, 0.6, i % 2 ? CREAM : WHITE, { x: X - 1.5 + i * 0.52, y: y + 0.43, z: front }, 0.05); big.block(3.3, 0.16, 0.86, WOOD, { x: X - 0.2, y: y + 0.92, z: front }, 0.06);

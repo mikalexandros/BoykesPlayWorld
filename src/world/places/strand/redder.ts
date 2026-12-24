@@ -23,7 +23,7 @@ export function redder(kit: Kit) {
     for (const [h, w] of [[0.5, 1.72], [1.0, 1.58], [1.5, 1.44]]) big.block(w, 0.16, 0.17, RED, { y: h, z: 0.78 - h * 0.1 }, 0.05);
     for (const x of [-1, 1]) big.block(0.15, 0.15, 1.3, RED, { x: x * 0.86, y: 0.82 }, 0.05);
     big.block(1.62, 0.2, 1.42, WHITE, { y: SEAT - 0.12 }, 0.06); big.turned([[0.3, SEAT - 0.02], [0.3, SEAT + 0.1], [0, SEAT + 0.1]], IRON, {}, 14);
-    big.block(1.5, 0.5, 0.1, WHITE, { y: SEAT - 0.36, z: 0.72 }, 0.04); d.text('naam', rounded(1.4, 0.4, 0.07), foot, { y: SEAT - 0.36, z: 0.78 });
+    big.block(1.5, 0.5, 0.1, WHITE, { y: SEAT - 0.36, z: 0.72 }, 0.04); d.text('naam', rounded(1.4, 0.4, 0.07), [foot, { y: SEAT - 0.36, z: 0.78 }]);
     // Reddingsboei aan de zijkant
     big.tube((t) => V(-0.98, 1.5 + Math.sin(t * TAU) * 0.36, 0.24 + Math.cos(t * TAU) * 0.36), () => 0.13, (t) => new Color(Math.floor(t * 8) % 2 ? RED : WHITE), 24, 8);
     // Vlag in twee banen, op een mast achter de stoel

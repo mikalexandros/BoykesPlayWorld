@@ -31,6 +31,14 @@ export class Round {
   hits(at: number) { const { t, last } = this; return last <= t ? last < at && at <= t : at > last || at <= t; }
 }
 
+/** Hangt punten aan botten: om en om [aantal punten, bot]. */
+function tie(g: BufferGeometry, runs: readonly (readonly [points: number, bone: number])[]) {
+  const n = g.attributes.position.count, index = new Uint16Array(n * 4), weight = new Float32Array(n * 4); let i = 0;
+  for (const [points, bone] of runs) for (const end = i + points; i < end; i++) { index[i * 4] = bone; weight[i * 4] = 1; }
+  g.setAttribute('skinIndex', new BufferAttribute(index, 4)); g.setAttribute('skinWeight', new BufferAttribute(weight, 4));
+  return g;
+}
+
 /**
  * Alles wat een tafereel neerzet, in zo weinig mogelijk tekenopdrachten: groot decor (ook op de kaart te zien), klein decor
  * (alleen van dichtbij), lampen, en losse delen die bewegen. Die losse delen zijn botten van één model, dus samen één opdracht.
@@ -38,17 +46,14 @@ export class Round {
 export class Decor {
   readonly big = new Joiner(); readonly small = new Joiner(); readonly lit = new Joiner();
   private readonly bones: Bone[] = []; private readonly moving: BufferGeometry[] = []; private readonly glowing: BufferGeometry[] = [];
-  private print: { p: Print; labels: Record<string, Label> } | null = null;
+  private print: { p: Print; labels: Record<string, Label>; /** Per opschrift: aantal punten, en het losse deel waar het op zit. */ on: [points: number, bone: Bone | null][] } | null = null;
   constructor(readonly place: Place, private readonly within = 62) {}
 
   /** Los deel, geboetseerd rond zijn eigen scharnier op (0, 0, 0). Wat in `lit` staat gaat 's avonds aan. */
   part(make: (j: Joiner, lit: Joiner) => void, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0 }: Fit = {}, on: Object3D = this.place): Bone {
     const b = new Bone(), j = new Joiner(), lit = new Joiner(), i = this.bones.length; make(j, lit);
     b.position.set(x, y, z); b.rotation.set(rx, ry, rz, 'YXZ'); on.add(b); this.bones.push(b);
-    for (const [from, to] of [[j, this.moving], [lit, this.glowing]] as const) {
-      const g = from.build(), n = g.attributes.position.count; if (!n) continue;
-      g.setAttribute('skinIndex', new BufferAttribute(new Uint16Array(n * 4).fill(i), 4)); g.setAttribute('skinWeight', new BufferAttribute(new Float32Array(n * 4).map((_, k) => (k % 4 ? 0 : 1)), 4)); to.push(g);
-    }
+    for (const [from, to] of [[j, this.moving], [lit, this.glowing]] as const) { const g = from.build(), n = g.attributes.position.count; if (n) to.push(tie(g, [[n, i]])); }
     return b;
   }
 
@@ -56,27 +61,27 @@ export class Decor {
   letters(size: number, rows: Record<string, { w: number; h: number; draw: Label['draw'] }>) {
     const labels: Record<string, Label> = {}; let y = 0;
     for (const [k, r] of Object.entries(rows)) { labels[k] = { x: 0, y, ...r }; y += r.h; }
-    this.print = { p: new Print(size, Object.values(labels)), labels };
+    this.print = { p: new Print(size, Object.values(labels)), labels, on: [] };
   }
-  text(name: string, outline: readonly (readonly [number, number])[], ...at: Fit[]) {
+  /** Plakt opschrift `name` ergens op; met `on` rijdt het mee met een los deel. */
+  text(name: string, outline: readonly (readonly [number, number])[], at: Fit | readonly Fit[], on: Bone | null = null) {
     // Een randje minder dan de strook: anders sijpelt de kleur van de buurman naar binnen.
-    const { p, labels } = this.print!, l = labels[name]; p.put({ ...l, x: l.x + 3, y: l.y + 3, w: l.w - 6, h: l.h - 6 }, outline, spot(...at));
+    const { p, labels, on: owners } = this.print!, l = labels[name]; p.put({ ...l, x: l.x + 3, y: l.y + 3, w: l.w - 6, h: l.h - 6 }, outline, spot(...(Array.isArray(at) ? at as Fit[] : [at as Fit]))); owners.push([outline.length, on]);
   }
 
   /** Zet alles neer. Daarna kan er niets meer bij. */
   done() {
-    const { place, within, bones, moving, glowing } = this;
+    const { place, within, bones, moving, glowing } = this, riding: [BufferGeometry, Material][] = [];
     const still = (g: BufferGeometry, m: Material, shadow: boolean) => { const mesh = new Mesh(g, m); mesh.castShadow = shadow; mesh.receiveShadow = true; return mesh; };
     const full = (j: Joiner) => { const g = j.build(); return g.attributes.position.count ? g : null; };
     const big = full(this.big), small = full(this.small), lit = full(this.lit);
     if (big) place.add(still(big, MAT.prop, true)); if (small) place.detail(still(small, MAT.prop, true), within); if (lit) place.detail(still(lit, MAT.lamp, false), within);
-    if (bones.length) {
-      const skeleton = new Skeleton(bones, bones.map(() => new Matrix4()));
-      for (const [list, m] of [[moving, MAT.prop], [glowing, MAT.lamp]] as const) {
-        if (!list.length) continue;
-        const mesh = new SkinnedMesh(merge(list), m); mesh.bind(skeleton, new Matrix4()); mesh.frustumCulled = false; mesh.castShadow = m === MAT.prop; mesh.receiveShadow = true; place.detail(mesh, within);
-      }
+    if (this.print) {
+      const { p, on } = this.print, m = clay({ textured: true, rim: 0.2, colorGLSL: '' }), g = p.build(); m.map = p.texture;
+      if (on.some(([, b]) => b)) { const fixed = new Bone(); place.add(fixed); bones.push(fixed); riding.push([tie(g, on.map(([n, b]) => [n, bones.indexOf(b ?? fixed)])), m]); } else place.detail(still(g, m, false), within);
     }
-    if (this.print) { const m = clay({ textured: true, rim: 0.2, colorGLSL: '' }); m.map = this.print.p.texture; const mesh = still(this.print.p.build(), m, false); place.detail(mesh, within); }
+    if (moving.length) riding.push([merge(moving), MAT.prop]); if (glowing.length) riding.push([merge(glowing), MAT.lamp]);
+    const skeleton = new Skeleton(bones, bones.map(() => new Matrix4()));
+    for (const [g, m] of riding) { const mesh = new SkinnedMesh(g, m); mesh.bind(skeleton, new Matrix4()); mesh.frustumCulled = false; mesh.castShadow = m === MAT.prop; mesh.receiveShadow = true; place.detail(mesh, within); }
   }
 }
