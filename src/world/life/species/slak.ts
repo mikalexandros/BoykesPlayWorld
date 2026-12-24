@@ -6,7 +6,7 @@ import { BONE, type Body, type P3 } from '../body';
 import { chance, clip, drift, ease, P } from '../pose';
 import { ROOT, type Kind } from '../rig';
 
-const { body, head, armL, armR, legL: door, legR: smoke, extraA: home, extraB: stalks } = BONE;
+const { body, head, armL, armR, legL: door, legR: smoke, extraA: home, extraB: stalks, hat } = BONE;
 const SKIN = 1, ROOF = 2, TRIM = 3, EDGE = 4, GLASS = 0xffdf8e, DEEP = 0x4a2f52, INK = 0x141a33;
 /** Van staartpunt tot nek: hoogte, plek naar voren, halve breedte en halve dikte. */
 const SLUG = [[0.075, -0.95, 0, 0], [0.06, -0.8, 0.085, 0.045], [0.08, -0.48, 0.18, 0.09], [0.095, -0.12, 0.215, 0.1], [0.115, 0.14, 0.205, 0.11], [0.2, 0.31, 0.185, 0.14], [0.34, 0.36, 0.165, 0.15], [0.48, 0.355, 0.165, 0.15], [0.6, 0.35, 0, 0]] as const;
@@ -14,6 +14,9 @@ const HEEL: P3 = [0, 0, -0.3], NECK: P3 = [0, 0.13, 0.22], FACE: P3 = [0, 0.6, 0
 /** Het huisje staat op zijn rug: midden van de vloer, breedte, diepte, hoogte van de muren en van het dak. */
 const YARD: P3 = [0, 0.19, -0.2], W = 0.54, D = 0.52, H = 0.38, PEAK = 0.34, CROOKED = 0.06;
 const HINGE: P3 = [-0.135, YARD[1] + 0.2, YARD[2] + D / 2 + 0.035], FLUE: P3 = [0.12, YARD[1] + H + PEAK + 0.24, YARD[2] - 0.1];
+
+/** Zijn hoed staat boven op zijn ogen, of op de nok van het dak zolang hij binnen is. */
+const CAP = { size: 0.2, tilt: -0.24 }, MID: P3 = [0, 0, 0], AIRED = new Float64Array(12);
 
 /** Een echt huisje: stenen vloer, scheve muren, een dak met dikke pannen, verlichte ramen, een schoorsteen, en voor een deur waar hijzelf in past. */
 function house(b: Body) {
@@ -56,7 +59,7 @@ function slug(b: Body) {
 const clear = (up: number) => (up < 1.2 ? up : 1.2 + (up - 1.2) * 0.67);
 /** Plop: meteen naar binnen, het huis ploft op de grond, een hele tijd niets, dan twee ogen om de deur, en dan pas de rest. */
 const WIDE = [0, 0, 0.04, -0.3, 1.8, -0.3, 2.3, 0] as const;
-const PLOP = clip(3, { fear: [0, 0, 0.05, -0.4, 0.085, 1.08, 0.13, 0.97, 0.18, 1, 0.95, 1, 1.1, 0.8, 2.1, 0.8, 2.75, 0], shutL: WIDE, shutR: WIDE, gazeX: [1.15, 0, 1.25, -1, 1.45, -1, 1.55, 1, 1.78, 1, 1.9, 0], gape: [0, 0, 0.05, 1, 0.1, 1, 0.2, 0], tuft: [0.06, 0, 0.085, 0.9, 0.13, -0.7, 0.2, 0.3, 0.28, 0, 1.0, 0, 1.08, -0.2, 1.2, 0] });
+const PLOP = clip(3, { fear: [0, 0, 0.05, -0.4, 0.085, 1.08, 0.13, 0.97, 0.18, 1, 0.95, 1, 1.1, 0.8, 2.1, 0.8, 2.75, 0], shutL: WIDE, shutR: WIDE, liftL: [0.03, 0, 0.1, 0.42, 0.2, 0.46, 0.34, 0, 0.4, 0.07, 0.46, 0], gazeX: [1.15, 0, 1.25, -1, 1.45, -1, 1.55, 1, 1.78, 1, 1.9, 0], gape: [0, 0, 0.05, 1, 0.1, 1, 0.2, 0], tuft: [0.06, 0, 0.085, 0.9, 0.13, -0.7, 0.2, 0.3, 0.28, 0, 1.0, 0, 1.08, -0.2, 1.2, 0] });
 
 /**
  * Slak, de postbode met zijn huis op zijn rug. Doet alles in slow motion en is altijd bijna op tijd.
@@ -70,7 +73,7 @@ export const slak: Kind = {
   arm: { at: [0.16, 0.4, 0.31], hang: 0.75, hand: [0.36, 0.2, 0.39] },
   foot: null, gait: 'stap', tempo: 0.62, pace: 0.17,
   seat: 0, deep: 0.16, shade: 0.56,
-  hat: { on: head, at: [0, 0.76, 0.34], tilt: -0.1, size: 0.19 }, front: [0, 0.34, 0.56],
+  hat: { on: hat, at: [0, 1.12, 0.34], ...CAP }, front: [0, 0.34, 0.56],
 
   build(b) {
     slug(b); b.ball(head, SKIN, FACE, [0.25, 0.2, 0.225], { m: 13, n: 8, weld: 0.07 });
@@ -113,11 +116,14 @@ export const slak: Kind = {
     const neck = clamp(p[P.turn], -0.7, 0.7), s = 1 - gone * 0.52, tall = (1 + p[P.squash] * 1.1 + joy * 0.05 + m.air * 0.9 + p[P.neck]) * s, wide = s / Math.sqrt(Math.max(0.5, tall / s));
     r.joint(head, ROOT, NECK, p[P.lean] * 0.9 + p[P.nod] * 0.6 + m.going * 0.08 + lag * 0.2, neck * 0.8 + twist + p[P.twist] * out, p[P.tilt] * 0.6 + p[P.roll] * 1.2, p[P.x] * (0.3 + out), y - gone * 0.03, lag * 0.12 - 0.42 * gone, wide, tall, wide);
     // Ogen op steeltjes: die draaien door waar zijn nek ophoudt, en komen als eerste weer naar buiten. Dan liggen ze plat naar voren, dus kijken de ogen zelf omhoog.
-    const peek = ease((inn - 0.6) / 0.15) * ease((0.94 - inn) / 0.12), sag = drift(m.t, 4.1, m.seed) * 0.05, bow = peek * 1.3; p[P.gazeY] -= bow / 0.19;
+    const peek = ease((inn - 0.4) / 0.25) * ease((0.94 - inn) / 0.12), sag = drift(m.t, 4.1, m.seed) * 0.05, bow = peek * 1.3; p[P.gazeY] -= bow / 0.19;
     r.joint(stalks, head, STALK, p[P.nod] * 0.4 - p[P.tuft] * 0.3 + bow, p[P.turn] - neck * 0.8 + p[P.gazeX] * peek * 0.6, (p[P.tilt] * 0.8 + sag + p[P.sway] * 0.5) * (1 - peek), 0, joy * 0.1 + wow * 0.3 - peek * 0.15 - (1 - peek) * gone * 0.2, peek * 0.45, 1 + peek * 0.7, 1 + peek * 0.7 + wow * 0.4, 1 + peek * 0.7);
     r.arm(armL, head, 1, clear(p[P.upL]), p[P.foreL], p[P.longL]); r.arm(armR, head, -1, clear(p[P.upR]), p[P.foreR], p[P.longR]);
     r.joint(home, ROOT, YARD, p[P.tuft] * 0.12 + haul * 0.14 - lag * 0.05, twist, p[P.sway] * 0.3 - p[P.roll] * 0.5 - haul * 0.04, p[P.x] * 0.3, y + haul * 0.07 + m.air * 0.8 - gone * 0.15, -lag * 0.14, 1 + p[P.tuft] * 0.03, 1 + p[P.squash] * (0.35 + gone) - p[P.tuft] * 0.05, 1);
     r.joint(door, home, HINGE, 0, -2.2 * (1 - ease((inn - 0.84) / 0.14)), 0);
+    // Van schrik blijft zijn hoed in de lucht hangen en valt op het dak. Als zijn ogen weer naar buiten komen, wipt hij terug.
+    const roof = ease((inn - 0.12) / 0.5), { b } = r, o = hat * 12; r.joint(hat, stalks, MID, CAP.tilt, 0, 0, 0, 1.12, 0.34, CAP.size, CAP.size, CAP.size);
+    if (roof > 0) { for (let i = 0; i < 12; i++) AIRED[i] = b[o + i]; r.joint(hat, home, MID, 0, 0, CROOKED, -0.06, 1.03 + p[P.liftL] * (1 - doze), 0, CAP.size, CAP.size, CAP.size); for (let i = 0; i < 12; i++) b[o + i] = AIRED[i] + (b[o + i] - AIRED[i]) * roof; b[o + 7] += Math.sin(Math.PI * roof) * 0.2; }
     // Rook: bij elke hup een wolkje, slapend de hele nacht, en anders drie achter elkaar en dan een hele tijd niets.
     const q = m.going > 0.5 ? c + 0.35 : m.t * 0.9 + m.seed, g = q - Math.floor(q), n = Math.floor(q), on = m.going > 0.5 || doze > 0.5 || (n % 9 < 3 && chance(Math.floor(n / 9) + m.seed) < 0.8) ? 1 : 0, k = on * ease(g / 0.25) * ease((1 - g) / 0.4) * (0.7 + 0.4 * chance(n));
     r.joint(smoke, home, FLUE, 0, g * 1.5 + n, 0, -g * 0.12, g * 0.42, -g * 0.1, k, k, k);
