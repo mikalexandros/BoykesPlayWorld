@@ -58,7 +58,7 @@ export class Dweller implements Resident {
   /** Wie er samen danst, deelt dit nummer. */
   troop = 0;
 
-  private doing: Act; private readonly flat: boolean; private readonly busy: boolean; private readonly seed = Math.random() * 100; private readonly tempo = between(0.9, 1.1);
+  private doing: Act; private readonly flat: boolean; private readonly busy: boolean; private readonly seed = Math.random() * 100; private readonly tempo: number;
   private t = Math.random() * 100; private aim: number; private lastX = 0; private lastZ = 0; private lastBeat = 0;
   private readonly now = newPose(); private readonly was = newPose(); private blend = 0;
   // Gebaren
@@ -79,7 +79,7 @@ export class Dweller implements Resident {
   constructor(readonly species: Species, readonly kind: Kind, o: ResidentOptions, ground: (x: number, z: number) => number, private readonly bye: (d: Dweller) => void) {
     const at = o.at; this.on = o.on ?? null; this.flat = !!o.on || at instanceof Vector3 || at.length === 3;
     this.position = at instanceof Vector3 ? at.clone() : at.length === 3 ? new Vector3(at[0], at[1], at[2]) : new Vector3(at[0], ground(at[0], at[1]), at[1]);
-    this.homeX = this.goalX = this.position.x; this.homeZ = this.goalZ = this.position.z; this.yaw = this.aim = o.yaw ?? 0; this.scale = o.scale ?? 1; this.doing = o.act ?? 'idle'; this.hat = o.hat ?? 'geen'; this.hold = o.hold ?? 'geen'; this.busy = o.busy ?? false; this.pace = o.pace ?? between(0.75, 1.05); this.loop = o.loop ?? false;
+    this.homeX = this.goalX = this.position.x; this.homeZ = this.goalZ = this.position.z; this.yaw = this.aim = o.yaw ?? 0; this.scale = o.scale ?? 1; this.doing = o.act ?? 'idle'; this.hat = o.hat ?? 'geen'; this.hold = o.hold ?? 'geen'; this.busy = o.busy ?? false; this.pace = o.pace ?? between(0.75, 1.05) * (kind.pace ?? 1); this.tempo = between(0.9, 1.1) * (kind.tempo ?? 1); this.loop = o.loop ?? false;
     this.path = o.path && o.path.length > 1 ? o.path : []; this.measure(); this.dye(o.look ?? 0); this.world.copy(this.position); this.lastX = this.position.x; this.lastZ = this.position.z; this.plant(ground);
   }
 
@@ -137,7 +137,7 @@ export class Dweller implements Resident {
     }
   }
   private perform(g: Gesture, own = false) {
-    this.cut(); this.clip = G[g]; this.clipT = 0; this.last = g;
+    this.cut(); this.clip = this.kind.own?.[g] ?? G[g]; this.clipT = 0; this.last = g;
     // Met iets in de hand doet de andere arm het gebaar, behalve als het gebaar over dat ding gaat.
     this.mirror = !own && (this.hold !== 'geen' || Math.random() < 0.5);
   }
@@ -262,7 +262,7 @@ export class Dweller implements Resident {
     let rest = 0, stiff = 260;
     if (this.crouch > 0) { this.crouch -= dt; rest = -0.2; stiff = 620; if (this.crouch <= 0) { this.vy = Math.sqrt(2 * GRAVITY * this.leap); this.air = 1e-4; this.qv = 1.6; } }
     else if (this.air > 0) {
-      this.vy -= GRAVITY * dt; this.air += this.vy * dt; rest = Math.min(0.12, Math.abs(this.vy) * 0.028);
+      this.vy = Math.max(this.vy - GRAVITY * dt, -(this.kind.glide ?? 99)); this.air += this.vy * dt; rest = Math.min(0.12, Math.abs(this.vy) * 0.028);
       if (this.air <= 0) { this.air = 0; this.qv = -0.55 + this.vy * 0.62; this.vy = 0; this.grounded = 1; this.plant(stage.ground); }
     }
     this.qv += ((rest - this.q) * stiff - this.qv * 15) * dt; this.q = clamp(this.q + this.qv * dt, -0.34, 0.3);
@@ -277,7 +277,7 @@ export class Dweller implements Resident {
   private plant(ground: (x: number, z: number) => number) { if (this.kind.foot) for (const f of this.feet) { this.home(f, SPOT); f.put(SPOT.x, this.flat ? this.position.y : ground(SPOT.x, SPOT.z), SPOT.z, this.aim); } }
   private step(dt: number, stage: Stage) {
     const { position: p, scale: s } = this, h = this.kind.foot, vx = dt ? (p.x - this.lastX) / dt : 0, vz = dt ? (p.z - this.lastZ) / dt : 0, v = Math.hypot(vx, vz), jump = v * dt > 1.5;
-    this.lastX = p.x; this.lastZ = p.z; this.going += (clamp(v / Math.max(0.5, this.pace * 0.8)) - this.going) * Math.min(1, dt * 9);
+    this.lastX = p.x; this.lastZ = p.z; this.going += (clamp(v / Math.max(0.5 * (this.kind.pace ?? 1), this.pace * 0.8)) - this.going) * Math.min(1, dt * 9);
     if (!h) return;
     if (jump || this.air > 0) { this.plant(stage.ground); return; }
     if (this.doing !== 'walk' || this.kind.gait !== 'wip') this.still = v > 0.06 ? 0 : this.still + dt;
@@ -303,7 +303,7 @@ export class Dweller implements Resident {
   /** Rekent de houding van dit moment uit en schrijft hem in `row`. */
   pose(rig: Rig, stage: Stage) {
     const { kind, now, position: at, scale: s, row, aim, hold } = this, ware = hold === 'geen' ? null : HOLDS[hold], act = ACTS[this.mode], { foot } = kind, m = MOMENT;
-    m.t = this.t; m.beat = stage.beat + (this.seed % 1 - 0.5) * 0.05; m.seed = this.seed; m.troop = this.troop; m.stride = this.stride; m.going = this.going; m.hold = hold; m.carry = ware; m.low = kind.seat; m.deep = kind.deep; m.upright = !!kind.upright;
+    m.t = this.t; m.beat = stage.beat + (this.seed % 1 - 0.5) * 0.05; m.seed = this.seed; m.troop = this.troop; m.stride = this.stride; m.going = this.going; m.act = this.mode; m.perch = this.flat && this.doing === 'sit'; m.air = this.air; m.fall = this.air > 0 ? Math.max(0, -this.vy) : 0; m.hold = hold; m.carry = ware; m.low = kind.seat; m.deep = kind.deep; m.upright = !!kind.upright;
     now.fill(0); (stage.calm && act.planted ? ACTS.idle : act).pose(now, m);
     if (this.clip) play(now, this.clip, this.clipT, this.mirror, !ware?.both || !this.mirror);
     if (this.blend > 0) mix(now, this.was, ease(this.blend));
@@ -355,4 +355,4 @@ export class Dweller implements Resident {
   }
 }
 const SPOT = { x: 0, z: 0 }, KEEP = newPose(), BLINK = 0.15;
-const MOMENT: Moment = { t: 0, beat: 0, seed: 0, troop: 0, stride: 0, going: 0, hold: 'geen', carry: null, low: 0, deep: 0, upright: false };
+const MOMENT: Moment = { t: 0, beat: 0, seed: 0, troop: 0, stride: 0, going: 0, act: 'idle', perch: false, air: 0, fall: 0, hold: 'geen', carry: null, low: 0, deep: 0, upright: false };
