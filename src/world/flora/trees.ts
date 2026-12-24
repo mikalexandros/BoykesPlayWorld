@@ -14,14 +14,15 @@ function trunk(g: Sculpt, path: (t: number) => Vector3, r: number, look: Family,
 const NUT: Family = [0x5b3436, 0x9a6440, 0xdda86a];
 /** Palm: stam van gestapelde kokers in een luie S, waaierkroon van dikke bladen en drie noten. */
 export function palm(height: number, lean: number, seed: number, fruit: Family = NUT, q: Detail = 1) {
-  const g = new Sculpt(), r = makeRandom(seed * 31 + 7), at = (t: number) => V(lean * (t * t * 1.25 - 0.25 * Math.sin(t * Math.PI)), height * t, Math.sin(t * 2.6) * height * 0.03), n = q ? Math.round(height * 1.5) : 2, m = q ? 9 : 5;
+  const g = new Sculpt(), r = makeRandom(seed * 31 + 7), at = (t: number) => V(lean * (t * t * 1.25 - 0.25 * Math.sin(t * Math.PI)), height * t, Math.sin(t * 2.6) * height * 0.03), n = q ? Math.round(height * 1.5) : 3, m = q ? 10 : 6;
   for (let i = 0; i < n; i++) {
     const a = at(i / n), b = at((i + 1) / n), r0 = 0.3 - 0.13 * i / n + 0.2 * Math.exp(-i * 1.1), r1 = (0.3 - 0.13 * (i + 1) / n) * 1.16, give = (t: number) => 0.09 * t * t;
     g.tube((t) => a.clone().lerp(b, t), (t) => r0 + (r1 - r0) * t, (t) => tone(PALE, 0.12 + 0.3 * i / n + t * 0.42), 1, m, (_, t) => give((i + t) / n));
   }
-  const o = at(1), low = q ? 5 : 4, len = height * 0.3 + 1.15, heart = o.clone().addScaledVector(Y, -1.2);
+  const o = at(1), low = 5, len = height * 0.3 + 1.15, heart = o.clone().addScaledVector(Y, -1.2);
   for (let i = 0; i < low; i++) frond(g, o, (i + r() * 0.35) / low * TAU, 0.12 + r() * 0.22, len * (0.92 + r() * 0.16), PALM, { q, heart, bend: -1.85, width: 0.23 });
   for (let i = 0; i < 3; i++) frond(g, o.clone().addScaledVector(Y, 0.06), (i + 0.5 + r() * 0.3) / 3 * TAU, 0.85 + r() * 0.2, len * 0.8, PALM, { q, heart, young: 0.2, bend: -1.6, width: 0.24 });
+  dome(g, o.clone().addScaledVector(Y, -0.04), Y, 0.2, (f) => tone(PALM, 0.7 - f * 0.4), { n: 2, m: 7, sway: 0.09 });
   if (q) for (let i = 0; i < 3; i++) g.blob(o.clone().add(V(Math.cos(i * 2.1 + 0.5) * 0.3, -0.34 - (i % 2) * 0.12, Math.sin(i * 2.1 + 0.5) * 0.3)), 0.25, (t) => tone(fruit, 0.1 + t * 0.85), { n: 5, m: 7, sway: 0.1 });
   return g.build();
 }
