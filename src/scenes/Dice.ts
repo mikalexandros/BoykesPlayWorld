@@ -1,151 +1,149 @@
-import { BoxGeometry, CatmullRomCurve3, Group, Mesh, Quaternion, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, type BufferGeometry, type Camera } from 'three';
-import { blossom, orb, pillow, TAU } from './shapes';
+import { BoxGeometry, BufferAttribute, Group, Matrix4, Mesh, Quaternion, RingGeometry, Vector3, type BufferGeometry, type Camera } from 'three';
+import { clamp, lerp, smoothstep } from '../core/noise';
+import { reducedMotion } from '../core/settings';
 import { ease, type Timeline } from '../core/tween';
-import { merge, part } from '../world/geo';
-import { gloss, MAT } from '../world/materials';
-import { PAL } from '../world/palette';
+import { merge } from '../world/geo';
+import { enamel, HALF, matte, TAU, TOY, WHITE, type Paint } from '../world/goods/toy';
 import { SHAPE, SoftSprites } from './Particles';
+import { Spring } from './wheel/run';
+import { UI } from './wheel/icons';
 
 const NORMAL: Record<number, Vector3> = { 1: new Vector3(0, 0, 1), 6: new Vector3(0, 0, -1), 2: new Vector3(0, 1, 0), 5: new Vector3(0, -1, 0), 3: new Vector3(1, 0, 0), 4: new Vector3(-1, 0, 0) };
 const PIPS: Record<number, [number, number][]> = { 1: [[0, 0]], 2: [[-1, 1], [1, -1]], 3: [[-1, 1], [0, 0], [1, -1]], 4: [[-1, -1], [1, 1], [-1, 1], [1, -1]], 5: [[-1, -1], [1, 1], [-1, 1], [1, -1], [0, 0]], 6: [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]] };
-const HALF = 0.74, POW = 4.6, FRONT = new Vector3(0, 0, 1);
+/** Halve ribbe en de straal van randen en hoeken. */
+const SIDE = 0.66, ROUND = 0.21, FLAT = SIDE - ROUND;
+const UP = new Vector3(0, 1, 0), FRONT = new Vector3(0, 0, 1);
 
-/** Bolle kubus: |x|ⁿ+|y|ⁿ+|z|ⁿ = 1. Plek op het voorvlak en de bijbehorende normaal. */
-const lift = (x: number, y: number) => new Vector3(x, y, Math.max(0, 1 - Math.abs(x) ** POW - Math.abs(y) ** POW) ** (1 / POW));
-const normal = (p: Vector3) => new Vector3(...p.toArray().map((v) => Math.sign(v) * Math.abs(v) ** (POW - 1)) as [number, number, number]).normalize();
-/** Zet een inlegstuk (kijkt naar +z) op het oppervlak bij `p`. */
-const inlay = (g: BufferGeometry, p: Vector3, depth = 0) => g.applyQuaternion(new Quaternion().setFromUnitVectors(FRONT, normal(p))).translate(...p.clone().multiplyScalar(HALF).addScaledVector(normal(p), depth).toArray());
-
-/** De bolle kubus zelf; `n` = verfijning. */
-function cube(n: number) {
-  const box = new BoxGeometry(2, 2, 2, n, n, n), pos = box.attributes.position, nor = box.attributes.normal, v = new Vector3();
+/** Blok met vlakke kanten en dikke, ronde randen; de ogen liggen er als kuiltjes in. */
+function build(body: Paint, pip: Paint): BufferGeometry {
+  const fine = 5, n = fine * 2 + 1, v = new Vector3(), core = new Vector3(), limit = new Vector3(FLAT, FLAT, FLAT), low = limit.clone().negate();
+  const paint = (g: BufferGeometry, { r, g: green, b, shine }: Paint) => { const c = g.attributes.position.count; g.deleteAttribute('uv'); g.setAttribute('color', new BufferAttribute(new Float32Array(c * 3).map((_, i) => [r, green, b][i % 3]), 3)); return g.setAttribute('shine', new BufferAttribute(new Float32Array(c).fill(shine), 1)); };
+  const spread = (u: number) => { const i = Math.round((u + 1) / 2 * n), side = i > fine ? 1 : -1; return side * (FLAT + ROUND * Math.tan(((side > 0 ? i - fine - 1 : fine - i) / fine) * Math.PI / 4)); };
+  const block = paint(new BoxGeometry(2, 2, 2, n, n, n), body), pos = block.attributes.position, nor = block.attributes.normal;
   for (let i = 0; i < pos.count; i++) {
-    v.fromBufferAttribute(pos, i).set(Math.tan(v.x * 0.785), Math.tan(v.y * 0.785), Math.tan(v.z * 0.785));
-    v.multiplyScalar((Math.abs(v.x) ** POW + Math.abs(v.y) ** POW + Math.abs(v.z) ** POW) ** (-1 / POW));
-    const m = normal(v); nor.setXYZ(i, m.x, m.y, m.z); pos.setXYZ(i, v.x * HALF, v.y * HALF, v.z * HALF);
+    v.fromBufferAttribute(pos, i); v.set(spread(v.x), spread(v.y), spread(v.z)); core.copy(v).clamp(low, limit);
+    v.sub(core).normalize(); nor.setXYZ(i, v.x, v.y, v.z); v.multiplyScalar(ROUND).add(core); pos.setXYZ(i, v.x, v.y, v.z);
   }
-  return box;
+  // Een kuiltje is een plat rondje met de normalen van een kom: het licht valt er andersom in dan op het blok
+  const dimple = (r: number, x: number, y: number, turn: Quaternion) => {
+    const g = paint(new RingGeometry(0.001, r, 26, 4), pip), p = g.attributes.position, q = g.attributes.normal;
+    for (let i = 0; i < p.count; i++) { const k = 1.15 * (Math.hypot(p.getX(i), p.getY(i)) / r) ** 2 / r; v.set(-p.getX(i) * k, -p.getY(i) * k, 1).normalize(); q.setXYZ(i, v.x, v.y, v.z); }
+    return g.translate(x, y, SIDE + 0.004).applyQuaternion(turn);
+  };
+  return merge([block, ...[1, 2, 3, 4, 5, 6].flatMap((f) => { const turn = new Quaternion().setFromUnitVectors(FRONT, NORMAL[f]); return PIPS[f].map(([x, y]) => dimple(f === 1 ? 0.225 : f === 6 ? 0.135 : 0.145, x * 0.29, y * (f === 6 ? 0.335 : 0.29), turn)); })]);
 }
+let models: { white: BufferGeometry; red: BufferGeometry } | undefined;
 
-/** Eenvoudige dobbelsteen met grote ogen, voor pictogrammen. `faces` = de kanten die in beeld zijn; `size` is de ribbe. */
-export function miniDie(size: number, faces: readonly number[], body: readonly [number, number], pip: number): BufferGeometry {
-  const parts = [part(cube(7), body[0], body[1], { sharp: true })], ball = new SphereGeometry(1, 12, 8);
-  for (const f of faces) for (const [x, y] of PIPS[f]) parts.push(inlay(part(ball, pip, pip, { s: [0.18, 0.18, 0.05] }), lift(x * 0.44, y * 0.44)).applyQuaternion(new Quaternion().setFromUnitVectors(FRONT, NORMAL[f])));
-  return merge(parts).scale(size / HALF / 2, size / HALF / 2, size / HALF / 2);
-}
+/** Zo hoog ligt het midden boven de grond als de steen `a` voorover staat, en zo ver is hij dan over zijn rand gerold. */
+const prop = (a: number) => FLAT * (Math.abs(Math.cos(a)) + Math.abs(Math.sin(a))) + ROUND;
+const roll = (a: number) => FLAT * (Math.sin(a + HALF) - Math.cos(a + HALF)) + ROUND * a;
 
-function build() {
-  const glass = [part(cube(18), 0xffffff, 0xffffff, { sharp: true })], gold: BufferGeometry[] = [], berry = 0x7a1f5c, deep = 0x43144a;
-  for (let f = 1; f <= 6; f++) {
-    const q = new Quaternion().setFromUnitVectors(FRONT, NORMAL[f]), onFace = (g: BufferGeometry) => g.applyQuaternion(q);
-    // Dun gouden kader, ingelegd rond elk vlak
-    const frame = new CatmullRomCurve3(Array.from({ length: 48 }, (_, i) => { const a = i / 48 * TAU, c = Math.cos(a), s = Math.sin(a), r = 0.71 / (c ** 4 + s ** 4) ** 0.25; return lift(c * r, s * r).multiplyScalar(HALF); }), true);
-    gold.push(onFace(part(new TubeGeometry(frame, 72, 0.017, 6, true), PAL.gold[1], PAL.gold[2])));
-    if (f === 1) {
-      // De één is een bloesem met een parel als hart
-      const p = lift(0, 0), petals = blossom(0.3);
-      gold.push(onFace(inlay(part(pillow(blossom(0.345), 0.05, 60, 4), PAL.gold[1], PAL.gold[2]), p)));
-      glass.push(onFace(inlay(part(pillow(petals, 0.085, 60, 5), PAL.rose[0], PAL.coral[1]), p)));
-      gold.push(onFace(inlay(part(new TorusGeometry(0.088, 0.02, 8, 24), PAL.gold[1], PAL.gold[2]), p, 0.085)));
-      glass.push(onFace(orb([0, 0, HALF + 0.09], [0.08, 0.08, 0.055], PAL.shell, PAL.pearl, 3)));
-      continue;
-    }
-    for (const [x, y] of PIPS[f]) {
-      const p = lift(x * 0.4, y * (f === 6 ? 0.43 : 0.4));
-      gold.push(onFace(inlay(part(new TorusGeometry(0.132, 0.026, 8, 28), PAL.gold[1], PAL.gold[2]), p, 0.004)));
-      glass.push(onFace(inlay(part(new SphereGeometry(1, 20, 12), deep, berry, { s: [0.128, 0.128, 0.05] }), p)));
-    }
-  }
-  // Pareltjes op de hoeken, in een gouden zetting
-  for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) {
-    const p = new Vector3(x, y, z).multiplyScalar(3 ** (-1 / POW));
-    gold.push(inlay(part(new TorusGeometry(0.07, 0.022, 8, 20), PAL.gold[1], PAL.gold[2]), p));
-    glass.push(inlay(orb([0, 0, 0.008], [0.066, 0.066, 0.05], PAL.shell, PAL.pearl, 3), p));
-  }
-  return [merge(glass), merge(gold)];
-}
+/** Hoogte boven de grond waarop de steen hangt te wachten. */
+const HANG = 4.3, GRAVITY = 88;
+/** De worp in hoeken: twee slagen in de lucht, dan de eerste klap, dan op zijn rand, dan plat. */
+const START = -2 * TAU, KNOCK = -0.45 * TAU, EDGE = -0.95;
+const PRESS = 0.04, HOP = 0.23, TIP = 0.21, ROCK = 0.1, RISE = 0.18, HOLD = 0.26, LEAVE = 0.14;
+const PUFFS = 7;
+/** Schuine stand tijdens het wachten, en die van de worp: recht naar je toe, met net wat van de bovenkant en de zijkant erbij. */
+const TILT = new Quaternion().setFromAxisAngle(new Vector3(0.62, 0.78, 0).normalize(), 0.36), LEAN = new Quaternion().setFromAxisAngle(new Vector3(0.75, 0.66, 0).normalize(), 0.24);
+const across = [new Vector3(1, 0, 0), new Vector3(0, 1, 0)];
 
-/** Opaal: melkachtig glas waarvan de kleur meeschuift met de kijkhoek. Ingelegde delen houden hun eigen kleur. */
-const OPAL = gloss(0.12, 0, {
-  rim: 0.6, glow: 0.14,
-  attributesGLSL: { vertex: 'varying vec3 vOP;', assign: 'vOP = position;', fragment: `varying vec3 vOP;
-    vec3 opal(float t){ t = fract(t)*4.; vec3 a=vec3(1.,.22,.44), b=vec3(1.,.46,.18), c=vec3(.16,.76,.66), d=vec3(.44,.26,.96);
-      return t<1. ? mix(a,b,smoothstep(0.,1.,t)) : t<2. ? mix(b,c,smoothstep(0.,1.,t-1.)) : t<3. ? mix(c,d,smoothstep(0.,1.,t-2.)) : mix(d,a,smoothstep(0.,1.,t-3.)); }` },
-  colorGLSL: /* glsl */ `if (min(vColor.r, min(vColor.g, vColor.b)) > .98) {
-      vec3 V = normalize(cameraPosition - vWP); float f = saturate(dot(normalize(vWN), V)); vec3 q = abs(vOP)/${HALF};
-      float top = max(q.x, max(q.y, q.z)); vec3 e = q*q*q*q; float side = pow(max(0., e.x+e.y+e.z - top*top*top*top), .25), band = smoothstep(.69,.73,side);
-      float ph = vOP.y*.30 + vOP.x*.24 - vOP.z*.20 + f*.42 + vn(vOP.xy*1.7 + vOP.z*1.3 + uTime*.12)*.26;
-      vec3 c = mix(opal(ph), vec3(1.,.95,.92), .30 + .20*vn(vOP.yz*2.6 + vOP.x*2.));
-      c = mix(c, opal(ph + .16)*.80, band*.85);
-      c += vec3(.26,.15,.10) * pow(f, 3.) * smoothstep(.75,.0,side);
-      diffuseColor.rgb = c;
-    }`,
-});
-
-let models: BufferGeometry[] | undefined;
-const SPARKS = 9, HALO = SPARKS, ORIGIN = new Quaternion(), TILT = new Quaternion().setFromAxisAngle(new Vector3(-0.6, 0.8, 0).normalize(), -0.13);
-
-/** Dobbelsteen die boven de speler zweeft. `reveal` laat hem landen op de worp die de spelregels bepaalden. */
+/** Dobbelsteen boven de speler. `reveal` slaat hem omhoog en laat hem vallen, stuiteren en omrollen naar de worp die de spelregels bepaalden. */
 export class Dice extends Group {
   /** Wordt aangeroepen op het moment dat de worp zichtbaar tot stilstand komt. */
   onSettle: () => void = () => {};
-  private cube = new Group(); private sparks = new SoftSprites(SPARKS + 1);
-  /** Twee stenen naast elkaar tuimelen en deinen elk op hun eigen maat. */
-  private static made = 0; private readonly odd = Dice.made++ % 2;
-  private rolling = false; private time = this.odd * 1.7; private energy = 1; private base = 0;
-  private axis = new Vector3(); private turn = new Quaternion(); private p = new Vector3();
+  /** De steen raakt de grond; `force` is 0-1. */
+  onBounce: (force: number) => void = () => {};
+  private body = new Group(); private cube: Mesh; private dust = new SoftSprites(PUFFS);
+  private mode: 'hang' | 'fall' | 'leave' = 'hang';
+  private base = new Vector3(); private bob = new Spring(210, 11); private clock = 0; private flips = 0;
+  /** Stand in beeld (zes nette kanten naar de camera), en de stand in de wereld. */
+  private face = new Quaternion(); private view = new Quaternion(); private eye = new Vector3(0, 20, 30);
+  private puff = 1; private mark = new Vector3(); private p = new Vector3(); private q = new Quaternion(); private m = new Matrix4();
+
   constructor() {
     super();
-    const [glass, gold] = (models ??= build()).map((g, i) => new Mesh(g, i ? MAT.gold : OPAL));
-    glass.castShadow = true;
-    this.cube.add(glass, gold); this.add(this.cube, this.sparks); this.visible = false;
-    for (let i = 0; i < SPARKS; i++) this.sparks.tint(i, [PAL.gold[2], PAL.rose[2], PAL.mint[2]][i % 3]);
-    this.sparks.tint(HALO, 0xffe9c0);
+    models ??= { white: build(enamel(0xfffaf2), matte(UI.ink)), red: build(enamel(UI.red), WHITE) };
+    this.cube = new Mesh(models.white, TOY); this.cube.castShadow = true; this.body.add(this.cube); this.add(this.body, this.dust); this.visible = false;
+    for (let i = 0; i < PUFFS; i++) this.dust.tint(i, 0xfff3dc);
   }
 
+  /** De andere steen, als die ook in beeld is. Een steen alleen betekent achteruit en is rood. */
+  private mate() { return this.parent?.children.find((o): o is Dice => o !== this && o instanceof Dice && o.visible); }
+  private squash(k: number) { this.body.scale.set(1 + k * 0.5, 1 - k, 1 + k * 0.5); }
+  /** Draait `view` zo dat +z naar de camera wijst. */
+  private aim() { return this.view.setFromRotationMatrix(this.m.lookAt(this.eye, this.position, UP)); }
+
+  /** Valt van boven in beeld en blijft veren op ooghoogte van de sprong. */
   async appear(tl: Timeline, at: Vector3) {
-    this.position.copy(at); this.base = at.y; this.visible = true; this.rolling = false; this.energy = 1; this.cube.scale.setScalar(1); this.cube.position.y = 0;
-    this.cube.rotation.set(0.45, this.odd ? 0.75 : -0.6, this.odd ? -0.2 : 0.12);
-    await tl.tween(0.35, (t) => this.scale.setScalar(Math.max(0.01, t)), ease.back);
+    const calm = reducedMotion(); this.base.copy(at); this.mode = 'hang'; this.clock = 0; this.flips = 0; this.puff = 1; this.bob.rest(); this.visible = true; this.scale.setScalar(0.01); this.squash(0); this.face.setFromUnitVectors(NORMAL[1 + Math.floor(Math.random() * 6)], FRONT);
+    let landed = false;
+    await tl.tween(0.35, (t) => {
+      if (this.mode !== 'hang') return;
+      const mate = this.mate(), u = clamp((t * 0.35 - (mate && mate.base.x < at.x ? 0.08 : 0)) / 0.24);
+      this.cube.geometry = mate ? models!.white : models!.red;
+      this.scale.setScalar(calm ? Math.max(0.01, t) : Math.max(0.01, smoothstep(0, 0.35, u)));
+      if (u < 1) this.bob.x = calm ? 0 : 3 * (1 - u * u); else if (!landed) { landed = true; this.bob.x = 0; this.bob.v = calm ? 0 : -7; }
+    }, ease.linear);
   }
 
   async reveal(tl: Timeline, value: number) {
-    // Vanaf de huidige stand twee slagen rond één as, precies uitkomend op de juiste kant
-    const target = TILT.clone().multiply(new Quaternion().setFromUnitVectors(NORMAL[value], FRONT)), d = this.cube.quaternion.clone().multiply(target.clone().invert());
-    if (d.w < 0) d.set(-d.x, -d.y, -d.z, -d.w);
-    const s = Math.sqrt(Math.max(0, 1 - d.w * d.w)), angle = 2 * Math.acos(Math.min(1, d.w)) + TAU * 2;
-    if (s > 0.01) this.axis.set(d.x / s, d.y / s, d.z / s); else this.axis.set(0.8, 0.6, 0);
-    const pose = (a: number) => this.cube.quaternion.setFromAxisAngle(this.axis, a).multiply(target);
-    const squash = (k: number) => this.cube.scale.set(1 - k * 0.5, 1 + k, 1 - k * 0.5);
-    this.rolling = true;
-    await tl.tween(0.5, (t) => {
-      const hop = Math.sin(t * Math.PI);
-      pose(angle * (1 - t) ** 1.7 - 0.24 * t); squash(t < 0.12 ? -0.28 * (1 - t / 0.12) : hop * 0.12);
-      this.position.y = this.base + hop * 0.95; this.scale.setScalar(1 + ease.out(t) * 0.16); this.energy = 1 + hop;
+    const calm = reducedMotion(), mate = this.mate(), side = mate && mate.base.x > this.base.x ? -1 : 1, { cube, position: at } = this;
+    const from = at.clone(), floor = this.base.y - HANG, spin = cube.quaternion.clone(); this.mode = 'fall';
+    // Een steen alleen rolt opzij, zodat de held in beeld blijft; twee stenen rollen elk aan een kant naar voren
+    const way = new Vector3(mate ? side * 0.42 : 0.91, 0, mate ? 0.91 : 0.42), axis = UP.clone().cross(way), pop = mate && side > 0 ? 0.75 : 0.5;
+    const flat = new Quaternion().setFromAxisAngle(UP, -Math.atan2(way.z, way.x)).multiply(new Quaternion().setFromUnitVectors(NORMAL[value], UP)), loose = spin.clone().multiply(flat.clone().invert()), still = new Quaternion();
+    const kick = Math.sqrt(2 * GRAVITY * pop), high = from.y - floor, knock = (kick + Math.sqrt(kick * kick + 2 * GRAVITY * (high - prop(KNOCK)))) / GRAVITY, leap = GRAVITY * HOP / 2;
+    const times = [knock, PRESS, HOP, TIP, ROCK], total = times.reduce((a, b) => a + b); let hits = 0;
+    const land = (n: number, force: number) => { if (hits < n) { hits = n; this.onBounce(force); if (force > 0.5) { this.puff = 0; this.mark.set(at.x, floor + 0.12, at.z); } } };
+    const lie = (a: number, far: number, y: number) => { cube.quaternion.setFromAxisAngle(axis, a).multiply(this.q).multiply(flat); at.set(from.x + way.x * far, floor + y, from.z + way.z * far - (mate ? 0.3 : 0) * smoothstep(0, knock, this.clock)); };
+    this.clock = 0;
+    if (!calm) await tl.tween(total, (t) => {
+      let s = this.clock = t * total; this.q.copy(still);
+      if (s < knock) { this.q.slerpQuaternions(loose, still, ease.inOut(s / knock)); lie(lerp(START, KNOCK, s / knock), 0.2 * s / knock, high + kick * s - GRAVITY / 2 * s * s); this.squash(s < 0.07 ? 0.34 * (1 - s / 0.07) : -0.16 * smoothstep(0.12, knock, s)); return; }
+      s -= knock; land(1, 1);
+      if (s < PRESS) { const k = 0.36 * Math.sin(Math.min(1, s / PRESS + 0.35) * HALF); lie(KNOCK, 0.2, prop(KNOCK) * (1 - k)); this.squash(k); return; }
+      s -= PRESS;
+      if (s < HOP) { const u = s / HOP; lie(lerp(KNOCK, EDGE, u), 0.2 + 0.4 * u, lerp(prop(KNOCK), prop(EDGE), u) + leap * s - GRAVITY / 2 * s * s); this.squash(0.3 * (1 - clamp(u * 4)) - 0.1 * Math.sin(u * Math.PI)); return; }
+      s -= HOP; land(2, 0.4);
+      // Op zijn rand: hij klimt nog net over het hoogste punt, aarzelt en klapt om
+      const top = -Math.PI / 4, a = s < TIP ? (s < TIP * 0.42 ? lerp(EDGE, top, 1 - (1 - s / TIP / 0.42) ** 2) : lerp(top, 0, ((s / TIP - 0.42) / 0.58) ** 2)) : 0.13 * Math.sin(clamp((s - TIP) / ROCK) * Math.PI);
+      if (s >= TIP) land(3, 0.6);
+      const k = s < TIP ? 0 : 0.16 * (1 - clamp((s - TIP) / ROCK)); lie(a, 0.6 + roll(a) - roll(EDGE), prop(a) * (1 - k)); this.squash(k);
     }, ease.linear);
+    // Met een hupje naar de camera: de kant die boven lag is de worp
+    const rest = at.clone(), lay = cube.quaternion.clone(), show = new Vector3(calm ? from.x : rest.x, floor + 2.05, rest.z + 0.55), { q } = this; at.copy(show); this.aim();
+    const best = q.setFromUnitVectors(UP, FRONT.clone().applyQuaternion(this.view)).multiply(lay), plain = new Quaternion().setFromUnitVectors(NORMAL[value], FRONT), twist = this.view.clone().invert().multiply(best).multiply(plain.clone().invert());
+    const upright = Math.round(2 * Math.atan2(twist.z, twist.w) / HALF) * HALF, facing = (lean: number) => this.view.clone().multiply(new Quaternion().setFromAxisAngle(FRONT, side * -0.09 + lean)).multiply(LEAN).multiply(new Quaternion().setFromAxisAngle(FRONT, upright)).multiply(plain), goal = facing(0);
+    await tl.tween(calm ? 0.3 : RISE, (t) => { const e = calm ? ease.inOut(t) : ease.back(t); at.lerpVectors(rest, show, e); cube.quaternion.slerpQuaternions(lay, goal, ease.out(t)); this.scale.setScalar(1 + 0.22 * e); this.squash(calm ? 0 : -0.2 * Math.sin(t * Math.PI)); }, ease.linear);
     this.onSettle();
-    await tl.tween(0.3, (t) => { const w = Math.exp(-t * 4.5) * Math.cos(t * 11) * (1 - t); pose(-0.24 * w); squash(-0.2 * w); }, ease.linear);
-    await tl.wait(0.25);
-    await tl.tween(0.2, (t) => { this.scale.setScalar(Math.max(0.01, 1.16 * (1 - t))); });
-    this.visible = false;
+    await tl.tween(calm ? 0.6 : HOLD, (t) => { cube.quaternion.copy(facing(calm ? 0 : 0.12 * Math.exp(-t * 4) * Math.sin(t * 13))); this.squash(calm ? 0 : 0.14 * Math.exp(-t * 6) * Math.cos(t * 15)); }, ease.linear);
+    this.mode = 'leave'; this.clock = 0;
   }
 
-  dispose() { this.sparks.dispose(); }
+  dispose() { this.dust.dispose(); }
 
   update(dt: number, camera: Camera) {
     if (!this.visible) return;
-    this.time += dt;
-    this.lookAt(camera.position);
-    const t = this.time;
-    if (!this.rolling) {
-      this.position.y = this.base + Math.sin(t * 1.9) * 0.11;
-      this.cube.quaternion.premultiply(this.turn.setFromAxisAngle(this.axis.set(0.5 + Math.sin(t * 0.7) * 0.4, 0.85, 0.1).normalize(), dt * 1.15));
+    this.eye.copy(camera.position);
+    if (this.mode === 'hang') this.hang(dt);
+    // De worp staat er al; opruimen mag doorlopen terwijl het spel verdergaat
+    if (this.mode === 'leave') { const t = (this.clock += dt) / LEAVE; this.scale.setScalar(Math.max(0.01, 1.22 * (1 + 0.5 * t - 1.5 * t * t))); if (t >= 1) this.visible = false; }
+    this.puff = Math.min(1, this.puff + dt / 0.38);
+    for (let i = 0; i < PUFFS; i++) {
+      const a = (i + 0.4) / PUFFS * TAU, far = 0.55 + 0.85 * ease.out(this.puff);
+      if (this.puff < 1) this.dust.put(i, SHAPE.puff, this.p.set(Math.cos(a) * far, 0.25 * this.puff, Math.sin(a) * far).add(this.mark).sub(this.position).divideScalar(this.scale.x), camera.quaternion, 1 + 0.9 * this.puff + (i % 3) * 0.2, (1 - this.puff) ** 1.2); else this.dust.hide(i);
     }
-    for (let i = 0; i < SPARKS; i++) {
-      const a = i / SPARKS * TAU + (i % 3) * 0.17 + t * (0.9 + this.energy * 0.25), r = 1.24 + (i % 3) * 0.09, tw = 0.65 + 0.35 * Math.sin(t * 3.1 + i * 2.3);
-      this.p.set(Math.cos(a) * r, Math.sin(a) * 0.42 + Math.cos(a) * 0.3, this.rolling ? -Math.abs(Math.sin(a)) * r : Math.sin(a) * r);
-      this.sparks.put(i, i % 3 === 2 ? SHAPE.pearl : SHAPE.glint, this.p, ORIGIN, (i % 3 === 2 ? 0.1 : 0.34 + (i % 2) * 0.14) * tw * this.energy, 1);
-    }
-    this.sparks.put(HALO, SHAPE.puff, this.p.set(0, 0, -1), ORIGIN, 4.2 + Math.sin(t * 1.9) * 0.2, 0.62);
+  }
+
+  /** Wachten op de klap: op de maat klapt hij een kwartslag om, telkens een andere kant op, met een rustje ertussen. */
+  private hang(dt: number) {
+    const beat = 0.66, before = this.clock; this.bob.step(dt); this.position.copy(this.base); this.position.y += this.bob.x;
+    const calm = reducedMotion(); if (!calm) this.clock += dt;
+    const start = 0.45 + (this.mate() && this.mate()!.base.x < this.base.x ? beat / 2 : 0), beats = Math.floor((this.clock - start) / beat), u = clamp((this.clock - start - beats * beat) / 0.34);
+    if (this.clock > start && beats > Math.floor((before - start) / beat)) { this.bob.v += 1.6; if (beats > 0) this.face.premultiply(this.q.setFromAxisAngle(across[this.flips++ % 2], HALF)).normalize(); }
+    this.cube.quaternion.copy(this.aim()).multiply(TILT);
+    if (this.clock > start) this.cube.quaternion.multiply(this.q.setFromAxisAngle(across[this.flips % 2], HALF * ease.back(u)));
+    this.cube.quaternion.multiply(this.face); this.squash(clamp(-this.bob.v * 0.012, -0.12, 0.2));
   }
 }

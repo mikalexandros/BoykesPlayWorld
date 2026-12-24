@@ -87,12 +87,12 @@ function prize(): BufferGeometry {
   ]);
 }
 
-/** De Toverslinger uit de winkel, aan één stuk. Een dikkere, binnenstebuiten gekeerde kopie in inkt geeft hem dezelfde omlijning als de platen. */
+/** De Toverslinger uit de winkel, aan één stuk. Een dikkere, binnenstebuiten gekeerde kopie in inkt, iets naar achteren, geeft hem dezelfde omlijning als de platen. */
 function crank(): BufferGeometry {
   const hub = goods('slinger').getObjectByName('naaf') as Mesh, parts = [hub.geometry, (hub.getObjectByName('arm') as Mesh).geometry];
   return merge([...parts, ...parts.map((g) => {
     const shell = g.clone(), { position: p, normal: n, color, shine } = shell.attributes, at = shell.index!.array;
-    for (let i = 0; i < p.count; i++) { p.setXYZ(i, p.getX(i) + n.getX(i) * 0.036, p.getY(i) + n.getY(i) * 0.036, p.getZ(i) + n.getZ(i) * 0.036); n.setXYZ(i, 0, 0, 1); color.setXYZ(i, INK.r, INK.g, INK.b); shine.setX(i, 0); }
+    for (let i = 0; i < p.count; i++) { p.setXYZ(i, p.getX(i) + n.getX(i) * 0.036, p.getY(i) + n.getY(i) * 0.036, p.getZ(i) + n.getZ(i) * 0.036 - 0.12); n.setXYZ(i, 0, 0, 1); color.setXYZ(i, INK.r, INK.g, INK.b); shine.setX(i, 0); }
     return shell.setIndex(new BufferAttribute(at.slice().reverse(), 1));
   })]);
 }

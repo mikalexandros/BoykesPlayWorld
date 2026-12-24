@@ -62,10 +62,9 @@ export class Wheel extends Group {
     this.camera = camera; this.lens = camera.fov;
     const d = 8, h = 2 * d * Math.tan(camera.fov * Math.PI / 360), a = camera.aspect;
     // Maten als deel van de schermhoogte. De knoppen rechtsboven hebben een vaste maat: op lage schermen wordt het rad kleiner en schuift het eronder.
-    const [s, x, y] = a < 1.15 ? [Math.min(0.4 * a, 0.2), 0, -0.035]
-      : innerHeight <= 520 ? [Math.min(0.315, 0.17 * a), Math.min(a / 2 - 0.38, 0.8), -0.12]
-      : innerHeight <= 660 ? [Math.min(0.27, 0.17 * a), Math.min(a / 2 - 0.35, 0.62), -0.02]
-      : [Math.min(0.3, 0.17 * a), Math.min(a / 2 - 0.4, 0.62), 0.01];
+    const [s, far, y] = a < 1.15 ? [Math.min(0.4 * a, 0.2), 0, -0.035] : innerHeight <= 520 ? [Math.min(0.29, 0.17 * a), 0.8, -0.08] : innerHeight <= 660 ? [Math.min(0.27, 0.17 * a), 0.62, -0.03] : [Math.min(0.3, 0.17 * a), 0.62, 0.01];
+    // Opzij van het midden vertekent het beeld: hoe verder naar rechts, hoe breder de hoepel, en die moet er net helemaal op
+    const x = Math.min(far, a / 2 - 0.4, (a / 2 - 0.022 - 1.2 * s) / (1 + 0.33 * s));
     this.position.set(x * h, y * h, -d); this.scale.setScalar(s * h);
     // Naar de camera gekeerd, op een kleine draai na waardoor je de dikte ziet
     this.rotation.set(Math.atan(y * h / d) - 0.05, -Math.atan(x * h / d) * 0.8, 0);
@@ -95,7 +94,7 @@ export class Wheel extends Group {
   async crank(tl: Timeline) {
     const { arm } = this, calm = reducedMotion(), rest = -0.75 - this.disc.rotation.z; this.cranking = arm.visible = true; this.wait = 0;
     // Van dichtbij de camera schroevend naar de naaf, met de arm klaar om naar beneden te halen; daar klikt hij vast
-    await tl.tween(calm ? 0.25 : 0.55, (t) => { const u = (1 - t) ** 2; arm.position.set(-0.9 * u, -0.7 * u, 0.15 + 2.6 * u); arm.rotation.set(-0.5 * u, 0.7 * u, rest + (calm ? 0 : 5 * (1 - t))); arm.scale.setScalar(0.7 * Math.min(1, t * 3 + 0.01)); }, ease.linear);
+    await tl.tween(calm ? 0.25 : 0.55, (t) => { const u = (1 - t) ** 2; arm.position.set(-0.9 * u, -0.7 * u, 0.15 + 2.6 * u); arm.rotation.set(-0.5 * u, 0.7 * u, rest + (calm ? 0 : 5 * (1 - t))); arm.scale.setScalar(0.76 * Math.min(1, t * 3 + 0.01)); }, ease.linear);
     this.nod.v = calm ? 0 : -1.6; this.onTick(1);
     await tl.wait(0.25);
   }

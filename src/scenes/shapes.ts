@@ -43,7 +43,7 @@ function paintable(pos: number[], col: number[], idx: number[]) {
   return m;
 }
 
-/** Opgebold kussentje met een vrije omtrek in het xy-vlak (ster, bloesem, hart, mond). */
+/** Opgebold kussentje met een vrije omtrek in het xy-vlak (ster, hart, mond). */
 export function pillow(outline: (a: number) => number, depth: number, seg = 40, rings = 6): BufferGeometry {
   const pos: number[] = [0, 0, depth], idx: number[] = [], total = rings * 2;
   for (let i = 1; i < total; i++) {
@@ -59,7 +59,6 @@ export function pillow(outline: (a: number) => number, depth: number, seg = 40, 
   const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
   return g;
 }
-export const blossom = (r: number, n = 5) => (a: number) => r * (0.62 + 0.38 * Math.abs(Math.cos(n / 2 * (a - Math.PI / 2))) ** 0.55);
 
 /** Kleur bijschilderen: `fn` krijgt de positie en de kleur van elk punt. */
 export function paint(g: BufferGeometry, fn: (p: Vector3, c: Color) => void) {
