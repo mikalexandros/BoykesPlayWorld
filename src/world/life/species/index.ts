@@ -42,5 +42,6 @@ import { zeehond } from './zeehond';
  */
 export const KINDS: Partial<Record<Species, Kind>> = {
   kokko, krab, pinguin,
-  zeehond, zaadje, slak, schaap, mol, vonk, toekan,
+  zeehond, schaap, mol, vonk,
+  zaadje, slak, toekan,
 };
