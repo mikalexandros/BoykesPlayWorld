@@ -1,88 +1,85 @@
-import { InstancedMesh, MeshBasicMaterial, Object3D } from 'three';
+import { InstancedMesh, Mesh, MeshBasicMaterial, Object3D, type Vector3 } from 'three';
+import type { Region } from '../game/board';
 import type { WorldMap } from './islandMap';
 import type { Kit } from './kit';
-import { MAT } from './materials';
-import { PORCELAIN } from './models/craft';
-import { moonGate } from './models/gate';
+import { eyelids, guardian } from './landmarks/guardian';
+import { startGate } from './landmarks/gate';
+import { lantern, pools } from './landmarks/lantern';
+import { Letters } from './landmarks/letters';
+import { NAMES, nameSign, notice, POSTS, signpost } from './landmarks/signs';
+import { clay, MAT } from './materials';
 import { craterGlow, Glow } from './models/light';
-import { bellLantern, craterLip, guardian, LAMP, nutBoat, petalSign, puffCloud, shellHut, shellParasol } from './models/shore';
+import { craterLip, puffCloud } from './models/shore';
 import { PAL } from './palette';
+import { SPOTS } from './setpieces';
 import { buildStage } from './stage';
+import { Joiner, type Fit } from './stationKit';
 import { makeWaterfall } from './water';
 
-/** Lantaarns langs de richel en de slotklim, altijd aan de noordkant van het pad zodat ze het zicht vrijlaten. */
-export const lampSpots = (map: WorldMap) => [84, 86, 88, 90, 92, 57, 59, 61, 63, 65, 67, 69].flatMap((id) => {
-  const s = map.samples.find((q) => (q.route ? id >= 83 && q.route === 'richel' && q.t === id - 82 : q.t === id));
-  if (!s) return [];
-  const k = s.dx < 0 ? -2.75 : 2.75;
-  return [{ id, s, x: s.x + s.dz * k, z: s.z - s.dx * k }];
+/** Bij deze vakjes staat een lantaarn, aan de noordkant van het pad zodat hij niets verbergt. */
+const LAMPS = [2, 8, 19, 45, 52, 57, 61, 63, 65, 69, 84, 86, 91, 93], ASIDE = 2.75;
+const GATE = { x: -51.7, z: 36.9, ry: 0.07 };
+const GUARDS = [[5.5, 27.6], [18.5, 30], [35.2, 27], [-47, -41]] as const;
+
+const lamps = ({ board, positions }: WorldMap) => LAMPS.map((id) => {
+  const t = board.tiles[id], p = positions[id], a = positions[t.prev[0]], b = positions[t.next[0]], long = Math.hypot(b.x - a.x, b.z - a.z), k = (b.x < a.x ? -1 : 1) * ASIDE / long;
+  return { region: t.region, x: p.x + (b.z - a.z) * k, z: p.z - (b.x - a.x) * k, toward: p };
 });
+const posts = ({ def, board, positions }: WorldMap) => def.branches.map((b) => { const p = positions[b.from], [dx, dz] = POSTS[b.id]; return { b, x: p.x + dx, z: p.z + dz, next: board.tiles[b.from].next }; });
 
-/** Start, strand, wachters, lantaarns, wegwijzers, watervallen en vulkaan. */
+/** Alles wat langs het pad op een paal staat. Het groen houdt hier afstand. */
+export const lampSpots = (map: WorldMap): { x: number; z: number }[] => [...lamps(map), ...posts(map), ...NAMES.flatMap(([, x, z, ry]) => [-1.2, 1.2].map((s) => ({ x: x + Math.cos(ry) * s, z: z - Math.sin(ry) * s })))];
+
+/** START, wachters, naamborden, wegwijzers en lantaarns; verder de watervallen en de vulkaan. */
 export function buildLandmarks(kit: Kit) {
-  const { map, scene, terrain } = kit, start = map.positions[0], glow = new Glow();
-  // Strand & start: een klein zusje van de finishpoort, in zeeglastinten
-  kit.add(shellHut(), PORCELAIN, -59.2, 30.9, { ry: 0.45, y: terrain.height(-59.2, 30.9) - 0.05 });
-  const gx = start.x + 0.5, gz = start.z - 3, gy = start.y - 0.05, gate = moonGate({
-    R: 2.65, fat: 0.42, word: 'START', letter: 1.02, shells: 3, seed: 12, r0: 0.8, r1: 0.2,
-    tones: [PAL.mint[1], PAL.mint[1], PAL.lagoon[1], PAL.sky[1], PAL.peri[1], PAL.lilac[1]], shell: [PAL.coral[1], PAL.coral[2], PAL.shell],
-    face: [PAL.apricot[2], PAL.pearl, 0xffffff], shade: [PAL.peri[0], PAL.lagoon[0], PAL.mint[0]],
-    vine: [[0.86, 0.66, 19], [0.13, 0.22, 6]], petals: [[PAL.orchid[0], PAL.orchid[1], PAL.orchid[2]], [PAL.rose[1], PAL.rose[2], PAL.pearl], [PAL.lilac[1], PAL.lilac[2], PAL.pearl]],
-  });
-  kit.add(gate.body, PORCELAIN, gx, gz, { y: gy, ry: 0.12 }); kit.add(gate.vine, MAT.prop, gx, gz, { y: gy, ry: 0.12 }).castShadow = false;
-  kit.add(shellParasol(PAL.coral, PAL.mint), PORCELAIN, -55.9, 45.5, { ry: 0.9 }); kit.add(shellParasol(PAL.lagoon, PAL.apricot), PORCELAIN, -33.5, 31, { ry: -0.4 }); kit.add(shellParasol(PAL.orchid, PAL.gold), PORCELAIN, -20, 33.6, { ry: 1 });
-  const boats = ([[-52, 55, 0.5, 1, PAL.lagoon, PAL.coral], [22, 58, -0.7, 1.2, PAL.coral, PAL.apricot], [-62, -30, 1.9, 1, PAL.rose, PAL.mint]] as const).map(([x, z, ry, s, hull, sail]) => kit.add(nutBoat(hull, sail), PORCELAIN, x, z, { ry, s }));
-  kit.animate((_, t) => boats.forEach((b, i) => { b.position.y = -0.12 + Math.sin(t * 1.1 + i) * 0.12; b.rotation.x = Math.sin(t * 0.9 + i) * 0.06; b.rotation.z = Math.sin(t * 0.7 + i * 2) * 0.05; }));
-  // Slaperige wachters bij de jungle-ingang en het bergpad
-  for (const [x, z, k] of [[5.5, 27.6, 0], [18.5, 30, 1], [35.2, 27, 2], [-47, -41, 3]] as const) kit.add(guardian(k), PORCELAIN, x, z, { ry: 0.15 - k * 0.12 });
+  const { map, scene, terrain } = kit, letters = new Letters(map.def), lights: Vector3[] = [], ground = (x: number, z: number, o: Omit<Fit, 'x' | 'z'> = {}): Fit => ({ x, y: terrain.height(x, z), z, ...o });
+  // Per streek één model voor het vaste werk en één voor alles wat 's avonds brandt.
+  const benches = new Map<Region, { j: Joiner; lit: Joiner }>(), bench = (r: Region) => { let b = benches.get(r); if (!b) benches.set(r, b = { j: new Joiner(), lit: new Joiner() }); return b; };
 
-  // Lantaarns langs de richel en de slotklim, wegwijzers bij splitsingen
-  const o = new Object3D(), lamps: Object3D['matrix'][] = [], signs: Object3D['matrix'][] = [];
-  const stand = (list: Object3D['matrix'][], x: number, z: number, ry: number, s = 1) => { o.position.set(x, terrain.height(x, z), z); o.rotation.set(0, ry, 0); o.scale.setScalar(s); o.updateMatrix(); list.push(o.matrix.clone()); };
-  for (const { id, s, x, z } of lampSpots(map)) {
-    // Het klokje hangt naar het pad toe, iets naar de camera gedraaid.
-    const ry = Math.atan2(-(s.z - z), s.x - x) + (id % 4 ? 0.35 : -0.3), k = 0.95 + (id % 3) * 0.09, y = terrain.height(x, z);
-    stand(lamps, x, z, ry, k);
-    glow.halo_(x + Math.cos(ry) * LAMP[0] * k, y + (LAMP[1] - 0.18) * k, z - Math.sin(ry) * LAMP[0] * k, 1.15, PAL.gold[1], 0.5);
-    for (let i = 0; i < 2; i++) glow.mote_(x + Math.cos(ry + i * 2) * 0.9, y + 0.7, z + Math.sin(ry + i * 2) * 0.9, 0.07, i ? PAL.rose[2] : PAL.gold[2], 2);
+  const { j, lit } = bench('strand'), perch = startGate(j, lit, letters, ground(GATE.x, GATE.z, { ry: GATE.ry }));
+  kit.life.add('kokko', { at: perch, hat: 'conducteur', act: 'wave', look: 1, yaw: GATE.ry });
+  notice(j, letters, ground(SPOTS.chest[0] + 1.5, SPOTS.chest[1] - 0.5, { ry: 0.1 }), 'VERBODEN\nTE GRAVEN');
+  for (const [region, x, z, ry] of NAMES) nameSign(bench(region).j, letters, ground(x, z, { ry }), region, map.def.regions.find((r) => r.region === region)!.name);
+  for (const { b, x, z, next } of posts(map)) {
+    const base = terrain.height(x, z);
+    signpost(bench(b.region).j, letters, ground(x, z, { ry: 0.06 }), next.map((to, i) => {
+      // De eerste twee vakjes van de weg bepalen samen waar hij in beeld heen gaat.
+      const p = map.positions[to], q = map.positions[map.board.tiles[to].next[0]], dx = (p.x + q.x) / 2 - x, dy = (p.y + q.y) / 2 - base, dz = (p.z + q.z) / 2 - z;
+      return { name: i ? b.name : map.def.mainNames[b.id].name, x: dx, y: dy * 0.82 - dz * 0.57 };
+    }));
   }
-  for (const b of map.def.branches) {
-    const p = map.positions[b.from], a = map.positions[map.board.tiles[b.from].next[1]];
-    // Bij richel en rif loopt er al een pad langs de gewone plek.
-    const [dx, dz] = ({ richel: [3.4, -1.2], rif: [-0.6, -3.1] } as Record<string, [number, number]>)[b.id] ?? [a.x > p.x ? -2 : 2, -2];
-    stand(signs, p.x + dx, p.z + dz, 0.12, 1.15);
+  for (const { region, x, z, toward } of lamps(map)) { const b = bench(region); lights.push(lantern(b.j, b.lit, ground(x, z, { ry: Math.atan2(-(toward.z - z), toward.x - x) + 0.5 }), region)); }
+  const eyes = GUARDS.flatMap(([x, z], k) => { const b = bench(k < 3 ? 'jungle' : 'top'); return guardian(b.j, b.lit, ground(x, z, { ry: 0.15 - k * 0.12 }), k); });
+  eyelids(kit, eyes); pools(kit, lights);
+
+  for (const b of benches.values()) {
+    const solid = new Mesh(b.j.build(), MAT.prop); solid.castShadow = solid.receiveShadow = true; scene.add(solid, new Mesh(b.lit.build(), MAT.lamp));
   }
-  for (const [geo, list] of [[bellLantern(), lamps], [petalSign(), signs]] as const) {
-    const m = new InstancedMesh(geo, PORCELAIN, list.length); list.forEach((q, i) => m.setMatrixAt(i, q)); m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); scene.add(m);
-  }
-  // Watervallen
+  const print = clay({ textured: true, rim: 0.2, colorGLSL: '' }), signs = new Mesh(letters.print.build(), print); print.map = letters.print.texture; signs.receiveShadow = true; scene.add(signs);
+
   for (const [x, zFrom, y, w, ry, reach] of [[51, 18, 14.9, 6, -0.3, 4.2], [-30, -18, 5.2, 4.5, 0, 3], [15.5, -58, 24, 5, -0.05, 6.2], [-22, -44, 11.4, 3.5, 0.1, 3]] as const) {
     // Zoek vanaf de voet naar het noorden waar de klif de gewenste hoogte bereikt.
     let z: number = zFrom;
     while (terrain.height(x, z) < y && z > zFrom - 26) z -= 0.25;
-    const foot = reach * 1.33, base = Math.max(0, terrain.height(x + Math.sin(ry) * foot, z + Math.cos(ry) * foot)), drop = y - base + 1.3;
-    const f = makeWaterfall(w, drop, reach); f.position.set(x, y + 0.45, z - 0.6); f.rotation.y = ry; scene.add(f);
-    // Schuim: twee rijen ronde wolkjes die van de voet wegdrijven
-    for (let i = 0; i < 26; i++) {
-      const u = ((i * 0.382) % 1 - 0.5) * w * 1.25, d = foot - 1.2 + (i % 3) * 0.45;
-      glow.puff_(x + Math.cos(ry) * u + Math.sin(ry) * d, base + 0.25, z - 0.6 - Math.sin(ry) * u + Math.cos(ry) * d, 0.36 + (i * 0.618 % 1) * 0.42, Math.sin(ry), Math.cos(ry));
-    }
+    const foot = reach * 1.33, base = Math.max(0, terrain.height(x + Math.sin(ry) * foot, z + Math.cos(ry) * foot)), f = makeWaterfall(w, y - base + 1.3, reach);
+    f.position.set(x, y + 0.45, z - 0.6); f.rotation.y = ry; scene.add(f);
   }
-  // Vulkaan: een krater die roze-goud gloeit en pastelwolkjes uitademt
-  const vx = 14, vz = -92, vy = terrain.height(vx, vz), lava = craterGlow(6.1);
-  kit.add(craterLip(), MAT.solid, vx, vz, { y: vy + 1.5 });
-  lava.position.set(vx, vy + 3.6, vz); scene.add(lava);
-  glow.halo_(vx, vy + 5.5, vz + 5, 13, PAL.coral[0], 0.4);
-  const smoke = new InstancedMesh(puffCloud(), new MeshBasicMaterial({ vertexColors: true, fog: false }), 8);
-  smoke.frustumCulled = false; scene.add(smoke);
+  volcano(kit);
+}
+
+/** Vulkaan: een gloeiende krater die trage wolkjes uitademt. */
+function volcano(kit: Kit) {
+  const x = 14, z = -92, y = kit.terrain.height(x, z), lava = craterGlow(6.1), glow = new Glow(), o = new Object3D();
+  kit.add(craterLip(), MAT.solid, x, z, { y: y + 1.5 }); lava.position.set(x, y + 3.6, z); kit.scene.add(lava);
+  glow.halo_(x, y + 5.5, z + 5, 13, PAL.coral[0], 0.4);
+  const smoke = new InstancedMesh(puffCloud(), new MeshBasicMaterial({ vertexColors: true, fog: false }), 8); smoke.frustumCulled = false; kit.scene.add(smoke);
   kit.animate((_, t) => {
     for (let i = 0; i < 8; i++) {
-      const k = (t * 0.032 + i / 8) % 1, e = Math.min(1, k * 5) * Math.min(1, (1 - k) * 3.2);
-      o.position.set(vx + k * k * 20 + Math.sin(i * 4 + k * 3) * 1.6, vy + 4 + k * 25, vz - k * 4); o.rotation.set(0, i * 2.1, Math.sin(i * 5) * 0.4 + k * 0.5);
-      const s = (1.6 + k * 4.2) * e * (e * (2 - e)); o.scale.set(s * 1.15, s, s); o.updateMatrix(); smoke.setMatrixAt(i, o.matrix);
+      const k = (t * 0.032 + i / 8) % 1, e = Math.min(1, k * 5) * Math.min(1, (1 - k) * 3.2), s = (1.6 + k * 4.2) * e * (e * (2 - e));
+      o.position.set(x + k * k * 20 + Math.sin(i * 4 + k * 3) * 1.6, y + 4 + k * 25, z - k * 4); o.rotation.set(0, i * 2.1, Math.sin(i * 5) * 0.4 + k * 0.5); o.scale.set(s * 1.15, s, s); o.updateMatrix(); smoke.setMatrixAt(i, o.matrix);
     }
     smoke.instanceMatrix.needsUpdate = true;
   });
   buildStage(kit, glow);
-  glow.addTo(scene);
+  glow.addTo(kit.scene);
 }

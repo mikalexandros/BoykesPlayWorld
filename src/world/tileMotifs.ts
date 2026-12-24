@@ -94,3 +94,13 @@ export function motifAtlas(motifs: ReadonlyMap<string, Draw>) {
   const map = new CanvasTexture(cv); map.anisotropy = 8; map.flipY = false;
   return { map, cols: COLS, rows: ROWS, offset: (key: string) => place(keys.indexOf(key)) };
 }
+
+/** Eén beeldmerk als los plaatje in twee gewone kleuren, voor borden en schermen. */
+export function emblem(name: keyof typeof MOTIFS, size: number, ink: number, tint: number): HTMLCanvasElement {
+  const cv = document.createElement('canvas'), g = cv.getContext('2d')!, rgb = (hex: number) => [hex >> 16, hex >> 8 & 255, hex & 255], a = rgb(ink), b = rgb(tint);
+  cv.width = cv.height = size; g.lineJoin = g.lineCap = 'round'; g.setTransform(size / SPAN, 0, 0, size / SPAN, size / 2, size / 2); MOTIFS[name](g);
+  const image = g.getImageData(0, 0, size, size), { data } = image;
+  for (let i = 0; i < data.length; i += 4) { const t = data[i + 1] / 255; for (let k = 0; k < 3; k++) data[i + k] = a[k] + (b[k] - a[k]) * t; }
+  g.putImageData(image, 0, 0);
+  return cv;
+}
