@@ -92,7 +92,7 @@ function waterline(line: Line, sleepers: number): Mesh {
           float white = line(d-.07+wob*.6, .055+.02*sin(uTime*.9+vM.x*2.)+.09*on);
           float k = gone*.16; if (k < 1.) white = max(white, line(d-.2-.95*k+wob, .11*(1.-k)*uPace)*step(.01, uPace));
           float fore = fract(uTime*1.1+vM.x*.37); white = max(white, line(d-.2-.8*fore+wob, .10*(1.-fore)*on*uPace)*step(.01, on*uPace));
-          gl_FragColor = vec4(foam, white);
+          gl_FragColor = vec4(foam*.9, white*.94);
         }
         if (gl_FragColor.a < .01) discard;
         #include <colorspace_fragment>

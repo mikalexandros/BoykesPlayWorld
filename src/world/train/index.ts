@@ -5,10 +5,11 @@ import { reducedMotion } from '../../core/settings';
 import { ease, Timeline } from '../../core/tween';
 import { STAGE, type Kit, type Place } from '../kit';
 import type { Resident, Species } from '../life';
+import { KINDS } from '../life/species';
 import { clay, MAT } from '../materials';
 import { RED, YELLOW } from '../props';
 import { DECK } from '../station';
-import { Car, closedCoach, crank, FLOOR, FUNNEL, locomotive, luggageVan, openCoach, SEATS, SHEET, WHISTLE, type Gear } from './cars';
+import { Car, closedCoach, crank, FLOOR, FUNNEL, LID, locomotive, luggageVan, NEST, openCoach, SEATS, SHEET, WHISTLE, type Gear } from './cars';
 import { buildHalts, START_DECK } from './halts';
 import { Line, RAIL } from './line';
 import { buildTrack, heave, ride } from './track';
@@ -22,6 +23,8 @@ const PLATFORM: Record<Stop, readonly [x: number, z: number]> = { station: [-30.
 const BRIDGE = [42.2, 6] as const, LAGOON = [[-80, 18], [41, 6]] as const;
 /** Ruimte tussen twee wagens als ze rustig hangen, en hoeveel de koppeling kan geven. */
 const GAP = 0.14, SLACK = 0.09;
+/** Net geen wit: anders gloeit stoom als een lamp. */
+const STEAM = 0xe6edf8;
 const CRUISE = 8.4, STROLL = 4.8, PULL = 0.95, BRAKE = 1.25;
 
 /**
@@ -46,6 +49,8 @@ export class Train {
   private readonly gear: Gear; private readonly place: Place;
   /** Reizigers die wuiven, en wie er in de open wagen zit zolang de spelers daar niet zitten. */
   private readonly crowd: Resident[] = []; private readonly guests: Resident[] = [];
+  /** Slak reist op het dak, en onder een kokosnoot zit iemand zonder kaartje. */
+  private readonly postman: Resident; private readonly stowaway: Resident; private readonly lid: Bone; private peek = 6;
 
   private nose = 0; private before = 0; private speed = 0; private pull = 0; private fresh = true;
   /** Per koppeling hoever hij is uitgerekt, per wagen hoe de bak op zijn veren hangt. */
@@ -59,7 +64,7 @@ export class Train {
 
   constructor(private readonly kit: Kit) {
     const { line, cars } = this, bones: Bone[] = [], paint = new Works(bones), lit = new Works(bones), plates = new Plates(bones, 1024, Object.values(SHEET));
-    this.gear = locomotive(paint, lit, plates, cars[0]); openCoach(paint, lit, plates, cars[1]); closedCoach(paint, lit, plates, cars[2], YELLOW, RED); closedCoach(paint, lit, plates, cars[3], YELLOW, RED); luggageVan(paint, lit, plates, cars[4]);
+    this.gear = locomotive(paint, lit, plates, cars[0]); openCoach(paint, lit, plates, cars[1]); closedCoach(paint, lit, plates, cars[2], YELLOW, RED); closedCoach(paint, lit, plates, cars[3], YELLOW, RED); this.lid = luggageVan(paint, lit, plates, cars[4]);
     const { back } = this, stop = (s: Stop) => line.nearest(...PLATFORM[s]).at + back;
     this.stops = { station: stop('station'), start: stop('start') };
     this.seats = SEATS.map(([x, z]) => { const seat = new Object3D(); seat.position.set(x, FLOOR, z); cars[1].body.add(seat); return seat; });
@@ -71,7 +76,8 @@ export class Train {
     ride.uSpan.value = cars.reduce((sum, c) => sum + c.length + GAP, 0);
     // Het water ligt altijd in beeld en ziet dus elke keer welke camera er tekent
     buildTrack(kit, line).onBeforeRender = (_gl, _scene, camera) => { this.eye.setFromMatrixPosition(camera.matrixWorld); };
-    buildHalts(kit, line, this.stops.start - back, { station: () => this.clear('station'), start: () => this.clear('start') }); this.board();
+    buildHalts(kit, line, this.stops.start - back, { station: () => this.clear('station'), start: () => this.clear('start') });
+    [this.postman, this.stowaway] = this.board();
     this.halt(this.stops.station);
     kit.animate((dt, time) => this.update(dt, time));
   }
@@ -98,7 +104,7 @@ export class Train {
   whistle() {
     const from = this.cars[0].body.localToWorld(this.v.copy(WHISTLE)), far = clamp((from.distanceTo(this.eye) - 14) / 90);
     audio.play('whistle', far); this.hupV -= 1.4; this.ringV += 3;
-    this.kit.puffs.burst(from, { count: 3, size: 0.42, speed: 0.4, up: 3.4, life: 0.8, ring: 0.08, drag: 2.2 });
+    this.kit.puffs.burst(from, { count: 3, size: 0.42, speed: 0.4, up: 3.4, life: 0.8, ring: 0.08, drag: 2.2, color: STEAM });
     this.kit.life.react('pass', from, 16);
   }
   /** Geeft de trein terug aan de machinist, die vanaf hier verder rijdt. */
@@ -113,7 +119,7 @@ export class Train {
 
   // ---------------------------------------------------------------- rijden
 
-  private hire(id = ++this.turn) { this.turn = id; this.hired = 6; }
+  private hire(id = ++this.turn) { this.turn = id; this.hired = 6; this.atMenu = false; }
   private halt(distance: number) { this.nose = this.before = distance; this.speed = this.pull = this.ring = this.ringV = this.hup = this.hupV = 0; this.fresh = true; for (const s of this.slack) s.x = s.v = s.felt = 0; for (const s of this.springs) s.x = s.v = 0; }
   /** Mag hij weg? Het sein gaat om vlak voor hij rijdt en valt terug als hij voorbij is. */
   private clear(where: Stop) { const past = this.line.wrap(this.nose - this.stops[where] + 1); return past < 30 && (past > 1.05 || this.speed > 0.02 || this.hired <= 0 && this.rest > 0 && this.rest < 1.2 && !this.atMenu); }
@@ -141,7 +147,7 @@ export class Train {
     if (this.hired > 0) { this.hired = this.seats.some((s) => s.children.length) ? 6 : this.hired - dt; if (this.hired <= 0) this.free(); } else if (dt) this.pilot(dt);
     if (dt) this.feel(Math.min(dt, 0.05));
     this.pose(time);
-    if (dt) { this.steam(); this.wave(dt); }
+    if (dt) { this.steam(); this.wave(dt); this.jokes(dt); }
   }
 
   /** Vaart en trekkracht, en wat koppelingen, veren en bel daarvan merken. */
@@ -183,18 +189,27 @@ export class Train {
     if (away < 26 && !this.kit.wide) audio.play('chug', clamp(this.speed / 9));
     if (beat % 2 || work <= 0) return;
     this.hupV += 0.5 + 0.4 * work;
-    this.kit.puffs.burst(chimney, { count: 2, size: 0.5 + 0.24 * work, speed: 0.4, up: 1.7 + 0.6 * work, life: 1.5, ring: 0.14, drag: 1.1 });
+    this.kit.puffs.burst(chimney, { count: 2, size: 0.5 + 0.24 * work, speed: 0.4, up: 1.7 + 0.6 * work, life: 1.5, ring: 0.14, drag: 1.1, color: STEAM });
   }
 
   // ---------------------------------------------------------------- reizigers
 
-  private board() {
-    const { kit: { life }, cars, seats, crowd, guests } = this, [engine, , one, two, van] = cars, H = Math.PI / 2;
-    life.add('kokko', { on: engine.body, at: [0.72, 1.32, -1.5], yaw: 0.35, hat: 'pet', look: 1 }); life.add('vonk', { on: engine.body, at: [-0.62, 1.32, -1.62], yaw: -0.5, look: 2, act: 'work' });
-    const inside: readonly (readonly [Car, Species, side: number, z: number, look: number])[] = [[one, 'schaap', 1, 1.26, 0], [one, 'pinguin', 1, -1.26, 1], [one, 'mol', -1, 1.26, 0], [one, 'krab', -1, 0, 2], [two, 'zaadje', 1, 0, 0], [two, 'zeehond', 1, -1.26, 1], [two, 'toekan', -1, 1.26, 0], [two, 'kokko', -1, -1.26, 3]];
-    for (const [car, who, side, z, look] of inside) crowd.push(life.add(who, { on: car.body, at: [side * 0.76, 1.52, z], yaw: side * H, look }));
-    life.add('slak', { on: van.body, at: [0.7, 3.08, 1.1], yaw: 0.6, act: 'sleep', scale: 0.8, busy: true });
+  private board(): [postman: Resident, stowaway: Resident] {
+    const { kit: { life }, cars: [engine, , one, two, van], seats, crowd, guests } = this, H = Math.PI / 2;
+    life.add('kokko', { on: engine.body, at: [1, 2.16, -1.56], yaw: 0.5, hat: 'pet', look: 1 }); life.add('vonk', { on: engine.body, at: [-0.96, 2.1, -1.62], yaw: -0.9, look: 2 });
+    const inside: readonly (readonly [Car, Species, side: number, z: number, look: number])[] = [[one, 'schaap', 1, 1.26, 0], [one, 'pinguin', 1, -1.26, 1], [one, 'mol', -1, 1.26, 0], [one, 'krab', -1, 0, 1], [two, 'zaadje', 1, 0, 0], [two, 'zeehond', 1, -1.26, 1], [two, 'toekan', -1, 1.26, 0], [two, 'kokko', -1, -1.26, 3]];
+    // Iedereen staat op zijn tenen of op een bankje: alle hoofden net onder het gordijntje
+    for (const [car, who, side, z, look] of inside) crowd.push(life.add(who, { on: car.body, at: [side * 0.8, (who === 'krab' ? 2.84 : 2.98) - (KINDS[who]?.tall ?? 1.16), z], yaw: side * H, look }));
     for (const [i, who, look, hat] of [[0, 'kokko', 2, 'strohoed'], [1, 'krab', 0, 'geen'], [3, 'pinguin', 2, 'feestmuts']] as const) guests.push(life.add(who, { on: seats[i], at: [0, 0.55, 0.08], act: 'sit', look, hat }));
+    return [life.add('slak', { on: two.body, at: [0, 4.05, 0.08], look: 1, hat: 'pet' }), life.add('mol', { on: van.body, at: NEST, look: 2, busy: true, yaw: -0.7 })];
+  }
+
+  /** Slak duikt zijn huisje in als de brug eraan komt. De verstekeling gluurt onder zijn kokosnoot vandaan, kijkt rond en zakt weer weg. */
+  private jokes(dt: number) {
+    const { postman, stowaway, lid } = this, under = this.line.wrap(this.nose - this.bridge); postman.act = under > this.length - 9 || under < 25 ? 'sleep' : 'idle';
+    if ((this.peek -= dt) < 0) this.peek = lerp(9, 16, Math.random());
+    const t = 3.4 - this.peek, up = t < 0 ? 0 : t < 2.9 ? ease.back(clamp(t / 0.45)) : 1 - ease.out(clamp((t - 2.9) / 0.2));
+    stowaway.visible = up > 0; stowaway.position.y = NEST.y + up * 1.12; lid.position.y = LID + up * 0.62; lid.rotation.z = up * 0.24;
   }
 
   /** Af en toe zwaait er iemand uit het raam, en wie langs het water staat kijkt om als de trein voorbijkomt. */

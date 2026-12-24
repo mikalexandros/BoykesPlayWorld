@@ -190,6 +190,7 @@ export function closedCoach(w: Works, lit: Works, p: Plates, car: Car, hex: numb
   for (const s of [-1, 1]) {
     for (const z of [-1, 1]) { w.block(0.26, 1.24, 0.34, hex, { x: s * (W / 2 - 0.13), y: 2.7, z: z * (L / 2 - 0.17) }, 0.07); w.block(0.2, 1.24, 0.24, hex, { x: s * (W / 2 - 0.11), y: 2.7, z: z * 0.68 }, 0.06); }
     w.block(0.24, 0.34, L, hex, { x: s * (W / 2 - 0.12), y: 3.28 }, 0.07);
+    for (const z of [-1, 0, 1]) w.block(0.08, 0.26, 1.16, roof, { x: s * (W / 2 - 0.2), y: 3.04, z: z * 1.3 }, 0.03, 0.96);
     p.on(car.body).put(SHEET.feast, rounded(2.3, 0.46, 0.09), spot({ x: s * (W / 2 + 0.006), y: 1.56, ry: s * H }));
     // Kopwand met een deur
     w.block(W - 0.1, 1.4, 0.18, hex, { y: 2.68, z: s * (L / 2 - 0.1) }, 0.06); w.slab(rounded(0.98, 1.9, 0.24), 0.14, WHITE, { y: 2.02, z: s * (L / 2 + 0.02) }, 0.04); lit.slab(rounded(0.6, 0.7, 0.18), 0.1, GLASS, { y: 2.5, z: s * (L / 2 + 0.07) }, 0.02);
@@ -198,8 +199,10 @@ export function closedCoach(w: Works, lit: Works, p: Plates, car: Car, hex: numb
   w.slab(vault(W + 0.36, 0.46, 0.18), L + 0.36, roof, { y: 3.42 }, 0.08);
 }
 
-/** Bagagewagen: vier koffers in de kleuren van de spelers, kokosnoten voor vanavond en een rood sluitlicht. */
-export function luggageVan(w: Works, lit: Works, p: Plates, car: Car) {
+/** Waar de verstekeling zit, en de losse kokosnoot op zijn hoofd als hij onderduikt. */
+export const NEST = V(0, 1.12, -1.12), LID = 2.94;
+/** Bagagewagen: vier koffers in de kleuren van de spelers, kokosnoten voor vanavond en een rood sluitlicht. Geeft de losse kokosnoot terug. */
+export function luggageVan(w: Works, lit: Works, p: Plates, car: Car): Bone {
   chassis(w, car, TEAL);
   const L = car.length - 0.44, H = Math.PI / 2;
   w.on(car.body).block(2.7, 0.7, L, TEAL, { y: 1.34 }, 0.1); w.block(2.86, 0.16, L + 0.14, WHITE, { y: 1.72 }, 0.06); w.block(2.4, 0.06, L - 0.32, WOOD, { y: 1.8 }, 0.02);
@@ -211,10 +214,12 @@ export function luggageVan(w: Works, lit: Works, p: Plates, car: Car) {
     w.block(2.1, 0.62, 1.5, shade(WOOD, 0.8), { y: 0.31 }, 0.03);
     for (const y of [0.14, 0.52]) { for (const s of [-1, 1]) { w.block(2.24, 0.2, 0.12, WOOD, { y, z: s * 0.76 }, 0.04); w.block(0.12, 0.2, 1.5, WOOD, { y, x: s * 1.06 }, 0.04); } }
     for (const x of [-1, 1]) for (const z of [-1, 1]) w.block(0.2, 0.78, 0.2, ROPE, { x: x * 1.04, y: 0.38, z: z * 0.74 }, 0.04);
-    for (const [x, y, z, a, r] of [[-0.68, 0.72, 0.4, 0.4, 0.32], [0, 0.74, 0.42, 0, 0.33], [0.68, 0.72, 0.38, -0.5, 0.32], [-0.66, 0.72, -0.36, 2.8, 0.32], [0.02, 0.74, -0.38, 3.3, 0.33], [0.7, 0.72, -0.36, 3.6, 0.32], [-0.34, 1.16, 0.06, 0.6, 0.33], [0.36, 1.16, 0, -2.4, 0.33]]) nut(w, { x, y, z, ry: a }, r);
+    for (const [x, y, z, a, r] of [[-0.68, 0.72, 0.4, 0.4, 0.32], [0, 0.7, 0.54, 0, 0.31], [0.68, 0.72, 0.38, -0.5, 0.32], [-0.66, 0.72, -0.36, 2.8, 0.32], [0.02, 0.7, -0.52, 3.3, 0.31], [0.7, 0.72, -0.36, 3.6, 0.32], [-0.68, 1.04, 0.02, 1.9, 0.3], [0.68, 1.06, 0.02, -1.7, 0.3]]) nut(w, { x, y, z, ry: a }, r);
   });
   // Reddingsboei achterop, met het sluitlicht erboven
   const back = -L / 2 - 0.08; w.block(1.3, 1, 0.16, TEAL, { y: 1.9, z: back + 0.06 }, 0.06);
-  const buoy = [new Color(RED), new Color(WHITE)]; w.tube((t) => V(Math.cos(t * 6.2832) * 0.4, 1.94 + Math.sin(t * 6.2832) * 0.4, back - 0.08), () => 0.13, (t) => buoy[Math.floor(t * 8 + 0.5) % 2], 24, 8);
+  for (let i = 0; i < 8; i++) w.tube((t) => V(Math.cos((i + t) * 0.7854) * 0.4, 1.94 + Math.sin((i + t) * 0.7854) * 0.4, back - 0.08), () => 0.14, flat(i % 2 ? WHITE : RED), 3, 8);
   w.turned([[0.18, 0], [0.18, 0.08], [0.12, 0.1]], INK, { y: 2.4, z: back }, 12); lit.on(car.body).turned([[0.12, 0.08], [0.2, 0.18], [0.2, 0.34], [0.1, 0.42]], RED, { y: 2.4, z: back }, 14); w.turned([[0.2, 0.4], [0.2, 0.46], [0, 0.54]], INK, { y: 2.4, z: back }, 12);
+  const lid = new Bone(); lid.position.set(NEST.x, LID, NEST.z); car.body.add(lid); nut(w.on(lid), { ry: 0.5 }, 0.36);
+  return lid;
 }
