@@ -36,8 +36,9 @@ export const mol: Kind = {
   },
 
   build(b) {
-    b.turn(body, FUR, PELT, { m: 16, n: 11, depth: 0.95, weld: 0.05, hold: (p) => [head, body, clamp((p.y - 0.42) / 0.2)] });
-    b.skin(body, BELLY, 4, 14, (t, a, v) => { const [s, lift] = [[1.05, -0.02], [0.98, 0.01], [0.8, 0.016], [0.4, 0.018], [0, 0.018]][Math.round(t * 4)]; LINE.getPoint(0.36 + Math.sin(a) * 0.15 * s, v); const f = Math.cos(a) * 0.72 * s, r = v.x + lift; v.set(Math.sin(f) * r, v.y, Math.cos(f) * r * 0.95); }, { open: 1, from: new Vector3(0, 0.3, 0) });
+    const bend = (p: Vector3): readonly [number, number, number] => [head, body, clamp((p.y - 0.42) / 0.2)];
+    b.turn(body, FUR, PELT, { m: 16, n: 11, depth: 0.95, weld: 0.05, hold: bend });
+    b.skin(body, BELLY, 4, 14, (t, a, v) => { const [s, lift] = [[1.05, -0.02], [0.98, 0.01], [0.8, 0.016], [0.4, 0.018], [0, 0.018]][Math.round(t * 4)]; LINE.getPoint(0.36 + Math.sin(a) * 0.15 * s, v); const f = Math.cos(a) * 0.72 * s, r = v.x + lift; v.set(Math.sin(f) * r, v.y, Math.cos(f) * r * 0.95); }, { open: 1, hold: bend, from: new Vector3(0, 0.3, 0) });
     b.limb(body, PINK, [[0, 0.16, -0.33, 0.05], [0, 0.15, -0.42, 0.045], [0, 0.2, -0.5, 0.03]], { n: 2, m: 7, cap: 1, weld: 0.02 });
     b.ball(head, FUR, [0, 0.61, 0.25], [0.19, 0.135, 0.19], { m: 12, n: 6, weld: 0.06 }); b.ball(head, PINK, [0, 0.625, 0.455], [0.092, 0.075, 0.075], { m: 11, n: 6 });
     for (const s of [1, -1]) b.ball(head, CLAW, [s * 0.026, 0.492, 0.415], [0.026, 0.036, 0.014], { m: 6, n: 3 });
@@ -46,9 +47,10 @@ export const mol: Kind = {
     b.limb(helmet, STEEL, [[0, 0.975, 0.16, 0.12], [0, 0.985, 0.32, 0.12]], { n: 1, m: 10, cap: 1 }); b.ball(helmet, LAMP, [0, 0.99, 0.39], [0.1, 0.1, 0.055], { m: 10, n: 6, glow: 0.95 });
     for (const s of [1, -1] as const) {
       const [arm, leg] = s > 0 ? [armL, legL] : [armR, legR];
-      b.limb(arm, FUR, [[s * 0.3, 0.52, 0.04, 0.095], [s * 0.42, 0.4, 0.08, 0.1], [s * 0.49, 0.31, 0.11, 0.105]], { n: 2, m: 8, cap: 1, weld: 0.05 });
+      // Zijn arm groeit niet vast: hij hangt langs zijn buik, en die zou meekomen als hij klapt.
+      b.limb(arm, FUR, [[s * 0.33, 0.48, 0.05, 0.112], [s * 0.42, 0.4, 0.08, 0.102], [s * 0.49, 0.31, 0.11, 0.105]], { n: 2, m: 9, cap: [2, 1], loose: true });
       // Graafhand: een brede schep, met drie dikke klauwen die net uit elkaar staan.
-      b.ball(arm, PINK, [s * 0.55, 0.205, 0.14], [0.2, 0.18, 0.105], { m: 12, n: 7, weld: 0.03 });
+      b.ball(arm, PINK, [s * 0.55, 0.205, 0.14], [0.2, 0.18, 0.105], { m: 12, n: 7 });
       if (b.fine === 1) for (const x of [-0.115, 0, 0.115]) b.limb(arm, CLAW, [[s * (0.55 + x), 0.1 + Math.abs(x) * 0.3, 0.165, 0.062], [s * (0.55 + x * 1.4), 0.02 + Math.abs(x) * 0.4, 0.22, 0.04]], { n: 1, m: 7, cap: 1 });
       b.ball(leg, PINK, [s * FOOT.x, 0.055, 0.11], [0.115, 0.06, 0.165], { m: 9, n: 4 });
       b.ball(head, LENS, [s * EYE[0], EYE[1], 0.325], [0.105, 0.105, 0.085], { m: 12, n: 5 });
