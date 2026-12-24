@@ -1,165 +1,101 @@
 import { Color, type BufferGeometry } from 'three';
-import { smoothstep } from '../../core/noise';
-import { merge } from '../geo';
-import { PAL } from '../palette';
-import { blend, blossom, curl, GOLD, lathe, LIT, orb, petal, put, ring, scallop, skin, smooth, TAU, tube, type V3 } from './craft';
+import { lerp } from '../../core/noise';
+import { BLUE, bowl, CREAM, DARK, GREEN, IRON, pole, RED, ROPE, shade, TEAL, WHITE, WOOD, YELLOW } from '../props';
+import { TAU, V } from '../sculpt';
+import { disc, Joiner, rounded } from '../stationKit';
+import { GOLD, LIT } from './craft';
 
 /** Blikvangers buiten het pad: vuurtoren, luchtballon, walvis, dolfijn, zandkasteel, schatkist, hangmat en waterlelie. */
-const GOLDS = PAL.gold, { sin, cos, abs, PI } = Math;
+const { sin, cos, PI } = Math, NIGHT = 0x1a2350, BELLY = 0xf1f5ff, flat = (hex: number) => { const c = new Color(hex); return () => c; };
+const make = (build: (j: Joiner) => void): BufferGeometry => { const j = new Joiner(); build(j); return j.build(); };
+/** Rond oog met een glimlichtje. */
+function eye(j: Joiner, x: number, y: number, z: number, s: number) { const k = Math.sign(z); j.blob(V(x, y, z), [s, s * 1.2, s * 0.5], flat(WHITE), { n: 6, m: 10 }); j.blob(V(x + s * 0.2, y, z + k * s * 0.26), [s * 0.62, s * 0.8, s * 0.36], flat(NIGHT), { n: 6, m: 10 }); j.blob(V(x + s * 0.4, y + s * 0.36, z + k * s * 0.5), s * 0.2, flat(WHITE), { n: 4, m: 6 }); }
+/** Vin met een dikke rand, plat in het xz-vlak, van (0, 0) naar buiten; `k` spiegelt hem naar -z. */
+function fin(j: Joiner, k: number, s: number, hex: number, x: number, y: number, z: number, tilt = 0) {
+  const o = ([[0.3, 0], [0.1, 0.8], [-0.35, 1.15], [-0.5, 0.95], [-0.42, 0.4], [-0.4, 0]] as const).map(([a, b]) => [a * s, k * b * s] as const);
+  j.slab(k > 0 ? o : o.reverse(), 0.16 * s, hex, { x, y, z, rx: PI / 2 - k * tilt }, 0.06 * s);
+}
 
-/** Vuurtoren als een gedraaide zuurstok op een schelpenvoet. Het licht zit op LIGHT_Y. */
+/** Vuurtoren: een dikke rood-witte toren op een stenen bordes, met een galerij om het licht. Het licht zit op LIGHT_Y. */
 export const LIGHT_Y = 9.35;
-export function lighthouse(): BufferGeometry {
-  const c = new Color(), white = [PAL.shell, PAL.pearl, 0xffffff], red = [PAL.coral[0], PAL.coral[1], PAL.coral[2]];
-  const wide = (y: number) => 1.0 + 0.75 * (1 - y) ** 1.8;
-  const parts = [
-    lathe([[3.1, -1], [3.0, 0.15], [2.55, 0.5], [2.0, 0.55], [1.7, 0.6]], [PAL.stone[1], PAL.shell, PAL.pearl], { seg: 40, rows: 8, lobes: 10, depth: 0.06 }),
-    // Spiraalband: het rooster draait met de band mee, zodat de kleurgrens strak langs de hoekpunten loopt
-    skin(56, 40, (u, y) => { const r = wide(y), a = (u - y * 1.7) * TAU; return [cos(a) * r, 0.4 + y * 7.6, sin(a) * r]; }, (u, y) => {
-      const f = u * 2 % 1, k = f < 0.49 ? 1 : 0;
-      return c.copy(blend(white, y)).lerp(blend(red, 0.35 + y * 0.5), k);
-    }),
-    lathe([[1.02, 7.8], [1.5, 8.15], [1.62, 8.4], [1.5, 8.5], [0.7, 8.5]], [PAL.mint[0], PAL.mint[1], PAL.pearl], { seg: 40, rows: 10, lobes: 12, depth: 0.08 }),
-    ring(1.5, 0.055, GOLDS, { p: [0, 8.98, 0], seg: 40, sides: 6, kind: GOLD }),
-    orb([PAL.gold[1], PAL.gold[2], 0xffffff], { n: 12, p: [0, LIGHT_Y, 0], s: [0.62, 0.74, 0.62], kind: LIT }),
-    lathe([[1.5, 10.0], [1.42, 10.18], [0.95, 10.72], [0.4, 11.3], [0.12, 11.7]], [PAL.coral[0], PAL.coral[1], PAL.apricot[1], PAL.gold[2]], { seg: 48, rows: 12, lobes: 8, depth: 0.12, ribs: (v) => 1 - v }),
-    orb(GOLDS, { n: 8, p: [0, 11.85, 0], s: 0.2, kind: GOLD }),
-  ];
-  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; parts.push(tube([[cos(a) * 1.5, 8.45, sin(a) * 1.5], [cos(a) * 1.52, 8.7, sin(a) * 1.52], [cos(a) * 1.5, 8.98, sin(a) * 1.5]], 0.04, [PAL.pearl], { sides: 5, cap: 1 })); }
-  for (let i = 0; i < 6; i++) { const a = (i + 0.5) / 6 * TAU; parts.push(tube([[cos(a) * 0.85, 8.5, sin(a) * 0.85], [cos(a) * 0.92, 9.3, sin(a) * 0.92], [cos(a) * 0.9, 10.1, sin(a) * 0.9]], 0.055, [PAL.pearl, 0xffffff], { sides: 5, cap: 1 })); }
-  // Deur en patrijspoorten op de zuidkant
-  parts.push(orb([PAL.lagoon[0], PAL.lagoon[1], PAL.mint[1]], { n: 10, p: [0, 1.2, 1.55], r: [-0.12, 0, 0], s: [0.46, 0.72, 0.12] }), ring(0.5, 0.09, GOLDS, { p: [0, 1.2, 1.56], r: [PI / 2 - 0.12, 0, 0], s: [1, 1, 1.45], seg: 28, sides: 7, kind: GOLD }));
-  for (const [y, a] of [[3.5, -0.35], [5.3, 0.3], [6.9, -0.15]]) { const r = wide((y - 0.4) / 7.6); parts.push(put(merge([orb([PAL.lagoon[1], PAL.gold[2]], { n: 7, s: [0.24, 0.24, 0.08], kind: LIT * 0.8 }), ring(0.27, 0.065, [PAL.lagoon[1], PAL.pearl], { r: [PI / 2, 0, 0], seg: 20, sides: 6 })]), { p: [sin(a) * r, y, cos(a) * r], r: [0, a, 0] })); }
-  for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.5; parts.push(blossom(0.34, i % 2 ? PAL.rose : [PAL.lilac[1], PAL.lilac[2], PAL.pearl], [PAL.gold[1], PAL.gold[2]], { p: [cos(a) * 2.35, 0.62, sin(a) * 2.35], r: [0.35, i, 0] })); }
-  return merge(parts);
-}
+export const lighthouse = () => make((j) => {
+  const wide = (y: number) => 1.14 + 0.92 * (1 - y / 8) ** 2;
+  j.turned([[2.95, -1], [2.8, 0.02], [2.72, 0.1], [2.5, 0.12], [2.5, 0.34], [2.42, 0.42], [0, 0.42]], [0xa9a3c9, 0xa9a3c9, 0xcfcae4, 0xb9b4d6, 0xb9b4d6, 0xdcd8ee, 0xdcd8ee], {}, 20);
+  for (let i = 0; i < 5; i++) j.turned(Array.from({ length: 6 }, (_, k) => { const y = lerp(i, i + 1, k / 5) * 1.56; return [wide(y), y + 0.36] as [number, number]; }), i % 2 ? WHITE : RED, {}, 28);
+  // Galerij met een dikke reling
+  j.turned([[1.12, 7.95], [1.62, 8.14], [1.7, 8.2], [1.7, 8.42], [1.64, 8.5], [0, 8.5]], IRON, {}, 28);
+  for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; j.block(0.13, 0.7, 0.13, WHITE, { x: cos(a) * 1.56, y: 8.8, z: sin(a) * 1.56, ry: -a }, 0.03); }
+  for (const y of [8.84, 9.14]) j.tube((t) => V(cos(t * TAU) * 1.56, y, sin(t * TAU) * 1.56), () => 0.07, flat(WHITE), 28, 7);
+  // Lantaarnkamer: zes stijlen, het licht en een rood dak
+  j.turned([[0.98, 8.5], [0.98, 8.72], [0.9, 8.78], [0, 8.78]], RED, {}, 20); j.blob(V(0, LIGHT_Y, 0), [0.58, 0.66, 0.58], flat(0xffe27a), { n: 10, m: 16, sway: LIT });
+  for (let i = 0; i < 6; i++) { const a = (i + 0.5) / 6 * TAU; j.block(0.15, 1.4, 0.15, WHITE, { x: cos(a) * 0.86, y: 9.4, z: sin(a) * 0.86, ry: -a }, 0.04); }
+  j.turned([[1.02, 9.98], [1.3, 10.02], [1.34, 10.1], [1.3, 10.2], [1.06, 10.42], [0.62, 10.84], [0.22, 11.06], [0, 11.1]], RED, {}, 24); j.turned([[0.12, 11], [0.12, 11.3], [0.24, 11.4], [0.24, 11.56], [0, 11.76]], YELLOW, {}, 12);
+  // Deur met een stoepje, en ramen die meedraaien met de trap
+  const arch = (w: number, h: number) => [[w / 2, 0], ...Array.from({ length: 9 }, (_, i) => [cos(i / 8 * PI) * w / 2, h - w / 2 + sin(i / 8 * PI) * w / 2] as const), [-w / 2, 0]] as readonly (readonly [number, number])[], lean = 0.19;
+  j.at({ y: 0.42, z: wide(0.1) - 0.06, rx: -lean }, () => { j.slab(arch(1.24, 1.76), 0.3, WHITE, {}, 0.06); j.slab(arch(0.92, 1.56), 0.38, TEAL, {}, 0.04); j.blob(V(0.26, 0.74, 0.22), 0.085, flat(YELLOW), { n: 5, m: 8 }); }); j.block(1.6, 0.2, 0.8, 0xdcd8ee, { y: 0.44, z: 2.3 }, 0.06); j.block(1.9, 0.2, 1.1, 0xcfcae4, { y: 0.24, z: 2.5 }, 0.06);
+  for (const [y, a] of [[3.1, -0.5], [4.7, 0.35], [6.25, -0.3]]) { const r = wide(y - 0.1); j.at({ ry: a }, () => j.at({ y, z: r - 0.05, rx: -0.1 }, () => { j.slab(arch(0.82, 1.04), 0.26, IRON, {}, 0.05); j.slab(arch(0.54, 0.8), 0.32, 0xffe27a, { y: 0.11 }, 0.03, LIT * 0.86); })); }
+});
 
-/** Luchtballon met bolle snoepbanen, een krans van bloesems en een gevlochten mandje. Onderkant mand op y = 0. */
-export function balloon(): BufferGeometry {
-  const gores = 12, c = new Color(), bands = [PAL.coral, PAL.gold, PAL.mint, PAL.sky, PAL.lilac, PAL.rose];
-  const parts = [
-    skin(gores * 5, 22, (u, v) => {
-      const q = u * gores % 1, puff = sin(q * PI) ** 0.6, th = v * 2.62, r = sin(th) ** 0.86 * (th > 1.6 ? 1 - 0.1 * (th - 1.6) : 1) * 2.7 * (0.95 + 0.07 * puff);
-      return [cos(u * TAU) * r, 5.4 + cos(th) * (th > 1.57 ? 3.4 : 2.65), sin(u * TAU) * r];
-    }, (u, v) => { const i = Math.floor(u * gores); return c.copy(i % 2 ? blend([PAL.pearl, PAL.shell], v) : blend(bands[i / 2 % 6], 0.92 - v * 0.75)); }),
-    ring(2.66, 0.11, GOLDS, { p: [0, 5.35, 0], seg: 48, sides: 6, kind: GOLD }),
-    lathe([[1.36, 2.62], [1.3, 2.45], [1.12, 2.36], [1.05, 2.5]], [PAL.gold[1], PAL.gold[2]], { seg: 36, rows: 5, lobes: 12, depth: 0.12 }),
-    skin(36, 10, (u, v) => { const th = v * PI / 2, r = sin(th) ** 0.55 * (0.72 + 0.1 * v) * (1 + 0.035 * sin(u * TAU * 12 + (Math.floor(v * 10) % 2) * PI)); return [cos(u * TAU) * r, 0.95 * v ** 2, sin(u * TAU) * r]; }, (_, v) => blend([PAL.wood[0], PAL.wood[1], PAL.wood[2]], 0.2 + v * 0.8)),
-    ring(0.84, 0.11, [PAL.coral[0], PAL.coral[1], PAL.coral[2]], { p: [0, 0.97, 0], seg: 28, sides: 8 }), orb([PAL.wood[0], PAL.wood[1]], { n: 6, p: [0, 0.75, 0], s: [0.76, 0.08, 0.76] }),
-    orb(GOLDS, { n: 7, p: [0, 8.12, 0], s: 0.2, kind: GOLD }),
-  ];
-  for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; parts.push(tube([[cos(a) * 0.82, 1, sin(a) * 0.82], [cos(a) * 0.95, 1.7, sin(a) * 0.95], [cos(a) * 1.22, 2.5, sin(a) * 1.22]], 0.028, [PAL.pearl], { sides: 4, cap: 0 })); }
-  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + 0.13; parts.push(put(blossom(0.34, i % 2 ? PAL.rose : [PAL.apricot[1], PAL.apricot[2], PAL.pearl], [PAL.gold[1], PAL.gold[2]], { r: [PI / 2, 0, 0], n: 3 }), { p: [sin(a) * 2.68, 5.35, cos(a) * 2.68], r: [0, a, 0] })); }
-  for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.4; parts.push(orb([PAL.shell, PAL.pearl], { n: 6, p: [cos(a) * 0.98, 0.5, sin(a) * 0.98], s: [0.17, 0.24, 0.17] })); }
-  return merge(parts);
-}
+/** Luchtballon met acht brede banen en een stevige mand. Onderkant mand op y = 0. */
+export const balloon = () => make((j) => {
+  const round = (k: number) => { const a = 0.32 + k * (PI - 0.32); return [2.66 * sin(a) ** 0.9, 5.35 - cos(a) * (a < 1.57 ? 3.1 : 2.7)] as [number, number]; };
+  for (let i = 0; i < 8; i++) { const hex = new Color(i % 2 ? WHITE : TEAL), n = 14, rows = Array.from({ length: n + 1 }, (_, y) => { const [r, h] = round(y / n), up = round(Math.min(1, y / n + 0.02)), l = Math.hypot(up[0] - r, up[1] - h) || 1; return [0, 1, 2, 3].map((k) => { const a = (i + k / 3) / 8 * TAU, out = V(cos(a) * (up[1] - h), r - up[0], sin(a) * (up[1] - h)).divideScalar(l); return j.vertex(V(cos(a) * r, h, sin(a) * r), y === n ? V(0, 1, 0) : out, hex); }); });
+    for (let y = 0; y < n; y++) for (let k = 0; k < 3; k++) { j.triangle(rows[y][k], rows[y + 1][k], rows[y][k + 1]); j.triangle(rows[y][k + 1], rows[y + 1][k], rows[y + 1][k + 1]); } }
+  j.turned([[0.86, 2.42], [0.98, 2.36], [1.02, 2.5], [0.94, 2.62]], RED, {}, 24); j.turned([[0.3, 7.98], [0.32, 8.12], [0, 8.2]], RED, {}, 14);
+  for (let i = 0; i < 4; i++) { const a = (i + 0.5) / 4 * TAU; j.tube((t) => V(cos(a) * (0.74 + t * 0.22), 0.9 + t * 1.55, sin(a) * (0.74 + t * 0.22)), () => 0.055, flat(ROPE), 2, 6); }
+  j.turned([[0.62, 0], [0.7, 0.06], [0.84, 0.84], [0.7, 0.84], [0, 0.6]], [shade(WOOD, 0.86), WOOD, WOOD, DARK, DARK], {}, 18); j.turned([[0.8, 0.76], [0.92, 0.8], [0.92, 0.96], [0.8, 1], [0.7, 0.9]], RED, {}, 18);
+});
 
-/** Lijf van een zeedier: dikte langs de ruggengraat, buiklijn in een lichte tint. Neus naar +x. */
-function body(len: number, high: (t: number) => number, wide: (t: number) => number, spine: (t: number) => number, back: readonly number[], belly: readonly number[], n = 30): BufferGeometry {
-  const c = new Color();
-  return skin(26, n, (u, v) => { const t = (1 - cos(v * PI)) / 2, a = u * TAU; return [len * (0.5 - t), spine(t) + sin(a) * high(t), cos(a) * wide(t)]; },
-    (u, v) => { const y = sin(u * TAU); return c.copy(blend(back, 0.35 + y * 0.5)).lerp(blend(belly, 0.6 - y * 0.4), smoothstep(0.02, -0.2, y - 0.3 * smoothstep(0.35, 0.05, v))); });
-}
-/** Slaperig-vrolijk oog met glimlicht en blosje, gespiegeld aan beide zijden. */
-const face = (x: number, y: number, z: number, s: number) => [-1, 1].flatMap((k) => [
-  orb([PAL.plum], { n: 7, p: [x, y, z * k], s: [s, s * 1.15, s * 0.45] }), orb([0xffffff], { n: 4, p: [x + s * 0.3, y + s * 0.4, (z + s * 0.36) * k], s: s * 0.3 }),
-  orb([PAL.rose[1], PAL.rose[2]], { n: 5, p: [x - s * 0.3, y - s * 1.5, (z + s * 0.12) * k], s: [s * 0.95, s * 0.55, s * 0.3] })]);
-
-/** Mollige walvis: zwemt aan het oppervlak, y = 0 is de waterlijn. */
-export function whale(): BufferGeometry {
-  const spine = (t: number) => 0.2 - 0.35 * sin(t * PI) + 1.15 * smoothstep(0.62, 1, t) ** 1.3;
-  const thick = (t: number) => 1.32 * (sin(PI * Math.min(1, t ** 0.62)) ** 0.62) * (1 - 0.35 * t);
-  const parts = [body(6.0, (t) => thick(t) * 1.02, (t) => thick(t) * 1.12, spine, [PAL.peri[0], PAL.peri[1], PAL.sky[1]], [PAL.pearl, 0xffffff, PAL.shell]), ...face(1.45, 0.62, 1.14, 0.2)];
-  // Staartvin en borstvinnen
-  for (const s of [-1, 1]) {
-    parts.push(petal(1.55, 0.5, [PAL.peri[0], PAL.peri[1], PAL.sky[1]], { n: 8, thick: 0.12, peak: 0.85, lift: 0.45, droop: -0.1, p: [-2.75, 1.27, 0], r: [0, PI - s * 0.95, 0.12] }));
-    parts.push(petal(1.5, 0.42, [PAL.peri[0], PAL.peri[1], PAL.peri[2]], { n: 7, thick: 0.12, peak: 0.9, droop: 0.5, p: [0.9, -0.25, s * 1.15], r: [0, PI - s * 2.0, 0] }));
-  }
-  // Bloesem op de kop, pareltjes langs de rug en een spuitgat
-  parts.push(blossom(0.46, PAL.rose, [PAL.gold[1], PAL.gold[2]], { p: [1.35, 1.08, 0.55], r: [0.45, 0.4, -0.2] }), tube(Array.from({ length: 11 }, (_, i) => { const a = (i / 10 - 0.5) * 1.7; return [1.45 + cos(a) * 1.36, 0.22 - 0.16 * cos(a), sin(a) * 1.36] as V3; }), 0.035, [PAL.peri[0]], { ref: [0, 1, 0], sides: 5, cap: 2 }));
-  for (let i = 0; i < 5; i++) parts.push(orb([PAL.sky[2], PAL.pearl], { n: 5, p: [0.2 - i * 0.5, spine(0.47 + i * 0.076) + thick(0.47 + i * 0.076) * 1.0, 0], s: 0.13 - i * 0.014 }));
-  parts.push(ring(0.16, 0.05, [PAL.peri[0], PAL.peri[1]], { p: [0.75, 1.14, 0], seg: 14, sides: 6 }));
-  return merge(parts);
-}
-
-/** Fontein uit het spuitgat: gebogen waterstralen met druppels. Schaalt vanaf de onderkant. */
-export function spout(): BufferGeometry {
-  const parts = [tube([[0, 0, 0], [0, 0.7, 0], [0, 1.35, 0]], (t) => 0.13 - 0.03 * t, [PAL.lagoon[2], 0xffffff], { sides: 7 })];
-  for (let i = 0; i < 7; i++) {
-    const a = i / 7 * TAU, x = cos(a), z = sin(a), h = 1.75 + (i % 3) * 0.16;
-    parts.push(tube(smooth([[0, 1.2, 0], [x * 0.3, h, z * 0.3], [x * 0.75, h - 0.1, z * 0.75], [x * 0.98, h - 0.62, z * 0.98]], 9), (t) => 0.1 * (1 - t * 0.45), [PAL.lagoon[2], PAL.mint[2], 0xffffff], { sides: 6, cap: 2 }), orb([PAL.mint[2], 0xffffff], { n: 5, p: [x * 1.08, h - 0.98, z * 1.08], s: [0.1, 0.13, 0.1] }));
-  }
-  return merge(parts);
-}
-
+/** Walvis aan het oppervlak: neus naar +x, y = 0 is de waterlijn. */
+export const whale = () => make((j) => {
+  const HEX = 0x3f5cc4; j.blob(V(0.5, 0, 0), [2.5, 1.3, 1.44], flat(HEX), { n: 14, m: 24 }); j.blob(V(0.54, -0.02, 0), [2.52, 1.31, 1.45], flat(BELLY), { n: 7, m: 24, from: 0.52 });
+  j.tube((t) => V(-0.9 - t * 2.1, 0.05 + t * t * 0.75, 0), (t) => 1.02 * (1 - t) + 0.2, flat(HEX), 8, 16); for (const k of [-1, 1]) { fin(j, k, 1.15, HEX, -2.9, 0.82, 0, 0.2); fin(j, k, 1.05, HEX, 0.7, -0.2, k * 1.25, -0.3); eye(j, 1.9, 0.5, k * 1.12, 0.24); }
+  j.turned([[0.22, 0], [0.28, 0.04], [0.26, 0.1], [0.14, 0.05]], shade(HEX, 0.8), { x: 0.75, y: 1.24 }, 12);
+});
+/** Waterstraal uit het spuitgat, met een kruin van bollen. Schaalt vanaf de onderkant. */
+export const spout = () => make((j) => {
+  j.turned([[0.24, 0], [0.16, 0.3], [0.18, 1], [0.32, 1.5]], 0xe4f1fb, {}, 12); for (let i = 0; i < 6; i++) j.blob(V(cos(i * 1.05) * 0.4, 1.5 - (i % 2) * 0.1, sin(i * 1.05) * 0.4), 0.32 - (i % 2) * 0.05, flat(i % 2 ? 0xc3e3f7 : 0xe4f1fb), { n: 6, m: 9 });
+});
 /** Dolfijn in een halve sprongbocht. Neus naar +x. */
-export function dolphin(): BufferGeometry {
-  const spine = (t: number) => 0.42 * sin(t * PI) - 0.1, thick = (t: number) => 0.36 * (sin(PI * Math.min(1, (0.06 + t * 0.94) ** 0.72)) ** 0.8), back = [PAL.lagoon[0], PAL.lagoon[1], PAL.lagoon[2]];
-  const parts = [body(2.7, thick, (t) => thick(t) * 0.92, spine, back, [PAL.pearl, 0xffffff, PAL.shell], 24), orb([PAL.pearl, PAL.lagoon[1], PAL.lagoon[2]], { n: 8, p: [1.33, -0.12, 0], r: [0, 0, -0.25], s: [0.34, 0.11, 0.13] }), ...face(0.92, 0.06, 0.24, 0.055),
-    petal(0.62, 0.2, back, { n: 7, thick: 0.05, peak: 0.95, droop: 0.12, p: [0.05, 0.6, 0], r: [PI / 2, 0, 2.2] })];
-  for (const s of [-1, 1]) parts.push(petal(0.62, 0.17, back, { n: 6, thick: 0.05, droop: 0.2, p: [0.5, -0.02, s * 0.24], r: [0, PI - s * 2.1, -0.3] }), petal(0.66, 0.19, back, { n: 6, thick: 0.05, peak: 0.9, p: [-1.26, -0.08, 0], r: [0, PI - s * 0.8, 0.1] }));
-  return merge(parts);
-}
+export const dolphin = () => make((j) => {
+  const HEX = 0x58a6e4, bend = (t: number) => V(1.15 - t * 2.4, 0.4 * sin(t * PI) - 0.1, 0), thick = (t: number) => 0.4 * sin(PI * (0.12 + t * 0.8)) ** 0.75; j.tube(bend, thick, flat(HEX), 14, 14); j.tube((t) => bend(0.06 + t * 0.6).add(V(0, -0.05, 0)), (t) => thick(0.06 + t * 0.6) * 0.96, flat(BELLY), 9, 14);
+  j.blob(V(1.24, -0.14, 0), [0.32, 0.12, 0.15], flat(HEX), { n: 6, m: 10 }); for (const k of [-1, 1]) { fin(j, k, 0.52, HEX, -1.24, -0.04, 0); fin(j, k, 0.46, HEX, 0.4, -0.02, k * 0.26, -0.5); eye(j, 0.86, 0.1, k * 0.25, 0.09); } j.slab([[0.24, 0], [-0.2, 0.46], [-0.34, 0.42], [-0.24, 0]], 0.12, HEX, { x: 0.02, y: 0.6 }, 0.05);
+});
 
-/** Zandkasteel: ronde torens met kantelen, schelpen en vlaggetjes, plus emmer en schep. */
-export function sandcastle(): BufferGeometry {
-  const sand = [0xd98e64, 0xf8c090, 0xffe6ba], parts = [lathe([[2.3, -0.3], [2.2, 0.08], [1.9, 0.3], [1.2, 0.36], [0, 0.4]], sand, { seg: 36, rows: 8, lobes: 7, depth: 0.05 })];
-  const tower = (x: number, z: number, r: number, h: number, flag: readonly number[] | null) => {
-    parts.push(lathe([[r * 1.1, 0.1], [r, 0.4], [r * 0.9, h - 0.1], [r * 1.14, h], [r * 1.14, h + 0.16], [r * 0.8, h + 0.18], [0, h + 0.1]], sand, { seg: 22, rows: 14, p: [x, 0, z] }));
-    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; parts.push(orb(sand.slice(1), { n: 5, p: [x + cos(a) * r * 0.98, h + 0.24, z + sin(a) * r * 0.98], s: [0.13, 0.15, 0.13] })); }
-    if (!flag) return;
-    parts.push(tube([[x, h, z], [x + 0.02, h + 0.6, z], [x, h + 1.15, z]], 0.03, [PAL.pearl], { sides: 5, cap: 1 }), petal(0.62, 0.2, flag, { n: 5, thick: 0.03, peak: 1.4, droop: 0.12, p: [x, h + 0.96, z], r: [PI / 2, 0, 0] }), orb(GOLDS, { n: 5, p: [x, h + 1.2, z], s: 0.065, kind: GOLD }));
+/** Zandkasteel: drie dikke torens met kantelen, een poort, één grote vlag, en de emmer waar het mee gebouwd is. */
+export const sandcastle = () => make((j) => {
+  const SAND = 0xf6c98a, DAMP = 0xdba066, tower = (x: number, z: number, r: number, h: number) => {
+    j.turned([[r * 1.14, 0.2], [r * 1.04, 0.46], [r, h - 0.12], [r * 1.2, h], [r * 1.2, h + 0.1], [0, h + 0.1]], [DAMP, SAND, SAND, SAND, shade(SAND, 1.06), shade(SAND, 1.06)], { x, z }, 16);
+    for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + 0.3; j.block(r * 0.5, 0.26, 0.2, SAND, { x: x + cos(a) * r * 1.03, y: h + 0.2, z: z + sin(a) * r * 1.03, ry: PI / 2 - a }, 0.05); }
   };
-  tower(0, -0.35, 0.74, 1.75, [PAL.coral[0], PAL.coral[1], PAL.coral[2]]); tower(-1.15, 0.3, 0.46, 1.05, [PAL.lagoon[0], PAL.lagoon[1], PAL.mint[1]]); tower(1.15, 0.25, 0.46, 1.2, [PAL.lilac[0], PAL.lilac[1], PAL.lilac[2]]); tower(0.1, 1.05, 0.34, 0.6, null);
-  parts.push(orb([PAL.plum, 0x7a4a6e], { n: 7, p: [0, 0.72, 0.36], s: [0.24, 0.36, 0.08] }), scallop(0.34, [PAL.pearl, PAL.rose[2]], [PAL.rose[1], PAL.rose[2]], { ribs: 5, seg: 25, rows: 4, p: [0, 1.22, 0.38], r: [-0.1, 0, 0] }));
-  for (const [x, z, s] of [[-1.7, 0.9, 0.2], [0.75, 1.5, 0.17], [1.9, -0.3, 0.22]]) parts.push(orb([PAL.shell, 0xffffff], { n: 7, p: [x, 0.3, z], s }));
-  // Emmer en schep
-  parts.push(put(merge([lathe([[0.26, 0], [0.38, 0.62], [0.43, 0.66], [0.38, 0.7], [0.3, 0.2], [0, 0.1]], [PAL.sky[0], PAL.sky[1], PAL.sky[2]], { seg: 22, rows: 12 }), tube(Array.from({ length: 13 }, (_, i) => { const a = i / 12 * PI; return [cos(a) * 0.4, 0.62 + sin(a) * 0.4, 0] as V3; }), 0.03, [PAL.pearl], { sides: 5, cap: 1 })]), { p: [2.5, 0.05, 1.05], r: [0.12, 0.5, -0.1], s: 1.15 }),
-    put(merge([tube([[0, 0.2, 0], [0, 0.65, 0], [0, 1.1, 0]], 0.05, [PAL.coral[1], PAL.coral[2]], { sides: 6 }), orb([PAL.coral[0], PAL.coral[1]], { n: 7, p: [0, 0.05, 0], s: [0.2, 0.3, 0.06] })]), { p: [-2.35, 0.1, 1.2], r: [0.2, 0.3, 0.28] }));
-  return merge(parts);
-}
+  j.turned([[2.35, -0.3], [2.2, 0.06], [1.95, 0.26], [0, 0.32]], [DAMP, DAMP, SAND], {}, 20); tower(0, -0.35, 0.84, 1.85); tower(-1.2, 0.35, 0.54, 1.1); tower(1.2, 0.3, 0.54, 1.25);
+  j.block(1.6, 0.8, 0.4, SAND, { y: 0.6, z: 0.62 }, 0.08); j.slab([[0.26, 0], [0.26, 0.4], [0.16, 0.58], [0, 0.64], [-0.16, 0.58], [-0.26, 0.4], [-0.26, 0]], 0.12, 0x8a5a3a, { y: 0.24, z: 0.8 }, 0.03);
+  j.turned([[0.055, 1.9], [0.055, 3.05], [0.1, 3.1], [0, 3.2]], WHITE, { z: -0.35 }, 8); j.slab([[0, 0.24], [0, -0.24], [0.86, 0]], 0.08, RED, { x: 0.05, y: 2.78, z: -0.35 }, 0.03);
+  j.at({ x: 1.95, y: 0.1, z: 1.05, rz: -0.24 }, () => { bowl(j, {}, 0.36, BLUE); j.turned([[0.24, 0], [0.38, 0.5], [0.43, 0.52], [0.43, 0.6], [0.34, 0.6], [0, 0.4]], [BLUE, BLUE, WHITE, WHITE, SAND, SAND], {}, 16); }); j.at({ x: -2.2, y: 0.05, z: 1.1, rz: 0.3, rx: 0.2 }, () => { j.slab(rounded(0.36, 0.5, 0.12), 0.09, RED, { y: 0.1 }, 0.03); j.turned([[0.06, 0.3], [0.06, 0.95], [0.12, 0.98], [0.12, 1.08], [0, 1.1]], [WOOD, WOOD, RED, RED], {}, 8); });
+});
 
-/** Halfopen schatkist, half in het zand gezakt, met munten en edelstenen. */
-export function treasure(): BufferGeometry {
-  const wood = [PAL.wood[0], PAL.wood[1], PAL.wood[2]], box = (h: number, r: number, k: number, stops: readonly number[], o = {}) => skin(32, 12, (u, v) => {
-    // Superellips: een kist met ronde hoeken
-    const a = u * TAU, b = (v - 0.5) * PI, q = (x: number, e: number) => Math.sign(x) * abs(x) ** e, w = q(cos(b), 0.35); return [q(cos(a), 0.4) * w * k, q(sin(b), 0.45) * h, q(sin(a), 0.4) * w * r];
-  }, (u, v) => blend(stops, v * 0.75 + 0.12 * sin(u * TAU * 8)), o);
-  const parts = [box(0.42, 0.6, 1.0, wood, { p: [0, 0.35, 0] }), box(0.2, 0.62, 1.03, [PAL.coral[0], PAL.coral[1], PAL.coral[2]], { p: [0, 1.12, -0.55], r: [-1.05, 0, 0] })];
-  for (const x of [-0.62, 0.62]) parts.push(box(0.45, 0.64, 0.09, GOLDS, { p: [x, 0.35, 0], kind: GOLD }), box(0.225, 0.65, 0.09, GOLDS, { p: [x, 1.12, -0.55], r: [-1.05, 0, 0], kind: GOLD }));
-  parts.push(orb(GOLDS, { n: 7, p: [0, 0.5, 0.62], s: [0.16, 0.19, 0.07], kind: GOLD }));
-  for (let i = 0; i < 17; i++) { const a = i * 2.4, d = 0.42 * Math.sqrt(i / 17); parts.push(orb(GOLDS, { n: 5, p: [cos(a) * d * 1.75, 0.86 - d * 0.22 + (i % 3) * 0.03, sin(a) * d], r: [0.3 * sin(i), i, 0.3 * cos(i * 2)], s: [0.19, 0.05, 0.19], kind: GOLD })); }
-  for (const [x, y, z, s, f] of [[-0.35, 0.95, 0.12, 0.17, PAL.mint], [0.32, 0.97, 0.05, 0.19, PAL.lilac], [0.02, 0.95, 0.3, 0.14, PAL.rose], [1.35, 0.1, 0.5, 0.16, PAL.lagoon]] as const) parts.push(orb([f[0], f[1], f[2]], { n: 6, p: [x, y, z], s: [s, s * 1.15, s] }));
-  for (const [x, z] of [[1.05, 0.85], [-1.2, 0.6], [0.5, 1.05]]) parts.push(orb(GOLDS, { n: 5, p: [x, 0.06, z], r: [0.2, 0, 0.15], s: [0.19, 0.05, 0.19], kind: GOLD }));
-  return merge(parts);
-}
+/** Open schatkist, half in het zand gezakt: een bolle berg munten met twee edelstenen. */
+export const treasure = () => make((j) => {
+  const COIN = 0xffcf3a, coin = (x: number, y: number, z: number, rx: number, rz: number) => j.at({ x, y, z, rx, rz }, () => j.slab(disc(0.22, 12), 0.1, COIN, { rx: PI / 2 }, 0.03, GOLD));
+  j.block(1.9, 0.74, 1.16, WOOD, { y: 0.3 }, 0.07); j.block(1.66, 0.1, 0.94, DARK, { y: 0.66 }, 0.02);
+  j.at({ y: 0.66, z: -0.56, rx: -1.15 }, () => { j.at({ z: 0.56, ry: PI / 2 }, () => j.slab([[-0.58, 0], [0.58, 0], [0.56, 0.24], [0.36, 0.46], [0, 0.56], [-0.36, 0.46], [-0.56, 0.24]], 1.9, WOOD, {}, 0.05)); for (const x of [-0.62, 0.62]) j.at({ x, z: 0.56, ry: PI / 2 }, () => j.slab([[-0.62, -0.02], [0.62, -0.02], [0.6, 0.26], [0.38, 0.5], [0, 0.61], [-0.38, 0.5], [-0.6, 0.26]], 0.22, YELLOW, {}, 0.04, GOLD)); });
+  for (const x of [-0.62, 0.62]) j.block(0.22, 0.78, 1.24, YELLOW, { x, y: 0.3 }, 0.04); j.block(0.36, 0.4, 0.14, YELLOW, { y: 0.52, z: 0.6 }, 0.05); j.blob(V(0, 0.55, 0.7), 0.06, flat(NIGHT), { n: 5, m: 8 });
+  j.blob(V(0, 0.62, 0), [0.78, 0.34, 0.42], flat(shade(COIN, 0.86)), { n: 6, m: 14, sway: GOLD }); for (const [x, y, z, rx, rz] of [[-0.46, 0.86, 0.12, 0.3, 0.3], [-0.1, 0.98, 0.1, 0.2, -0.1], [0.32, 0.92, 0.16, 0.3, -0.3], [0.05, 0.86, 0.34, 0.7, 0], [-0.3, 0.8, 0.34, 0.8, 0.2], [0.52, 0.82, -0.05, 0, -0.5], [1.25, 0.05, 0.7, 0.1, 0.1], [-1.2, 0.05, 0.62, -0.1, 0.05], [0.5, 0.05, 1.02, 0.1, 0]] as const) coin(x, y, z, rx, rz);
+  for (const [x, y, z, hex] of [[0.3, 1.02, -0.06, RED], [-0.38, 1, -0.08, 0x35c8d8]] as const) j.turned([[0, 0], [0.19, 0.17], [0.15, 0.28], [0, 0.29]], hex, { x, y: y - 0.1, z, rz: x * 0.6 }, 6);
+});
 
-/** Hangmat tussen twee kromstaven, met kussen en bloesems. Langs de x-as. */
-export function hammock(): BufferGeometry {
-  const c = new Color(), dip = (t: number) => 1.75 - 1.0 * (1 - (2 * t - 1) ** 2), half = 2.0, tones = [PAL.coral, PAL.gold, PAL.lagoon, PAL.rose];
-  const cloth = skin(22, 26, (u, v) => {
-    // Gesloten huid met dikte: bovenkant heen, onderkant terug
-    const under = u > 0.5, q = (under ? 1 - u : u) * 4 - 1, t = v, w = 0.12 + 0.78 * sin(Math.min(1, Math.max(0, t)) * PI) ** 0.7;
-    return [(t - 0.5) * 2 * half, dip(t) + 0.3 * q * q * sin(t * PI) - (under ? 0.07 : 0), q * w];
-  }, (_, v) => { const f = v * 13, i = Math.floor(f); return c.copy(i % 2 ? blend([PAL.pearl, 0xffffff], 0.5) : blend(tones[(i / 2) % 4], 0.55)); });
-  const parts = [cloth, orb([PAL.lilac[1], PAL.lilac[2], PAL.pearl], { n: 9, p: [-1.05, 1.24, 0], r: [0, 0, -0.55], s: [0.36, 0.17, 0.5] })];
-  for (const s of [-1, 1]) {
-    const post = curl(0.55, -0.4, 0.8, 0.2, 0.07, 14).map(([x, y]) => [s * (half + 0.42 + x), 2.55 + y, 0] as V3);
-    parts.push(tube([...smooth([[s * (half + 0.75), -0.3, 0], [s * (half + 0.5), 1.0, 0], [s * (half + 0.4), 2.1, 0], [s * (half + 0.42), 2.55, 0]], 10), ...post.slice(1)], (t) => 0.13 - 0.07 * t, [PAL.mint[0], PAL.mint[1], PAL.mint[2], PAL.pearl], { sides: 8 }));
-    for (let k = -1; k <= 1; k++) parts.push(tube([[s * (half - 0.02), dip(0) + 0.0, k * 0.1], [s * (half + 0.2), dip(0) + 0.12, k * 0.05], [s * (half + 0.44), dip(0) + 0.32, 0]], 0.026, [PAL.shell], { sides: 4, cap: 1 }));
-    parts.push(blossom(0.3, PAL.rose, [PAL.gold[1], PAL.gold[2]], { p: [s * (half + 0.42), 2.1, 0.14], r: [1.1, 0, 0] }), blossom(0.2, [PAL.lilac[1], PAL.lilac[2], PAL.pearl], [PAL.gold[1], PAL.gold[2]], { p: [s * (half + 0.3), 1.82, 0.13], r: [1.2, 0, 0.3] }), orb([PAL.leaf[0], PAL.moss[1], PAL.moss[2]], { n: 7, p: [s * (half + 0.72), 0.04, 0.05], s: [0.42, 0.24, 0.38] }));
-  }
-  return merge(parts);
-}
+/** Hangmat tussen twee dikke palen, met een kussen. Langs de x-as. */
+export const hammock = () => make((j) => {
+  const LONG = 2.02, dip = (t: number) => 1.72 - 0.98 * (1 - (2 * t - 1) ** 2), half = (t: number) => 0.16 + 0.72 * sin(t * PI) ** 0.6;
+  for (const s of [-1, 1]) { pole(j, 2.7, { x: s * (LONG + 0.62), y: -0.3, rz: s * -0.1 }, 0.19); j.turned([[0.23, 0], [0.26, 0.05], [0.26, 0.17], [0.23, 0.22]], ROPE, { x: s * (LONG + 0.45), y: 1.86, rz: s * -0.1 }, 12); j.tube((t) => V(s * (LONG - 0.08 + t * 0.42), dip(0) + t * 0.24, 0), () => 0.06, flat(ROPE), 2, 6); }
+  // Vier brede banen; elke baan heeft zijn eigen hoekpunten, dus de kleurgrens is scherp
+  for (let i = 0; i < 5; i++) for (const under of [0, 1]) { const hex = new Color(i % 2 ? WHITE : TEAL), rows = Array.from({ length: 4 }, (_, a) => { const t = (i + a / 3) / 5; return Array.from({ length: 7 }, (_, b) => { const q = b / 3 - 1, slope = 7.84 * (2 * t - 1) / (LONG * 4); return j.vertex(V((t - 0.5) * 2 * LONG, dip(t) + 0.28 * q * q * sin(t * PI) - under * 0.07, q * half(t)), V(-slope, 1, -0.7 * q).normalize().multiplyScalar(under ? -1 : 1), hex); }); });
+    for (let a = 0; a < 3; a++) for (let b = 0; b < 6; b++) { const [p, q, r, s] = [rows[a][b], rows[a][b + 1], rows[a + 1][b], rows[a + 1][b + 1]]; if (under) { j.triangle(p, r, q); j.triangle(q, r, s); } else { j.triangle(p, q, r); j.triangle(q, s, r); } } }
+  for (const z of [-1, 1]) j.tube((t) => V((t - 0.5) * 2 * LONG, dip(t) + 0.28 * sin(t * PI) - 0.03, z * half(t)), () => 0.06, flat(CREAM), 16, 6); j.blob(V(-1.08, 1.2, 0), [0.38, 0.17, 0.5], flat(YELLOW), { n: 8, m: 12 });
+});
 
-/** Drijvende lelie: drie ronde bladen met een parelrand en een open lotus. */
-export function waterLily(): BufferGeometry {
-  const parts: BufferGeometry[] = [];
-  for (const [x, z, s, a] of [[0, 0, 1.0, 0.6], [1.35, 0.55, 0.72, 2.4], [-0.85, 1.15, 0.6, 4.2]]) parts.push(skin(30, 6, (u, v) => {
-    // Hap uit het blad: de rand trekt daar naar het hart toe
-    const b = u * TAU, back = v > 0.5, q = (back ? 1 - v : v) * 2, r = s * q * (1 - 0.72 * Math.exp(-((Math.min(u, 1 - u) * 13) ** 2))); return [cos(b + a) * r, (back ? -0.03 : 0.05) + 0.07 * q ** 4 * s, sin(b + a) * r];
-  }, (_, v) => blend([PAL.mint[0], PAL.leaf[1], PAL.moss[1], PAL.mint[2]], Math.min(v, 1 - v) * 2), { p: [x, 0, z] }));
-  for (const [n, len, lift, tones] of [[8, 0.62, 0.12, PAL.rose], [6, 0.5, 0.36, [PAL.rose[1], PAL.rose[2], PAL.pearl]]] as const) for (let i = 0; i < n; i++) parts.push(petal(len, len * 0.3, tones, { n: 5, thick: 0.05, peak: 0.95, lift, cup: 0.08, p: [0, 0.1, 0], r: [0, (i + (n === 6 ? 0.5 : 0)) / n * TAU, 0.18] }));
-  parts.push(orb([PAL.gold[1], PAL.gold[2]], { n: 6, p: [0, 0.26, 0], s: [0.15, 0.12, 0.15] }));
-  return merge(parts);
-}
+/** Drijvende lelie: drie dikke bladen met een hap eruit, en één bloem. */
+export const waterLily = () => make((j) => {
+  for (const [x, z, r, a, hex] of [[0, 0, 1, 0.6, GREEN], [1.36, 0.6, 0.72, 2.4, shade(GREEN, 1.14)], [-0.86, 1.2, 0.6, 4.2, shade(GREEN, 0.9)]] as const) j.slab([[r * 0.24, 0], ...Array.from({ length: 19 }, (_, i) => { const b = 0.3 + i / 18 * (TAU - 0.6); return [cos(b) * r, sin(b) * r] as const; })], 0.12, hex, { x, y: 0.02, z, rx: -PI / 2, ry: a }, 0.05);
+  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; j.at({ y: 0.1, ry: a }, () => j.at({ x: 0.26, rz: 0.55 }, () => j.blob(V(0.08, 0.06, 0), [0.28, 0.09, 0.17], flat(0xff9fb2), { n: 6, m: 10 }))); } j.blob(V(0, 0.2, 0), [0.17, 0.14, 0.17], flat(YELLOW), { n: 6, m: 10 });
+});
