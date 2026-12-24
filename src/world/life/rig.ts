@@ -4,7 +4,11 @@ import { P, type Pose } from './pose';
 import type { G } from './gestures';
 
 /** Waar ogen of mond zitten: op bol `at` met straal `r` aan bot `on`, `yaw` en `pitch` vanuit recht vooruit; `roam` = hoe ver ze over de bol schuiven. */
-export interface Feature { on: number; at: P3; r: number; yaw: number; pitch: number; w: number; h: number; roam: number }
+export interface Feature {
+  on: number; at: P3; r: number; yaw: number; pitch: number; w: number; h: number; roam: number;
+  /** Buitenhoeken omlaag. Ogen die om een bolle kop heen liggen kijken van bovenaf anders boos zodra ze half dichtgaan. */
+  slant?: number;
+}
 
 /** Alles wat het systeem van een soort moet weten. Zie de uitleg boven in `species/index.ts`. */
 export interface Kind {
@@ -13,7 +17,7 @@ export interface Kind {
   /** Vier kleurvarianten, elk met vak 1 tot en met 4. */
   looks: readonly (readonly [number, number, number, number])[];
   /** `at.x` = 0 zet beide ogen op dezelfde bol; anders heeft elk oog zijn eigen bol (steeltjes). */
-  eye: Feature; mouth: Omit<Feature, 'yaw' | 'h'> | null;
+  eye: Feature; mouth: Omit<Feature, 'yaw' | 'h' | 'slant'> | null;
   /** Linkerschouder, de hoek waarin de arm is geboetseerd, en het midden van de hand. Rechts is gespiegeld. */
   arm: { at: P3; hang: number; hand: P3 };
   /** Linkervoet op de grond, hoe hoog en hoe snel hij stapt, en hoe het lijf daarbij wiegt. Zonder voeten (`null`) glijdt hij. */
@@ -51,10 +55,12 @@ export class Rig {
   kind!: Kind;
   /** Van wie nu aan de beurt is: seconden sinds zijn vorige houding (1 = komt net in beeld), en twaalf getallen waarin zijn soort bijhoudt wat valt, rolt of naveert. */
   dt = 0; mem!: Float32Array;
+  /** Er is om minder beweging gevraagd: wat uit zichzelf blijft bewegen, zoals een vlam of een zwevende wolk, houdt zich dan stil. */
+  calm = false;
   /** Hij graaft (alleen met `burrow`): 0 = boven, tot 1 duikt hij weg, tot 2 komt hij op. */
   dig = 0;
-  /** Plas licht op de grond zodra het schemert: midden en straal, 0 = geen. */
-  readonly pool = { x: 0, z: 0, r: 0 };
+  /** Zijn licht, zie `shine`: plek op het bot, straal (0 = geen), bot, en hoe ver vooruit het schijnt. */
+  readonly lamp = new Float32Array(8);
 
   /** Zet de bewoner neer: alles hangt aan dit punt. */
   root(x: number, y: number, z: number, yaw: number, s: number) {
@@ -109,11 +115,18 @@ export class Rig {
     b[o + 3] = x - s * at[0]; b[o + 7] = y - c * at[1] + n * at[2]; b[o + 11] = z - n * at[1] - c * at[2];
   }
 
+  /** Veer in `mem[i]`, met zijn snelheid in `mem[i + 1]`: zwiept naar `goal` en schiet er even doorheen; `push` geeft er een duw aan. */
+  spring(i: number, goal: number, stiff: number, damp: number, push = 0) {
+    const { mem, dt } = this; if (dt > 0.5) { mem[i] = goal; mem[i + 1] = 0; }
+    for (let left = Math.min(dt, 0.1); left > 1e-4; left -= 0.015) { const h = Math.min(left, 0.015); mem[i + 1] += ((goal - mem[i]) * stiff - mem[i + 1] * damp + push) * h; mem[i] += mem[i + 1] * h; }
+    return mem[i];
+  }
+
   /** Waar punt `at` van een bot nu is. */
   where(bone: number, at: P3, row: 0 | 1 | 2) { const { b } = this, o = bone * 12 + row * 4; return b[o] * at[0] + b[o + 1] * at[1] + b[o + 2] * at[2] + b[o + 3]; }
 
-  /** Wie licht geeft: er valt een warme plas op de grond onder punt `at` van een bot, zo ver als `radius`. */
-  shine(bone: number, at: P3, radius: number) { const { pool } = this; pool.x = this.where(bone, at, 0); pool.z = this.where(bone, at, 2); pool.r = radius; }
+  /** Geeft licht zodra het schemert: een gloed rond punt `at` van een bot, en een warme plas van `radius` op de grond eronder, of `ahead` ervoor zoals bij een zaklamp. */
+  shine(bone: number, at: P3, radius: number, ahead = 0) { const { lamp } = this; lamp.set(at); lamp[3] = radius; lamp[4] = bone; lamp[5] = ahead; }
 
   /** Gewone bouw: hoofd op `neck`, twee armen aan de romp. De voeten zet het systeem zelf neer. */
   stand(p: Pose, neck: P3) {
@@ -127,13 +140,13 @@ export class Rig {
     const { eye, mouth } = this.kind;
     // Omhoog kijken gaat minder ver dan omlaag: boven de ogen zit bijna altijd een rand, muts of wenkbrauw.
     const down = p[P.gazeY] * (p[P.gazeY] < 0 ? 0.42 : 0.8);
-    for (const side of SIDES) this.feature(side > 0 ? BONE.eyeL : BONE.eyeR, eye, side, side * eye.yaw + p[P.gazeX] * eye.roam, eye.pitch - down * eye.roam, 0, eye.w, eye.h, eye.w * 0.42);
+    for (const side of SIDES) this.feature(side > 0 ? BONE.eyeL : BONE.eyeR, eye, side, side * eye.yaw + p[P.gazeX] * eye.roam, eye.pitch - down * eye.roam, 0, eye.w, eye.h, eye.w * 0.42, side * (eye.slant ?? 0));
     if (mouth) this.feature(BONE.mouth, mouth, 1, p[P.gazeX] * mouth.roam, mouth.pitch - down * mouth.roam, 0.012, mouth.w, mouth.w, mouth.w * mouth.w / (2 * mouth.r));
   }
-  private feature(out: number, f: { on: number; at: P3; r: number }, side: number, yaw: number, pitch: number, lift: number, sx: number, sy: number, sz: number) {
+  private feature(out: number, f: { on: number; at: P3; r: number }, side: number, yaw: number, pitch: number, lift: number, sx: number, sy: number, sz: number, tilt = 0) {
     const c = Math.cos(pitch), r = f.r + lift;
     SHOULDER[0] = 0; SHOULDER[1] = 0; SHOULDER[2] = 0;
-    this.joint(out, f.on, SHOULDER, -pitch, yaw, 0, side * f.at[0] + Math.sin(yaw) * c * r, f.at[1] + Math.sin(pitch) * r, f.at[2] + Math.cos(yaw) * c * r, sx, sy, sz);
+    this.joint(out, f.on, SHOULDER, -pitch, yaw, tilt, side * f.at[0] + Math.sin(yaw) * c * r, f.at[1] + Math.sin(pitch) * r, f.at[2] + Math.cos(yaw) * c * r, sx, sy, sz);
   }
 
   hat(covers: boolean) {

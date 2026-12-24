@@ -1,10 +1,10 @@
-import { BufferAttribute, DataTexture, DynamicDrawUsage, FloatType, FrontSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshDepthMaterial, MultiplyBlending, NearestFilter, RGBAFormat, ShaderMaterial, type Material, type WebGLProgramParametersWithUniforms } from 'three';
+import { BufferAttribute, CustomBlending, DataTexture, DynamicDrawUsage, FloatType, FrontSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshDepthMaterial, MultiplyBlending, NearestFilter, OneFactor, OneMinusDstColorFactor, OneMinusSrcAlphaFactor, RGBAFormat, ShaderMaterial, ZeroFactor, type Material, type WebGLProgramParametersWithUniforms } from 'three';
 import { clay, shared } from '../materials';
 import { BONES, SLOTS } from './body';
 
-/** Eén rij in de datatextuur per zichtbare bewoner: botten, gezicht, kleuren (met in de vierde waarde van de eerste twee de helling van de grond, en van de andere drie `pool`) en de plek van de schaduwvlek. */
-export const ROW = { bones: 0, lids: BONES * 12, lips: BONES * 12 + 4, tint: BONES * 12 + 8, pool: [BONES * 12 + 19, BONES * 12 + 23, BONES * 12 + 27], spot: BONES * 12 + 8 + SLOTS * 4 } as const;
-const TEXELS = BONES * 3 + 2 + SLOTS + 1;
+/** Eén rij in de datatextuur per zichtbare bewoner: botten, gezicht, kleuren (met in de vierde waarde van de eerste twee de helling van de grond), zijn licht (zie `Rig.shine`) en de plek van de schaduwvlek. */
+export const ROW = { bones: 0, lids: BONES * 12, lips: BONES * 12 + 4, tint: BONES * 12 + 8, lamp: BONES * 12 + 8 + SLOTS * 4, spot: BONES * 12 + 16 + SLOTS * 4 } as const;
+const TEXELS = BONES * 3 + 2 + SLOTS + 3;
 export const STRIDE = TEXELS * 4;
 /** Meer dan dit staat er nooit tegelijk in beeld; wie het verst weg is valt dan af. */
 export const CROWD = 192;
@@ -132,24 +132,44 @@ export class Wardrobe extends Drawn {
 }
 
 /**
- * Zachte vlek onder iedereen die op de grond staat, zodat niemand zweeft, ook zonder zonneschaduw. Wie licht geeft, krijgt er in de schemer een warme plas bij.
+ * Zachte vlek onder iedereen die op de grond staat, zodat niemand zweeft, ook zonder zonneschaduw.
  * Wordt na de wereld en vóór de bewoners getekend en staat iets dichter bij de camera dan de grond: zo verdwijnt hij nooit
  * in een hobbel, en valt hij niet over hun eigen voeten.
  */
 export function footprints(): Mesh<InstancedBufferGeometry> {
   const g = new InstancedBufferGeometry();
-  // Twee vierkanten: y = 0 is de vlek, y = 1 de lichtplas.
+  g.setAttribute('position', new BufferAttribute(new Float32Array([-1, 0, 1, 1, 0, 1, 1, 0, -1, -1, 0, -1]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+  const m = new Mesh(g, new ShaderMaterial({
+    depthWrite: false, premultipliedAlpha: true, blending: MultiplyBlending, toneMapped: false, uniforms: { uLife },
+    vertexShader: /* glsl */ `${READ} varying vec2 vP; varying float vK;
+      void main() { vec4 s = lifeAt(${TEXELS - 1}, gl_InstanceID); vP = position.xz; vK = step(.001, s.w);
+        vec2 p = position.xz * vec2(1.25, 1.) * s.w, slope = vec2(lifeAt(${BONES * 3 + 2}, gl_InstanceID).w, lifeAt(${BONES * 3 + 3}, gl_InstanceID).w);
+        vec4 v = viewMatrix * vec4(s.xyz + vec3(p.x, dot(p, slope), p.y), 1.), n = projectionMatrix * vec4(v.xy, v.z + .35, 1.); gl_Position = projectionMatrix * v; gl_Position.z = n.z / n.w * gl_Position.w; }`,
+    fragmentShader: /* glsl */ `varying vec2 vP; varying float vK;
+      void main() { float a = pow(max(0., 1. - dot(vP, vP)), 1.3) * .62 * vK; gl_FragColor = vec4(mix(vec3(1.), vec3(.36, .3, .62), a), 1.); }`,
+  }));
+  m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 1; m.visible = false;
+  return m;
+}
+
+/**
+ * Wie een lamp draagt of zelf brandt, geeft in de schemer echt licht: een gloed rond de vlam, achter zijn eigen lijf, en een warme plas op de grond.
+ * Het telt op tot hooguit wit en dekt een beetje: zo is het ook op donkerblauwe grond warm geel, en brandt het op zand niet door.
+ */
+export function lights(): Mesh<InstancedBufferGeometry> {
+  const g = new InstancedBufferGeometry();
+  // Twee vierkanten: y = 0 is de plas, y = 1 de gloed.
   g.setAttribute('position', new BufferAttribute(new Float32Array([0, 1].flatMap((y) => [-1, y, 1, 1, y, 1, 1, y, -1, -1, y, -1])), 3)); g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
   const m = new Mesh(g, new ShaderMaterial({
-    depthWrite: false, premultipliedAlpha: true, blending: MultiplyBlending, toneMapped: false, uniforms: { uLife, uDusk: shared.uDusk },
-    vertexShader: /* glsl */ `${READ} varying vec2 vP; varying float vK, vLit;
-      void main() { vec4 s = lifeAt(${TEXELS - 1}, gl_InstanceID); vP = position.xz; vLit = position.y;
-        if (vLit > .5) s.xzw = vec3(lifeAt(${BONES * 3 + 4}, gl_InstanceID).w, lifeAt(${BONES * 3 + 5}, gl_InstanceID).w, lifeAt(${BONES * 3 + 6}, gl_InstanceID).w);
-        vK = step(.001, s.w); vec2 p = position.xz * vec2(vLit > .5 ? 1. : 1.25, 1.) * s.w, slope = vec2(lifeAt(${BONES * 3 + 2}, gl_InstanceID).w, lifeAt(${BONES * 3 + 3}, gl_InstanceID).w);
-        vec4 v = viewMatrix * vec4(s.xyz + vec3(p.x, dot(p, slope), p.y), 1.), n = projectionMatrix * vec4(v.xy, v.z + .35, 1.); gl_Position = projectionMatrix * v; gl_Position.z = n.z / n.w * gl_Position.w; }`,
-    fragmentShader: /* glsl */ `varying vec2 vP; varying float vK, vLit; uniform float uDusk;
-      void main() { float a = max(0., 1. - dot(vP, vP)) * vK;
-        gl_FragColor = vLit > .5 ? vec4(vec3(1.25, .62, .1) * a * a * uDusk, 0.) : vec4(mix(vec3(1.), vec3(.36, .3, .62), pow(a, 1.3) * .62), 1.); }`,
+    depthWrite: false, blending: CustomBlending, blendSrc: OneMinusDstColorFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor, toneMapped: false, uniforms: { uLife, uDusk: shared.uDusk },
+    vertexShader: /* glsl */ `${READ} varying vec3 vP;
+      void main() { int row = gl_InstanceID; vec4 l = lifeAt(${ROW.lamp / 4}, row), how = lifeAt(${ROW.lamp / 4 + 1}, row), s = lifeAt(${ROW.spot / 4}, row), v; int b = int(how.x + .5) * 3;
+        vec4 r0 = lifeAt(b, row), r1 = lifeAt(b + 1, row), r2 = lifeAt(b + 2, row), at = vec4(l.xyz, 1.); vec3 c = vec3(dot(r0, at), dot(r1, at), dot(r2, at)); vP = position;
+        if (vP.y > .5) { v = viewMatrix * vec4(c, 1.); v.xy += vec2(vP.x, -vP.z) * l.w * .62; }
+        else { vec2 to = c.xz + vec2(r0.z, r2.z) * how.y + vP.xz * l.w * step(.001, s.w) - s.xz, slope = vec2(lifeAt(${ROW.tint / 4}, row).w, lifeAt(${ROW.tint / 4 + 1}, row).w); v = viewMatrix * vec4(s.xyz + vec3(to.x, dot(to, slope), to.y), 1.); }
+        vec4 n = projectionMatrix * vec4(v.xy, v.z + .35, 1.); gl_Position = projectionMatrix * v; gl_Position.z = n.z / n.w * gl_Position.w; }`,
+    fragmentShader: /* glsl */ `varying vec3 vP; uniform float uDusk;
+      void main() { float r = length(vP.xz), g = max(0., 1. - r), a = vP.y > .5 ? g * g * .75 : pow(max(0., 1. - r * r), 1.5) * .66; gl_FragColor = vec4(1., .74, .32, .2) * a * uDusk; }`,
   }));
   m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 1; m.visible = false;
   return m;

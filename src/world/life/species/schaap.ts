@@ -56,16 +56,14 @@ export const schaap: Kind = {
   },
 
   pose(r, p, m) {
-    const { mem } = r, dt = Math.min(r.dt, 0.05), joy = Math.max(0, p[P.joy]), fear = Math.max(0, p[P.fear]), wet = p[P.wet], doze = m.act === 'sleep' ? clamp(p[P.shutL]) : 0, down = clamp(-p[P.y] / SEAT) * (1 - wet);
+    const { mem } = r, joy = Math.max(0, p[P.joy]), fear = Math.max(0, p[P.fear]), wet = p[P.wet], doze = m.act === 'sleep' ? clamp(p[P.shutL]) : 0, down = clamp(-p[P.y] / SEAT) * (1 - wet);
     // Zakt als een ballon, raakt net niets, en veert weer op. Onderweg gaat het sneller en hoger.
-    mem[2] += r.dt * lerp(0.37, 0.95, m.going) * (r.dt < 0.5 ? 1 : 0); const rise = Math.abs(Math.sin(Math.PI * mem[2])) ** 0.8, free = (1 - down) * (1 - wet);
+    if (r.dt < 0.5 && !r.calm) mem[2] += r.dt * lerp(0.33 + m.seed % 0.08, 0.95, m.going); const rise = Math.abs(Math.sin(Math.PI * (mem[2] + m.seed))) ** 0.8, free = (1 - down) * (1 - wet);
     p[P.y] += FLOAT * (1 - wet) - 0.03 + rise * (BOUNCE + 0.06 * m.going) * free; p[P.squash] += (rise - 0.62) * 0.07 * free; p[P.lean] += (rise - 0.5) * 0.12 * m.going;
     r.body(p);
     // Wol zit aan een veer: schrik, een sprong of een klap laat hem natrillen.
     const goal = clamp(-(p[P.shutL] + p[P.shutR]) * 1.7) * 0.34 + fear * (1 - doze) * 0.1 + joy * 0.06 - wet * 0.16 - Math.max(0, -p[P.smile]) * 0.05;
-    if (r.dt > 0.5) { mem[0] = goal; mem[1] = 0; }
-    for (let i = 0; i < 2; i++) { mem[1] += ((goal - mem[0]) * 210 - mem[1] * 9 - p[P.squash] * 6) * dt / 2; mem[0] += mem[1] * dt / 2; }
-    const s = 1 + clamp(mem[0], -0.2, 0.5);
+    const s = 1 + clamp(r.spring(0, goal, 210, 9, -p[P.squash] * 6), -0.2, 0.5);
     r.joint(wool, body, MID, p[P.tuft] * -0.12, p[P.twist] * -0.25, p[P.sway] * 0.12, 0, (s - 1) * 0.08, 0, s, s - wet * 0.08, s);
     r.joint(head, body, NECK, p[P.nod] - doze * 0.1, p[P.turn], p[P.tilt], 0, p[P.neck] - fear * (1 - doze) * 0.03, -fear * (1 - doze) * 0.17);
     r.joint(legs, body, HIPS, -down * 1.25 + p[P.tuft] * 0.5 + p[P.lean] * 0.8 + (1 - down) * (rise - 0.6) * 0.35, 0, p[P.sway] * 1.2 + p[P.roll] * -0.6);
