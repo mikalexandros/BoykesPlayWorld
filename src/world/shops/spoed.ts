@@ -8,8 +8,8 @@ import { disc, Joiner } from '../stationKit';
 import { canopy, counter, inside, jar, lamp, parcel, shelf, skin, STEP, type Bench, type Works } from './front';
 
 const SHELL = 0xf2c27a, STRIPE = 0xc9743a, CREAM = 0xfff0d2;
-/** De krul boven op het huis: een buis die bij elke omgang groter wordt. `t` = 0 is het hart, 1 waar hij in het huis overgaat. */
-const TURNS = 1.8, HEART = V(-0.5, 4.72, 0.12), reach = (t: number) => 0.2 * Math.exp(t * 2.2), fat = (t: number) => 0.15 * Math.exp(t * 2.05);
+/** De krul boven op het huis: een buis die bij elke omgang groter wordt. `t` = 0 is het hart; bij `END` verdwijnt hij in het huis. */
+const TURNS = 1.8, END = 0.86, HEART = V(-0.5, 4.72, 0.12), reach = (t: number) => 0.2 * Math.exp(t * 2.2), fat = (t: number) => 0.15 * Math.exp(t * 2.05);
 const curl = (t: number) => { const a = t * TURNS * TAU + 0.4; return V(HEART.x + Math.cos(a) * reach(t), HEART.y + Math.sin(a) * reach(t) * 0.94, HEART.z - 1.35 * t); };
 
 /** Spoedbezorging in een slakkenhuis. Alles belooft haast, en niets heeft het. */
@@ -21,9 +21,9 @@ export function spoed(b: Bench): Works {
   for (const s of [-1, 1]) j.tube((t) => { const p = dome(s * MOUTH, t * 0.72); return p; }, () => 0.2, () => new Color(CREAM), 14, 9);
   skin(j, [-MOUTH, MOUTH], [0.66, 1], 8, 5, dome, SHELL);
   // De krul, om en om karamel en room
-  const cells = 30; for (let i = 0; i < cells; i++) { const c = new Color(i % 5 === 0 ? STRIPE : i % 5 === 2 ? CREAM : SHELL), t0 = i / cells, t1 = (i + 1.03) / cells; j.tube((t) => curl(lerp(t0, t1, t)), (t) => fat(lerp(t0, t1, t)), () => c, 3, 12); }
+  const cells = 30; for (let i = 0; i < cells; i++) { const c = new Color(i % 5 === 0 ? STRIPE : i % 5 === 2 ? CREAM : SHELL), t0 = i / cells * END, t1 = (i + 1.03) / cells * END; j.tube((t) => curl(lerp(t0, t1, t)), (t) => fat(lerp(t0, t1, t)), () => c, 3, 12); }
   j.blob(curl(0), 0.2, () => new Color(STRIPE), { n: 6, m: 10 });
-  inside(b, { hex: 0xf6b56c, w: 4.2 });
+  inside(b, { hex: 0xf0c46c, w: 4.2 });
   shelf(lit, { y: 1.78, z: -1.2 }, 4, [parcel(0xd9a066, RED), parcel(0xc98b52, WHITE, 0.44, 0.3), jar(0xf0a03c), parcel(0xd9a066, GREEN), parcel(0xe2b27a, RED, 0.4, 0.34), jar(0xc9743a), parcel(0xc98b52, YELLOW)]);
   shelf(lit, { y: 2.52, z: -1.2 }, 3.8, [parcel(0xe2b27a, GREEN, 0.5, 0.36), jar(0xf0a03c), parcel(0xc98b52, RED, 0.46, 0.4), parcel(0xd9a066, WHITE), jar(0xffd98a)]);
   counter(j, { hex: GREEN, wood: 0xe8b06a, front: CREAM }); canopy(lit, GREEN); for (const s of [-1, 1]) pole(j, 2.5, { x: s * 2.2, y: STEP, z: 0.8 }, 0.09, WHITE); lamp(b, { x: 2.52, y: 2.86, z: 0.86 }, RED);

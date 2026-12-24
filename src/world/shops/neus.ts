@@ -1,4 +1,4 @@
-import { Color, InstancedMesh, Object3D, Vector3 } from 'three';
+import { Color, InstancedMesh, Object3D, Vector3, type Material } from 'three';
 import { audio } from '../../core/audio';
 import { clamp } from '../../core/noise';
 import { reducedMotion } from '../../core/settings';
@@ -6,7 +6,7 @@ import { goods } from '../goods';
 import { ORANGE, pole, RED, rope, shade, WHITE, WOOD, YELLOW } from '../props';
 import { V } from '../sculpt';
 import type { Fit } from '../stationKit';
-import { canopy, counter, inside, jar, lamp, ring, shelf, STEP, tin, type Bench, type Works } from './front';
+import { canopy, counter, inside, jar, lamp, packed, ring, shelf, STEP, tin, type Bench, type Works } from './front';
 
 const COBALT = 0x2450d8, SNOW = 0xfdfbff, INK = 0x1b2145;
 /** De kop van de zeehond is het huis: een grote gladde bol boven de luifel, met zijn snuit schuin omhoog. */
@@ -17,7 +17,7 @@ export function neus(b: Bench): Works {
   const { j, lit, root } = b, fur = (hex: number, dark: number) => { const a = new Color(hex), c = new Color(dark); return (t: number) => a.clone().lerp(c, t * t); };
   // Lijf: witte planken, met een kobaltblauwe plint
   for (const s of [-1, 1]) for (let i = 0; i < 8; i++) j.block(0.16, 0.44, 1.55, shade(i ? SNOW : COBALT, i % 2 ? 0.96 : 1), { x: s * (2.32 + 0.03 * Math.sin(i * 0.7)), y: 0.24 + i * 0.46, z: -0.86 }, 0.05, 1);
-  j.block(4.7, 3.7, 0.2, SNOW, { y: 1.85, z: -1.62 }, 0.08); inside(b, { hex: 0xf4b26a });
+  j.block(4.7, 3.7, 0.2, SNOW, { y: 1.85, z: -1.62 }, 0.08); inside(b, { hex: 0xf6d9a4 });
   j.blob(HEAD, [2.72, 1.62, 1.62], fur(SNOW, 0xd3dcf6), { n: 14, m: 26 });
   // Snuit: twee bolle wangen onder een natte neus
   j.blob(V(0, 4.72, 0.05), [1.25, 0.78, 1.05], fur(SNOW, 0xdfe6fa), { n: 10, m: 18 });
@@ -48,10 +48,9 @@ export function neus(b: Bench): Works {
   pole(j, 1.5, { x: 4.25, z: 0.25 }, 0.06, WHITE); b.note('niet aaien', { x: 4.25, y: 1.45, z: 0.34, rz: -0.05 }, 1.1, 0.42, YELLOW); for (const x of [-4.1, 4.75]) pole(j, 0.8, { x, z: 1.85 }, 0.09, WHITE); rope(j, V(-4.1, 0.72, 1.85), V(-4.1, 0.6, -1.7), 0.2, 0.04);
 
   // Bellen: drie stuks die om de beurt uit de schoorsteen groeien, loslaten en wegdrijven.
-  let film: InstancedMesh | null = null; goods('bel').traverse((o) => { const { geometry, material } = o as InstancedMesh; if (!film && material && (material as { transparent?: boolean }).transparent) film = new InstancedMesh(geometry, material, 3); });
-  const soap = film! as InstancedMesh, B = new Object3D(), mouth = flue.clone().add(V(0.07, 0.9, 0)); soap.frustumCulled = false; const pop = new Vector3(), popped = [0, 0, 0];
+  const film = packed(goods('bel')).find((m) => (m.material as Material).transparent)!, soap = new InstancedMesh(film.geometry, film.material, 3), B = new Object3D(), mouth = flue.clone().add(V(0.07, 0.9, 0)); soap.frustumCulled = false; const pop = new Vector3(), popped = [0, 0, 0];
   return {
-    parts: [soap], chores: [
+    parts: [soap], deck: true, chores: [
       { x: -1.1, act: 'work', for: 6 }, { x: 1.2, yaw: Math.PI, act: 'work', for: 5 }, { x: 0, act: 'clap', for: 4 }, { x: 0.6, act: 'work', hold: 'bezem', for: 6 }, { x: -0.6, act: 'sleep', for: 11 }, { x: -0.6, act: 'idle', for: 3 },
     ],
     run(time, near) {
