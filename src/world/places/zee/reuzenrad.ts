@@ -88,7 +88,7 @@ export function buildWheel(kit: Kit, foam: Foam) {
   const lever = new Bone(); lever.position.set(-1.7, GROUND + 0.88, 2.5); root.add(lever); w.on(lever).turned([[0.06, 0], [0.06, 0.56]], IRON, {}, 8); w.blob(V(0, 0.62, 0), 0.15, () => new Color(RED), { n: 6, m: 10 });
   p.put(SIGN, rounded(1.84, 0.56, 0.1), spot({ x: AT[0], z: AT[1] }, { x: 3.95, y: GROUND + 1.72, z: 2.1, ry: 0.23 }, { z: 0.082 }));
   const s = frame(bones), wood = assemble(w.build(), MAT.solid, s), lamps = assemble(lit.build(), MAT.lamp, s), ink = clay({ textured: true, rim: 0.2, colorGLSL: '' }); ink.map = p.texture; wood.castShadow = wood.receiveShadow = true;
-  place.add(root, wood, lamps, new Mesh(p.build(), ink));
+  place.add(root, wood); place.detail(lamps, 160); place.detail(new Mesh(p.build(), ink), 80);
   const rim = foam.rim(10.6, 6.2, 0.62); rim.x = AT[0]; rim.z = AT[1]; rim.wide = 0.16;
 
   const { life } = kit, on = (x: number, z: number): [number, number, number] => [AT[0] + x, GROUND, AT[1] + z];

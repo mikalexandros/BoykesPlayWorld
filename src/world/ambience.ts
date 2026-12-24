@@ -40,8 +40,8 @@ const PATCHES: readonly (readonly [tile: number, side: number, petals: number, w
 /** Pollen van vijf dikke bloemen, met drie vlinders die om de beurt van bloem wisselen en verder gewoon zitten. */
 function butterflies(kit: Kit) {
   const beds = new Sculpt(), wing = new Sculpt(), n = PATCHES.length * 3, fold = new InstancedBufferAttribute(new Float32Array(n), 1), leaf = flat(shade(0x36b56a, 0.92)), heart = flat(0xffb01f);
-  wing.blob(V(0, 0, 0), [0.035, 0.035, 0.17], flat(0x2a2f55), { n: 6, m: 8 });
-  for (const s of [-1, 1]) { wing.blob(V(s * 0.21, 0, 0.1), [0.2, 0.022, 0.17], flat(0xffffff), { n: 6, m: 14, sway: 1 }); wing.blob(V(s * 0.16, 0, -0.13), [0.14, 0.022, 0.13], flat(0xd9d9d9), { n: 6, m: 12, sway: 1 }); wing.blob(V(s * 0.25, 0.012, 0.12), [0.07, 0.02, 0.065], flat(0xfff6e0), { n: 5, m: 10, sway: 1 }); }
+  wing.blob(V(0, 0, 0), [0.035, 0.035, 0.17], flat(0x2a2f55), { n: 5, m: 7 });
+  for (const s of [-1, 1]) { wing.blob(V(s * 0.21, 0, 0.1), [0.2, 0.022, 0.17], flat(0xffffff), { n: 4, m: 11, sway: 1 }); wing.blob(V(s * 0.16, 0, -0.13), [0.14, 0.022, 0.13], flat(0xd9d9d9), { n: 4, m: 10, sway: 1 }); wing.blob(V(s * 0.25, 0.012, 0.12), [0.07, 0.02, 0.065], flat(0xfff6e0), { n: 3, m: 8, sway: 1 }); }
   // De vleugels vangen altijd licht van boven, ook dichtgevouwen: dan houden ze hun eigen kleur
   const geo = wing.build(), { sway, normal } = geo.attributes; for (let i = 0; i < sway.count; i++) if (sway.getX(i)) normal.setXYZ(i, 0, 1, 0);
   fold.setUsage(DynamicDrawUsage); geo.setAttribute('fold', fold);
@@ -58,6 +58,7 @@ function butterflies(kit: Kit) {
   });
   const patch = new Mesh(beds.build(), MAT.prop), o = new Object3D(), q = new Vector3(); patch.castShadow = patch.receiveShadow = true; kit.scene.add(patch, flies);
   kit.animate((dt, time) => {
+    patch.visible = flies.visible = !kit.wide; if (kit.wide) return;
     swarm.forEach((b, i) => {
       b.wait -= dt; b.fly += dt;
       if (b.wait < 0 && !reducedMotion()) { const mates = swarm.filter((m) => m.blooms === b.blooms), free = b.blooms.map((_, j) => j).filter((j) => !mates.some((m) => m.on === j)); b.from = b.blooms[b.on]; b.on = free[Math.floor(Math.random() * free.length)]; b.fly = 0; b.wait = lerp(5, 12, Math.random()); }
@@ -72,4 +73,7 @@ function butterflies(kit: Kit) {
 }
 
 /** Klein leven langs het pad: vlinders op hun bloemen, en in het donker vuurvliegjes. */
-export function buildAmbience(kit: Kit) { kit.scene.add(fireflies(kit)); butterflies(kit); }
+export function buildAmbience(kit: Kit) {
+  const glow = fireflies(kit); kit.scene.add(glow); kit.animate(() => { glow.visible = !kit.wide; });
+  butterflies(kit);
+}

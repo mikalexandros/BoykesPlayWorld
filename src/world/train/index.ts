@@ -74,7 +74,7 @@ export class Train {
     const print = clay({ textured: true, rim: 0.2, colorGLSL: '' }), skeleton = frame(bones); print.map = plates.texture;
     const body = assemble(paint.build(), MAT.solid, skeleton), lamps = assemble(lit.build(), MAT.lamp, skeleton), signs = assemble(plates.build(), print, skeleton);
     body.castShadow = body.receiveShadow = signs.receiveShadow = true;
-    this.place = kit.place(...PLATFORM.station, 15, { y: 2, far: 340 }); this.place.add(...cars.map((c) => c.root), body, lamps, signs);
+    this.place = kit.place(...PLATFORM.station, 15, { y: 2, far: 340 }); this.place.add(...cars.map((c) => c.root), body); this.place.detail(lamps, 160); this.place.detail(signs, 110);
     ride.uSpan.value = cars.reduce((sum, c) => sum + c.length + GAP, 0);
     // Het water ligt altijd in beeld en ziet dus elke keer welke camera er tekent
     buildTrack(kit, line).onBeforeRender = (_gl, _scene, camera) => { this.eye.setFromMatrixPosition(camera.matrixWorld); };

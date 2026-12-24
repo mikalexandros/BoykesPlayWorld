@@ -23,7 +23,7 @@ function signal(place: Place, j: Joiner, lit: Joiner, x: number, y: number, z: n
   });
   const arm = new Joiner(), pivot = new Object3D();
   arm.slab([[1.32, 0.2], [-0.2, 0.17], [-0.2, -0.17], [1.32, -0.2]], 0.14, RED, {}, 0.05); arm.slab(disc(0.33, 20), 0.15, RED, { x: 1.36 }, 0.05); arm.slab(disc(0.2, 18), 0.17, WHITE, { x: 1.36 }, 0.02); arm.slab([[0.72, 0.18], [0.5, 0.17], [0.5, -0.17], [0.72, -0.18]], 0.15, WHITE, {}, 0.02); arm.slab(disc(0.17, 14), 0.22, YELLOW, {}, 0.04);
-  const m = new Mesh(arm.build(), MAT.prop); m.castShadow = true; m.position.z = 0.24; pivot.position.set(x, y + h - 0.5, z); pivot.rotation.y = ry; pivot.add(m); place.add(pivot);
+  const m = new Mesh(arm.build(), MAT.prop); m.castShadow = true; m.position.z = 0.24; pivot.position.set(x, y + h - 0.5, z); pivot.rotation.y = ry; pivot.add(m); place.detail(pivot, 120);
   lit.at({ x, y, z, ry }, () => lit.turned([[0, -0.1], [0.16, -0.06], [0.16, 0.06], [0, 0.1]], 0xffd98a, { y: h - 1.02, z: 0.16, rx: Math.PI / 2 }, 14)); j.at({ x, y, z, ry }, () => j.slab(disc(0.23, 16), 0.12, IRON, { y: h - 1.02, z: 0.1 }, 0.03));
   let at = 0, v = 0;
   return (dt: number, free: boolean) => { for (let k = 0; k < 2; k++) { v += (((free ? 0.8 : 0) - at) * 90 - v * 7) * dt / 2; at += v * dt / 2; } if (at < 0) { at = 0; v *= -0.35; } m.rotation.z = at; };
@@ -70,11 +70,11 @@ export function buildHalts(kit: Kit, line: Line, middle: number, open: { station
   for (const [s, make] of [[end + 0.5, () => stopBlock(j, lit)], [end + 3.6, () => trolley(j)]] as const) { const q = branch.spot(s); j.at({ x: q.x, y: RAIL, z: q.z, ry: branch.yaw(s) }, make); }
   const post0 = side(middle + LONG / 2 - 0.4, EDGE + 0.5), swing = signal(place, j, lit, post0.x, START_DECK, post0.z, yaw + Math.PI, 3.5);
   const wood = new Mesh(j.build(), MAT.prop), lamps = new Mesh(lit.build(), MAT.lamp), ink = clay({ textured: true, rim: 0.2, colorGLSL: '' }); ink.map = print.texture;
-  wood.castShadow = wood.receiveShadow = true; place.add(wood, lamps, new Mesh(print.build(), ink));
+  wood.castShadow = wood.receiveShadow = true; place.add(wood); place.detail(lamps, 120); place.detail(new Mesh(print.build(), ink), 80);
   place.animate((dt) => swing(dt, open.start()));
 
   // Bij station Boykes staat alleen het sein: het perron is er al
   const far = kit.place(-20.4, 59.2, 4, { y: 2, far: 60 }), k = new Joiner(), glow = new Joiner(), move = signal(far, k, glow, -20.2, 0, 59.3, 0, 5.2);
   k.turned([[0.5, -5], [0.5, 0.02], [0.4, 0.06]], [shade(STONE, 0.8), STONE], { x: -20.2, z: 59.3 }, 14);
-  const stand = new Mesh(k.build(), MAT.prop); stand.castShadow = stand.receiveShadow = true; far.add(stand, new Mesh(glow.build(), MAT.lamp)); far.animate((dt) => move(dt, open.station()));
+  const stand = new Mesh(k.build(), MAT.prop); stand.castShadow = stand.receiveShadow = true; far.detail(stand, 60); far.detail(new Mesh(glow.build(), MAT.lamp), 60); far.animate((dt) => move(dt, open.station()));
 }
