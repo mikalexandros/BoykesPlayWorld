@@ -43,7 +43,7 @@ export function toko(b: Bench): Works {
   for (const s of [-1, 1]) j.tube((t) => V(s * (2.2 + 0.05 * Math.sin(t * 8)), STEP + t * 2.55, 0.82), () => 0.085, () => new Color(shade(WOOD, 0.94)), 8, 7);
   j.tube((t) => V(-3.1 + t * 6.2, EAVE.y + 0.06 + 0.07 * Math.sin(t * 9), 0.02), (t) => 0.13 + 0.03 * Math.sin(t * 23), () => new Color(shade(BARK, 1.14)), 16, 8);
   lampions(j, lit, V(-3, 3.72, 0.1), V(-2.85, 2.9, 1), { n: 1, sag: 0, colors: [YELLOW] }); lampions(j, lit, V(3, 3.72, 0.1), V(2.8, 2.9, 1), { n: 1, sag: 0, colors: [YELLOW] });
-  b.sign('Toekan Toko', { x: 0.5, y: 4.26, z: 0.1, rx: -0.1, rz: 0.015 }, 2.7, 0.7, 0x23a455);
+  b.sign('Toekan Toko', { x: 0.5, y: 4.26, z: 0.1, rx: -0.1, rz: 0.015 }, 2.7, 0.7, YELLOW, '#5a2f16');
   const door = { x: -1.5, y: 4.3, z: 0.02, rx: -0.06 }; j.at(door, () => { j.slab(disc(0.42, 20), 0.18, shade(WOOD, 1.1), {}, 0.05); j.slab(disc(0.31, 18), 0.2, 0x3f2317, {}, 0.01); });
 
   // Dak: twee kransen grote bladeren, scheef en ongelijk, en bovenop het nest.

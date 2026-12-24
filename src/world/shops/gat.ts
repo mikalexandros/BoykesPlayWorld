@@ -31,7 +31,7 @@ const strata: Wall = (j, w, h) => {
 export function gat(b: Bench): Works {
   const { j, lit, root, kit } = b, rock = (hex: number) => { const low = new Color(shade(hex, 0.72)), high = new Color(shade(hex, 1.22)); return (t: number) => high.clone().lerp(low, t); };
   // Rotsblokken rond de opening, elk een beetje anders
-  for (const [x, y, z, w, h, d, hex] of [[-3.15, 1.3, -1, 1.15, 1.9, 1.15, 0x6757c4], [-2.95, 3.5, -1.05, 1.2, 1.15, 1.1, 0x5a4bb4], [3.2, 1.2, -1.15, 1.05, 1.8, 1.05, 0x5f50bb], [3, 3.4, -1.05, 1.15, 1.2, 1.1, 0x6a5ac8], [-1.5, 4.55, -1, 1.5, 0.95, 1.05, 0x6757c4], [0.45, 4.8, -1.1, 1.5, 0.95, 1, 0x5a4bb4], [2.05, 4.4, -1, 1.2, 0.85, 1, 0x6353bf]] as const) j.blob(V(x, y, z), [w, h, d], rock(hex), { n: 9, m: 14, wob: 0.13, seed: x * 3 + y });
+  for (const [x, y, z, w, h, d, hex] of [[-3.15, 1.3, -1, 1.15, 1.9, 1.15, 0x6757c4], [-2.95, 3.5, -1.05, 1.2, 1.15, 1.1, 0x5a4bb4], [3.2, 1.2, -1.15, 1.05, 1.8, 1.05, 0x5f50bb], [3, 3.4, -1.05, 1.15, 1.2, 1.1, 0x6a5ac8], [-1.75, 4.6, -1, 1.35, 1, 1.05, 0x6757c4], [0.3, 4.3, -1.25, 1.5, 0.85, 1, 0x5a4bb4], [2.2, 4.45, -1, 1.2, 0.95, 1, 0x6353bf]] as const) j.blob(V(x, y, z), [w, h, d], rock(hex), { n: 9, m: 14, wob: 0.13, seed: x * 3 + y });
   // Mijnhout
   for (const s of [-1, 1]) { j.block(0.36, 3.75, 0.38, BEAM, { x: s * 2.42, y: 1.87, z: -0.05, rz: s * 0.025 }, 0.07, 1.06); j.block(0.24, 1.1, 0.24, shade(BEAM, 0.88), { x: s * 2.02, y: 3.32, z: -0.05, rz: s * -0.8 }, 0.05, 1); }
   j.block(5.7, 0.42, 0.46, shade(BEAM, 1.06), { y: 3.86, z: -0.02, rz: -0.012 }, 0.08, 1); for (const x of [-2.4, 2.4]) j.block(0.12, 0.5, 0.52, IRON, { x, y: 3.86, z: -0.02 }, 0.03, 1);
@@ -43,11 +43,11 @@ export function gat(b: Bench): Works {
   for (const x of [-1.13, 1.13]) { j.block(2.16, 0.46, 0.98, 0x5f7fd6, { x, y: 0.42, z: 0.98 }, 0.07, 0.86); j.block(2.22, 0.1, 1.04, 0xffc61a, { x, y: 0.61, z: 0.98 }, 0.03, 1); for (const q of [-0.62, 0.62]) wheel(j, { x: x + q, y: 0.19, z: 1.46 }, 0.21, 0xef4a3c, YELLOW); }
   for (const z of [0.75, 1.44]) j.block(8.6, 0.09, 0.1, 0x8fa0cf, { x: -0.2, y: 0.02, z }, 0.02, 1); for (let i = 0; i < 9; i++) j.block(0.24, 0.07, 1.15, shade(BEAM, 0.8), { x: -4.2 + i, y: -0.02, z: 1.1, ry: 0.05 * (i % 3 - 1) }, 0.02);
   canopy(lit, TEAL); for (const s of [-1, 1]) j.block(0.15, 2.5, 0.15, BEAM, { x: s * 2.2, y: 1.98, z: 0.8 }, 0.03, 1);
-  b.sign('Het Gat in de Markt', { y: 4.36, z: 0.24, rx: -0.12, rz: 0.012 }, 4.1, 0.7, 0x0f8f96);
+  b.sign('Het Gat in de Markt', { y: 4.36, z: 0.24, rx: -0.12, rz: 0.012 }, 4.1, 0.7, 0xfff1d4, '#4a2f8f');
   // Kristallen op de rots en in lantaarns; ze geven het licht van de winkel
   for (const [x, y, z, r, h, hex, lean] of [[-3.5, 4.3, -0.5, 0.2, 0.9, CYAN, 0.35], [-3.15, 4.45, -0.7, 0.26, 1.25, CYAN, 0.12], [-2.85, 4.5, -0.45, 0.16, 0.7, 0x9b7bff, -0.2], [3.15, 4.3, -0.6, 0.24, 1.05, PINK, -0.2], [3.5, 4.15, -0.4, 0.17, 0.75, PINK, -0.45], [3.95, 0, -0.2, 0.26, 1.1, CYAN, -0.2], [4.25, 0, 0.1, 0.18, 0.7, CYAN, -0.45], [3.75, 0, 0.15, 0.15, 0.5, 0x9b7bff, 0.2]] as const) crystal(lit, { x, y, z, rz: lean, rx: 0.12 }, r, h, hex);
   for (const [s, hex] of [[-1, PINK], [1, CYAN]] as const) j.at({ x: s * 2.62, y: 2.42, z: 0.86 }, () => { j.block(0.3, 0.06, 0.3, IRON, { y: 0.42 }, 0.02); j.block(0.34, 0.07, 0.34, IRON, { y: -0.08 }, 0.02); j.block(0.05, 0.34, 0.05, IRON, { y: 0.6 }, 0.015); for (const [p, q] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) j.block(0.03, 0.46, 0.03, IRON, { x: p * 0.13, y: 0.17, z: q * 0.13 }, 0.01); lit.at({ x: s * 2.62, y: 2.42, z: 0.86 }, () => crystal(lit, { y: -0.04 }, 0.1, 0.42, hex)); });
-  b.gem.position.set(0.35, 5.62, -0.75);
+  b.gem.position.set(0.3, 5.1, -0.62);
 
   // Mis, en ook mis
   hole(j, { x: -3.75, z: 1.55 }, 0.56); hole(j, { x: -5, z: 0.5 }, 0.46);
@@ -55,7 +55,7 @@ export function gat(b: Bench): Works {
 
   // De pijl hangt aan één spijker, en wijst dus geregeld de verkeerde kant op.
   const arrow = new Joiner(), outline = [[-0.62, -0.17], [0.2, -0.17], [0.2, -0.38], [0.68, 0], [0.2, 0.38], [0.2, 0.17], [-0.62, 0.17]] as const;
-  arrow.slab(outline, 0.12, WHITE, {}, 0.04); arrow.slab(outline.map(([x, y]) => [x * 0.86 - 0.02, y * 0.7] as const), 0.14, YELLOW, {}, 0.02); arrow.turned([[0.06, 0], [0.05, 0.05], [0, 0.06]], IRON, { x: -0.4, z: 0.07, rx: Math.PI / 2 }, 8);
+  arrow.slab(outline, 0.12, WHITE, {}, 0.04); arrow.slab(outline.map(([x, y]) => [x * 0.86 - 0.02, y * 0.7] as const), 0.14, PINK, {}, 0.02); arrow.turned([[0.06, 0], [0.05, 0.05], [0, 0.06]], IRON, { x: -0.4, z: 0.07, rx: Math.PI / 2 }, 8);
   const sign = new Mesh(arrow.build(), MAT.prop); sign.position.set(-2.95, 3.05, 0.5); sign.castShadow = true; let last = 0, thrown = 0; const dirt = new Vector3();
   return {
     parts: [sign], chores: [

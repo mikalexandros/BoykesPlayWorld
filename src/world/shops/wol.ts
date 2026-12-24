@@ -52,7 +52,7 @@ export function wol(b: Bench): Works {
   b.sign('Wol & Wind', { x: 1.1, y: 4.3, z: 0.06, rx: -0.14, rz: -0.012 }, 2.5, 0.72, VIOLET); b.gem.position.set(1.5, 4.72, -0.7);
 
   // Waslijn achter de klant langs: één wolk is nog nat.
-  const a = V(2.5, 3.5, -0.2), z = V(5.5, 3.3, 0.35); pole(j, 3.4, { x: z.x, z: z.z, rz: -0.05 }, 0.09, WHITE); const line = rope(j, a, z, 0.35, 0.03);
+  const a = V(2.5, 3.5, -0.2), z = V(5.5, 3.3, 0.35); pole(j, 3.4, { x: z.x, z: z.z, rz: -0.05 }, 0.1, VIOLET); j.blob(V(z.x + 0.17, 3.46, z.z), 0.16, () => new Color(YELLOW), { n: 5, m: 9 }); const line = rope(j, a, z, 0.35, 0.03);
   for (const [t, hex, size] of [[0.24, 0xffffff, 0.86], [0.52, PINK, 0.8], [0.8, 0xa9bbea, 0.92]]) { const p = line(t); cloud(j, { x: p.x, y: p.y - 0.34 * size, z: p.z }, size, hex, 0.05); for (const s of [-1, 1]) j.block(0.05, 0.16, 0.07, YELLOW, { x: p.x + s * 0.2, y: p.y - 0.02, z: p.z }, 0.015); }
   const wet = line(0.8); b.note('nog nat', { x: 4.7, y: 0.72, z: 0.55, rz: 0.06 }, 0.86, 0.4, 0xffffff); j.block(0.08, 0.8, 0.06, WOOD, { x: 4.7, y: 0.3, z: 0.49 }, 0.02);
   // Wolken aan een touwtje, en een bol wol waar je u tegen zegt
