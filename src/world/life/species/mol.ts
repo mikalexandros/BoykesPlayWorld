@@ -19,7 +19,7 @@ const EYE: P3 = [0.125, 0.715, 0.335], FOOT = { x: 0.16, z: 0.06 };
 export const mol: Kind = {
   tall: 1.18,
   looks: [[0x7a5468, 0xffb3a1, 0xffc61a, 0xb98a8c], [0x596799, 0xffb8a8, 0xff8a1f, 0x99a6cf], [0x9a6646, 0xffc0a8, 0xef3e36, 0xd9a878], [0x5f4a80, 0xffb3a1, 0x2fb457, 0x9f8cc0]],
-  eye: { on: head, at: EYE, r: 0.1, yaw: 0, pitch: 0.04, w: 0.038, h: 0.054, roam: 0.45 },
+  eye: { on: head, at: EYE, r: 0.09, yaw: 0, pitch: 0.04, w: 0.038, h: 0.054, roam: 0.45 },
   mouth: { on: head, at: [0, 0.53, 0.2], r: 0.235, pitch: -0.12, w: 0.074, roam: 0.12 },
   arm: { at: [0.33, 0.47, 0.06], hang: 0.5, hand: [0.55, 0.18, 0.16] },
   foot: { ...FOOT, lift: 0.06, seconds: 0.17, reach: 0.1, roll: 0.16, bob: 0.03 }, gait: 'stap', burrow: true,
@@ -38,9 +38,9 @@ export const mol: Kind = {
   build(b) {
     const bend = (p: Vector3): readonly [number, number, number] => [head, body, clamp((p.y - 0.42) / 0.2)];
     b.turn(body, FUR, PELT, { m: 16, n: 11, depth: 0.95, weld: 0.05, hold: bend });
-    b.skin(body, BELLY, 4, 14, (t, a, v) => { const [s, lift] = [[1.05, -0.02], [0.98, 0.01], [0.8, 0.016], [0.4, 0.018], [0, 0.018]][Math.round(t * 4)]; LINE.getPoint(0.36 + Math.sin(a) * 0.15 * s, v); const f = Math.cos(a) * 0.72 * s, r = v.x + lift; v.set(Math.sin(f) * r, v.y, Math.cos(f) * r * 0.95); }, { open: 1, hold: bend, from: new Vector3(0, 0.3, 0) });
+    b.skin(body, BELLY, 4, 14, (t, a, v) => { const [s, lift] = [[1.05, -0.02], [0.98, 0.01], [0.8, 0.016], [0.4, 0.018], [0, 0.018]][Math.round(t * 4)]; LINE.getPoint(0.34 + Math.sin(a) * 0.13 * s, v); const f = Math.cos(a) * 0.72 * s, r = v.x + lift; v.set(Math.sin(f) * r, v.y, Math.cos(f) * r * 0.95); }, { open: 1, hold: bend, from: new Vector3(0, 0.3, 0) });
     b.limb(body, PINK, [[0, 0.16, -0.33, 0.05], [0, 0.15, -0.42, 0.045], [0, 0.2, -0.5, 0.03]], { n: 2, m: 7, cap: 1, weld: 0.02 });
-    b.ball(head, FUR, [0, 0.61, 0.25], [0.19, 0.135, 0.19], { m: 12, n: 6, weld: 0.06 }); b.ball(head, PINK, [0, 0.625, 0.455], [0.092, 0.075, 0.075], { m: 11, n: 6 });
+    b.ball(head, FUR, [0, 0.58, 0.25], [0.19, 0.16, 0.19], { m: 12, n: 7, weld: 0.06 }); b.ball(head, PINK, [0, 0.625, 0.455], [0.092, 0.075, 0.075], { m: 11, n: 6 });
     for (const s of [1, -1]) b.ball(head, CLAW, [s * 0.026, 0.492, 0.415], [0.026, 0.036, 0.014], { m: 6, n: 3 });
     // Lamp en helm zitten aan elkaar vast.
     b.ball(helmet, SHELL, CROWN, [0.325, 0.26, 0.335], { m: 15, n: 8, loose: true, shape: (p) => { if (p.y < 0) p.y *= 0.2; } }); b.ball(helmet, SHELL, [0, 0.862, 0.045], [0.375, 0.038, 0.41], { m: 15, n: 4, loose: true });
