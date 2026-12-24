@@ -1,6 +1,7 @@
 import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
 import { makeRandom } from '../../core/rng';
 import { merge } from '../geo';
+import { gloss } from '../materials';
 import { PAL } from '../palette';
 import { blend, blossom, curl, GOLD, lathe, letters, LIT, orb, petal, put, ring, scallop, skin, TAU, tube, type V3 } from './craft';
 
@@ -111,25 +112,31 @@ export function fountainSheets(): BufferGeometry {
   return g;
 }
 
-/** De gouden kokosnoot: gepolijst goud met fijn gegraveerde vezels, een geschulpte kraag, drie ogen en een palmkroon. */
-export function goldenCoconut(): BufferGeometry {
-  const c = new Color(), hi = new Color(PAL.gold[2]), shape = (u: number, v: number, out = 0): V3 => {
-    const a = u * TAU, b = v * Math.PI, w = Math.sin(b) ** 0.94;
-    return [Math.cos(a) * w * (1.24 + out), 1.3 - Math.cos(b) * (1.3 + out) + 0.12 * Math.sin(b) ** 3, Math.sin(a) * w * (1.24 + out)];
+/** Goud zoals je het zou schilderen: een lichte hemel, een donkere horizon en een warme vloer die erin weerspiegelen. Dag en nacht even begeerlijk. `sway` zegt wat goud is; de rest is glanzend blad. */
+export const GILDED = (() => {
+  const m = gloss(0.45, 0, { rim: 0.3, attributesGLSL: { vertex: 'attribute float sway; varying float vGold;', assign: 'vGold = sway;', fragment: 'varying float vGold;' } }), base = m.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => {
+    base.call(m, s, r);
+    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `if (vGold > .5) {
+      vec3 gn = normalize(vWN), gv = normalize(cameraPosition - vWP); gn *= sign(dot(gn, gv) + 1e-4); float h = reflect(-gv, gn).y + .05*sin(gn.x*4.), edge = 1. - dot(gn, gv);
+      vec3 au = mix(vec3(.60,.22,.02), vec3(1.,.57,.05), smoothstep(-.95, -.25, h)); au = mix(au, vec3(.66,.25,.02), smoothstep(-.20, -.04, h)); au = mix(au, vec3(1.,.70,.09), smoothstep(-.02, .10, h)); au = mix(au, vec3(1.,.90,.42), smoothstep(.45, .85, h));
+      au *= .62 + .5*diffuseColor.rgb/max(.2, diffuseColor.r); au += vec3(1.,.55,.16)*edge*edge*edge*.5;
+      outgoingLight = au*(.9 + .1*sunK) + vec3(1.,.96,.80)*(smoothstep(.90,.99, dot(gn, normalize(gv + vec3(-.5,.8,.45))))*.25 + smoothstep(.984,.990, dot(gn, normalize(gv + vec3(-.5,.8,.45))))*1.1); }
+      #include <opaque_fragment>`);
   };
-  // Vezels lopen als vlammen omhoog en vervagen naar een glad gezicht
-  const fibre = (u: number, v: number) => Math.max(0, Math.sin((u * 26 + Math.sin(v * 5) * 0.5) * TAU)) ** 3 * ss(0.62, 0.3, v) * ss(0.02, 0.12, v);
-  const collar = (u: number) => 0.80 - 0.035 * Math.abs(Math.cos(u * TAU * 4.5));
-  const parts = [skin(104, 34, (u, v) => shape(u, v, -0.03 * fibre(u, v)), (u, v) => c.copy(blend([PAL.gold[0], PAL.gold[1], PAL.gold[1]], v)).lerp(hi, fibre(u, v) * 0.7), { kind: GOLD }),
-    skin(72, 6, (u, v) => shape(u, collar(u) + (1 - collar(u)) * v, 0.055 * Math.sin(Math.min(1, v * 3) * Math.PI / 2)), (_, v) => blend([PAL.leaf[0], PAL.leaf[1], PAL.moss[1]], v * 1.4), {}),
-    tube(Array.from({ length: 145 }, (_, i) => shape(i / 144, collar(i / 144), 0.03)), 0.035, [PAL.gold[2]], { ref: [0, 1, 0], sides: 6, cap: 1, kind: GOLD })];
-  // Hij slaapt in zijn schelp: dichte ogen, een glimlach en twee blosjes
-  const z = (x: number, y: number) => Math.sqrt(Math.max(0, 1 - (x / 1.24) ** 2 - ((y - 1.36) / 1.34) ** 2)) * 1.25;
-  const arc = (cx: number, cy: number, rx: number, ry: number, r: number) => tube(Array.from({ length: 11 }, (_, i) => { const a = Math.PI * (1.08 + 0.084 * i), x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry; return [x, y, z(x, y) + 0.005] as V3; }), (t) => r * (0.7 + 0.5 * Math.sin(t * Math.PI)), [0x8a3a22], { sides: 7, cap: 2 });
-  parts.push(arc(0, 1.42, 0.13, 0.13, 0.034));
-  for (const s of [-1, 1]) parts.push(arc(s * 0.4, 1.66, 0.17, 0.14, 0.042), orb([PAL.coral[1], PAL.rose[1]], { n: 7, p: [s * 0.66, 1.42, z(0.66, 1.42) - 0.02], r: [0, s * 0.55, 0], s: [0.14, 0.09, 0.05] }));
-  for (let i = 0; i < 11; i++) { const up = i > 6; parts.push(petal(up ? 0.95 : 1.5 - i % 2 * 0.25, up ? 0.17 : 0.24, [PAL.leaf[0], PAL.leaf[1], PAL.moss[2]], { n: 9, thick: 0.06, lift: up ? 1.0 : 0.8, droop: up ? 0.15 : 1.15, rib: 0.03, peak: 1.2, p: [0, 2.55, 0], r: [0, i / (up ? 4 : 7) * TAU + (up ? 0.4 : 0), 0] })); }
-  parts.push(orb(GOLDS, { n: 9, p: [0, 2.74, 0], s: [0.22, 0.19, 0.22], kind: GOLD }));
+  return m;
+})();
+/** De gouden kokosnoot: een echte kokosnoot met drie brede ribben, drie ogen en een kroon van dik blad, maar dan van goud. */
+export function goldenCoconut(): BufferGeometry {
+  const c = new Color(), hi = new Color(PAL.gold[2]), H = 1.17, W = 1.12;
+  const shape = (u: number, v: number): V3 => { const a = u * TAU, b = v * Math.PI, r = W * Math.sin(b) ** 0.9 * (1 + 0.09 * Math.cos(b)) * (1 + 0.05 * Math.cos(3 * (a - TAU / 4)) * Math.sin(b)); return [Math.cos(a) * r, H - Math.cos(b) * H, Math.sin(a) * r]; };
+  const parts = [skin(66, 30, shape, (u, v) => c.set(0xffb21a).lerp(hi, 0.12 + 0.3 * v + 0.22 * Math.max(0, Math.cos(3 * (u - 0.25) * TAU)) ** 2), { kind: GOLD })];
+  for (const [x, y, r] of [[-0.38, 1.5, 0.2], [0.38, 1.5, 0.2], [0, 0.98, 0.27]]) {
+    const z = Math.sqrt(1 - (x / W) ** 2 - ((y - H) / H) ** 2) * W * 1.03, turn: V3 = [-(y - H) / H * 0.85, Math.atan2(x, z), 0];
+    parts.push(put(merge([ring(r, r * 0.26, GOLDS, { r: [Math.PI / 2, 0, 0], seg: 26, sides: 8, kind: GOLD }), orb([0x4a1d0c, 0x6e3013], { n: 9, s: [r, r, 0.07] })]), { p: [x, y, z], r: turn }));
+  }
+  for (let i = 0; i < 9; i++) { const up = i > 5; parts.push(petal(up ? 0.95 : 1.5 - i % 2 * 0.2, up ? 0.24 : 0.36, [PAL.leaf[0], PAL.leaf[1], PAL.moss[2]], { n: 8, thick: 0.1, lift: up ? 1 : 0.85, droop: up ? 0.12 : 1.1, rib: 0.06, peak: 1.25, p: [0, H * 2 - 0.12, 0], r: [0, (up ? i / 3 + 0.12 : i / 6 + 0.083) * TAU, 0] })); }
+  parts.push(orb(GOLDS, { n: 9, p: [0, H * 2 + 0.06, 0], s: [0.26, 0.2, 0.26], kind: GOLD }));
   return merge(parts);
 }
 
