@@ -31,9 +31,9 @@ export class Cloud extends Group {
 const rain = (s: Stage, cloud: Cloud, ground: number) => {
   const at = new Vector3(), v = new Vector3(); let due = 0;
   return s.each((dt) => {
-    for (due += dt * 95; due > 1; due--) {
+    for (due += dt * 130; due > 1; due--) {
       const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 0.85; at.set(cloud.position.x + Math.cos(a) * r, cloud.position.y - 0.5, cloud.position.z + Math.sin(a) * r * 0.7);
-      s.drops.let(at, v.set(0, -11, 0), 0.075, (at.y - ground) / 12, WATER, 5);
+      s.drops.let(at, v.set(0, -11, 0), 0.1, (at.y - ground) / 12, WATER, 5);
       if (Math.random() < 0.3) s.drops.let(at.setY(ground + 0.05), v.set(Math.cos(a) * 1.6, 2.4, Math.sin(a) * 1.6), 0.07, 0.24, WATER);
     }
   });
@@ -42,14 +42,14 @@ const rain = (s: Stage, cloud: Cloud, ground: number) => {
 /** Donderwolk: puft zich op tot hij kwaad genoeg is, drijft naar zijn slachtoffer en blijft daar hangen. */
 export const wolk: Act = async (s, { player, target, blocked }) => {
   const { actors, engine, hud, name } = s.cast, me = actors[player], you = actors[target!], cloud = s.clouds[target!], both = s.together(me.position, you.position), side = Math.sign(me.position.x - you.position.x) || 1;
-  void s.shoot(0.4, player, both ? [me, you] : [me], 11);
+  void s.shoot(0.4, player, both ? [me, { position: you.position, tall: 4.6 }] : [me]);
   const puff = await s.pull(player, 'wolk', 1.25, `${name(player)} stuurt een Donderwolk naar ${name(target!)}`);
   cloud.hang(); cloud.loose = true; cloud.position.copy(puff.position); cloud.scale.setScalar(1.25 / SIZE); puff.removeFromParent();
   // Drie hijgen lucht, en hij is twee keer zo groot en drie keer zo boos.
   audio.play('roll', 0.5); me.mood = 'clap';
   await s.tween(0.34, (t) => { cloud.scale.setScalar(lerp(1.25 / SIZE, 1, t) * (1 + 0.1 * Math.abs(Math.sin(t * 9.4)))); cloud.position.y = puff.position.y + 0.45 * t; cloud.rotation.z = Math.sin(t * 40) * 0.05; });
   const from = cloud.position.clone(), home = cloud.home(new Vector3()), away = both ? from : from.clone().add(s.p.set(-side * 9, 3, 0)), near = both ? from : home.clone().add(s.p.set(side * 9, 2.5, 0));
-  if (!both) { await s.tween(0.26, (t) => { cloud.position.lerpVectors(from, away, t * t); cloud.rotation.z = side * 0.25 * t; }); void s.shoot(0.5, target!, [you, { position: you.position, tall: 4.6 }], 12); }
+  if (!both) { await s.tween(0.26, (t) => { cloud.position.lerpVectors(from, away, t * t); cloud.rotation.z = side * 0.25 * t; }); void s.shoot(0.5, target!, [you, { position: you.position, tall: 4.6 }]); }
   me.mood = 'idle'; audio.play('whoosh', 0);
   await s.tween(both ? 0.5 : 0.55, (t) => { const k = back(t); cloud.position.lerpVectors(near, home, k); if (both) cloud.position.y += hill(t) * 0.8; cloud.rotation.z = side * 0.3 * (1 - t) - side * 0.12 * hill(t); you.watch(cloud.position); });
   if (blocked) {
@@ -75,7 +75,7 @@ export const wolk: Act = async (s, { player, target, blocked }) => {
 /** Regen, één bliksem, en wie eronder staat schudt zich droog. De wolk is zijn boosheid kwijt en huppelt weg. */
 export async function skipped(s: Stage, { player }: Event<'skipped'>) {
   const { actors, hud, name, tl } = s.cast, a = actors[player], cloud = s.clouds[player], ground = a.position.y;
-  await s.shoot(0.5, player, [a, { position: a.position, tall: 4.6 }], 12);
+  await s.shoot(0.5, player, [a, { position: a.position, tall: 4.6 }]);
   hud.say(`${name(player)} is kletsnat en slaat een beurt over`, '#8fa2ff', 2600); audio.play('splash'); a.mood = 'scared';
   const dry = rain(s, cloud, ground); cloud.loose = true; const home = cloud.position.clone();
   await s.tween(0.62, (t) => { cloud.position.setX(home.x + Math.sin(t * 30) * 0.04); cloud.scale.set(1 + 0.1 * t, 1 - 0.1 * t, 1 + 0.1 * t); });

@@ -6,18 +6,18 @@ import { TOY } from '../../world/goods/toy';
 import { whirl } from './props';
 import { back, hill, inOut, out, rush, seg, type Act, type Stage } from './stage';
 
-/** Een wervel om iemand heen, die meegaat waar hij heen vliegt. */
+/** Een wervel om iemand heen, die meegaat waar hij heen vliegt. Hij zit laag, zodat zijn hoofd er altijd boven uitsteekt. */
 function gust(s: Stage, actor: Actor) {
   const m = new Mesh(whirl(), TOY); m.castShadow = true; m.scale.setScalar(1e-3); s.cast.group.add(m);
   let size = 0;
-  const stop = s.each((_dt, time) => { m.position.copy(actor.position).setY(actor.position.y - 0.25); m.rotation.y = -time * 16; m.scale.set(size, size * (1 + 0.06 * Math.sin(time * 23)), size); });
+  const stop = s.each((_dt, time) => { m.position.copy(actor.position).setY(actor.position.y - 1.15 * size); m.rotation.y = -time * 16; m.scale.set(size, size * (0.86 + 0.06 * Math.sin(time * 23)), size); });
   return { grow: (k: number) => { size = Math.max(1e-3, k); }, end: () => { stop(); m.removeFromParent(); } };
 }
 
 /** Wisselwind: het molentje blaast een wervel, die pakt ze allebei op, laat ze een rondje om elkaar draaien en zet ze op elkaars plek. */
 export const wissel: Act = async (s, { player, target, blocked }) => {
   const { actors, hud, name, seat, tl } = s.cast, me = actors[player], you = actors[target!], both = s.together(me.position, you.position), a = me.position.clone(), b = you.position.clone(), side = Math.sign(b.x - a.x) || 1;
-  void s.shoot(0.4, player, both ? [me, you] : [me], 11);
+  void s.shoot(0.4, player, both ? [me, you] : [me]);
   const mill = await s.pull(player, 'wissel', 1.6, `${name(player)} ruilt van plek met ${name(target!)}`), wheel = mill.getObjectByName('wiel')!, high = mill.position.clone();
   // Blazen: het molentje draait steeds harder, tot de wind eruit slaat.
   me.mood = 'think'; audio.play('whoosh', 0);
@@ -27,7 +27,7 @@ export const wissel: Act = async (s, { player, target, blocked }) => {
   if (blocked) {
     // De wind botst op de bel en gaat liggen; wie blies, tolt alleen zelf rond.
     const bubble = s.bubbles[target!], theirs = gust(s, you);
-    void me.leap(tl, { height: 1.4, crouch: 0.04, air: 0.6, spin: s.calm ? 0 : 2 }); if (!both) await s.shoot(0.5, target!, [you], 11);
+    void me.leap(tl, { height: 1.4, crouch: 0.04, air: 0.6, spin: s.calm ? 0 : 2 }); if (!both) await s.shoot(0.5, target!, [you]);
     await s.tween(0.34, (t) => { theirs.grow(1.25 * back(t)); if (!both || t < 0.7) mine.grow(0.9 * hill(t)); bubble.poke(0.12); });
     hud.say(`De zeepbel redt ${name(target!)}!`, '#7db8ff', 1800); bubble.poke(1.6); audio.play('bonk');
     await s.wait(0.14);
@@ -44,7 +44,7 @@ export const wissel: Act = async (s, { player, target, blocked }) => {
     const meet = both ? a.clone().lerp(b, 0.5) : b.clone(); meet.y = Math.max(a.y, b.y, s.above(meet.clone()).y) + clear;
     const whip = both ? 0.45 : 0.62, tour = s.calm ? 0.3 : 0.62, land = 0.42, turns = s.calm ? 0.5 : 1.5, q0 = Math.atan2(0, -side), pm = me.position, pt = you.position, start = new Vector3(), enter = new Vector3();
     const orbit = (to: Vector3, k: number, half: number) => { const q = q0 + half + k * turns * Math.PI * 2; return to.set(meet.x + Math.cos(q) * 1.75, meet.y + Math.sin(q * 0.5) * 0.25, meet.z + Math.sin(q) * 1.2); };
-    if (!both) void s.wait(0.2).then(() => s.shoot(0.5, target!, [{ position: s.p.copy(b).clone(), tall: clear + 3 }], 13));
+    if (!both) void s.wait(0.2).then(() => s.shoot(0.5, target!, [{ position: b, tall: clear + 2.6 }], 11));
     you.mood = 'scared'; you.bump(3); you.emote('uitroep', 0.7);
     await s.tween(whip, (t) => {
       const mk = both ? inOut(t) : rush(t), tk = inOut(seg(t, both ? 0 : 0.35, 1)); mine.grow(1.15 * back(Math.min(1, t * 2.5))); theirs.grow(1.15 * back(seg(t, both ? 0.05 : 0.3, 0.7)));
@@ -59,7 +59,7 @@ export const wissel: Act = async (s, { player, target, blocked }) => {
       me.rotation.y = lerp(ya, home, t); you.rotation.y = lerp(yb, homeB, t); me.jump = you.jump = 0.5 + 0.49 * t; mine.grow(1.15 * (1 - rush(seg(t, 0.5, 1)))); theirs.grow(1.15 * (1 - rush(seg(t, 0.5, 1))));
     });
     mine.end(); theirs.end(); audio.play('land');
-    for (const o of [me, you]) { o.rotation.y = 0; o.bump(6); void s.tween(0.36, (t) => { o.jump = t < 1 ? 1 + t : null; }); s.puffs.burst(o.position, { count: 7, size: 0.4, speed: 3.6 }); }
+    for (const o of [me, you]) { o.rotation.y = 0; o.bump(6); void s.tween(0.36, (t) => { o.jump = t < 1 ? 1 + t : null; }); s.puffs.burst(o.position, { count: 6, size: 0.32, speed: 3.8 }); }
     me.mood = you.mood = 'slip';
     await s.wait(0.55); me.mood = you.mood = 'idle';
   };

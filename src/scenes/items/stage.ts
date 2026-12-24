@@ -95,6 +95,8 @@ export class Stage {
   pace = 1;
   readonly p = new Vector3();
   private bang = new Mesh(burst(), TOY); private loops = new Set<Loop>();
+  /** Om wie het shot draait. Gaat die hard, dan schuift het beeld een stukje vooruit, zodat hij niet uit beeld rent. */
+  private star = new Vector3(); private was = new Vector3(); private ahead = new Vector3();
 
   constructor(readonly cast: Cast, readonly bubbles: readonly Bubble[], readonly clouds: readonly Cloud[]) {
     this.bang.visible = false; this.bang.castShadow = false; cast.group.add(...bubbles, ...clouds, this.drops, this.puffs, this.bang);
@@ -115,9 +117,12 @@ export class Stage {
   above(p: Vector3, lift = 0) { p.y = Math.max(p.y, this.cast.world.terrain.height(p.x, p.z) + lift); return p; }
 
   /** Staan deze twee dicht genoeg bij elkaar om in één beeld te passen? */
-  together(a: Vector3, b: Vector3) { return Math.hypot(a.x - b.x, a.y - b.y, (a.z - b.z) * 0.8) < (this.cast.engine.camera.aspect < 1.15 ? 9 : 15); }
+  together(a: Vector3, b: Vector3) { return Math.hypot(a.x - b.x, a.y - b.y, (a.z - b.z) * 0.8) < (this.cast.engine.camera.aspect < 1.15 ? 5 : 9.5); }
   /** Camera op deze spelers en spullen; blijft ze volgen. `player` zegt waar het om draait. */
-  shoot(seconds: number, player: number, who: readonly Subject[], near = 12) { return this.cast.shoot(seconds * this.pace, frame(this.cast.engine.camera, who, near), player); }
+  shoot(seconds: number, player: number, who: readonly Subject[], near = 10) {
+    const goal = frame(this.cast.engine.camera, who, near); this.star = who[0].position; this.was.copy(this.star);
+    return this.cast.shoot(seconds * this.pace, () => { const pose = goal(); pose.pos.add(this.ahead); pose.look.add(this.ahead); return pose; }, player);
+  }
 
   /** Eén rake klap: stripster en een tik tegen de camera. */
   hit(at: Vector3, size = 1.2, kick = 3) {
@@ -136,7 +141,7 @@ export class Stage {
       m.position.set(x - 0.35 * (1 - k), lerp(y + 1.3, top, up), z - 0.75 * (1 - k)); m.scale.setScalar(Math.max(1e-3, size * back(Math.min(1, k * 1.5)))); m.rotation.y = (1 - out(k)) * -5;
     });
     audio.play('catch', 3);
-    if (this.first) await this.wait(0.22);
+    if (this.first) await this.wait(0.18);
     return m;
   }
 
@@ -149,7 +154,7 @@ export class Stage {
   /** Eén gem met een boog van `from` naar `to`. */
   async gem(from: Vector3, to: Vector3, height: number, seconds: number) {
     const m = gemModel(); this.cast.group.add(m);
-    await this.tween(seconds, (t) => { this.arc(m.position, from, to, height, inOut(t)); m.rotation.y = t * 9; m.scale.setScalar(1.7 * Math.min(1, t * 6) * (1 - 0.5 * rush(t)) + 1e-3); });
+    await this.tween(seconds, (t) => { this.arc(m.position, from, to, height, inOut(t)); m.rotation.y = t * 9; m.scale.setScalar(1.25 * Math.min(1, t * 6) * (1 - 0.5 * rush(t)) + 1e-3); });
     m.removeFromParent();
   }
   /** Gems springen er een voor een uit en vliegen naar iemand toe. Klaar zodra de laatste binnen is. */
@@ -159,7 +164,9 @@ export class Stage {
   }
 
   update(dt: number, time: number) {
-    this.loops.forEach((loop) => loop(dt, time)); this.drops.update(dt); this.puffs.update(dt);
+    this.loops.forEach((loop) => loop(dt, time));
+    if (dt > 0) { this.ahead.lerp(this.was.sub(this.star).multiplyScalar(-0.09 / dt).setY(0), 1 - Math.exp(-dt * 9)); this.was.copy(this.star); }
+    this.drops.update(dt); this.puffs.update(dt);
     this.bubbles.forEach((b) => b.update(dt, time)); this.clouds.forEach((c) => c.update(dt, time));
   }
   dispose() { this.drops.dispose(); this.puffs.geometry.dispose(); this.puffs.dispose(); }

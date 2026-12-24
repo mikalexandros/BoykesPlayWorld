@@ -41,7 +41,7 @@ export class Bubble extends Mesh {
 /** Zeepbel: diep inademen, een veel te grote bel blazen, en die hapt de blazer zelf op. */
 export const bel: Act = async (s, { player }) => {
   const { cast: { actors, name, tl } } = s, a = actors[player], p = a.position, bubble = s.bubbles[player];
-  void s.shoot(0.4, player, [a], 11);
+  void s.shoot(0.4, player, [a]);
   const wand = await s.pull(player, 'bel', 1.5, `${name(player)} blaast een zeepbel`), held = wand.position.clone(), mouth = new Vector3(p.x + 0.7, p.y + 1.3, p.z + 0.95);
   wand.getObjectByName('bel')!.visible = false; a.mood = 'think';
   await s.tween(0.18, (t) => { wand.position.lerpVectors(held, mouth, t); wand.rotation.z = -0.25 * t; }, inOut);

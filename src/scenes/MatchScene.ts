@@ -172,6 +172,8 @@ export class MatchScene {
   /** Vliegt naar een eigen camerastand rond `player`, of zonder stand terug naar wie aan de beurt is. Wie de kaart open heeft, houdt die open. */
   private shoot = (seconds: number, shot?: () => Pose, player?: number) => {
     this.shot = shot ?? null; this.watched = player ?? null; this.ground = this.actors[this.active].position.y;
+    // Een voorwerp beweegt veel sneller dan een speler: dan volgt de camera op de voet.
+    this.engine.follow(this.pose, shot ? 9 : 3);
     return this.engine.fly(seconds, this.pose, 0, this.tl);
   };
 

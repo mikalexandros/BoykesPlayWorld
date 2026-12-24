@@ -9,7 +9,7 @@ const SIZE = 1.75, FOOT = 0.4 * SIZE;
 /** Knijpkrab: opgewonden als speelgoed, stormt over het pad op een achterwerk af, en laat pas vijf vakjes verder weer los. */
 export const krab: Act = async (s, { player, target, blocked }) => {
   const { actors, engine, hud, name, spot, seat, reach, tl, world } = s.cast, me = actors[player], you = actors[target!], q = you.position, both = s.together(me.position, q);
-  void s.shoot(0.4, player, both ? [me, you] : [me], 11);
+  void s.shoot(0.4, player, both ? [me, you] : [me]);
   const crab = await s.pull(player, 'krab', SIZE, `${name(player)} stuurt de Knijpkrab op ${name(target!)} af`), p = crab.position;
   const [claw, left, right, key] = ['schaar', 'poten_l', 'poten_r', 'sleutel'].map((n) => crab.getObjectByName(n)!);
   /** Hoe hard zijn pootjes gaan, en hoe hij aan zijn slachtoffer bungelt. */
@@ -35,16 +35,16 @@ export const krab: Act = async (s, { player, target, blocked }) => {
   /** Kant waarvan hij aan komt rennen; daar staat het achterwerk naartoe. */
   const before = path.length > 1 ? path[path.length - 2] : low, side = Math.sign(before.x - q.x) || 1, behind = q.clone().add(new Vector3(side * 1.55, 0, 0.2)), away = Math.atan2(-side, 0.42);
   void you.face(away, 0.25);
-  if (both && path.length < 6) await run([...path.slice(1, -1), behind], 19);
+  if (both && path.length < 6) await run([...path.slice(1, -1), behind], 22);
   else if (both) { const from = p.clone(), to = behind.clone().setY(behind.y + FOOT); head(to.x - from.x, to.z - from.z); await s.tween(0.5, (t) => s.arc(p, from, to, 5, t)); audio.play('land'); }
   else {
     void run([next], 17);
-    await s.wait(0.2); void s.shoot(0.5, target!, [you, { position: q.clone().add(new Vector3(side * 1.6, 0, 0)), tall: 1.4 }], 10.5);
+    await s.wait(0.2); void s.shoot(0.5, target!, [you, { position: q.clone().add(new Vector3(side * 1.6, 0, 0)), tall: 1.4 }]);
     await s.wait(0.18); p.copy(before).setY(before.y + FOOT); await run([behind], 11);
   }
   // Stil. Schaar open, blik naar de camera... en hap.
   legs = 5; head(-side, 0); crab.rotation.y = side * -0.3;
-  await s.tween(0.3, (t) => { const k = out(seg(t, 0, 0.6)); claw.rotation.z = 0.85 * k; crab.rotation.z = side * -0.16 * k; p.x = behind.x + side * 0.18 * k; });
+  await s.tween(0.26, (t) => { const k = out(seg(t, 0, 0.6)); claw.rotation.z = 0.85 * k; crab.rotation.z = side * -0.16 * k; p.x = behind.x + side * 0.18 * k; });
   const back0 = p.clone();
   await s.tween(0.08, (t) => { p.lerpVectors(back0, behind, t).setY(back0.y + 0.18 * t); p.x -= side * 0.42 * t; claw.rotation.z = lerp(0.85, -0.08, rush(t)); });
   audio.play('bonk'); audio.play('punch', 2);
@@ -66,19 +66,19 @@ export const krab: Act = async (s, { player, target, blocked }) => {
   return async (e) => {
     if (e.type !== 'chased') return;
     const way = e.path.map((to) => world.tilePos(to));
-    await you.leap(tl, { height: 2.1, crouch: 0.02, air: 0.46 * s.pace, yaw: way[0] ? yaw(q, way[0]) : away });
+    await you.leap(tl, { height: 2.1, crouch: 0.02, air: 0.42 * s.pace, yaw: way[0] ? yaw(q, way[0]) : away });
     you.carry = true; you.gait = 'run'; audio.play('slip');
-    void s.shoot(0.3, target!, [you], 13);
+    void s.shoot(0.3, target!, [you], 11.5);
     for (const [i, to] of e.path.entries()) {
       const from = q.clone(), end = spot(target!, to), turn0 = you.rotation.y, turn = yaw(from, end) - turn0, by = Math.atan2(Math.sin(turn), Math.cos(turn));
-      await s.tween(0.2, (t) => { s.above(q.lerpVectors(from, end, t), 0.03); you.rotation.y = turn0 + by * Math.min(1, t * 2.5); });
+      await s.tween(0.17, (t) => { s.above(q.lerpVectors(from, end, t), 0.03); you.rotation.y = turn0 + by * Math.min(1, t * 2.5); });
       reach(target!, to); audio.play('hop', i % 6); s.puffs.burst(s.p.copy(end).setY(end.y), { count: 3, size: 0.34, speed: 1.6 });
     }
     q.copy(seat(target!)); you.carry = false; you.gait = 'none'; you.mood = 'sad'; hanging = false; claw.rotation.z = 0.7;
     // Losgelaten. Nog even zwaaien, en weg is hij.
     const out0 = p.clone(), way1 = Math.sign(out0.x - q.x) || 1, down = q.clone().add(new Vector3(way1 * 1.75, FOOT, 0.55)); legs = 8; audio.play('pop', 1);
-    await s.tween(0.26, (t) => { s.arc(p, out0, down, 0.7, t); crab.rotation.z *= 1 - t; }); head(-way1, 0); crab.rotation.y = way1 * -0.35;
-    await s.tween(0.42, (t) => { claw.rotation.z = 0.25 + 0.6 * Math.abs(Math.sin(t * 9.4)); crab.rotation.z = Math.sin(t * 9.4) * 0.14; p.y = down.y + hill((t * 2) % 1) * 0.2; });
+    await s.tween(0.22, (t) => { s.arc(p, out0, down, 0.7, t); crab.rotation.z *= 1 - t; }); head(-way1, 0); crab.rotation.y = way1 * -0.35;
+    await s.tween(0.38, (t) => { claw.rotation.z = 0.25 + 0.6 * Math.abs(Math.sin(t * 9.4)); crab.rotation.z = Math.sin(t * 9.4) * 0.14; p.y = down.y + hill((t * 2) % 1) * 0.2; });
     you.mood = 'idle'; head(way1, 0); legs = 40;
     void s.tween(0.3, (t) => { p.set(down.x + way1 * 3 * t * t, down.y, down.z); }).then(() => { stop(); s.poof(crab); });
   };

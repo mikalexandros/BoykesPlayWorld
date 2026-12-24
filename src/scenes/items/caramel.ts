@@ -42,7 +42,7 @@ class Strings extends InstancedMesh {
 /** Plakkaramel: hup, papiertje eraf, pats op het vakje. En dan heel onschuldig fluiten. */
 export const karamel: Act = async (s, { player }) => {
   const { cast: { actors, group, name, tl, world } } = s, a = actors[player], tile = s.tile(a.position), at = world.tilePos(tile);
-  void s.shoot(0.4, player, [a], 11);
+  void s.shoot(0.4, player, [a]);
   const candy = await s.pull(player, 'karamel', 1.35, `${name(player)} legt een Plakkaramel neer`), from = candy.position.clone(), paper = candy.getObjectByName('papier')!;
   void a.leap(tl, { height: 1.7, crouch: 0.14, air: 0.6 * s.pace });
   await s.tween(0.16, (t) => { paper.rotation.x = t * 5; candy.scale.setScalar(1.35 * (1 + 0.14 * hill(t))); });
@@ -62,7 +62,7 @@ export const karamel: Act = async (s, { player }) => {
 /** Vast: rennen, rekken, en dan trekt de karamel hem terug. */
 export async function stuck(s: Stage, { player, by, tile, gems, blocked }: Event<'stuck'>) {
   const { cast: { actors, name, hud, pay, world } } = s, a = actors[player], home = a.position.clone(), trap = s.traps.get(tile)!, dir = new Vector3(Math.sin(a.rotation.y), 0, Math.cos(a.rotation.y));
-  s.traps.delete(tile); void s.shoot(0.35, player, [a], 11);
+  s.traps.delete(tile); void s.shoot(0.35, player, [a]);
   if (blocked) {
     // De bel landt in de karamel, schudt zich los en knapt; de plas spat weg.
     const bubble = s.bubbles[player]; hud.say(`De zeepbel redt ${name(player)} van de karamel`, '#7db8ff', 1800); audio.play('splash'); bubble.poke(2);

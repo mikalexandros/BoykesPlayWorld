@@ -31,7 +31,7 @@ export const raket: Act = async (s, { player }) => {
     v.copy(foot).sub(last); last.copy(foot);
     const moved = v.length() > 0.02, k = 1 - Math.exp(-dt * 12), veer = moved ? wrap(Math.atan2(v.x, v.z) - course) : 0;
     course += veer * k; bank += (clamp(-veer * 1.5, -0.7, 0.7) - bank) * k; nose += ((moved ? -Math.atan2(v.y, Math.hypot(v.x, v.z)) * 0.8 : 0) + lean - nose) * k; bob += (Math.sin(time * 5) * 0.05 - bob) * k;
-    rocket.rotation.set(nose, course, bank); r.copy(foot); r.y += AXIS + bob; flame.scale.setScalar(1 + burn * (1.9 + 0.5 * Math.sin(time * 70)));
+    rocket.rotation.set(nose, course, bank); r.copy(foot); r.y += AXIS + bob; flame.scale.set(1 + burn * 0.9, 1 + burn * 0.9, 1 + burn * (2.1 + 0.6 * Math.sin(time * 70)));
     if (riding) { a.rotation.copy(rocket.rotation); a.seat = SEAT; a.position.copy(r).addScaledVector(up.set(0, 1, 0).applyEuler(rocket.rotation), -AXIS); }
     if (burn > 0.5 && (smoke += dt) > 0.026) { smoke = 0; s.puffs.burst(tail.set(0, 0, -1.45).applyEuler(rocket.rotation).add(r), { count: 1, size: 0.42, speed: 0.5, up: 0.2, life: 0.5, ring: 0.06, drag: 1 }); }
   });
@@ -60,13 +60,13 @@ export const raket: Act = async (s, { player }) => {
     if (e.left && next.length) return;
     // Afspringen. De raket heeft geen haast om te landen: die moet nog knallen.
     riding = false; a.rotation.set(0, course, 0, 'XYZ'); a.position.copy(foot); a.mood = 'idle'; a.seat = 0.55; lean = -0.9;
-    const sky = new Vector3(end.x + (Math.sin(course) < 0 ? -3.4 : 3.4), end.y + 6.6, end.z - 3.5), leave = foot.clone(), color = a.def.color;
+    const sky = new Vector3(end.x + (Math.sin(course) < 0 ? -3.4 : 3.4), end.y + 5, end.z - 3), leave = foot.clone(), color = a.def.color;
     void tl.tween(0.62, (t) => { s.arc(foot, leave, sky, 0, t); foot.x += Math.sin(t * 9) * 0.7 * hill(t); }, inOut).then(() => {
       stop(); rocket.removeFromParent(); audio.play('firework', 0); fx.ripple(r, color, 6, 0.5, true);
       for (const [n, speed, size, c] of [[14, 8.5, 0.24, color], [9, 5, 0.2, 0xffd34d], [6, 2.4, 0.17, 0xffffff]] as const) s.drops.splash(r, { count: n, color: c, size, speed, up: 1, life: 0.85, fall: 7, drag: 2.4, flower: engine.camera.quaternion });
     });
-    const land = spot(player, e.to); void s.shoot(0.5, player, [{ position: land, tall: 3 }], 13);
+    const land = spot(player, e.to); void s.shoot(0.5, player, [{ position: land }, { position: sky, tall: 0.6 }]);
     await a.leap(tl, { to: land, height: 1.5, crouch: 0.01, air: 0.5, flip: s.calm ? 0 : 1, yaw: 0.2 });
-    s.puffs.burst(land, { count: 7, size: 0.4, speed: 3.6 });
+    s.puffs.burst(land, { count: 6, size: 0.32, speed: 3.8 });
   };
 };
