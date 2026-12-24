@@ -5,7 +5,7 @@ import type { Fit, Joiner } from '../../stationKit';
 
 /** Wat er in het hart van een lichtplas met elke kleur gebeurt: lamplicht maakt rots warmer én minder blauw, dus sommige kanalen gaan omlaag. */
 export type Beam = readonly [r: number, g: number, b: number];
-export const AMBER: Beam = [2.7, 1.42, 0.5], TEAL: Beam = [0.72, 1.7, 1.55], PINK: Beam = [1.9, 0.86, 1.4], LILAC: Beam = [1.35, 1.2, 1.5];
+export const AMBER: Beam = [2.7, 1.42, 0.5], TEAL: Beam = [0.72, 1.5, 1.45], PINK: Beam = [1.9, 0.86, 1.4], LILAC: Beam = [1.35, 1.2, 1.5];
 
 /**
  * Lichtplassen op vloer en wand. Elke lamp krijgt een kopie van precies die driehoeken waar zijn licht op valt, dus zoveel lampen als je wilt
@@ -14,8 +14,8 @@ export const AMBER: Beam = [2.7, 1.42, 0.5], TEAL: Beam = [0.72, 1.7, 1.55], PIN
 export class Glow {
   private readonly pos: number[] = []; private readonly to: number[] = []; private readonly tint: number[] = []; private readonly faces: { geo: BufferGeometry; list: number[] }[] = [];
   private readonly lamps: { at: Vector3; beam: Beam; reach: number }[] = [];
-  /** `land` zijn de oppervlakken die licht vangen, in wereldmaten; `path` de punten van het pad. */
-  constructor(land: readonly BufferGeometry[], private readonly path: readonly Vector3[], [x0, x1, z0, z1]: readonly [number, number, number, number]) {
+  /** `land` zijn de oppervlakken die licht vangen, in wereldmaten; `paths` de punten van elk stuk pad. */
+  constructor(land: readonly BufferGeometry[], private readonly paths: readonly (readonly Vector3[])[], [x0, x1, z0, z1]: readonly [number, number, number, number]) {
     for (const geo of land) {
       const p = geo.attributes.position, idx = geo.index!, list: number[] = [];
       for (let i = 0; i < idx.count; i += 3) { const v = idx.getX(i), x = p.getX(v), z = p.getZ(v); if (x > x0 && x < x1 && z > z0 && z < z1) list.push(i); }
@@ -25,8 +25,8 @@ export class Glow {
   add(at: Vector3, beam: Beam, reach: number) { this.lamps.push({ at, beam, reach }); }
   /** Afstand tot het hart van het pad, over de grond. */
   private away(x: number, z: number) {
-    let best = 99; const { path } = this;
-    for (let i = 1; i < path.length; i++) { const a = path[i - 1], dx = path[i].x - a.x, dz = path[i].z - a.z, t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)); best = Math.min(best, Math.hypot(a.x + dx * t - x, a.z + dz * t - z)); }
+    let best = 99;
+    for (const path of this.paths) for (let i = 1; i < path.length; i++) { const a = path[i - 1], dx = path[i].x - a.x, dz = path[i].z - a.z, t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)); best = Math.min(best, Math.hypot(a.x + dx * t - x, a.z + dz * t - z)); }
     return best;
   }
   build(): Mesh {
@@ -43,7 +43,7 @@ export class Glow {
     const m = new Mesh(g, new ShaderMaterial({ transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: DstColorFactor, blendDst: SrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
       vertexShader: 'attribute vec3 to, tint; varying vec3 vTo, vC; void main(){ vTo=to; vC=tint; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       // Een kern met een zachte maar duidelijke rand, geverfd en niet gespoten.
-      fragmentShader: 'varying vec3 vTo, vC; void main(){ float d=1.-length(vTo); if(d<=0.) discard; float k=d*.55+.13*smoothstep(.0,.05,d)+.24*smoothstep(.40,.45,d); gl_FragColor=vec4(vC*k+.5,.5); }' }));
+      fragmentShader: 'varying vec3 vTo, vC; void main(){ float d=1.-length(vTo); if(d<=0.) discard; float k=d*.6+.09*smoothstep(.0,.12,d)+.24*smoothstep(.40,.46,d); gl_FragColor=vec4(vC*k+.5,.5); }' }));
     m.renderOrder = 1; return m;
   }
 }

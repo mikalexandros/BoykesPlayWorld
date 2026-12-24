@@ -36,8 +36,8 @@ export function buildMine(kit: Kit) {
   });
   minersLamp(j, lit, { x: 13.1, y: rail(13.1) - 0.3, z: Z + 0.72 }, 1.1);
   // Stortgoot naar de kist
-  j.at({ x: 7.95, y: 6.2, z: -10.1, rz: 1.02, ry: -0.5 }, () => { j.block(2.1, 0.14, 0.86, shade(LOG, 1.05), {}, 0.04); for (const s of [-1, 1]) j.block(2.1, 0.42, 0.12, TIMBER, { y: 0.16, z: s * 0.42 }, 0.04); });
-  const bin = { x: 7.75, z: -9.35 }, floor = H(bin.x, bin.z), load = new Crystals(), heap = new Crystals();
+  j.at({ x: 8.35, y: 6.45, z: -9.95, ry: -1.15, rz: -0.95 }, () => { j.block(1.7, 0.14, 0.9, shade(LOG, 1.05), {}, 0.04); for (const s of [-1, 1]) j.block(1.7, 0.42, 0.12, TIMBER, { y: 0.16, z: s * 0.44 }, 0.04); });
+  const bin = { x: 8.85, z: -9.2 }, floor = H(bin.x, bin.z), load = new Crystals(), heap = new Crystals();
   crate(j, { ...bin, y: floor - 0.04, ry: 0.12 }, { w: 1.7, h: 0.95, d: 1.25, hex: LOG });
   for (const [i, [dx, dy, dz, ax, az, h]] of ([[-0.45, 0.7, 0, -0.5, 0.2, 0.85], [0.1, 0.75, -0.1, 0.1, 0.4, 1.0], [0.5, 0.68, 0.1, 0.6, 0.2, 0.8], [-0.1, 0.65, 0.3, -0.2, 0.9, 0.7]] as const).entries()) heap.shard(V(bin.x + dx, floor + dy, bin.z + dz), V(ax, 1, az), h, 0.2, i % 2 ? CYAN : MAGENTA, i + 40);
   for (const [i, [dx, dz, ax, az, h]] of ([[-0.3, 0.05, -0.35, 0.25, 0.95], [0.12, -0.12, 0.15, 0.1, 1.15], [0.36, 0.14, 0.55, 0.3, 0.8]] as const).entries()) load.shard(V(dx, 0.35, dz), V(ax, 1, az), h, 0.21, i === 1 ? MAGENTA : CYAN, i + 50);
@@ -51,8 +51,8 @@ export function buildMine(kit: Kit) {
   const still = new Mesh(j.build(), MAT.prop), under = new Mesh(c.build(), MAT.prop), over = new Mesh(b.build(), MAT.prop), gems = new Mesh(load.build(), CRYSTAL); for (const m of [still, under, over]) m.castShadow = m.receiveShadow = true;
   tub.add(over); cart.add(under, tub); place.add(still, new Mesh(heap.build(), CRYSTAL), cart, gems, new Mesh(lit.build(), MAT.lamp));
 
-  const pusher = kit.life.add('mol', { at: [SHAFT, rail(SHAFT), Z], look: 2, scale: 0.95 }), judge = kit.life.add('mol', { at: [bin.x + 1.65, H(bin.x + 1.65, -9.55), -9.55], yaw: -0.7, look: 1, act: 'sit' });
-  const seen = visitor(11, -7, 6), spot = new Vector3(); let last = 0;
+  const pusher = kit.life.add('mol', { at: [SHAFT, rail(SHAFT), Z], look: 2, scale: 0.95 }), judge = kit.life.add('mol', { at: [bin.x + 1.6, -9.35], yaw: -0.7, look: 1, act: 'sit' });
+  const seen = visitor(11, -7, 6), spot = new Vector3(), eye = new Vector3(); let last = 0;
   place.animate((_, time) => {
     const t = time % EVERY, calm = reducedMotion(), at = (when: number) => last < when && t >= when, back = clamp((t - AWAY) / (HOME - AWAY));
     // Duwen met twee keer uithijgen; terug gaat vanzelf, en steeds harder.
@@ -69,6 +69,6 @@ export function buildMine(kit: Kit) {
     const ride = !calm && t > 8.75, hop = keys(t, [8.4, 0, 8.75, 1]), px = ride ? x + 0.02 : x + 1.02 * (1 - hop); pusher.position.set(px, rail(px) + 0.02 + (ride ? 0.42 : hop * 0.42 + Math.sin(hop * Math.PI) * 0.5), Z);
     pusher.yaw = t < 8.3 ? -Math.PI / 2 + 0.35 : 0.75; pusher.act = ride && t > AWAY ? 'cheer' : 'idle'; pusher.visible = px < SHAFT + 0.5;
     if (!calm && (at(2.6) || at(4.9))) pusher.emote('druppel', 1); if (at(9.3)) pusher.emote('lach', 1.2);
-    judge.act = t > 6.2 && t < 10.2 ? 'idle' : 'sit'; judge.watch = t > 5.5 && t < 8.1 ? spot.copy(cart.position).clone() : null; if (seen(time) < 0.05) judge.hop(0.2); last = t;
+    judge.act = t > 6.2 && t < 10.2 ? 'idle' : 'sit'; judge.watch = t > 5.5 && t < 8.1 ? eye.copy(cart.position) : null; if (seen(time) < 0.05) judge.hop(0.2); last = t;
   });
 }
