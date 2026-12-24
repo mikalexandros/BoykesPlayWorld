@@ -23,7 +23,7 @@ export const vonk: Kind = {
   mouth: { on: head, at: FACE, r: 0.317, pitch: -0.14, w: 0.084, roam: 0.35 },
   arm: { at: [0.3, 0.37, 0.05], hang: 0.75, hand: [0.49, 0.2, 0.09] },
   foot: { x: 0.15, z: 0.05, lift: 0.09, seconds: 0.1, reach: 0.09, roll: 0.1, bob: 0.05 }, gait: 'stap', tempo: 1.3, pace: 1.3,
-  seat: 0.06, deep: 0.36, shade: 0.44,
+  seat: 0.06, deep: 0.27, shade: 0.44,
   hat: { on: head, at: [0, 0.74, -0.02], tilt: -0.12, size: 0.3, hides: flame }, front: [0, 0.3, 0.42],
   own: {
     // De hik: wangen bol, en dan schiet er een steekvlam uit, twee keer. Daarna kijkt hij of iemand het zag.
