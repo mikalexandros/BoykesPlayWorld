@@ -111,6 +111,8 @@ export const slak: Kind = {
     // Lopen: hij rekt zich uit, het huis blijft achter, en dan komt het met een hup achteraan. Zijn armen denken dat het een sprint is.
     const c = m.t * 1.1 + m.seed, f = c - Math.floor(c), lag = (f < 0.6 ? ease(f / 0.6) : 1 - ease((f - 0.6) / 0.2) * (1 + 0.5 * Math.sin((f - 0.6) * 15) * (1 - f))) * m.going, haul = Math.sin(Math.PI * clamp((f - 0.58) / 0.27)) * m.going, run = Math.sin(c * Math.PI * 2) * m.going;
     p[P.foreL] += run * 1.1; p[P.foreR] -= run * 1.1; p[P.upL] += 0.35 * m.going; p[P.upR] += 0.35 * m.going; p[P.shutL] += haul * 0.45; p[P.shutR] += haul * 0.45;
+    // Eten houdt hij naast zijn mond in plaats van ervoor: zo zie je hem likken en happen.
+    if (m.hold === 'ijsje' || m.hold === 'friet') p[P.foreR] = Math.min(p[P.foreR], 1.3);
     // Zijn voet plakt vast: springen is bij hem alleen lang worden. Als hij naar binnen gaat, gaat de voet mee.
     r.joint(body, ROOT, HEEL, 0, twist, 0, p[P.x] * 0.3, y, lag * 0.02, 1 - lag * 0.08, (1 + p[P.squash] * 0.3) * (1 - gone * 0.35), (1 + lag * 0.18) * (1 - gone * 0.5));
     const neck = clamp(p[P.turn], -0.7, 0.7), s = 1 - gone * 0.52, tall = (1 + p[P.squash] * 1.1 + joy * 0.05 + m.air * 0.9 + p[P.neck]) * s, wide = s / Math.sqrt(Math.max(0.5, tall / s));

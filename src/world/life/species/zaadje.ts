@@ -68,7 +68,8 @@ export const zaadje: Kind = {
     // Wie schuilt, trekt de rand met beide handen naar beneden.
     p[P.upL] += (1.25 - p[P.upL]) * hide; p[P.upR] += (1.25 - p[P.upR]) * hide; p[P.foreL] += (0.45 - p[P.foreL]) * hide; p[P.foreR] += (0.45 - p[P.foreR]) * hide;
     p[P.squash] = Math.max(-0.36, p[P.squash] + hang * 0.05 - hide * 0.26);
-    // Zijn gezicht zit laag: een hand ervoor komt niet hoger dan zijn mond, en wat hij erin heeft niet hoger dan zijn ogen. Zo zie je hem likken, klappen en giechelen.
+    // Zijn gezicht zit laag: een hand ervoor komt niet hoger dan zijn mond, wat hij erin heeft niet hoger dan zijn ogen, en een zak friet blijft ernaast. Zo zie je hem eten, klappen en giechelen.
+    if (m.hold === 'friet') p[P.foreR] = Math.min(p[P.foreR], 1.3);
     const under = (up: number, fore: number, long: number, top: number) => { const k = smoothstep(1.25, 1.75, p[fore]) * (1 - hide); p[long] += 0.24 * k * (1 - p[long]); p[up] = Math.min(p[up], lerp(Math.PI, Math.acos(clamp((0.46 - top) / (0.27 * (1 + p[long])))), k)); };
     under(P.upL, P.foreL, P.longL, 0.31); under(P.upR, P.foreR, P.longR, own ? 0.31 : 0.16);
     // Eén arm omhoog duwt het blad naar de andere kant. Is de hand daar vrij, dan licht hij het bij de rand op als een hoed; zo blijft een zwaaiende hand in beeld.
