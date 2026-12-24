@@ -1,12 +1,13 @@
 import { Frustum, Group, Matrix4, Sphere, Vector3, type Object3D, type PerspectiveCamera, type Scene } from 'three';
 import { audio } from '../../core/audio';
 import { reducedMotion, settings } from '../../core/settings';
+import { shared } from '../materials';
 import { BPM } from './acts';
 import { Body } from './body';
 import { onStage } from './emotes';
 import { Dweller, type Stage } from './resident';
 import { Rig, type Kind } from './rig';
-import { CROWD, footprints, rows, STRIDE, Troupe, upload, Wardrobe } from './skin';
+import { CROWD, footprints, lights, ROW, rows, STRIDE, Troupe, upload, Wardrobe } from './skin';
 import { KINDS } from './species';
 import { closet } from './wear';
 
@@ -64,11 +65,12 @@ const COARSE = 0.4;
 export class Life {
   private readonly crowd: Dweller[] = []; private readonly casts: Cast[] = [];
   private readonly group = new Late(() => this.show()); private readonly rig = new Rig(); private readonly prints = footprints();
+  private readonly lights = lights(); private lit = false;
   private wares: { near: Wardrobe; far: Wardrobe } | null = null;
   private readonly stage: Stage; private camera: PerspectiveCamera | null = null; private fresh = false; private turn = 0;
   private readonly frustum = new Frustum(); private readonly view = new Matrix4(); private readonly shown = new Matrix4();
 
-  constructor(readonly scene: Scene, ground: (x: number, z: number) => number) { this.stage = { ground, beat: 0, calm: false, hush: 0 }; this.group.add(this.prints); scene.add(this.group); }
+  constructor(readonly scene: Scene, ground: (x: number, z: number) => number) { this.stage = { ground, beat: 0, calm: false, hush: 0 }; this.group.add(this.prints, this.lights); scene.add(this.group); }
 
   add(species: Species, o: ResidentOptions): Resident {
     const cast = this.casts.find((c) => c.species === species) ?? this.audition(species), d = new Dweller(species, cast.kind, o, this.stage.ground, (gone) => { for (const list of [this.crowd, cast.who]) list.splice(list.indexOf(gone), 1); });
@@ -111,7 +113,7 @@ export class Life {
     cam.updateWorldMatrix(true, false);
     if (!this.fresh && this.shown.equals(cam.matrixWorld)) return;
     this.fresh = false; this.shown.copy(cam.matrixWorld); this.frustum.setFromProjectionMatrix(this.view.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    const e = cam.matrixWorld.elements, low = settings.quality === 'laag', lens = innerHeight / 2 / Math.tan(cam.fov * Math.PI / 360); let row = 0;
+    const e = cam.matrixWorld.elements, low = settings.quality === 'laag', lens = innerHeight / 2 / Math.tan(cam.fov * Math.PI / 360); let row = 0; this.lit = false;
     for (const { near, far, who } of this.casts) {
       for (const d of who) {
         d.locate(); const w = d.world; d.px = d.tall / Math.max(0.5, Math.hypot(w.x - e[12], w.y - e[13], w.z - e[14])) * lens; d.close = d.px > (low ? 40 : 26);
@@ -121,6 +123,7 @@ export class Life {
       row = this.pack(near, this.wares!.near, who, true, row); row = this.pack(far, this.wares!.far, who, false, row);
     }
     this.wares?.near.show(); this.wares?.far.show(); this.prints.geometry.instanceCount = row; this.prints.visible = row > 0; if (row) upload();
+    this.lights.geometry.instanceCount = row; this.lights.visible = this.lit && shared.uDusk.value > 0.01;
   }
   /** Zet wie dichtbij staat, of juist ver weg, achter elkaar vanaf rij `from`; geeft de volgende vrije rij terug. */
   private pack(troupe: Troupe, wares: Wardrobe, who: readonly Dweller[], close: boolean, from: number): number {
@@ -129,7 +132,7 @@ export class Life {
       if (!d.seen || d.close !== close || row >= CROWD) continue;
       // Verder weg volstaat een paar keer minder rekenen; op iets dat rijdt zou dat trillen.
       if (d.debt && (d.on || d.px > 24 || (this.turn + row) % (d.px > 12 ? 2 : 4) === 0 || d.debt >= 0.2)) d.pose(this.rig, this.stage);
-      rows.set(d.row, row * STRIDE); wares.wear(d.hat, row); wares.wear(d.hold, row); row++;
+      rows.set(d.row, row * STRIDE); wares.wear(d.hat, row); wares.wear(d.hold, row); this.lit ||= d.row[ROW.lamp + 3] > 0; row++;
     }
     troupe.show(from, row - from);
     return row;
