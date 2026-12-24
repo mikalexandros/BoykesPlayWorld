@@ -1,146 +1,195 @@
-import { Group, Mesh, PlaneGeometry, Quaternion, ShaderMaterial, Vector3, type BufferGeometry, type PerspectiveCamera } from 'three';
-import { WHEEL } from '../game/wheel';
-import { clamp, lerp } from '../core/noise';
+import { Group, Mesh, PlaneGeometry, ShaderMaterial, type BufferGeometry, type PerspectiveCamera } from 'three';
+import { clamp, lerp, smoothstep } from '../core/noise';
 import { reducedMotion } from '../core/settings';
 import { ease, type Timeline } from '../core/tween';
-import { PAL } from '../world/palette';
-import { SHAPE, SoftSprites } from './Particles';
-import { TAU } from './shapes';
-import { glow, MID, PIVOT, SLOT, WHEEL_MAT, wheelModel } from './wheelModel';
+import { TAU } from '../world/goods/toy';
+import { ENAMEL, LAMPS, live, PEG, PIN, PIVOT, RIM, SLOT } from './wheel/enamel';
+import { wheelModel } from './wheel/model';
+import { CRANK, cranked, GRIP, journey, landing, PITCH, Rotor, SNAP, SPIN, Spring } from './wheel/run';
 
-/** Tekenvolgorde: na alles wat bij de wereld hoort. De onderlaag wist eerst de diepte, dus palmen en rotsen snijden nooit door het rad. */
-const ORDER = 50, SPARKS = 16, FLAT = new Quaternion();
-const smooth = (a: number, b: number, t: number) => { const k = clamp((t - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+/** Tekenvolgorde: na alles wat bij de wereld hoort. De schaduw wist eerst de diepte, dus palmen en rotsen snijden nooit door het rad. */
+const ORDER = 50;
+/** Zo diep onder de naaf staat de voet van de paal, waar het hele rad om zwaait. Dat is op elk scherm buiten beeld. */
+const FOOT = 2.6;
+/** Afstand van het draaipunt van de klepel tot de pinnen, en hoe breed blad en pin daar samen half zijn. */
+const ARM = PIVOT - PIN, WIDE = PEG + 0.044;
 
-/** Zachte slagschaduw met daarbinnen een lichtkrans, zodat het rad loskomt van strand, oerwoud en grot. */
-const backdrop = new ShaderMaterial({
-  transparent: true, depthWrite: false, uniforms: { uLit: glow.uLit },
-  vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-  fragmentShader: /* glsl */ `varying vec2 vP; uniform float uLit;
-    void main(){ float r = length(vP), s = length(vP - vec2(.03,-.09));
-      float shade = .46*(1.-smoothstep(1.02,1.42,s)), ring = (.5+.4*uLit)*exp(-max(0.,r-1.12)*mix(15.,7.,uLit));
-      vec3 c = mix(vec3(.12,.04,.20), vec3(1.,.90,.70), ring/(ring+shade*(1.-ring)+1e-4)); float a = ring + shade*(1.-ring);
-      if (a < .004) discard; gl_FragColor = vec4(c, a);
+/** Zachte inktschaduw onder hoepel, naambord en paal, zoals onder de kaartjes. */
+const SHADOW = new ShaderMaterial({
+  transparent: true, depthWrite: false,
+  vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }',
+  fragmentShader: /* glsl */ `varying vec2 vP;
+    float box(vec2 p, vec2 b){ vec2 q = abs(p) - b; return length(max(q, 0.)) + min(max(q.x, q.y), 0.); }
+    void main(){ vec2 p = vP - vec2(.045, -.085);
+      float d = min(min(length(p) - ${(RIM + 0.035).toFixed(3)}, length(p - vec2(0., 1.29)) - .19), min(box(p + vec2(0., 1.265), vec2(.36, .09)) - .07, box(p + vec2(0., 2.3), vec2(.1, 1.1)) - .03));
+      float a = .42*(1. - smoothstep(-.04, .17, d)); if (a < .004) discard; gl_FragColor = vec4(.0123, .0242, .0865, a);
       #include <colorspace_fragment>
     }`,
 });
-const sheet = new PlaneGeometry(3.4, 3.4);
+const sheet = new PlaneGeometry(3.4, 4.6).translate(0, -0.5, 0);
 
-/** Afgelegde weg (0-1) bij een korte aanzet en een lange uitloop. */
-const RISE = 0.11, FADE = 2.3, WAY = RISE / 2 + (1 - RISE) / FADE;
-const travel = (t: number) => { if (t < RISE) { const x = t / RISE; return RISE * (x ** 3 - x ** 4 / 2) / WAY; } return 1 - (1 - RISE) / FADE * ((1 - t) / (1 - RISE)) ** FADE / WAY; };
-/** Vertraagt vlak bij elke pin en schiet er daarna overheen. Midden in een vak blijft de stand gelijk. */
-const catchPin = (u: number, k: number) => u + k * Math.sin(u * TAU) / TAU;
+/** Verder naar links dan dit (buiging per eenheid lengte) kan de klepel niet met een pin op `x` naast het midden. */
+const shove = (x: number) => Math.asin(clamp((x + WIDE) / ARM, -0.9, 0.9)) / ARM;
 
-/** Het rad. Hangt voor de camera, zodat het nergens achter een palm of rots verdwijnt. */
+/** Het Kokosrad: een festivalrad op een paal. Hangt voor de camera, zodat het nergens achter een palm of rots verdwijnt. */
 export class Wheel extends Group {
-  /** Een pin tikt langs de wijzer; `force` is 0-1. */
+  /** Een pin schiet onder de klepel door; `force` is 0-1. */
   onTick: (force: number) => void = () => {};
-  private body = new Group(); private disc = new Group(); private pointer = new Group(); private frame: Mesh; private sparks = new SoftSprites(SPARKS);
-  /** Stand van het rad in vakken, oplopend met de klok mee. Op een geheel getal staat een vak recht onder de wijzer. */
-  private at = 0; private last = 0; private mode: 'idle' | 'spin' | 'rest' = 'idle';
-  private bend = 0; private swing = 0; private quiet = 0; private won = -1;
+  private body = new Group(); private disc = new Group(); private prize: Mesh; private arm: Mesh;
+  private camera: PerspectiveCamera | null = null; private lens = 0;
+  /** Zo ver moet het rad omzwaaien om buiten beeld te zijn. */
+  private away = 1.25;
+  private mode: 'idle' | 'spin' | 'rest' = 'idle';
+  private rotor = new Rotor(); private last = 0; private pushed = 0;
+  /** Vak dat nu onder de klepel zit: een pin telt pas als hij losschiet. */
+  private gate = 0; private quiet = 0;
+  private leaf = new Spring(1300, 13); private sway = new Spring(230, 9); private nod = new Spring(260, 9); private star = new Spring(420, 19);
+  /** Zolang de binnenkomst het rad vasthoudt, veert het nog niet. */
+  private held = false; private power = 0; private chase = 0; private age = 0; private won = -1; private stamped = false; private cranking = false;
+  /** Hoe lang het rad al niets doet, voor het zetje dat het zichzelf geeft. */
+  private wait = 0;
   /** Zoveel beelden staat het rad onzichtbaar klein in beeld, zodat de shaders klaarstaan vóór de eerste beurt. */
   private warm = 3;
-  private p = new Vector3();
 
   constructor() {
     super();
-    const { disc, pointer, crest, frame } = wheelModel();
-    const back = new Mesh(sheet, backdrop); back.position.z = -0.16; back.renderOrder = ORDER; back.onBeforeRender = (gl) => gl.clearDepth();
-    const mesh = (g: BufferGeometry, k: keyof typeof WHEEL_MAT) => { const m = new Mesh(g, WHEEL_MAT[k]); m.renderOrder = ORDER + 1; m.frustumCulled = false; return m; };
-    back.frustumCulled = false;
-    this.frame = mesh(frame, 'gold');
-    this.disc.add(this.frame, mesh(disc.gold, 'gold'), mesh(disc.glass, 'glass'), mesh(disc.glaze, 'glaze'));
-    this.pointer.add(mesh(pointer.gold, 'gold'), mesh(pointer.glaze, 'glaze')); this.pointer.position.set(0, PIVOT, 0.16);
-    this.sparks.renderOrder = ORDER + 2;
-    for (let i = 0; i < SPARKS; i++) this.sparks.tint(i, [PAL.gold[2], PAL.pearl, PAL.rose[2], PAL.mint[2]][i % 4]);
-    this.body.add(back, this.disc, mesh(crest.gold, 'gold'), mesh(crest.glaze, 'glaze'), this.pointer, this.sparks);
-    this.add(this.body); this.pop(0); this.light(0);
+    const { disc, frame, flap, prize, crank } = wheelModel(), mesh = (g: BufferGeometry) => { const m = new Mesh(g, ENAMEL); m.renderOrder = ORDER + 1; m.frustumCulled = false; return m; };
+    const shadow = new Mesh(sheet, SHADOW); shadow.position.z = -0.2; shadow.renderOrder = ORDER; shadow.frustumCulled = false; shadow.onBeforeRender = (gl) => gl.clearDepth();
+    const leaf = mesh(flap); leaf.position.y = PIVOT; this.prize = mesh(prize); this.arm = mesh(crank);
+    this.disc.add(mesh(disc), this.prize, this.arm);
+    const all = new Group(); all.position.y = FOOT; all.add(shadow, this.disc, mesh(frame), leaf);
+    this.body.position.y = -FOOT; this.body.add(all); this.add(this.body); this.body.scale.setScalar(0.001); this.clearPrize();
   }
 
   /** Aanroepen bij elke schermmaat. */
   layout(camera: PerspectiveCamera) {
+    this.camera = camera; this.lens = camera.fov;
     const d = 8, h = 2 * d * Math.tan(camera.fov * Math.PI / 360), a = camera.aspect;
-    // Maten als deel van de schermhoogte. Het rad steekt 1,47 boven, en 1,17 onder en naast zijn midden uit.
-    // De knoppen rechtsboven hebben een vaste maat: op lage schermen wordt het rad kleiner en schuift het eronder.
-    const [s, x, y] = a < 1.15 ? [Math.min(0.4 * a, 0.2), 0, -0.035]
-      : innerHeight <= 520 ? [Math.min(0.315, 0.17 * a), Math.min(a / 2 - 0.38, 0.8), -0.12]
-      : innerHeight <= 660 ? [Math.min(0.27, 0.17 * a), Math.min(a / 2 - 0.35, 0.62), -0.02]
-      : [Math.min(0.3, 0.17 * a), Math.min(a / 2 - 0.4, 0.62), 0.025];
-    this.position.set(x * h, y * h, -d); this.scale.setScalar(s * h);
-    // Naar de camera gekeerd, met een klein beetje kanteling voor de diepte
+    // Maten als deel van de schermhoogte. De knoppen rechtsboven hebben een vaste maat: op lage schermen wordt het rad kleiner en schuift het eronder.
+    const tall = a < 1.15, [s, far, y] = tall ? [Math.min(0.4 * a, 0.2), 0, -0.035] : innerHeight <= 520 ? [Math.min(0.29, 0.17 * a), 0.8, -0.08] : innerHeight <= 660 ? [Math.min(0.27, 0.17 * a), 0.62, -0.03] : [Math.min(0.3, 0.17 * a), 0.62, 0.01];
+    // Staand hangt het in het midden. Opzij vertekent het beeld: hoe verder naar rechts, hoe breder de hoepel, en die moet er net helemaal op.
+    const x = tall ? 0 : Math.min(far, a / 2 - 0.4, (a / 2 - 0.022 - 1.2 * s) / (1 + 0.33 * s));
+    this.away = tall ? 1.5 : 1.25; this.position.set(x * h, y * h, -d); this.scale.setScalar(s * h);
+    // Naar de camera gekeerd, op een kleine draai na waardoor je de dikte ziet
     this.rotation.set(Math.atan(y * h / d) - 0.05, -Math.atan(x * h / d) * 0.8, 0);
   }
 
-  /** Licht het winnende vak op: het glas veert naar voren en er schuift een gouden lijst omheen. */
-  private light(t: number) {
-    glow.uLit.value = t; this.frame.visible = t > 0;
-    const a = glow.uWin.value * SLOT, r = MID + 0.02 * t;
-    this.frame.position.set(Math.sin(a) * r, Math.cos(a) * r, 0.1 * t); this.frame.rotation.z = -a; this.frame.scale.setScalar(0.94 + 0.17 * t);
-  }
   /** Verborgen zolang de kaart open is; het draaien loopt gewoon door. */
   cover(on: boolean) { this.body.visible = !on; }
-  private pop(t: number) { this.body.scale.setScalar(Math.max(0.001, t)); }
 
+  private clearPrize() {
+    this.won = -1; this.stamped = false; live.lift.value = live.dim.value = 0; live.burst.value = 1; this.star.rest(); this.prize.visible = this.arm.visible = this.cranking = false;
+  }
+
+  /** Zwaait op zijn paal het beeld in, slaat tegen zijn aanslag en veert uit; de schijf rolt nog een paar pinnen door. */
   async appear(tl: Timeline) {
-    this.warm = 0; this.mode = 'idle'; this.won = -1; this.bend = this.swing = 0; this.light(0); this.pop(0); this.visible = true;
-    const calm = reducedMotion();
-    await tl.tween(calm ? 0.2 : 0.5, (t) => { this.pop(t); if (!calm) this.body.rotation.z = (1 - t) * 0.5; }, calm ? ease.out : ease.back);
+    if (this.visible && !this.warm && this.mode === 'idle') return; // hij hangt er al
+    const calm = reducedMotion(); let landed = false;
+    this.warm = 0; this.mode = 'idle'; this.clearPrize(); this.age = this.power = 0; this.sway.rest(); this.nod.rest(); this.leaf.rest(); this.visible = true; this.body.scale.setScalar(calm ? 0.001 : 1);
+    if (calm) { await tl.tween(0.2, (t) => this.body.scale.setScalar(Math.max(0.001, t)), ease.out); return; }
+    this.held = true; this.sway.x = this.body.rotation.z = -this.away; this.rotor.speed = 9;
+    await tl.tween(0.5, (t) => {
+      const u = Math.min(1, t / 0.68);
+      if (u < 1) this.sway.x = -this.away * (1 - u ** 1.2);
+      else if (!landed) { landed = true; this.held = false; this.sway.x = 0; this.sway.v = 1.9; this.nod.v = -1.1; this.onTick(1); }
+    }, ease.linear);
   }
 
-  /** Draait en komt tot stilstand op vak `slot` (index in WHEEL). Klaar als het rad stilstaat en het vak is uitgelicht. */
+  /** Schuift de gouden slinger op de naaf. De eerstvolgende `spin` wordt ermee gedraaid en stopt precies midden in het vak. */
+  async crank(tl: Timeline) {
+    const { arm } = this, calm = reducedMotion(), rest = -0.75 - this.disc.rotation.z; this.cranking = arm.visible = true; arm.scale.setScalar(0.01); this.wait = 0;
+    // Van dichtbij de camera schroevend naar de naaf, met de arm klaar om naar beneden te halen; daar klikt hij vast
+    await tl.tween(calm ? 0.25 : 0.55, (t) => { const u = (1 - t) ** 2; arm.position.set(-0.9 * u, -0.7 * u, 0.15 + 2.6 * u); arm.rotation.set(-0.5 * u, 0.7 * u, rest + (calm ? 0 : 5 * (1 - t))); arm.scale.setScalar(0.76 * Math.min(1, t * 3 + 0.01)); }, ease.linear);
+    this.nod.v = calm ? 0 : -1.6; this.onTick(1);
+    await tl.wait(0.25);
+  }
+
+  /** Draait en komt tot stilstand op vak `slot` (index in WHEEL). Klaar op het moment dat de stempel valt. */
   async spin(tl: Timeline, slot: number) {
-    const n = WHEEL.length, calm = reducedMotion(), pull = calm ? 0 : 0.7, grip = calm ? 0 : 0.7, from = this.at, start = from - pull;
-    // Eerste stand voorbij het minimum aantal slagen waarbij `slot` boven staat, plus een beetje toeval ruim binnen het vak
-    const least = Math.ceil(start + (calm ? 3 : n * 4)), to = least + ((-slot - least) % n + n) % n + (Math.random() - 0.5) * 0.4;
-    this.mode = 'spin';
-    if (!calm) await tl.tween(0.36, (t) => { this.at = from - pull * t; });
-    await tl.tween(calm ? 1.4 : 3.1, (t) => { this.at = calm ? lerp(start, to, ease.inOut(t)) : catchPin(lerp(start, to, travel(t)), grip * smooth(0.2, 0.55, t)); }, ease.linear);
-    this.mode = 'rest'; glow.uWin.value = this.won = slot;
-    await tl.tween(0.32, (t) => this.light(t), calm ? ease.out : ease.back);
-    await tl.wait(0.4);
+    const calm = reducedMotion(), { rotor } = this, from = rotor.at; this.mode = 'spin'; this.age = 0;
+    const to = landing(from, slot, calm ? 3 : this.cranking ? 8 : 17), at = calm ? (t: number) => lerp(from, to, ease.inOut(t)) : this.cranking ? cranked(from, to) : journey(from, to, Math.random() < 0.3);
+    // De slinger zit op een ratel: hij haalt terug tot hij na de laatste slag recht naar beneden hangt, vrij van het gekozen vak
+    const held = this.arm.rotation.z, reach = (((Math.PI + to * SLOT - held) % TAU) + TAU) % TAU;
+    await tl.tween(calm ? 1.4 : this.cranking ? CRANK : SPIN, (t) => { rotor.at = at(t); if (this.cranking) this.arm.rotation.z = held + reach * smoothstep(0, GRIP, t); }, ease.linear);
+    // Uitschommelen met de echte vaart van het laatste stukje: bij doorspoelen lijkt die per beeld veel hoger, en dan zou hij over de drempel vliegen
+    rotor.speed = (at(1) - at(0.99)) / (0.01 * SPIN);
+    this.mode = 'rest'; this.won = live.win.value = slot; this.age = 0; this.prize.visible = true; this.prize.rotation.z = -slot * SLOT;
+    // Het vak komt los, hangt even in de lucht en valt als een stempel
+    await tl.tween(calm ? 0.3 : 0.72, (t) => {
+      live.dim.value = smoothstep(0, 0.4, t);
+      live.lift.value = calm ? t : t < 0.84 ? 1.55 * ease.back(Math.min(1, t / 0.45)) + 0.35 * t : lerp(1.844, 0.75, ((t - 0.84) / 0.16) ** 2);
+    }, calm ? ease.out : ease.linear);
+    this.stamped = true; this.age = 0;
+    if (calm) { this.star.x = 1; live.lift.value = 1; } else { live.burst.value = 0; this.nod.v = -1.5; this.sway.v += 0.5; this.star.x = 0.45; this.star.v = 6; }
   }
 
+  /** Buigt even door en zwaait dan het beeld uit. */
   async hide(tl: Timeline) {
-    await tl.tween(0.26, (t) => this.pop(1 - t), (t) => t * t * (2.4 * t - 1.4));
-    this.visible = false; this.mode = 'idle'; this.won = -1; this.light(0);
-    for (let i = 0; i < SPARKS; i++) this.sparks.hide(i);
+    const calm = reducedMotion(), from = this.sway.x; this.held = true;
+    await tl.tween(calm ? 0.2 : 0.26, (t) => { if (calm) this.body.scale.setScalar(Math.max(0.001, 1 - t)); else this.sway.x = from + 0.075 * Math.sin(Math.min(1, t * 2.4) * Math.PI) - this.away * t ** 2.6; }, ease.linear);
+    this.held = this.visible = false; this.mode = 'idle'; this.sway.rest(); this.clearPrize();
   }
 
-  private burst = 0;
   update(dt: number, time: number) {
     if (!this.visible || dt <= 0) return;
     if (this.warm && !--this.warm) { this.visible = false; return; }
-    if (this.mode === 'idle' && !reducedMotion()) this.at += dt * 0.32;
-    this.disc.rotation.z = -this.at * SLOT;
-    const speed = (this.at - this.last) / dt, pins = Math.floor(this.at + 0.5) - Math.floor(this.last + 0.5);
-    this.last = this.at; this.quiet -= dt;
-    this.flick(dt, speed, pins);
+    if (this.camera && this.camera.fov !== this.lens) this.layout(this.camera);
+    const { rotor, sway, nod, leaf, star, body } = this, calm = reducedMotion(); this.age += dt; this.quiet -= dt;
+    if (this.mode === 'idle' && !calm && !this.cranking) this.invite(dt);
+    if (this.mode === 'spin') rotor.speed = (rotor.at - this.last) / dt; else rotor.step(dt);
+    this.flick(dt);
+    this.last = rotor.at; this.disc.rotation.z = live.turn.value = -rotor.at * SLOT; live.bend.value = leaf.x;
+    // De paal vangt de vaart van de schijf op: hij helt tegen elke zet en elke pin in
+    const push = clamp(rotor.speed, -20, 20); sway.v += (push - this.pushed) * 0.07; this.pushed = push;
+    if (!this.held) sway.step(dt);
+    nod.step(dt);
+    // In volle vaart keert het rad zich iets af, zodat je de dikte van de hoepel ziet
+    const rush = this.mode === 'spin' && !calm ? smoothstep(4, 15, rotor.speed) : 0; this.power += (rush - this.power) * (1 - Math.exp(-dt * 6));
+    body.rotation.set(nod.x - 0.03 * this.power, 0.1 * this.power, sway.x);
+    if (this.stamped && !calm) { star.step(dt, 1); live.burst.value = Math.min(1, live.burst.value + dt / 0.42); live.lift.value += (1 - live.lift.value) * (1 - Math.exp(-dt * 16)); }
+    live.star.value = Math.max(0.001, star.x);
+    this.shine(dt, time);
+  }
+
+  /** In rust geeft het rad zichzelf af en toe een zetje: even terug, en dan één vak verder. */
+  private invite(dt: number) {
+    const before = this.wait; this.wait += dt;
+    if (this.age < 1.6) this.wait = 0;
+    else if (before < 1 && this.wait >= 1) this.rotor.speed -= 2.4;
+    else if (before < 1.3 && this.wait >= 1.3) { this.rotor.speed += 5; this.sway.v -= 0.12; }
+    else if (this.wait > 4.2) this.wait = 0;
+  }
+
+  /** De klepel veert: een pin duwt hem opzij tot hij eronderdoor schiet, daarna slaat hij terug en trilt uit. */
+  private flick(dt: number) {
+    const { leaf } = this, n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
+    for (let i = 1; i <= n; i++) {
+      const at = lerp(this.last, this.rotor.at, i / n);
+      while (at - this.gate - 0.5 > SNAP) { this.gate++; this.snap(1); }
+      while (at - this.gate + 0.5 < -SNAP) { this.gate--; this.snap(-1); }
+      leaf.step(h);
+      const next = shove((at - this.gate - 0.5) * PITCH), past = -shove((this.gate - at - 0.5) * PITCH);
+      if (leaf.x < next) { leaf.x = next; leaf.v = Math.max(0, leaf.v); }
+      if (leaf.x > past) { leaf.x = past; leaf.v = Math.min(0, leaf.v); }
+    }
+  }
+  private snap(way: number) {
+    // Losgeschoten: het blad slaat met al zijn spanning door naar de andere kant
+    const speed = Math.abs(this.rotor.speed); this.chase += way; this.leaf.v = -36 * this.leaf.x;
     // Op topsnelheid komen de pinnen sneller voorbij dan het oor ze uit elkaar houdt.
-    if (pins && this.mode === 'spin' && this.quiet <= 0) { this.quiet = 0.042; this.onTick(clamp(0.35 + Math.abs(speed) / 34, 0, 1)); }
-    this.sparkle(dt, time);
+    if (this.quiet > 0 || (this.mode !== 'spin' && this.age > 1.2)) return;
+    this.quiet = 0.042; this.onTick(this.mode === 'spin' ? clamp(0.35 + speed / 34) : 0.25);
   }
 
-  /** De wijzer veert: een pin duwt hem opzij tot hij eraf schiet, daarna trilt hij uit. */
-  private flick(dt: number, speed: number, pins: number) {
-    const way = Math.sign(speed), gap = (this.at + 0.5 - Math.round(this.at + 0.5)) * way, reach = gap > -0.1 && gap < 0.13 ? (gap + 0.1) / 0.23 : 0;
-    if (Math.abs(speed) > 9) this.swing += Math.abs(pins) * way * 5;
-    for (let left = dt; left > 0; left -= 1 / 120) { const s = Math.min(left, 1 / 120); this.swing += (-this.bend * 620 - this.swing * 15) * s; this.bend = clamp(this.bend + this.swing * s, -0.5, 0.5); }
-    if (Math.abs(speed) <= 9 && way && reach && this.bend * way < reach * 0.42) { this.bend = reach * 0.42 * way; this.swing = 0; }
-    this.pointer.rotation.z = this.bend;
-  }
-
-  /** Vonken die uit het winnende vak opstijgen. */
-  private sparkle(dt: number, time: number) {
-    if (this.won < 0 || reducedMotion()) { this.burst = 0; return; }
-    this.burst += dt;
-    for (let i = 0; i < SPARKS; i++) {
-      const life = 0.6 + (i * 37 % 11) * 0.05, t = this.burst / life, a = i * 2.4 + 0.3, r = 0.16 + 0.42 * (1 - (1 - Math.min(1, t)) ** 3) * (0.7 + (i * 53 % 7) * 0.09);
-      if (t >= 1) { this.sparks.hide(i); continue; }
-      this.sparks.put(i, i % 4 === 3 ? SHAPE.star : SHAPE.glint, this.p.set(Math.cos(a) * r, 0.62 + Math.sin(a) * r * 0.9 + t * 0.08, 0.34), FLAT, (i % 4 === 3 ? 0.1 : 0.26) * Math.sin(t * Math.PI) ** 0.6 * (0.85 + 0.15 * Math.sin(time * 20 + i)), 1);
+  /** De lampjes: in rust gaat om en om één op de drie aan. Tijdens het draaien rennen drie kopjes met een staart rond, een stap per pin; bij de uitslag knippert alles. */
+  private shine(dt: number, time: number) {
+    const { mode, age, chase, won } = this, calm = reducedMotion(), spin = mode === 'spin', tense = spin && age > 1.5 && this.rotor.speed < 1.6, step = spin ? chase : Math.floor(time * (calm ? 1 : 2.6)), every = spin ? 6 : 3;
+    for (let i = 0; i < LAMPS; i++) {
+      const low = Math.min(i, LAMPS - 1 - i);
+      const on = won >= 0 ? calm || !this.stamped || (age < 1.02 ? age % 0.34 < 0.2 : (i + Math.floor(age / 0.3)) % 2 === 0) : mode === 'idle' && age < 0.9 ? age > 0.34 + (LAMPS / 2 - low) * 0.05 : tense ? low < 2 : (((i - step) % every) + every) % every === 0;
+      live.lamp.value[i] += ((on ? 1 : 0) - live.lamp.value[i]) * (1 - Math.exp(-dt * (on ? 40 : 11)));
     }
   }
 
-  dispose() { this.sparks.dispose(); }
+  dispose() { this.clear(); }
 }
