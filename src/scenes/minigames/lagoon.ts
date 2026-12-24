@@ -1,5 +1,4 @@
-import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, ShaderMaterial, Vector3, type Material, type PerspectiveCamera } from 'three';
-import type { Engine, Pose } from '../../core/Engine';
+import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, ShaderMaterial, Vector3, type Material } from 'three';
 import { makeRandom } from '../../core/rng';
 import { reducedMotion } from '../../core/settings';
 import { bloom, FLORA, grassTuft, rock, shell, starfish } from '../../world/flora';
@@ -23,31 +22,6 @@ export function model(g: BufferGeometry, m: Material, at: V3 = [0, 0, 0], ry = 0
 }
 
 export const damp = (from: number, to: number, rate: number, dt: number) => to + (from - to) * Math.exp(-rate * dt);
-
-interface Margins { top?: number; right?: number; bottom?: number; /** Bij ruimte over: hoger (0) of lager (1) in beeld. */ low?: number }
-/**
- * Camera die alle punten precies in het vrije deel van het scherm past: standaard tussen de standen bovenaan en de knoppen onderaan.
- * `points` liggen ten opzichte van ARENA, marges zijn schermpixels. Vult `pose` in, zodat de camera na het draaien van een telefoon meebeweegt.
- */
-export function frame(pose: Pose, camera: PerspectiveCamera, points: V3[], pitch: number, { top = 78, right = 0, bottom = innerHeight < 480 ? 114 : 128, low = 0.5 }: Margins = {}): Pose {
-  const t = Math.tan(camera.fov * Math.PI / 360), left = t * camera.aspect * 0.97, side = left * (1 - 2 * right / innerWidth), up = t * (1 - 2 * top / innerHeight), down = t * (1 - 2 * bottom / innerHeight);
-  const cos = Math.cos(pitch), sin = Math.sin(pitch), eye = points.map(([x, y, z]) => [x, y * cos - z * sin, y * sin + z * cos]), far = (f: (e: number[]) => number) => Math.max(...eye.map(f));
-  // Per rand telt het punt dat er het verst overheen dreigt te steken.
-  const e = far(([x, , w]) => x + side * w), s = far(([x, , w]) => -x + left * w), n = far(([, y, w]) => y + up * w), d = far(([, y, w]) => -y + down * w);
-  const w = Math.max((e + s) / (side + left), (n + d) / (up + down)), x = (e - side * w + left * w - s) / 2, y0 = down * w - d, y = y0 + (n - up * w - y0) * (1 - low);
-  pose.pos.set(x, y * cos + w * sin, -y * sin + w * cos).add(ARENA);
-  pose.look.set(x, y * cos, -y * sin).add(ARENA);
-  return pose;
-}
-
-/** Winnaar groot in beeld naast (of op een staand scherm boven) de uitslagkaart in het midden. */
-export function spotlight(pose: Pose, engine: Engine, [x, y, z]: V3, pitch: number): Pose {
-  const { camera } = engine, wide = camera.aspect > 1.2;
-  frame(pose, camera, [[x - 2.1, y - 0.5, z], [x + 1.6, y - 0.5, z], [x, y + 3.2, z]], pitch, wide ? { right: innerWidth / 2 + Math.min(240, innerWidth / 2 - 16), bottom: 24 } : { bottom: innerHeight / 2 + 130 });
-  // Wie weinig beweging wil, krijgt een beeldwissel in plaats van een vlucht.
-  if (reducedMotion()) engine.snap(pose);
-  return pose;
-}
 
 const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 /** Ronde schuimschulpen, dezelfde als langs de kust van de archipel. */

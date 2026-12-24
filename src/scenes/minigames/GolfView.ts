@@ -12,7 +12,8 @@ import { GLSL_NOISE, shared } from '../../world/materials';
 import { blend, GOLD, orb, PORCELAIN, ring, skin, TAU, type V3 } from '../../world/models/craft';
 import { PAL } from '../../world/palette';
 import { SHAPE } from '../Particles';
-import { buoy, colorRing, foam, frame, islet, model, once, pearlString, release, splash, spotlight, Wildlife } from './lagoon';
+import { buoy, colorRing, foam, islet, model, once, pearlString, release, splash, Wildlife } from './lagoon';
+import { frame } from './stage';
 import { ARENA, type MiniStage, type MiniView } from './view';
 
 /** Afstand waarover een golf aanrolt, waar hij na de spelers uitvloeit, en de hoogte van zijn kam. */
@@ -126,7 +127,7 @@ interface Spot { x: number; air: number | null; raft: Group; ring: Mesh; dip: nu
 
 /** Golven rollen van achteren onder de schelpvlotten door; wie blijft staan, dobbert daarna in een zwemband. */
 export class GolfView implements MiniView {
-  readonly group = new Group();
+  readonly group = new Group(); readonly light = 'dag';
   private cam: Pose = { pos: new Vector3(), look: new Vector3() };
   private points: V3[]; private framed = 0;
   private spots: Spot[] = []; private waves: { mesh: Mesh<BufferGeometry, ShaderMaterial>; z: number; k: number; index: number }[] = [];
@@ -162,20 +163,22 @@ export class GolfView implements MiniView {
     });
     this.group.add(foam([...this.spots.map((p): [number, number, number, number] => [p.x, 0, 1.28, 0.42]), ...this.buoys.map((b): [number, number, number, number] => [b.x, b.z, 0.55, 0.36]), ...far.map(([x, z, r]): [number, number, number, number] => [x, z, r * 1.02, 0.8])]));
     this.wildlife = new Wildlife(wide, 6.5, fx); this.group.add(this.wildlife);
-    this.pose();
   }
 
   /** Van iets hogerop zie je de golven over de volle lengte aankomen; op een staand scherm is daar meer ruimte voor. */
   pose() {
-    const { camera } = this.s.engine, tall = camera.aspect < 0.9, first = this.winner(), key = innerWidth * 1e4 + innerHeight + (first + 1) / 10;
+    const { engine: { camera }, room } = this.s, tall = camera.aspect < 0.9, key = innerWidth * 1e4 + innerHeight;
     if (key === this.framed) return this.cam;
     this.framed = key;
     this.points[3][2] = tall ? -REACH * 0.8 : -12; this.points[4][1] = tall ? 4.2 : 4.5;
-    if (first >= 0) return spotlight(this.cam, this.s.engine, [this.spots[first].x, DECK, 0], 0.24);
-    return frame(this.cam, camera, this.points, tall ? 0.4 : 0.36, { low: tall ? 0.8 : 0.5 });
+    return frame(camera, this.points, tall ? 0.4 : 0.36, { ...room(), low: tall ? 0.8 : 0.5 }, this.cam);
   }
 
-  private winner() { const { game, actors } = this.s; return game.done ? actors.findIndex((a) => a.mood === 'cheer') : -1; }
+  /** Het aantal golven dat iemand droog doorkwam. */
+  score(seat: number) { const { game } = this.s, out = game.outAt[seat]; return out === null ? { points: game.passed } : { points: game.waves.findIndex((w) => w.at >= out), out: true, note: 'nat!' }; }
+  board() { const { passed } = this.s.game; return { label: `Golf ${passed + 1}` }; }
+  tension() { return Math.min(1, this.s.game.passed / 22); }
+  finish(winners: readonly number[]) { this.s.shot.winner(winners, { pitch: 0.24 }); }
 
   /** Hoogte van het water op diepte `z` door alle golven samen. */
   private swell(z: number) { let h = 0; for (const w of this.waves) if (w.k > 0) h = Math.max(h, w.k * Math.exp(-(((z - w.z + 0.75) / 1.25) ** 2))); return h; }
@@ -190,7 +193,6 @@ export class GolfView implements MiniView {
 
   update(dt: number, time: number) {
     const { game, actors, fx } = this.s;
-    this.pose();
     if (game.done) { this.ended ||= game.time; this.clock += dt; } else this.clock = game.time;
     for (const w of this.waves) { w.k = 0; w.mesh.visible = false; }
     for (let i = Math.max(0, game.passed - 3), end = Math.min(game.waves.length, game.passed + 4); i < end; i++) {

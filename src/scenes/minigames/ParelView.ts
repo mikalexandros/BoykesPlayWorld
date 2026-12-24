@@ -1,4 +1,5 @@
 import { Color, DynamicDrawUsage, Group, InstancedMesh, Mesh, Object3D, TorusGeometry, Vector3, type BufferAttribute, type BufferGeometry } from 'three';
+import type { Pose } from '../../core/Engine';
 import { PAUSE, ROUND, ROUNDS, type Parel } from '../../game/minigames/parel';
 import type { MiniCue } from '../../game/minigames/base';
 import { merge, part } from '../../world/geo';
@@ -6,7 +7,8 @@ import { gloss, MAT } from '../../world/materials';
 import { blend, blossom, GOLD, lathe, orb, PORCELAIN, put, ring, scallop, skin, TAU, tube, type V3 } from '../../world/models/craft';
 import { PAL } from '../../world/palette';
 import { SHAPE, SoftSprites } from '../Particles';
-import { Finale, foamRing, frame, hues, playArea, Pops, type Hues, type PopText } from './reef';
+import { foamRing, hues, Pops, type Hues, type PopText } from './reef';
+import { frame } from './stage';
 import { ARENA, type MiniStage, type MiniView } from './view';
 
 /** De baan is een cirkelboog, zodat gelijke stukken op de baan overal even lang zijn. */
@@ -134,15 +136,16 @@ const smoothstep = (t: number) => { const k = Math.min(1, Math.max(0, t)); retur
 
 /** Parelmikken: ieder een parel in een zeeglazen goot, met een gouden vak dat elke ronde verschuift. */
 export class ParelView implements MiniView {
-  readonly group = new Group();
+  readonly group = new Group(); readonly light = 'onderwater';
   private seats: { root: Group; pearl: Group; flash: number; results: number[] }[] = [];
   private hoops: InstancedMesh; private lamps: InstancedMesh; private bezels: InstancedMesh;
-  private sprites: SoftSprites; private pops: Pops; private finale: Finale;
+  private sprites: SoftSprites; private pops: Pops;
   private columns: Mesh[] = []; private foam: Mesh[] = []; private owned: BufferGeometry[] = [];
   private kit = (kit ??= buildKit());
   private aspect = 0; private ended = false;
-  private o = new Object3D(); private v = new Vector3(); private c = new Color(); 
-  private resize = () => { if (this.engine.camera.aspect !== this.aspect) { this.layout(); if (!this.s.game.done) this.engine.snap(this.pose()); } };
+  private o = new Object3D(); private v = new Vector3(); private c = new Color();
+  private cam: Pose = { pos: new Vector3(), look: new Vector3() }; private framed = 0;
+  private resize = () => { if (this.engine.camera.aspect !== this.aspect) this.layout(); };
   private get engine() { return this.s.engine; }
 
   constructor(private s: MiniStage<Parel>) {
@@ -161,7 +164,6 @@ export class ParelView implements MiniView {
     for (let i = 0; i < n * ROUNDS; i++) this.lamps.setColorAt(i, WAITING);
     this.sprites = new SoftSprites(n * SPRITES); this.pops = new Pops(n); this.group.add(this.sprites, this.pops);
     s.actors.forEach((a, i) => { for (let j = 0; j < SPRITES; j++) this.sprites.tint(i * SPRITES + j, j ? hues(a.def.color)[2] : GOLDS[2]); });
-    this.finale = new Finale(s.engine, s.actors, s.tl);
     this.layout(); s.engine.onResize.add(this.resize);
   }
 
@@ -192,9 +194,17 @@ export class ParelView implements MiniView {
   }
 
   pose() {
-    const points = this.seats.flatMap(({ root: { position: p } }) => [-1, 1].flatMap((x) => [new Vector3(p.x + x * 4.7, p.y - 0.35, p.z + 1.7), new Vector3(p.x + x * 3.2, p.y + 3.35, p.z - 1.4)]));
-    return frame(this.engine.camera, points, this.aspect < 1 ? 0.2 : 0.23, playArea());
+    const key = innerWidth * 1e4 + innerHeight;
+    if (key === this.framed) return this.cam;
+    this.framed = key;
+    const points = this.seats.flatMap(({ root: { position: p } }) => [-1, 1].flatMap((x): V3[] => [[p.x - ARENA.x + x * 4.7, p.y - 0.35, p.z - ARENA.z + 1.7], [p.x - ARENA.x + x * 3.2, p.y + 3.35, p.z - ARENA.z - 1.4]]));
+    return frame(this.engine.camera, points, this.aspect < 1 ? 0.2 : 0.23, this.s.room(), this.cam);
   }
+
+  score(seat: number) { return { points: this.s.game.points[seat] }; }
+  board() { return { label: `Ronde ${this.s.game.round + 1} van ${ROUNDS}` }; }
+  tension() { const { round, local } = this.s.game; return (round + Math.min(1, local / ROUND)) / ROUNDS; }
+  finish(winners: readonly number[]) { this.s.shot.winner(winners, { tall: 3.4, wide: 1.9 }); }
 
   update(dt: number, time: number) {
     const { game, actors } = this.s, { zone } = this.kit.glass, round = game.round, shot = game.shots[round], next = game.shots[Math.min(ROUNDS - 1, round + 1)], rest = game.local - ROUND;
@@ -231,8 +241,7 @@ export class ParelView implements MiniView {
     });
     zone.uHeat.value = heat;
     this.hoops.instanceMatrix.needsUpdate = this.lamps.instanceMatrix.needsUpdate = this.lamps.instanceColor!.needsUpdate = true;
-    this.pops.update(dt, this.engine.camera);
-    if (game.done) { if (this.ended) this.finale.update(); this.ended = true; }
+    this.pops.update(dt, this.engine.camera); this.ended = game.done;
   }
 
   cue({ kind, seat, value }: MiniCue) {

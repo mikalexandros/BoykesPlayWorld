@@ -2,7 +2,6 @@ import '@fontsource/cherry-bomb-one/latin-400.css';
 import '@fontsource-variable/grandstander/wght.css';
 import './ui/style.css';
 import './ui/hud.css';
-import './ui/mini.css';
 import './ui/shop.css';
 import { DefaultLoadingManager } from 'three';
 import { loadCharacters } from './characters/model';
@@ -11,11 +10,13 @@ import { Engine } from './core/Engine';
 import { startPad } from './core/pad';
 import { MatchScene } from './scenes/MatchScene';
 import { MenuScene } from './scenes/MenuScene';
+import type { MiniScene } from './scenes/MiniScene';
 import { makePortraits } from './scenes/portraits';
 import { reducedMotion, settings } from './core/settings';
-import { drawMinigame, rankMinigame, type GameId, type Mode } from './game/minigame-rules';
+import { drawMinigame, rankMinigame, type AnyGame, type Mode } from './game/minigame-rules';
+import type { Flow } from './minigames/flow';
+import { openGame } from './minigames/open';
 import { practiceScreen } from './minigames/practice';
-import { MinigameRun } from './minigames/run';
 import { LocalLink, type Link } from './net/link';
 import type { Room } from './net/room';
 import { cleanCode } from './net/wire';
@@ -108,14 +109,14 @@ async function boot() {
     start(new LocalLink({ seed: (Math.random() * 2 ** 31) | 0, tileEffects: settings.tileEffects, minigames: settings.minigames, seats }), (again) => void behind(again ? 'stoom' : 'golf', () => { if (again) return startLocal(); leaveMatch(); go('menu'); }));
   };
   /** Eén minigame los spelen, met dezelfde personages en spelers als in de race. `turn` telt hoe vaak je al opnieuw speelde: zo is steeds iemand anders de uitdager. */
-  let practice: MinigameRun | null = null;
-  const startPractice = async (game: GameId, mode: Mode, turn = 0) => {
+  let practice: Flow | null = null, mini: MiniScene | null = null;
+  const startPractice = async (game: AnyGame, mode: Mode, turn = 0) => {
     const leave = () => { practice?.dispose(); practice = null; go('minigames'); };
     const people = settings.humans.flatMap((human, i) => (human ? [i] : [])), pick = (k: number) => people[(turn + k) % people.length];
     // Wie samen op de bank zit, speelt een duel tegen elkaar en niet tegen een bot.
     const setup = drawMinigame(Math.random, 4, pick(0) ?? 0, { game, mode, opponent: people.length > 1 ? pick(1) : undefined });
     const players = settings.characters.map((id, i) => { const def = characterById(id), human = settings.humans[i]; return { def, name: def.name, human, local: human }; });
-    const run = practice = new MinigameRun({ engine, setup, players, portraits, mount: ui, leave });
+    const run = practice = openGame({ engine, world, setup, players, portraits, mount: ui, leave, stage: (m) => { mini = m; } });
     const below = [...ui.children].filter((el) => el !== run.ui.root), cover = (on: boolean) => below.forEach((el) => { el.toggleAttribute('inert', on); el.classList.toggle('mg-below', on); });
     cover(true);
     // Nog een keer: het doek is nog dicht en blijft dat, zodat het menu er niet even tussendoor schemert.
@@ -138,7 +139,7 @@ async function boot() {
   let invite = cleanCode(new URLSearchParams(location.search).get('kamer') ?? '');
   if (invite) { const url = new URL(location.href); url.searchParams.delete('kamer'); history.replaceState(null, '', url); }
 
-  engine.onUpdate = (dt, time) => { menu.update(dt, time); match?.update(dt, time); world.update(dt, time, engine.focus, engine.camera); };
+  engine.onUpdate = (dt, time) => { menu.update(dt, time); match?.update(dt, time); mini?.update(dt, time); world.update(dt, time, engine.focus, engine.camera); };
   for (const type of ['pointerdown', 'click']) addEventListener(type, () => audio.unlock());
   addEventListener('keydown', (e) => {
     audio.unlock();
