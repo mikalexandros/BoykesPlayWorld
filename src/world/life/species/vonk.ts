@@ -46,8 +46,8 @@ export const vonk: Kind = {
     // Van onderen zit hij nog in zijn korst: een kom gestold gesteente met een kartelrand.
     b.skin(body, COAL, 4, 18, (t, a, v) => { const i = Math.round(t * 4), [q, y] = [[0.33, 0.255], [0.395, 0.255], [0.38, 0.17], [0.27, 0.09], [0, 0.085]][i]; v.set(Math.cos(a) * q, y + (i < 2 ? Math.cos(a * 9) * 0.045 : 0), Math.sin(a) * q); }, { open: 1, loose: true });
     // De grote tong staat met zijn voet vast op zijn hoofd; de rest kan erin wegzakken.
-    const rise = (p: Vector3): readonly [number, number, number] => (p.y < 0.9 ? [flame, head, smoothstep(0.78, 0.9, p.y)] : [tip, flame, smoothstep(0.9, 1.16, p.y)]), tongue = { glow: BLAZE, cap: [1, 1] as const, loose: true };
-    b.limb(flame, HOT, [[0, 0.66, -0.02, 0.215], [0.03, 0.86, -0.04, 0.17], [-0.035, 1.05, -0.07, 0.095], [0.055, 1.25, -0.1, 0.018]], { ...tongue, hold: rise, n: 6, m: 11, weld: 0.07, glow: EMBER });
+    const rise = (p: Vector3): readonly [number, number, number] => (p.y < 0.9 ? [flame, head, smoothstep(0.78, 0.9, p.y)] : [tip, flame, smoothstep(0.9, 1.05, p.y)]), tongue = { glow: BLAZE, cap: [1, 1] as const, loose: true };
+    b.limb(flame, HOT, [[0, 0.66, -0.02, 0.215], [0.03, 0.86, -0.04, 0.17], [-0.035, 1.06, -0.07, 0.102], [0.055, 1.27, -0.1, 0.012]], { ...tongue, hold: rise, n: 6, m: 11, weld: 0.07, glow: EMBER });
     b.limb(flame, RED, [[0, 0.62, -0.15, 0.17], [-0.03, 0.85, -0.19, 0.14], [0.035, 1.1, -0.2, 0.016]], { ...tongue, n: 4, m: 9 });
     b.limb(flame, GOLD, [[0, 0.72, 0.13, 0.1], [-0.035, 0.86, 0.13, 0.095], [0.03, 1.07, 0.05, 0.014]], { ...tongue, n: 4, m: 9 }); b.limb(flame, CORE, [[-0.005, 0.72, 0.2, 0.05], [-0.025, 0.81, 0.205, 0.052], [0.01, 0.94, 0.16, 0.01]], { ...tongue, n: 3, m: 8, glow: BLAZE * 2 });
     for (const s of [1, -1] as const) {
