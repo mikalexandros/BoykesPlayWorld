@@ -65,7 +65,7 @@ function swords(t: Toy) {
   const blade = corners([[-0.05, -0.1], [0.05, -0.1], [0.05, 0.19, 0.03], [0, 0.275, 0.012], [-0.05, 0.19, 0.03]], true), guard = block(0.12, 0.028, 0.026), grip = block(0.03, 0.05, 0.015), knob = round(0.04);
   for (const s of [1, -1]) t.at({ p: [0, 0.645, s > 0 ? 0 : 0.05], r: [0, 0, s * 0.55] }, () => {
     back(t, blade); front(t, blade);
-    t.at({ p: [0, -0.145, 0] }, () => { back(t, grip); front(t, grip, matte(UI.teal)); }); t.at({ p: [0, -0.2, 0] }, () => { back(t, knob); front(t, knob, GOLD); });
+    t.at({ p: [0, -0.145, 0] }, () => { back(t, grip); front(t, grip, matte(UI.teal)); }); t.at({ p: [0, -0.2, 0.008] }, () => { back(t, knob); front(t, knob, GOLD); });
     t.at({ p: [0, -0.1, 0.012] }, () => { back(t, guard); front(t, guard, GOLD); });
   });
 }

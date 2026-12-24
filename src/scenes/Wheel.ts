@@ -28,8 +28,8 @@ const SHADOW = new ShaderMaterial({
 });
 const sheet = new PlaneGeometry(3.4, 4.6).translate(0, -0.5, 0);
 
-/** Zo ver duwt een pin op `x` naast het midden de klepel minstens opzij, als buiging per eenheid lengte. */
-const shove = (x: number) => { const reach = x + WIDE; return reach > 0 ? Math.asin(Math.min(0.9, reach / ARM)) / ARM : 0; };
+/** Verder naar links dan dit (buiging per eenheid lengte) kan de klepel niet met een pin op `x` naast het midden. */
+const shove = (x: number) => Math.asin(clamp((x + WIDE) / ARM, -0.9, 0.9)) / ARM;
 
 /** Het Kokosrad: een festivalrad op een paal. Hangt voor de camera, zodat het nergens achter een palm of rots verdwijnt. */
 export class Wheel extends Group {
@@ -62,10 +62,9 @@ export class Wheel extends Group {
     this.camera = camera; this.lens = camera.fov;
     const d = 8, h = 2 * d * Math.tan(camera.fov * Math.PI / 360), a = camera.aspect;
     // Maten als deel van de schermhoogte. De knoppen rechtsboven hebben een vaste maat: op lage schermen wordt het rad kleiner en schuift het eronder.
-    const [s, x, y] = a < 1.15 ? [Math.min(0.4 * a, 0.2), 0, -0.035]
-      : innerHeight <= 520 ? [Math.min(0.315, 0.17 * a), Math.min(a / 2 - 0.38, 0.8), -0.12]
-      : innerHeight <= 660 ? [Math.min(0.27, 0.17 * a), Math.min(a / 2 - 0.35, 0.62), -0.02]
-      : [Math.min(0.3, 0.17 * a), Math.min(a / 2 - 0.4, 0.62), 0.01];
+    const [s, far, y] = a < 1.15 ? [Math.min(0.4 * a, 0.2), 0, -0.035] : innerHeight <= 520 ? [Math.min(0.29, 0.17 * a), 0.8, -0.08] : innerHeight <= 660 ? [Math.min(0.27, 0.17 * a), 0.62, -0.03] : [Math.min(0.3, 0.17 * a), 0.62, 0.01];
+    // Opzij van het midden vertekent het beeld: hoe verder naar rechts, hoe breder de hoepel, en die moet er net helemaal op
+    const x = Math.min(far, a / 2 - 0.4, (a / 2 - 0.022 - 1.2 * s) / (1 + 0.33 * s));
     this.position.set(x * h, y * h, -d); this.scale.setScalar(s * h);
     // Naar de camera gekeerd, op een kleine draai na waardoor je de dikte ziet
     this.rotation.set(Math.atan(y * h / d) - 0.05, -Math.atan(x * h / d) * 0.8, 0);
@@ -80,6 +79,7 @@ export class Wheel extends Group {
 
   /** Zwaait op zijn paal het beeld in, slaat tegen zijn aanslag en veert uit; de schijf rolt nog een paar pinnen door. */
   async appear(tl: Timeline) {
+    if (this.visible && !this.warm && this.mode === 'idle') return; // hij hangt er al
     const calm = reducedMotion(); let landed = false;
     this.warm = 0; this.mode = 'idle'; this.clearPrize(); this.age = this.power = 0; this.sway.rest(); this.nod.rest(); this.leaf.rest(); this.visible = true; this.body.scale.setScalar(1);
     if (calm) { await tl.tween(0.2, (t) => this.body.scale.setScalar(Math.max(0.001, t)), ease.out); return; }
@@ -87,7 +87,7 @@ export class Wheel extends Group {
     await tl.tween(0.5, (t) => {
       const u = Math.min(1, t / 0.68);
       if (u < 1) this.sway.x = -1.25 * (1 - u ** 1.2);
-      else if (!landed) { landed = true; this.held = false; this.sway.x = 0; this.sway.v = 1.9; this.nod.v = -1.1; }
+      else if (!landed) { landed = true; this.held = false; this.sway.x = 0; this.sway.v = 1.9; this.nod.v = -1.1; this.onTick(1); }
     }, ease.linear);
   }
 
@@ -95,7 +95,7 @@ export class Wheel extends Group {
   async crank(tl: Timeline) {
     const { arm } = this, calm = reducedMotion(), rest = -0.75 - this.disc.rotation.z; this.cranking = arm.visible = true; this.wait = 0;
     // Van dichtbij de camera schroevend naar de naaf, met de arm klaar om naar beneden te halen; daar klikt hij vast
-    await tl.tween(calm ? 0.25 : 0.55, (t) => { const u = (1 - t) ** 2; arm.position.set(-0.9 * u, -0.7 * u, 0.15 + 2.6 * u); arm.rotation.set(-0.5 * u, 0.7 * u, rest + (calm ? 0 : 5 * (1 - t))); arm.scale.setScalar(0.7 * Math.min(1, t * 3 + 0.01)); }, ease.linear);
+    await tl.tween(calm ? 0.25 : 0.55, (t) => { const u = (1 - t) ** 2; arm.position.set(-0.9 * u, -0.7 * u, 0.15 + 2.6 * u); arm.rotation.set(-0.5 * u, 0.7 * u, rest + (calm ? 0 : 5 * (1 - t))); arm.scale.setScalar(0.76 * Math.min(1, t * 3 + 0.01)); }, ease.linear);
     this.nod.v = calm ? 0 : -1.6; this.onTick(1);
     await tl.wait(0.25);
   }
@@ -107,6 +107,8 @@ export class Wheel extends Group {
     // De slinger zit op een ratel: hij haalt terug tot hij na de laatste slag recht naar beneden hangt, vrij van het gekozen vak
     const held = this.arm.rotation.z, reach = (((Math.PI + to * SLOT - held) % TAU) + TAU) % TAU;
     await tl.tween(calm ? 1.4 : this.cranking ? CRANK : SPIN, (t) => { rotor.at = at(t); if (this.cranking) this.arm.rotation.z = held + reach * smoothstep(0, GRIP, t); }, ease.linear);
+    // Uitschommelen met de echte vaart van het laatste stukje: bij doorspoelen lijkt die per beeld veel hoger, en dan zou hij over de drempel vliegen
+    rotor.speed = (at(1) - at(0.99)) / (0.01 * SPIN);
     this.mode = 'rest'; this.won = live.win.value = slot; this.age = 0; this.prize.visible = true; this.prize.rotation.z = -slot * SLOT;
     // Het vak komt los, hangt even in de lucht en valt als een stempel
     await tl.tween(calm ? 0.3 : 0.72, (t) => {
@@ -163,11 +165,12 @@ export class Wheel extends Group {
       leaf.step(h);
       const next = shove((at - this.gate - 0.5) * PITCH), past = -shove((this.gate - at - 0.5) * PITCH);
       if (leaf.x < next) { leaf.x = next; leaf.v = Math.max(0, leaf.v); }
-      if (leaf.x > past && past < 0) { leaf.x = past; leaf.v = Math.min(0, leaf.v); }
+      if (leaf.x > past) { leaf.x = past; leaf.v = Math.min(0, leaf.v); }
     }
   }
   private snap(way: number) {
-    const speed = Math.abs(this.rotor.speed); this.chase += way;
+    // Losgeschoten: het blad slaat met al zijn spanning door naar de andere kant
+    const speed = Math.abs(this.rotor.speed); this.chase += way; this.leaf.v = -36 * this.leaf.x;
     if (this.mode === 'spin' && speed < 9) this.sway.v -= way * 0.2;
     // Op topsnelheid komen de pinnen sneller voorbij dan het oor ze uit elkaar houdt.
     if (this.quiet > 0 || (this.mode !== 'spin' && this.age > 1.2)) return;

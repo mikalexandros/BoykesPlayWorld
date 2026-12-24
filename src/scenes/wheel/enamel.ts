@@ -62,7 +62,7 @@ export const ENAMEL = new ShaderMaterial({
       if (vPart > 19.5) {
         // Gloeilampje: uit is het barnsteen, aan is het bijna wit
         float on = lamp[int(vPart - 19.5)], core = smoothstep(.15, .85, n.z);
-        c = mix(mix(vec3(.52, .17, .015), vec3(.86, .41, .05), core), mix(vec3(1., .55, .04), vec3(1., .95, .62), core), on);
+        c = mix(mix(vec3(.60, .20, .02), vec3(.93, .47, .07), core), mix(vec3(1., .55, .04), vec3(1., .95, .62), core), on);
         c += smoothstep(.93, .96, dot(n, normalize(vec3(-.42, .62, .72))))*(1. - on*.4)*.8;
       } else {
         vec3 r = reflect(-v, n); float up = r.y*.5 + .5;

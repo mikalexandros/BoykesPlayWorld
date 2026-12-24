@@ -79,7 +79,7 @@ function flap(): BufferGeometry {
 
 /** Lijst om het winnende vak, de ster erachter en de strepen die wegschieten als de stempel valt. Rechtop getekend. */
 function prize(): BufferGeometry {
-  const rim = wedge(0.014, 0.945, 0.19), spikes = 14, star = corners(Array.from({ length: spikes * 2 }, (_, i): Corner => { const a = i / spikes * Math.PI, r = i % 2 ? 0.43 : 0.58; return [-Math.sin(a) * r, MID - 0.06 + Math.cos(a) * r * 0.86, 0.02]; }), true, 0.5);
+  const rim = wedge(0.014, 0.945, 0.19), spikes = 11, star = corners(Array.from({ length: spikes * 2 }, (_, i): Corner => { const a = i / spikes * Math.PI, c = Math.cos(a), r = (i % 2 ? 0.43 : 0.62) * (1 + 0.3 * Math.min(0, c)); return [-Math.sin(a) * r, MID + 0.02 + c * r * 0.9, i % 2 ? 0.01 : 0.03]; }), true, 0.5);
   return merge([
     made((t) => { t.at({ p: [0, 0, 0.0] }, () => t.cut(grow(rim, 0.055), 0.05, 0.014, INK)); t.at({ p: [0, 0, 0.012] }, () => t.cut(grow(rim, 0.03), 0.05, 0.014, SNOW)); }, PART.frame),
     made((t) => { t.at({ p: [0, 0, 0.2] }, () => t.cut(grow(star, 0.03), 0.02, 0.006, INK)); t.at({ p: [0, 0, 0.207] }, () => t.cut(star, 0.02, 0.006, enamel(UI.yellow))); }, PART.star),
@@ -87,12 +87,12 @@ function prize(): BufferGeometry {
   ]);
 }
 
-/** De Toverslinger uit de winkel, aan één stuk. Een dikkere, binnenstebuiten gekeerde kopie in inkt geeft hem dezelfde omlijning als de platen. */
+/** De Toverslinger uit de winkel, aan één stuk. Een dikkere, binnenstebuiten gekeerde kopie in inkt, iets naar achteren, geeft hem dezelfde omlijning als de platen. */
 function crank(): BufferGeometry {
   const hub = goods('slinger').getObjectByName('naaf') as Mesh, parts = [hub.geometry, (hub.getObjectByName('arm') as Mesh).geometry];
   return merge([...parts, ...parts.map((g) => {
     const shell = g.clone(), { position: p, normal: n, color, shine } = shell.attributes, at = shell.index!.array;
-    for (let i = 0; i < p.count; i++) { p.setXYZ(i, p.getX(i) + n.getX(i) * 0.036, p.getY(i) + n.getY(i) * 0.036, p.getZ(i) + n.getZ(i) * 0.036); n.setXYZ(i, 0, 0, 1); color.setXYZ(i, INK.r, INK.g, INK.b); shine.setX(i, 0); }
+    for (let i = 0; i < p.count; i++) { p.setXYZ(i, p.getX(i) + n.getX(i) * 0.036, p.getY(i) + n.getY(i) * 0.036, p.getZ(i) + n.getZ(i) * 0.036 - 0.12); n.setXYZ(i, 0, 0, 1); color.setXYZ(i, INK.r, INK.g, INK.b); shine.setX(i, 0); }
     return shell.setIndex(new BufferAttribute(at.slice().reverse(), 1));
   })]);
 }
