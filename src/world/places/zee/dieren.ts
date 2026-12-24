@@ -37,15 +37,15 @@ const BLUE = 0x3f5cc4, BELLY = 0xf1f5ff;
 export function whale(kit: Kit, w: Works, foam: Foam, root: Bone): Act {
   const body = new Bone(), tail = new Bone(), jet = new Bone(), buoy = new Bone(); root.add(body); body.add(tail, jet, buoy); tail.position.set(0, 0.1, -1.9); jet.position.set(0, 1.42, 0.5);
   w.on(body);
-  w.blob(V(0, 0, 0.5), [1.62, 1.5, 2.75], flat(BLUE), { n: 16, m: 28 }); w.blob(V(0, -0.03, 0.55), [1.63, 1.5, 2.77], flat(BELLY), { n: 8, m: 28, from: 0.55 });
+  w.blob(V(0, 0, 0.5), [1.62, 1.5, 2.75], flat(BLUE), { n: 16, m: 28 }); w.blob(V(0, -0.03, 0.55), [1.63, 1.5, 2.77], flat(BELLY), { n: 8, m: 28, from: 0.51 });
   w.tube((t) => V(0, 0.08 + t * 0.12, -1.2 - t * 1.4), (t) => 1.12 - t * 0.5, flat(BLUE), 5, 18);
   for (const s of [-1, 1]) {
     eye(w, s * 1.2, 0.62, 2.0, s * 0.86, 0.34); w.blob(V(s * 1.42, 0.22, 1.74), [0.1, 0.13, 0.2], flat(0xff9d8c), { n: 5, m: 9 });
     w.slab(fin(s, 1, [[0, 0.3], [0.7, 0.24], [1.24, -0.16], [1.18, -0.42], [0.7, -0.36], [0, -0.34]]), 0.2, BLUE, { x: s * 1.4, y: -0.1, z: 0.7, rx: Math.PI / 2, rz: s * -0.24 }, 0.08);
   }
-  w.tube((t) => { const a = (t - 0.5) * 1.9; return V(Math.sin(a) * 1.46, 0.02 + 0.2 * (2 * t - 1) ** 2, 0.55 + Math.cos(a) * 2.56); }, () => 0.055, INK, 18, 6);
+  w.tube((t) => { const a = (t - 0.5) * 1.7, y = 0.16 + 0.24 * (2 * t - 1) ** 2, k = Math.sqrt(1 - (y / 1.5) ** 2); return V(Math.sin(a) * 1.63 * k, y, 0.5 + Math.cos(a) * 2.76 * k); }, () => 0.05, INK, 22, 6);
   w.turned([[0.26, 0], [0.32, 0.04], [0.32, 0.1], [0.2, 0.14], [0.16, 0.06], [0, 0.04]], 0x35509f, { y: 1.42, z: 0.5 }, 14);
-  w.on(tail).tube((t) => V(0, 0.06 + t * 0.22, 0.2 - t * 2.3), (t) => 0.78 * (1 - t) + 0.24, flat(BLUE), 7, 16); fluke(w, -2.3, 1.25, BLUE);
+  w.on(tail).tube((t) => V(0, 0.06 + t * 0.22, 0.3 - t * 2.4), (t) => (0.8 * (1 - t) + 0.22) * Math.sin(Math.min(1, t * 4 + 0.35) * 1.5708), flat(BLUE), 9, 18); fluke(w, -2.3, 1.25, BLUE);
   // Waterstraal: een dikke zuil met een kruin van bollen
   w.on(jet).turned([[0.3, 0], [0.2, 0.3], [0.22, 1.1], [0.4, 1.7]], SPRAY, {}, 14);
   for (let i = 0; i < 6; i++) w.blob(V(Math.cos(i * 1.05) * 0.46, 1.62 - (i % 2) * 0.1, Math.sin(i * 1.05) * 0.46), 0.36 - (i % 2) * 0.06, flat(i % 2 ? 0xc3e3f7 : SPRAY), { n: 7, m: 10 });
@@ -72,7 +72,7 @@ export function whale(kit: Kit, w: Works, foam: Foam, root: Bone): Act {
       if (blow > 0) { high = Math.max(high * 0.9, blow * 1.72); fall = 0; } else if (high > 0) { fall += 14 * dt; high -= fall * dt; if (high <= 0) { high = 0; bather.hop(0.3); puffed = 0.12; } }
       puffed *= Math.exp(-dt * 6); body.scale.y -= puffed; bather.position.y = 1.38 + high; bather.act = t < 5 || t > 9.6 ? 'sit' : 'cheer'; if (past(5.1)) bather.emote('uitroep', 2);
       buoy.position.set(0, 1.62 + high + (bather.act === 'sit' ? 0 : 0.16), 0.5); bather.visible = body.position.y > -1.9;
-      if (past(11.5)) { ring(splash, root.position.x + Math.sin(root.rotation.y) * -1.2, root.position.z + Math.cos(root.rotation.y) * -1.2); burst(-1.6, 0, 5, 0.42, 2.6); }
+      if (past(11.75)) { tail.localToWorld(at.set(0, 0, -2.3)); ring(splash, at.x, at.z); kit.puffs.burst(at.setY(0), { count: 5, size: 0.4, speed: 1.6, up: 2.6, life: 0.7, ring: 0.6, drag: 3, color: SPRAY }); }
       rim.show = clamp((t - 1.5) * 2) * (1 - k(10.6, 11.8)); rim.half[0] = 1.45 * (1 - 0.25 * arch); rim.half[1] = 3 * (1 - 0.45 * arch); splash.ring = Math.min(1, splash.ring + dt * 0.75); if (splash.ring >= 1) splash.show = 0;
       if (t < 13.2) return true;
       root.position.y = GONE; bather.visible = false; rim.show = 0;
