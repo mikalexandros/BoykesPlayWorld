@@ -1,4 +1,4 @@
-import { BufferAttribute, LatheGeometry, Vector2, type BufferGeometry, type MeshToonMaterial, type WebGLProgramParametersWithUniforms } from 'three';
+import { BufferAttribute, Color, LatheGeometry, Vector2, type BufferGeometry, type MeshToonMaterial, type WebGLProgramParametersWithUniforms } from 'three';
 import { merge } from '../geo';
 import { clay } from '../materials';
 import { SPAN, type motifAtlas } from '../tileMotifs';
@@ -9,6 +9,10 @@ export const EDGE = 1.5;
 export const DECK = -0.05;
 /** Randen die iets vertellen: gestreept als een luifel, geblokt als een finishvlag, of blokken in de kleuren van de minigames. */
 export const RIM = { plain: 0, awning: 1, flag: 2, arcade: 3 } as const;
+
+/** De vijf kleuren van de minigames, op volgorde rond de rand. */
+export const GAMES = [0xef3e36, 0xff8a1f, 0xffc61a, 0x2fb457, 0x1789e6] as const;
+const glsl = (hex: number) => `vec3(${new Color(hex).toArray().map((v) => v.toFixed(4))})`;
 
 /** De knop en de rand eromheen, los van elkaar zodat de knop erin kan zakken. De voet steekt diep in de grond. */
 const CAP = [[0, 0.272], [0.5, 0.266], [0.84, 0.252], [0.95, 0.232], [0.99, 0.185], [1, 0.1], [1, -0.1]];
@@ -57,19 +61,19 @@ export function buttonMaterial(atlas: ReturnType<typeof motifAtlas>): MeshToonMa
     },
     colorGLSL: /* glsl */ `
       float r = vE.z, a = atan(vL.z, vL.x), lit = vE.w;
-      vec3 cream = vec3(1., .91, .72), ink = vec3(.012, .024, .087), deep = vTone*mix(vTone, vec3(.55), .35);
+      vec3 cream = ${glsl(0xfff4dc)}, ink = ${glsl(0x1d2b53)}, deep = vTone*mix(vTone, vec3(.55), .35);
       vec4 mark = motif(vE.xy); float on = crisp(mark.a - .5), under = crisp(motif(vE.xy - vec2(0., .055)).a - .5);
       vec3 cap = mix(vTone, deep, under*.62);
       cap = mix(cap, mix(vec3(1., .97, .88), mix(vec3(1.), vTone, .5), crisp(mark.g - .5)), on);
       vec3 rim = cream;
       if (vLook.z > 2.5) {
         float k = (a + 3.14159)*1.59155, i = floor(k), f = abs(fract(k) - .5); i = mod(i, 5.);
-        rim = i < .5 ? vec3(.86,.047,.036) : i < 1.5 ? vec3(1.,.254,.014) : i < 2.5 ? vec3(1.,.565,.01) : i < 3.5 ? vec3(.028,.456,.095) : vec3(.009,.242,.791);
+        rim = ${GAMES.map((c, i) => (i < 4 ? `i < ${i}.5 ? ${glsl(c)} : ` : glsl(c))).join('')};
         rim = mix(rim, ink, crisp(f - .42));
       } else if (vLook.z > 1.5) rim = mix(cream, ink, crisp(sin(a*10.)*(r - 1.27)*9.));
-      else if (vLook.z > .5) rim = mix(cream, vec3(.86,.047,.036), crisp(sin(a*7.)));
+      else if (vLook.z > .5) rim = mix(cream, ${glsl(GAMES[0])}, crisp(sin(a*7.)));
       rim = mix(rim*vec3(.80, .72, .76), rim, smoothstep(.11, .275, vL.y));
-      rim = mix(rim, vec3(1., .66, .06), lit);
+      rim = mix(rim, ${glsl(0xffd23c)}, lit);
       rim = mix(rim, deep, step(1.3, r)*crisp(.13 - vL.y));
       rim = mix(rim, deep*.5, crisp(1.075 - r));
       diffuseColor.rgb = r > 1.025 ? rim : mix(cap, deep*.5, crisp(r - .985));

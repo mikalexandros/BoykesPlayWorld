@@ -2,7 +2,7 @@ import { BufferGeometry, Color, Float32BufferAttribute, InstancedBufferAttribute
 import { reducedMotion } from '../../core/settings';
 import type { Kit } from '../kit';
 import { clay } from '../materials';
-import { LINE } from '../tiles';
+import { LINE } from '../tileMotifs';
 import { DECK, GROW } from './button';
 
 /** Pijlpunt met ronde hoeken, plat op de grond en wijzend naar -z. */
