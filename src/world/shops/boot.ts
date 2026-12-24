@@ -5,12 +5,18 @@ import { goods } from '../goods';
 import { barrel, deck, IRON, PILE, pole, rope, shade, WHITE, WOOD, YELLOW } from '../props';
 import { V } from '../sculpt';
 import { disc } from '../stationKit';
-import { canopy, counter, inside, jar, lamp, parcel, ring, packed, shelf, skin, tin, WARM, type Bench, type Works } from './front';
+import { canopy, counter, inside, jar, lamp, parcel, packed, ring, shelf, skin, tin, WARM, type Bench, type Thing, type Works } from './front';
 
 const DARK = 0x7d4a2d, SEA = -1;
 /** De romp: `u` van de boeg links naar de spiegel rechts, `v` van onder water tot het boord, `s` van bakboord naar stuurboord. */
 const beam = (u: number) => 1.62 * Math.min(1, u / 0.34) ** 0.6, sheer = (u: number) => 0.58 + 1.5 * Math.max(0, 1 - u / 0.36) ** 1.7 + 0.24 * Math.max(0, (u - 0.8) / 0.2) ** 1.5;
 const hull = (u: number, v: number, s: number) => V(lerp(lerp(-3, -4.6, v), 2.44, u), lerp(SEA - 0.5, sheer(u), v), -0.13 + s * beam(u) * (0.72 + 0.28 * v ** 0.7));
+
+const GOUD = 0xffc61a;
+/** Buit voor op de plank: een beker, stapeltjes munten en opgerolde kaarten. */
+const cup: Thing = (j, f) => j.turned([[0.14, 0], [0.13, 0.04], [0.04, 0.08], [0.045, 0.16], [0.16, 0.24], [0.18, 0.4], [0.15, 0.4], [0.11, 0.26], [0, 0.24]], GOUD, f, 12);
+const coins: Thing = (j, f) => j.at(f, () => [[-0.17, 0.02, 3], [0, -0.04, 6], [0.16, 0.05, 4]].forEach(([x, z, n]) => { for (let i = 0; i < n; i++) j.turned([[0.09, 0], [0.09, 0.05], [0, 0.05]], [0xffb81a, 0xffd84a][i % 2], { x: x + 0.012 * Math.sin(i * 2.6), y: i * 0.052, z }, 10); }));
+const maps: Thing = (j, f) => j.at(f, () => [[-0.1, 0.09], [0.1, 0.09], [0.01, 0.255]].forEach(([x, y], i) => { j.turned([[0.09, -0.2], [0.09, 0.2], [0.055, 0.2], [0.05, 0.17], [0, 0.17]], [0xfff1d4, 0xfff1d4, 0xfff1d4, 0xd9b98a, 0xd9b98a], { x, y, rx: Math.PI / 2 }, 12); j.turned([[0.096, -0.03], [0.096, 0.03]], [0xef4a3c, 0x1789e6, 0x35b45a][i], { x, y, z: 0.09, rx: Math.PI / 2 }, 12); }));
 
 /** Handelsbootje aan de steiger: links de boeg met een zeil, rechts het achterdek waar de klant aan boord kijkt, en op het dak de buit. */
 export function boot(b: Bench): Works {
@@ -22,10 +28,13 @@ export function boot(b: Bench): Works {
   for (let i = 0; i < 5; i++) skin(j, [i * 0.074 + 0.02, (i + 1) * 0.074 + 0.012], [-1, 1], 1, 4, (u, s) => hull(u, 1, s * 0.94).add(V(0, -0.08, 0)), shade(WOOD, [1.06, 0.96, 1.1][i % 3]), -1);
 
   // Kajuit
-  inside(b, { hex: 0xe9a163 }); for (const s of [-1, 1]) j.block(0.14, 3.2, 1.3, shade(DARK, 1.35), { x: s * 2.22, y: 2.15, z: -0.86 }, 0.04, 1);
+  inside(b, { hex: 0x9ad6c6 }); for (const s of [-1, 1]) j.block(0.14, 3.2, 1.3, shade(DARK, 1.35), { x: s * 2.22, y: 2.15, z: -0.86 }, 0.04, 1);
   j.block(4.9, 0.17, 1.75, shade(WOOD, 1.04), { y: 3.88, z: -0.78 }, 0.05);
-  shelf(lit, { y: 1.78, z: -1.16 }, 4.1, [tin(YELLOW), jar(0x5ec8e0), parcel(0xff7a4d, WHITE), jar(0x7ed957), tin(0xef4a3c), parcel(0x5a8dee, YELLOW), jar(0xff9ab8)]);
-  shelf(lit, { y: 2.52, z: -1.16 }, 4.1, [parcel(0x7ed957, WHITE, 0.5, 0.36), jar(YELLOW), tin(0x1789e6), parcel(0xffc61a, 0xef4a3c, 0.46, 0.3), jar(0xff8a5c)]);
+  shelf(lit, { y: 1.78, z: -1.16 }, 4.1, [maps, cup, jar(0x5ec8e0), parcel(0xff7a4d, WHITE), coins, jar(0xff9ab8), cup]);
+  shelf(lit, { x: -0.75, y: 2.52, z: -1.16 }, 2.6, [parcel(0x7ed957, WHITE, 0.5, 0.36), tin(0x1789e6), parcel(GOUD, 0xef4a3c, 0.46, 0.3)]);
+  // Door de patrijspoort kijkt een vis wat het allemaal kost.
+  const port = { x: 1.34, y: 2.72, z: -1.37 }; lit.slab(disc(0.44, 22), 0.07, 0x55c4f0, port, 0.01); ring(lit, 0.46, 0.08, GOUD, { ...port, rx: Math.PI / 2 });
+  lit.at({ ...port, z: -1.33, rz: 0.12 }, () => { const orange = () => new Color(0xff8a3c); lit.blob(V(-0.05, 0, 0), [0.24, 0.19, 0.06], orange, { n: 7, m: 12 }); for (const s of [-1, 1]) lit.blob(V(0.24, s * 0.09, 0), [0.11, 0.08, 0.03], orange, { n: 4, m: 7 }); lit.blob(V(-0.13, 0.05, 0.05), 0.075, () => new Color(WHITE), { n: 5, m: 8 }); lit.blob(V(-0.14, 0.05, 0.11), 0.038, () => new Color(0x1d2b53), { n: 4, m: 7 }); });
   counter(j, { hex: YELLOW, front: null }); canopy(lit, YELLOW);
   for (const s of [-1, 1]) pole(j, 2.5, { x: s * 2.2, y: 0.72, z: 0.8 }, 0.09, WHITE); lamp(b, { x: 2.52, y: 2.86, z: 0.86 }, 0x1789e6);
   b.sign('Boot & Buit', { x: -0.35, y: 4.26, z: 0.02, rx: -0.16 }, 2.7, 0.7, 0x1789e6);

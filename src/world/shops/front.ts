@@ -94,16 +94,26 @@ export const EAVE = { y: 3.74, z: -0.3 } as const;
 /** Zeven banen luifel boven de toonbank. De voorrand hangt overal even hoog. */
 export const canopy = (j: Joiner, hex: number, w = 4.7) => awning(j, EAVE, w, 1.3, hex, WHITE, 7, 0.4);
 
-/** Warme binnenkant achter de winkelier: een wand van liggende planken en een vloer. */
-export function inside({ lit }: Bench, { w = 4.3, z = -1.45, hex = 0xf0a95c, top = 3.7 }: { w?: number; z?: number; hex?: number; top?: number } = {}) {
-  const n = 6, s = (top - FLOOR) / n;
-  for (let i = 0; i < n; i++) lit.block(w, s - 0.03, 0.12, shade(hex, [1, 0.93, 1.05][i % 3]), { y: FLOOR + (i + 0.5) * s, z }, 0.03);
-  lit.block(w - 0.1, top - FLOOR - 0.1, 0.06, shade(hex, 0.62), { y: (top + FLOOR) / 2, z: z - 0.05 }, 0.02);
+/** Achterwand van een winkel, `w` bij `h`: het midden van de onderkant is het nulpunt, en hij kijkt langs +z. */
+export type Wall = (j: Joiner, w: number, h: number, hex: number) => void;
+/** Liggende planken. */
+const planks: Wall = (j, w, h, hex) => { const n = 6, s = h / n; for (let i = 0; i < n; i++) j.block(w, s - 0.03, 0.12, shade(hex, [1, 0.93, 1.05][i % 3]), { y: (i + 0.5) * s }, 0.03); };
+/** Stenen, tegels of lappen in `rows` lagen; elke tweede laag schuift `shift` steen op. */
+export const blocks = (cols: number, rows: number, hexes: readonly number[], shift = 0, soft = 0.03): Wall => (j, w, h) => {
+  const s = w / cols, t = h / rows;
+  for (let r = 0; r < rows; r++) for (let c = r % 2 && shift ? -1 : 0; c < cols; c++) {
+    const from = Math.max(0, (c + (r % 2) * shift) * s), to = Math.min(w, (c + 1 + (r % 2) * shift) * s); j.block(to - from - 0.03, t - 0.03, 0.12, hexes[(c * 3 + r * 5 + 3) % hexes.length], { x: (from + to - w) / 2, y: (r + 0.5) * t, z: ((c * 5 + r * 3) % 4) * 0.008 }, soft);
+  }
+};
+
+/** Warme binnenkant achter de winkelier: een vloer en een achterwand. `seam` is wat er door de kieren schemert. */
+export function inside({ lit }: Bench, { w = 4.3, z = -1.45, hex = 0xf0a95c, seam = shade(hex, 0.62), top = 3.7, wall = planks }: { w?: number; z?: number; hex?: number; seam?: number; top?: number; wall?: Wall } = {}) {
+  lit.at({ y: FLOOR, z }, () => { wall(lit, w, top - FLOOR, hex); lit.block(w - 0.1, top - FLOOR - 0.1, 0.06, seam, { y: (top - FLOOR) / 2, z: -0.05 }, 0.02); });
   lit.block(w, 0.14, -z + 0.05, shade(hex, 0.86), { y: FLOOR - 0.07, z: z / 2 }, 0.03);
 }
 
 /** Plank met spullen erop, losjes op een rij. */
-export function shelf(j: Joiner, f: Fit, w: number, things: readonly ((j: Joiner, f: Fit) => void)[], wood = WOOD) {
+export function shelf(j: Joiner, f: Fit, w: number, things: readonly Thing[], wood = WOOD) {
   j.at(f, () => {
     j.block(w, 0.08, 0.44, wood, { y: -0.04 }, 0.025);
     things.forEach((make, i) => make(j, { x: ((i + 0.5) / things.length - 0.5) * (w - 0.1), z: (i * 7 % 3 - 1) * 0.03, ry: (i * 5 % 4 - 1.5) * 0.14 }));
@@ -111,7 +121,7 @@ export function shelf(j: Joiner, f: Fit, w: number, things: readonly ((j: Joiner
 }
 
 // Klein spul voor op de planken: samen een volle winkel, elk stuk een paar vlakken.
-type Thing = (j: Joiner, f: Fit) => void;
+export type Thing = (j: Joiner, f: Fit) => void;
 /** Pot met een deksel. */
 export const jar = (hex: number, lid = WHITE, s = 1): Thing => (j, f) => j.turned([[0.1, 0], [0.15, 0.03], [0.165, 0.17], [0.12, 0.25], [0.13, 0.26], [0.13, 0.32], [0, 0.34]].map(([r, h]) => [r * s, h * s] as [number, number]), [shade(hex, 0.86), hex, hex, hex, lid, lid, lid], f, 12);
 /** Blik met een band eromheen. */

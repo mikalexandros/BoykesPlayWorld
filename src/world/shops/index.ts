@@ -42,14 +42,14 @@ export class Shop {
   constructor(readonly def: ShopDef, kit: Kit) {
     const [x, y, z] = def.at, place = kit.place(x, z, 5.5, { y: y + 2.5 }), root = this.group; root.position.set(x, y, z); root.rotation.y = def.yaw ?? 0;
     const bench = new Bench(kit, place, root), { chores, pace, deck, parts = [], run } = BUILD[def.id](bench), { body, light, text } = bench.build();
-    root.add(body, ...parts, this.sign = bench.gem); place.add(root); 
+    root.add(body, ...parts, this.sign = bench.gem); place.add(root);
     root.updateWorldMatrix(true, false); this.home = bench.home; this.door = root.localToWorld(new Vector3(...DOOR)); if (!deck) this.door.y = kit.terrain.height(this.door.x, this.door.z);
     this.boss = new Keeper(kit, def.keeper, root, chores, pace); this.keeper = this.boss.who; this.wares = new Wares(root); place.add(this.wares.group);
     // Van ver, en op de kaart, telt alleen de vorm.
     for (const m of [light, text, this.wares.labels]) root.add(place.detail(m, 60));
     // Hoe ver de camera weg is, weet alleen het tekenen zelf.
     const eye = new Vector3(); let near = false; body.onBeforeRender = (_gl, _scene, camera) => { near = eye.setFromMatrixPosition(camera.matrixWorld).distanceTo(this.home) < EARSHOT; };
-    place.animate((dt, time) => { run?.(time, near); this.boss.update(dt, time); this.wares.update(dt, time); });
+    place.animate((dt, time) => { run?.(time, near); this.wares.update(dt, time); this.boss.update(dt, time, this.wares.star); });
   }
 
   /** Midden van elk schoteltje in de wereld, van links naar rechts: daar horen de prijskaartjes onder. */

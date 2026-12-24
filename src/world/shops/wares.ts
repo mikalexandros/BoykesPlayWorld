@@ -79,6 +79,8 @@ interface Ware { id: ItemId; i: number; model: Group; at: number; /** Ligt er, w
 export class Wares {
   readonly group = new Group();
   private readonly tags = new Tags(); private list: Ware[] = []; private time = 0; private since = 0;
+  /** Het voorwerp dat nu de aandacht vraagt, op de hoogte waar een blik heen gaat. */
+  star: Vector3 | null = null;
   constructor(private readonly root: Object3D) {}
   get labels(): InstancedMesh { return this.tags.mesh; }
 
@@ -108,14 +110,14 @@ export class Wares {
 
   update(dt: number, time: number) {
     // De klok van deze uitstalling begint pas als hij in beeld is.
-    const calm = reducedMotion(); this.time = time; if (Number.isNaN(this.since)) this.since = time - (calm ? 9 : 0); const now = time - this.since, turn = Math.floor(now / SHOW); let busy = false;
+    const calm = reducedMotion(); this.time = time; if (Number.isNaN(this.since)) this.since = time - (calm ? 9 : 0); const now = time - this.since, turn = Math.floor(now / SHOW); let busy = false; this.star = null;
     for (const w of this.list) {
       if (w.state === 'weg') continue; const t = now - w.at, { model } = w; this.spot(w.i, A);
       if (w.state === 'terug') { const k = clamp(t / 0.26); if (k < 1) busy = true; this.fly(model, 1 - k); model.visible = k < 1; continue; }
-      busy = true; model.visible = t > 0; if (t < FLIGHT) { this.fly(model, clamp(t / FLIGHT)); continue; }
+      busy = true; model.visible = t > 0; if (t < FLIGHT) { this.fly(model, clamp(t / FLIGHT)); if (t > 0) this.star = LOOK.copy(A).setY(A.y - 0.8); continue; }
       if (!w.landed) { w.landed = true; this.tags.put(w.i, ITEMS.indexOf(itemInfo(w.id)), time); if (!calm) audio.play('pop', w.i / 3); }
       // Neerkomen veert na; daarna laat om de beurt één stuk zich even zien.
-      const land = t - FLIGHT, wave = calm ? 0 : Math.exp(-land * 7) * Math.cos(land * 21) * 0.26, h = calm || turn % 4 !== w.i || turn < 1 ? 0 : hop((now % SHOW) / 0.62);
+      const land = t - FLIGHT, wave = calm ? 0 : Math.exp(-land * 7) * Math.cos(land * 21) * 0.26, mine = !calm && turn > 0 && turn % 4 === w.i, h = mine ? hop((now % SHOW) / 0.62) : 0; if (mine && now % SHOW < 1.3) this.star = LOOK.copy(A).setY(A.y - 0.8);
       model.position.copy(A); model.position.y += Math.max(0, h) * 0.2; model.scale.set(1 + wave * 0.5 - h * 0.04, 1 - wave + h * 0.08, 1 + wave * 0.5 - h * 0.04); model.rotation.set(0, h * 0.35, 0);
     }
     if (!busy && this.list.length) this.empty(); this.tags.update(time, dt);
@@ -128,4 +130,4 @@ export class Wares {
 }
 /** Hupje: inzakken, omhoog, neerkomen. Onder nul is door de knieën. */
 const hop = (k: number) => (k >= 1 ? 0 : k < 0.22 ? -Math.sin(k / 0.22 * Math.PI) * 0.5 : k < 0.78 ? Math.sin((k - 0.22) / 0.56 * Math.PI) : -Math.sin((k - 0.78) / 0.22 * Math.PI) * 0.35);
-const A = new Vector3(), B = new Vector3(), T = new Object3D();
+const A = new Vector3(), B = new Vector3(), LOOK = new Vector3(), T = new Object3D();

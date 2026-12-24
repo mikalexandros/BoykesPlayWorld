@@ -5,7 +5,7 @@ import { MAT } from '../materials';
 import { pole, RED, shade, WHITE, WOOD, YELLOW } from '../props';
 import { TAU, V } from '../sculpt';
 import { Joiner, type Fit } from '../stationKit';
-import { canopy, counter, inside, jar, lamp, shelf, skin, STEP, tin, type Bench, type Works } from './front';
+import { blocks, canopy, counter, inside, jar, lamp, shelf, skin, STEP, tin, type Bench, type Thing, type Works } from './front';
 
 const CRIMSON = 0xd42f5c, PLUM = 0x8a5a8c, LAVA = 0xff8a2a, STEEL = 0xd7def2;
 
@@ -13,6 +13,9 @@ const CRIMSON = 0xd42f5c, PLUM = 0x8a5a8c, LAVA = 0xff8a2a, STEEL = 0xd7def2;
 function mitt(j: Joiner, f: Fit, hex: number) {
   const c = new Color(hex), d = new Color(shade(hex, 0.86)); j.at(f, () => { j.blob(V(0, -0.5, 0), [0.24, 0.32, 0.13], () => c, { n: 7, m: 12 }); j.blob(V(0.22, -0.38, 0), [0.1, 0.19, 0.1], () => d, { n: 5, m: 8 }); j.block(0.36, 0.17, 0.22, WHITE, { y: -0.17 }, 0.05, 1); j.block(0.04, 0.12, 0.04, WHITE, { y: -0.04 }, 0.01); });
 }
+
+/** Klosje garen. */
+const spool = (hex: number, s = 1): Thing => (j, f) => j.turned([[0.13, 0], [0.13, 0.05], [0.07, 0.06], [0.115, 0.09], [0.12, 0.17], [0.115, 0.25], [0.07, 0.28], [0.13, 0.29], [0.13, 0.34], [0, 0.34]].map(([r, h]) => [r * s, h * s] as [number, number]), [WOOD, WOOD, hex, hex, shade(hex, 1.12), hex, hex, WOOD, WOOD, shade(WOOD, 1.1)], f, 12);
 
 /** Lavasmidse op de laatste helling: een dikbuikige oven waar alles vers van de naald komt. De blaasbalg houdt het vuur aan. */
 export function naald(b: Bench): Works {
@@ -26,9 +29,14 @@ export function naald(b: Bench): Works {
       const hex = shade([PLUM, 0x7a4e80, 0x9b6a98][(i * 5 + r * 2) % 3], 0.94 + ((i * 7 + r) % 4) * 0.05), e = 0.05, f = 0.012; skin(j, [0, 1], [0, 1], 4, 4, (u, v) => { const p = belly(a0 + e + (a1 - a0 - 2 * e) * u, v0 + f + (v1 - v0 - 2 * f) * v), bulge = (q: number) => Math.max(0, Math.sin(q * Math.PI)) ** 0.35, out = bulge(u) * bulge(v) * 0.2; return p.add(V(Math.sin(mid) * out, out * v0 * 0.9, Math.cos(mid) * out)); }, hex);
     }
   });
-  inside(b, { hex: 0xff8a4c, w: 4.1 }); for (const s of [-1, 1]) j.block(0.42, 3.6, 0.6, shade(PLUM, 0.86), { x: s * 2.3, y: 1.8, z: -0.2 }, 0.12, 1.1);
-  shelf(lit, { y: 1.78, z: -1.2 }, 3.9, [tin(CRIMSON), jar(LAVA, YELLOW), tin(0x4a4f7a, YELLOW), jar(0xffd84a), tin(CRIMSON), jar(LAVA), tin(YELLOW, CRIMSON)]);
-  shelf(lit, { y: 2.52, z: -1.2 }, 3.7, [(o, f) => mitt(o, { ...f, y: 0.7 }, CRIMSON), jar(YELLOW), (o, f) => mitt(o, { ...f, y: 0.7 }, 0x1789e6), tin(LAVA), (o, f) => mitt(o, { ...f, y: 0.7 }, 0x35b45a)]);
+  inside(b, { hex: 0xe08a4a, seam: 0xff8a3c, w: 4.1, wall: blocks(7, 8, [0x8d5a90, 0x7b4c84, 0x9a689a, 0x84528a, 0x6f4479], 0.5, 0.045) });
+  const vault = (r: number, h: number) => [[r, 0] as const, ...Array.from({ length: 11 }, (_, i) => [Math.cos(i / 10 * Math.PI) * r, h - r + Math.sin(i / 10 * Math.PI) * r] as const), [-r, 0] as const];
+  lit.at({ x: -1.28, y: 1, z: -1.34 }, () => {
+    lit.slab(vault(0.74, 1.5), 0.16, 0xb98ab4, {}, 0.05); lit.slab(vault(0.55, 1.28), 0.2, 0x3a1c3c, {}, 0.02);
+    for (const [x, h, w, z, hex] of [[-0.24, 0.72, 0.3, 0.12, 0xf2542d], [0.22, 0.86, 0.34, 0.12, 0xf2542d], [0, 1, 0.36, 0.13, LAVA], [-0.12, 0.62, 0.24, 0.16, 0xffc23a], [0.14, 0.56, 0.22, 0.16, 0xffc23a], [0.02, 0.34, 0.2, 0.18, 0xfff0b0]]) lit.blade(V(x, 0.02, z), V(x * 0.3, 1, 0), V(0, 0, 1), h, w, () => new Color(hex), { n: 5, bend: x > 0 ? 0.25 : -0.25, round: 0.5, taper: 0.1, flat: true });
+  }); for (const s of [-1, 1]) j.block(0.42, 3.6, 0.6, shade(PLUM, 0.86), { x: s * 2.3, y: 1.8, z: -0.2 }, 0.12, 1.1);
+  shelf(lit, { x: 0.78, y: 1.78, z: -1.2 }, 2.4, [spool(CRIMSON), spool(0x1789e6, 1.2), jar(0xffd84a), spool(0x35b45a), spool(YELLOW, 1.15)]);
+  shelf(lit, { x: 0.78, y: 2.6, z: -1.2 }, 2.4, [tin(LAVA, YELLOW), spool(WHITE), jar(LAVA), spool(0x7a5be0)]);
   counter(j, { hex: CRIMSON, wood: 0xdca061, front: shade(PLUM, 0.95) }); canopy(lit, CRIMSON); for (const s of [-1, 1]) pole(j, 2.5, { x: s * 2.2, y: STEP, z: 0.8 }, 0.09, WHITE); lamp(b, { x: 2.52, y: 2.86, z: 0.86 }, YELLOW); mitt(j, { x: -2.5, y: 2.9, z: 0.95, ry: 0.2 }, CRIMSON); mitt(j, { x: -2.56, y: 2.84, z: 0.72, ry: 0.5, rz: 0.1 }, CRIMSON);
   b.gem.position.set(-0.5, 5.12, -0.75);
   // Schoorsteen met een gloeiende mond
