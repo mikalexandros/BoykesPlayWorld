@@ -29,7 +29,7 @@ const breathe = () => new Promise((r) => setTimeout(r, 0));
 /** Laat `seconds` speeltijd voorbijgaan zonder te tekenen, en tekent daarna één beeld. */
 async function advance(seconds: number, fps = 30) {
   for (let i = 0, n = Math.round(seconds * fps); i < n; i++) { engine.frame(1 / fps); await Promise.resolve(); if (i % 30 === 0) await breathe(); }
-  await breathe(); engine.render(); await breathe();
+  await breathe(); engine.draw(); await breathe();
 }
 /** Ga door tot een fase begint, bijvoorbeeld 'play' of 'outro'. */
 async function until(phase: string, limit = 200) { for (let t = 0; run.phase !== phase && t < limit; t += 0.1) await advance(0.1); }

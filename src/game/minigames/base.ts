@@ -1,4 +1,5 @@
 import { makeRandom } from '../../core/rng';
+import { fromRanking, type MiniResult } from '../minigame-rules';
 import type { MiniId } from './list';
 
 /** Moment waarop beeld en geluid reageren. `seat` = plek in de minigame, of -1 voor iedereen. */
@@ -45,10 +46,12 @@ export abstract class MiniGame {
     for (let left = Math.min(dt, 0.5); left > 1e-6 && !this.done;) { const h = Math.min(left, 1 / 60); this.time += h; this.step(h); left -= h; }
   }
 
-  /** Plekken van winnaar naar laatste. Bij gelijke stand wint wie aan het rad draaide. */
+  /** Plekken van winnaar naar laatste. Bij gelijke stand staat wie aan het rad draaide voorop. */
   ranking(): number[] {
     return Array.from({ length: this.seats }, (_, i) => i).sort((a, b) => this.score(b) - this.score(a) || a - b);
   }
+  /** De uitslag. Wie even goed was, deelt een plaats. */
+  result(): MiniResult { return fromRanking(this.ranking(), (a, b) => this.score(a) - this.score(b) < 1e-3); }
 
   protected cue(kind: MiniCue['kind'], seat: number, value = 0) { this.cues.push({ kind, seat, value }); }
   /** Alles wat er sinds de vorige keer gebeurde. */

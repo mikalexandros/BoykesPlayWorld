@@ -9,6 +9,8 @@ interface BalloonOptions {
   z?: number;
   /** Dikte naar achteren, met dichte achterkant. Weglaten = alleen de bolle voorkant. */
   depth?: number;
+  /** Vlakke plaat: de rand rondt af op afstand van de omtrek, zonder vlies. Scheelt rekentijd. */
+  flat?: boolean;
 }
 
 /**
@@ -40,7 +42,8 @@ export function balloon(shapes: Shape[], o: BalloonOptions): BufferGeometry {
   /** Factor waarmee de waarde net buiten de omtrek volgt uit die net erbinnen. */
   const ghost = (c: number, n: number) => { const t = Math.max(0.12, s[c] / (s[c] - s[n])); return (t - 1) / t; };
   const near = [1, -1, w, -w];
-  for (let pass = 0; pass < 90; pass++) for (let c = w; c < w * (hh - 1); c++) if (s[c] > 0) {
+  if (o.flat) for (let c = 0; c < s.length; c++) u[c] = Math.max(0, s[c]) ** 2 / 2;
+  else for (let pass = 0; pass < 90; pass++) for (let c = w; c < w * (hh - 1); c++) if (s[c] > 0) {
     let sum = step * step, k = 4;
     for (const n of near) if (s[c + n] > 0) sum += u[c + n]; else k -= ghost(c, c + n);
     u[c] += 1.8 * (sum / k - u[c]);

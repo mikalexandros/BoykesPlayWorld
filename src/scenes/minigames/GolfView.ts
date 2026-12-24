@@ -12,8 +12,9 @@ import { GLSL_NOISE, shared } from '../../world/materials';
 import { blend, GOLD, orb, PORCELAIN, ring, skin, TAU, type V3 } from '../../world/models/craft';
 import { PAL } from '../../world/palette';
 import { SHAPE } from '../Particles';
-import { buoy, colorRing, foam, frame, islet, model, once, pearlString, release, splash, spotlight, Wildlife } from './lagoon';
-import { ARENA, type MiniStage, type MiniView } from './view';
+import { buoy, colorRing, foam, islet, model, once, pearlString, release, splash, Wildlife } from './lagoon';
+import { frame } from './stage';
+import { ARENA, type MiniStage, type MiniView, type Room } from './view';
 
 /** Afstand waarover een golf aanrolt, waar hij na de spelers uitvloeit, en de hoogte van zijn kam. */
 const REACH = 27, FADE = [3.2, 6.8] as const, CREST = 1.3;
@@ -126,16 +127,16 @@ interface Spot { x: number; air: number | null; raft: Group; ring: Mesh; dip: nu
 
 /** Golven rollen van achteren onder de schelpvlotten door; wie blijft staan, dobbert daarna in een zwemband. */
 export class GolfView implements MiniView {
-  readonly group = new Group();
+  readonly group = new Group(); readonly light = 'dag';
   private cam: Pose = { pos: new Vector3(), look: new Vector3() };
-  private points: V3[]; private framed = 0;
+  private points: V3[]; private framed: Room | null = null;
   private spots: Spot[] = []; private waves: { mesh: Mesh<BufferGeometry, ShaderMaterial>; z: number; k: number; index: number }[] = [];
   private buoys: { o: Mesh; x: number; z: number; rung: number }[] = []; private wildlife: Wildlife;
   /** Eigen klok: het spel staat stil bij de winnaar, maar de zee rolt nog uit. */
   private clock = 0; private ended = 0; private at = new Vector3();
 
   constructor(private s: MiniStage<Golf>) {
-    const { game, actors, fx } = s, n = game.seats, tall = s.engine.camera.aspect < 0.9, gap = tall ? 2.6 : n > 2 ? 2.75 : 3.5, half = (n - 1) / 2 * gap, edge = half + (tall ? 1.8 : 2.15), wide = edge + 2.4;
+    const { game, actors, fx, crowd } = s, n = game.seats, tall = s.engine.camera.aspect < 0.9, gap = tall ? 2.6 : n > 2 ? 2.75 : 3.5, half = (n - 1) / 2 * gap, edge = half + (tall ? 1.8 : 2.15), wide = edge + 2.4;
     this.group.position.copy(ARENA);
     this.points = [[-edge - 0.35, 0, 0], [edge + 0.35, 0, 0], [-half, -0.4, SWIM + 0.8], [half, 0.2, -13], [0, 4.6, 0]];
     actors.forEach((a, i) => {
@@ -154,28 +155,31 @@ export class GolfView implements MiniView {
       const o = model(buoy(), PORCELAIN, [side * edge, 0, z], 0, i < 2 ? 1.1 : tall ? 0.72 : 0.95); this.group.add(o); this.buoys.push({ o, x: side * edge, z, rung: -1 });
     }
     this.group.add(model(pearlString(-edge + 0.6, edge - 0.6), PORCELAIN, [0, 0, 0], 0, 1, false));
-    // Twee eilandjes in de verte omlijsten de baan zonder hem te raken
+    // Twee eilandjes met publiek omlijsten de baan zonder hem te raken
     const far: [number, number, number, number][] = [[-wide - 5.5, -17, 3.1, 11], [wide + 6, -20, 3.4, 14]];
     far.forEach(([x, z, r, seed], i) => {
       const o = islet(seed, r, 0.9); o.position.set(x, 0, z);
       o.add(model(once(`golfpalm${i}`, () => palm(4.6 + i, i ? -1.2 : 1.3, 31 + i)), FLORA, [i ? 0.4 : -0.3, 0.7, -0.5])); this.group.add(o);
+      crowd.row([x - r * 0.55, 0.78, z + r * 0.36], [x + r * 0.55, 0.78, z + r * 0.36], 4, i ? ['pinguin', 'krab'] : ['krab', 'kokko', 'pinguin']);
     });
     this.group.add(foam([...this.spots.map((p): [number, number, number, number] => [p.x, 0, 1.28, 0.42]), ...this.buoys.map((b): [number, number, number, number] => [b.x, b.z, 0.55, 0.36]), ...far.map(([x, z, r]): [number, number, number, number] => [x, z, r * 1.02, 0.8])]));
     this.wildlife = new Wildlife(wide, 6.5, fx); this.group.add(this.wildlife);
-    this.pose();
   }
 
   /** Van iets hogerop zie je de golven over de volle lengte aankomen; op een staand scherm is daar meer ruimte voor. */
   pose() {
-    const { camera } = this.s.engine, tall = camera.aspect < 0.9, first = this.winner(), key = innerWidth * 1e4 + innerHeight + (first + 1) / 10;
-    if (key === this.framed) return this.cam;
-    this.framed = key;
+    const { camera } = this.s.engine, tall = camera.aspect < 0.9, room = this.s.room();
+    if (room === this.framed) return this.cam;
+    this.framed = room;
     this.points[3][2] = tall ? -REACH * 0.8 : -12; this.points[4][1] = tall ? 4.2 : 4.5;
-    if (first >= 0) return spotlight(this.cam, this.s.engine, [this.spots[first].x, DECK, 0], 0.24);
-    return frame(this.cam, camera, this.points, tall ? 0.4 : 0.36, { low: tall ? 0.8 : 0.5 });
+    return frame(camera, this.points, tall ? 0.4 : 0.36, { ...room, low: tall ? 0.8 : 0.5 }, this.cam);
   }
 
-  private winner() { const { game, actors } = this.s; return game.done ? actors.findIndex((a) => a.mood === 'cheer') : -1; }
+  /** Het aantal golven dat iemand droog doorkwam. */
+  score(seat: number) { const { game } = this.s, out = game.outAt[seat]; return out === null ? { points: game.passed } : { points: game.waves.findIndex((w) => w.at >= out), out: true, note: 'nat!' }; }
+  board() { const { passed } = this.s.game; return { label: `Golf ${passed + 1}` }; }
+  tension() { return Math.min(1, this.s.game.passed / 22); }
+  finish(winners: readonly number[]) { this.s.shot.winner(winners, { pitch: 0.24 }); }
 
   /** Hoogte van het water op diepte `z` door alle golven samen. */
   private swell(z: number) { let h = 0; for (const w of this.waves) if (w.k > 0) h = Math.max(h, w.k * Math.exp(-(((z - w.z + 0.75) / 1.25) ** 2))); return h; }
@@ -190,7 +194,6 @@ export class GolfView implements MiniView {
 
   update(dt: number, time: number) {
     const { game, actors, fx } = this.s;
-    this.pose();
     if (game.done) { this.ended ||= game.time; this.clock += dt; } else this.clock = game.time;
     for (const w of this.waves) { w.k = 0; w.mesh.visible = false; }
     for (let i = Math.max(0, game.passed - 3), end = Math.min(game.waves.length, game.passed + 4); i < end; i++) {
@@ -243,9 +246,9 @@ export class GolfView implements MiniView {
   }
 
   cue({ kind, seat }: MiniCue) {
-    const { actors, fx } = this.s, a = actors[seat];
+    const { actors, crowd, fx } = this.s, a = actors[seat];
     if (kind === 'jump') { a.bump(-3); this.spots[seat].speed -= 0.8; }
-    if (kind === 'out') void this.tumble(seat);
+    if (kind === 'out') { crowd.react('gasp', a.position); void this.tumble(seat); }
     if (kind === 'clear') fx.burst(this.at.set(a.position.x, 1.1, a.position.z), [PAL.lagoon[2], PAL.pearl, PAL.gold[2]], { count: 8, speed: 2.6, up: 3, size: 0.3, life: 0.55, gravity: 7, spread: 0.6, shapes: [SHAPE.pearl, SHAPE.glint, SHAPE.bubble] });
   }
 

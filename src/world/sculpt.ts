@@ -40,8 +40,8 @@ export class Sculpt {
 
   triangle(a: number, b: number, c: number) { this.idx.push(a, b, c); }
 
-  /** Verbind twee rijen van `m` punten. */
-  private rows(a: number, b: number, m: number, closed = false) {
+  /** Verbindt twee rijen van `m` punten; gesloten rijen sluiten rondom. */
+  strip(a: number, b: number, m: number, closed = false) {
     for (let j = 0; j < (closed ? m : m - 1); j++) { const k = (j + 1) % m; this.idx.push(a + j, b + j, a + k, a + k, b + j, b + k); }
   }
 
@@ -63,7 +63,7 @@ export class Sculpt {
         const v = this.vertex(p.clone().addScaledVector(q, r), q.clone().addScaledVector(d, -slope).normalize(), c, s);
         if (!j) first = v;
       }
-      if (last >= 0) this.rows(last, first, m, true);
+      if (last >= 0) this.strip(last, first, m, true);
       last = first;
     }
   }
@@ -90,7 +90,7 @@ export class Sculpt {
         const v = this.vertex(p, nrm, paint(1 - f / Math.PI, p), o.sway ?? 0);
         if (!j) first = v;
       }
-      if (last >= 0) this.rows(last, first, m, true);
+      if (last >= 0) this.strip(last, first, m, true);
       last = first;
     }
   }
@@ -112,16 +112,9 @@ export class Sculpt {
         const v = this.vertex(q, nn, k.vein && Math.abs(x) < 0.06 ? k.vein : k.flat || x ? c : c.clone().multiplyScalar(1.08), s);
         if (first < 0) first = v;
       }
-      if (last >= 0) this.rows(last, first, cols.length);
+      if (last >= 0) this.strip(last, first, cols.length);
       last = first;
     }
-  }
-
-  /** Klein rond blaadje van zes driehoeken, voor kronen en slierten. */
-  dab(p: Vector3, n: Vector3, d: Vector3, size: number, c: Color, light: Vector3, sway = 0) {
-    const dir = d.clone().addScaledVector(n, -d.dot(n)).normalize(), side = dir.clone().cross(n), base = this.sw.length, w = [0.07, 0.35, 0.47, 0.26];
-    for (const [i, t] of [0, 0.32, 0.72, 1].entries()) for (const s of [-1, 1]) this.vertex(p.clone().addScaledVector(dir, t * size).addScaledVector(side, s * w[i] * size).addScaledVector(n, (t * 0.1 + 0.05) * size), light, c, sway);
-    for (let i = 0; i < 6; i += 2) this.idx.push(base + i, base + i + 1, base + i + 2, base + i + 1, base + i + 3, base + i + 2);
   }
 
   /** Gedraaide vorm om een vrije as: hoeden, klokken, druppels. `scallop` golft de omtrek. */
@@ -137,7 +130,7 @@ export class Sculpt {
         const v = this.vertex(p, out.multiplyScalar(dh / len).addScaledVector(y, -dr / len).normalize(), paint(i / (n - 1), p), sway);
         if (!j) first = v;
       }
-      if (last >= 0) this.rows(last, first, m, true);
+      if (last >= 0) this.strip(last, first, m, true);
       last = first;
     }
   }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { makeRandom } from '../src/core/rng';
 import { botCommand } from '../src/game/ai';
 import { Match } from '../src/game/match';
-import { fromRanking, isBig, type AnyGame, type GameId } from '../src/game/minigame-rules';
+import { isBig, type AnyGame, type GameId } from '../src/game/minigame-rules';
 import { simulateMini } from '../src/game/minigames';
 import { BalancePanicSim } from '../src/minigames/balance-panic/sim';
 import { BalloonPanicSim } from '../src/minigames/balloon-panic/sim';
@@ -25,7 +25,7 @@ describe('hele race met de echte minigames', () => {
         if (m.state.phase !== 'minigame' || !mini) { m.dispatch(botCommand(m, random)); continue; }
         const { game, mode, teams, players, prize } = mini, before = m.state.players.map((p) => p.tile);
         played.add(game); modes.add(mode);
-        const result = isBig(game) ? runToEnd(new SIMS[game]({ seed: mini.seed, mode, teams, bots: teams.map(() => 0.7) })) : fromRanking(simulateMini(game, players, mini.seed, random).map((p) => players.indexOf(p)));
+        const result = isBig(game) ? runToEnd(new SIMS[game]({ seed: mini.seed, mode, teams, bots: teams.map(() => 0.7) })) : simulateMini(game, players.length, mini.seed, random);
         for (const s of result.seats) { expect(s.score).toBeGreaterThanOrEqual(0); expect(s.score).toBeLessThanOrEqual(1000); expect(Number.isInteger(s.score)).toBe(true); }
         const [placed, ...rest] = m.dispatch({ type: 'result', player, result });
         if (placed.type !== 'placed') throw new Error('geen uitslag');

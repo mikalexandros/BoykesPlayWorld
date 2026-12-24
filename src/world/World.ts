@@ -1,18 +1,25 @@
-import { DirectionalLight, Fog, HemisphereLight, Scene, Vector3 } from 'three';
+import { DirectionalLight, Fog, HemisphereLight, Scene, Vector3, type PerspectiveCamera } from 'three';
 import { buildAmbience } from './ambience';
 import { buildBridges } from './bridges';
 import { buildCave } from './cave';
-import { buildFinish } from './finish';
+import { Daylight } from './daylight';
+import { buildFinish, type Finish } from './finish';
+import { Gems } from './gems';
 import { buildWorldMap, type WorldMap } from './islandMap';
 import { Kit } from './kit';
 import { buildLandmarks } from './landmarks';
+import type { Life } from './life';
+import { emotes } from './life/emotes';
 import { shared } from './materials';
+import { buildPlaces } from './places';
 import { buildScatter } from './scatter';
 import { buildSetPieces } from './setpieces';
+import { buildShops, type Shop } from './shops';
 import { Sky } from './sky';
 import { Terrain } from './terrain';
 import { buildTiles } from './tiles';
-import { FOG, makeSea } from './water';
+import { Train } from './train';
+import { makeSea } from './water';
 
 export { STAGE } from './kit';
 
@@ -20,10 +27,18 @@ export class World {
   readonly scene = new Scene();
   readonly map: WorldMap;
   readonly terrain: Terrain;
-  readonly sun = new DirectionalLight(0xffe0b4, 2.95);
-  /** 0 = volle zon, 1 = schemer (in de grot). */
-  dim = 0;
-  private hemi = new HemisphereLight(0xcfd4ff, 0xe0a8d8, 1.65);
+  readonly sun = new DirectionalLight();
+  private hemi = new HemisphereLight();
+  /** Moment van de dag. */
+  readonly light: Daylight;
+  /** De bewoners. */
+  readonly life: Life;
+  /** De winkeltjes langs het pad, op id. */
+  readonly shops: ReadonlyMap<string, Shop>;
+  readonly gems: Gems;
+  readonly train: Train;
+  /** Het feesttheater op de top. */
+  readonly finish: Finish;
   private sky = new Sky();
   private kit: Kit;
 
@@ -31,37 +46,44 @@ export class World {
     this.map = buildWorldMap();
     this.terrain = new Terrain(this.map);
     const { scene } = this, h = (x: number, z: number) => this.terrain.height(x, z);
-    scene.fog = new Fog(FOG, 95, 400);
+    scene.fog = new Fog(0xffffff, 80, 440);
+    this.light = new Daylight(this.sun, this.hemi, scene);
     scene.add(this.hemi, this.sun, this.sun.target, this.sky);
     this.sun.castShadow = true;
-    const cam = this.sun.shadow.camera;
-    cam.left = cam.bottom = -36; cam.right = cam.top = 36; cam.near = 1; cam.far = 170;
-    this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.05;
+    this.sun.shadow.bias = -0.0006;
 
     scene.add(this.terrain.mesh, makeSea(this.terrain.depthMap), buildBridges(this.map, h), buildScatter(this.terrain));
-    this.kit = new Kit(scene, this.map, this.terrain);
-    for (const build of [buildTiles, buildCave, buildLandmarks, buildFinish, buildSetPieces, buildAmbience]) build(this.kit);
+    this.kit = new Kit(scene, this.map, this.terrain, this.light); this.life = this.kit.life; scene.add(emotes.group);
+    this.setOverview(false);
+    for (const build of [buildTiles, buildCave, buildLandmarks, buildSetPieces, buildAmbience, buildPlaces]) build(this.kit);
+    this.shops = buildShops(this.kit); this.gems = new Gems(scene, this.map); this.train = new Train(this.kit); this.finish = buildFinish(this.kit);
   }
 
   tilePos(id: number) { return this.map.positions[id].clone().setY(this.map.positions[id].y + 0.24); }
 
   /** Kaartweergave: groter schaduwbereik zodat de hele archipel is belicht. */
   setOverview(on: boolean) {
-    const c = this.sun.shadow.camera, r = on ? 105 : 36;
-    c.left = c.bottom = -r; c.right = c.top = r; c.far = on ? 260 : 170;
+    const c = this.sun.shadow.camera, r = this.range = on ? 105 : 36;
+    this.kit.wide = on;
+    c.left = c.bottom = -r; c.right = c.top = r; c.near = 1; c.far = on ? 330 : 190;
+    // Net genoeg afstand voor de zachte rand: zo tekent een klif geen strepen op zichzelf.
+    this.sun.shadow.normalBias = r * 0.0034;
     c.updateProjectionMatrix();
-    this.reach = on ? 1.7 : 1;
   }
-  private reach = 1;
+  private range = 36;
+  private right = new Vector3(); private up = new Vector3();
 
   /** `focus` stuurt de schaduwkaart mee met de camera. */
-  update(dt: number, time: number, focus: Vector3) {
+  update(dt: number, time: number, focus: Vector3, camera: PerspectiveCamera) {
     shared.uTime.value = time;
-    this.sun.intensity = 2.95 - this.dim * 1.5; this.hemi.intensity = 1.65 - this.dim * 0.3;
-    this.sky.update(time);
-    for (const fn of this.kit.animations) fn(dt, time);
-    const snap = 2, x = Math.round(focus.x / snap) * snap, z = Math.round(focus.z / snap) * snap;
-    this.sun.target.position.set(x, focus.y, z);
-    this.sun.position.set(x - 46 * this.reach, focus.y + 56 * this.reach, z + 24 * this.reach);
+    this.light.update(dt); this.life.update(dt, time, camera); emotes.update(dt, camera); this.gems.update(dt, time);
+    this.sky.update(time, camera);
+    this.kit.update(dt, time, camera);
+    // De schaduwkaart verspringt in hele beeldpunten, gemeten in het vlak van het licht: dan trillen de randen niet als de camera beweegt.
+    const { beam } = this.light, { right, up, sun } = this, texel = this.range * 2 / sun.shadow.mapSize.x;
+    right.set(beam.z, 0, -beam.x).normalize(); up.crossVectors(beam, right);
+    const x = Math.round(focus.dot(right) / texel) * texel, y = Math.round(focus.dot(up) / texel) * texel;
+    sun.target.position.copy(right).multiplyScalar(x).addScaledVector(up, y).addScaledVector(beam, focus.dot(beam));
+    sun.position.copy(sun.target.position).addScaledVector(beam, this.range > 36 ? 165 : 95);
   }
 }

@@ -1,12 +1,18 @@
 import type { CharacterDef } from '../characters/roster';
 import { audio } from '../core/audio';
 import { reducedMotion } from '../core/settings';
+import { gemCount, itemInfo, type ItemId } from '../game/items';
+import type { GoodsIcons } from '../world/goods';
 import { button, h, panel, svg } from './dom';
 import type { Portraits } from './screens';
+import { bagRow, counter, gemTag, itemCard, type BagItem, type Counter } from './shop';
 
-export interface RouteOption { to: number; name: string; hint: string; steps: number; color: string }
+export interface RouteOption { to: number; name: string; hint: string; steps: number; /** Gems die er groeien, en of er een winkel aan ligt. */ gems: number; shop: boolean; color: string }
 export interface Result { def: CharacterDef; name: string; human: boolean; left: number; spins: number }
-export interface Contender { player: number; def: CharacterDef; name: string; left: number }
+/** Iemand om uit te kiezen. `note` is de regel onder de naam, `loot` wat er in de tas zit. */
+export interface Contender { player: number; def: CharacterDef; name: string; note: string; loot?: readonly ItemId[] }
+/** Keuze aan het begin van een beurt: draaien, of eerst een voorwerp gebruiken. */
+export type TurnChoice = { item: ItemId; target?: number; steps?: number } | null;
 
 /** Kroontje van bladgoud met parels, voor de winnaar. */
 export const CROWN = `<defs><linearGradient id="kr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b4"/><stop offset="1" stop-color="#eda236"/></linearGradient></defs>
@@ -60,7 +66,7 @@ export const dots = () => h('span', { class: 'dots', 'aria-hidden': 'true' }, h(
 /** In-game overlay. Weet niets van spelregels: krijgt alleen kant-en-klare waarden. */
 export class Hud {
   readonly root: HTMLElement;
-  private cards: { el: HTMLElement; left: HTMLElement; track: HTMLElement; rank: HTMLElement; bot: HTMLElement }[];
+  private cards: { el: HTMLElement; left: HTMLElement; track: HTMLElement; rank: HTMLElement; bot: HTMLElement; purse: HTMLElement }[];
   private toast = h('div', { class: 'toast', role: 'status' });
   private action = h('div', { class: 'action' });
   private count = h('div', { class: 'count', 'aria-hidden': 'true' });
@@ -73,10 +79,10 @@ export class Hud {
   /** Er staat een vraag open: het spel wacht. */
   paused = false;
 
-  constructor(players: { def: CharacterDef; name: string; human: boolean }[], private portraits: Portraits, cb: { map: () => void; leave: () => void }) {
+  constructor(players: { def: CharacterDef; name: string; human: boolean }[], private portraits: Portraits, private icons: GoodsIcons, cb: { map: () => void; leave: () => void }) {
     this.cards = players.map(({ def, name, human }) => {
-      const left = h('b', {}), track = h('small', {}, left), rank = h('i', {}), bot = h('em', {}, human ? '' : 'bot');
-      return { left, track, rank, bot, el: h('div', { class: 'pcard', style: `--c:${def.color};${fit(name)}` }, h('span', { class: 'pface' }, h('img', { src: portraits[def.id], alt: '' }), bot), h('div', {}, h('span', {}, name), track), rank) };
+      const left = h('b', {}), track = h('small', {}, left), rank = h('i', {}), bot = h('em', {}, human ? '' : 'bot'), purse = h('div', { class: 'purse' });
+      return { left, track, rank, bot, purse, el: h('div', { class: 'pcard', style: `--c:${def.color};${fit(name)}` }, h('span', { class: 'pface' }, h('img', { src: portraits[def.id], alt: '' }), bot), h('div', {}, h('span', {}, name), track), rank, purse) };
     });
     this.markers = players.map(({ def }) => h('div', { class: 'marker', style: `--c:${def.color}`, 'aria-hidden': 'true' }, h('img', { src: portraits[def.id], alt: '' })));
     this.mapBtn = button('', cb.map, 'small', { 'aria-pressed': 'false' }); this.mapBtn.append(icon('map'), h('span', {}, 'Kaart'));
@@ -88,7 +94,7 @@ export class Hud {
   setMap(on: boolean) { this.mapBtn.setAttribute('aria-pressed', String(on)); this.mapBtn.replaceChildren(icon(on ? 'back' : 'map'), h('span', {}, on ? 'Terug' : 'Kaart')); this.root.classList.toggle('mapmode', on); if (!on && !this.paused) this.refocus(); }
 
   /** Terug naar de vraag die openstaat, zodat spatie weer aan het rad draait. */
-  private refocus(otherwise?: HTMLElement | null) { (this.action.querySelector<HTMLElement>('button:not(:disabled)') ?? otherwise)?.focus({ preventScroll: true }); }
+  private refocus(otherwise?: HTMLElement | null) { (this.action.querySelector<HTMLElement>('[data-first], button:not(:disabled)') ?? otherwise)?.focus({ preventScroll: true }); }
 
   setPlayers(active: number, left: number[]) {
     this.active = active; this.whole ||= Math.max(...left);
@@ -99,6 +105,11 @@ export class Hud {
       const rank = 1 + left.filter((l) => l < left[i]).length;
       c.rank.textContent = `${rank}e`; c.rank.dataset.rank = String(rank);
     });
+  }
+
+  /** Gems en tas van een speler, zoals ze nu in beeld horen. */
+  setPurse(player: number, gems: number, bag: readonly ItemId[]) {
+    this.cards[player].purse.replaceChildren(gemTag(this.icons, gems), ...bag.map((id) => h('img', { class: 'good', src: this.icons[id], alt: itemInfo(id).name })));
   }
 
   /** Melding boven in beeld. Op de kaart blijft die weg, behalve als hij vertelt wat er daar beweegt (`map`). */
@@ -132,18 +143,53 @@ export class Hud {
   /** Sluit 'Race verlaten?' als dat openstaat. */
   dismiss: (() => void) | null = null;
 
-  private ask(...nodes: HTMLElement[]) { this.action.replaceChildren(...nodes); this.action.classList.add('on'); if (!this.paused) (nodes[0].matches('button') ? nodes[0] : nodes[0].querySelector<HTMLElement>('button:not(:disabled)'))?.focus({ preventScroll: true }); }
+  private ask(...nodes: HTMLElement[]) { this.action.replaceChildren(...nodes); this.action.classList.add('on'); if (!this.paused) (nodes[0].matches('button') ? nodes[0] : nodes[0].querySelector<HTMLElement>('[data-first], button:not(:disabled)'))?.focus({ preventScroll: true }); }
   clear() { this.action.classList.remove('on'); this.action.replaceChildren(); }
 
   /** Een bot heeft de plek van een speler overgenomen. */
   becomeBot(player: number) { this.cards[player].bot.textContent = 'bot'; }
 
   /** Grote knop onderin: aan het rad draaien of gooien. */
-  waitPress(label: string): Promise<void> {
+  private press(label: string, done: () => void) {
+    const b = button('', () => { this.clear(); done(); }, 'primary roll', { style: fit(label) });
+    b.append(icon(label.startsWith('Draai') ? 'wheel' : 'die'), h('span', {}, label));
+    return b;
+  }
+  waitPress(label: string): Promise<void> { return new Promise((done) => this.ask(this.press(label, done))); }
+
+  /** Begin van een beurt: draaien, of eerst iets uit de tas. `rivals` geeft per voorwerp wie je ermee kunt pakken. */
+  waitTurn(label: string, bag: BagItem[], rivals: (id: ItemId) => Contender[]): Promise<TurnChoice> {
     return new Promise((done) => {
-      const b = button('', () => { this.clear(); done(); }, 'primary roll', { style: fit(label) });
-      b.append(icon(label.startsWith('Draai') ? 'wheel' : 'die'), h('span', {}, label));
-      this.ask(b);
+      const choose = (c: TurnChoice) => { audio.play('click'); this.clear(); done(c); };
+      const open = (id: ItemId) => {
+        const { ask, off } = itemInfo(id);
+        if (!bag.some((b) => b.id === id && b.usable)) return this.ask(itemCard(this.icons, id, off ?? '', [], start));
+        this.ask(itemCard(this.icons, id, id === 'slinger' ? 'In plaats van draaien.' : 'Daarna draai je gewoon.', ask === 'getal' ? [1, 2, 3, 4, 5].map((n) => button(String(n), () => choose({ item: id, steps: n }), 'small number'))
+          : ask === 'speler' ? rivals(id).map((c) => h('button', { type: 'button', class: 'target', style: `--c:${c.def.color}`, onclick: () => choose({ item: id, target: c.player }) }, h('img', { src: this.portraits[c.def.id], alt: '' }), h('span', {}, h('strong', {}, c.name), h('small', {}, c.note, ...(c.loot ?? []).map((i) => h('img', { class: 'good', src: this.icons[i], alt: itemInfo(i).name }))))))
+          : [button('Gebruik', () => choose({ item: id }), 'primary')], start));
+      };
+      const start = () => this.ask(h('div', { class: 'turn' }, this.press(label, () => done(null)), bag.length ? bagRow(this.icons, bag, open) : null));
+      start();
+    });
+  }
+
+  /**
+   * In de winkel: iets kopen, of niets en weer verder. Kopen gaat in twee tikken, en pas als er even niet getikt is:
+   * wie nog op de draaiknop stond te hameren, staat anders meteen weer buiten of heeft iets gekocht.
+   */
+  waitShop(c: Counter): Promise<ItemId | null> {
+    return new Promise((done) => {
+      let since = performance.now(), calm = false;
+      const rest = () => { const now = performance.now(); calm ||= now - since > 700; since = now; return calm; };
+      const leave = (id: ItemId | null) => { audio.play('click'); this.clear(); done(id); };
+      const look = (id: ItemId) => {
+        const shown = performance.now(), { price } = itemInfo(id);
+        audio.play('click');
+        this.ask(itemCard(this.icons, id, c.bag.includes(id) ? 'Je hebt er al een in je tas.' : '', [button(`Koop voor ${price} gems`, () => { if (performance.now() - shown > 350) leave(id); }, 'primary buy')], shelf));
+        this.action.querySelector<HTMLElement>('[data-back]')?.focus({ preventScroll: true });
+      };
+      const shelf = () => this.ask(counter(this.icons, c, (id) => { if (rest()) { if (id) look(id); else leave(null); } }));
+      shelf();
     });
   }
   /** Iemand op een ander apparaat is aan zet. Staan er al schelpen in beeld, dan vertellen die genoeg. */
@@ -156,7 +202,7 @@ export class Hud {
   waitOpponent(list: Contender[]): Promise<number> {
     return new Promise((done) => this.ask(h('div', { class: 'rivals' }, h('p', { class: 'asks' }, h('span', { class: 'medal' }, this.cards[this.active].el.querySelector('img')!.cloneNode()), versus(), h('span', {}, h('strong', {}, 'Duel!'), ' Wie daag je uit?')),
       ...list.map((c, i) => h('button', { type: 'button', class: 'rival', style: `--c:${c.def.color};--i:${i};${fit(c.name)}`, onclick: () => { audio.play('click'); this.clear(); done(c.player); } },
-        h('span', { class: 'medal' }, h('img', { src: this.portraits[c.def.id], alt: '' })), h('strong', {}, c.name), h('small', {}, `nog ${c.left}`))))));
+        h('span', { class: 'medal' }, h('img', { src: this.portraits[c.def.id], alt: '' })), h('strong', {}, c.name), h('small', {}, c.note))))));
   }
 
   private shells: HTMLButtonElement[] = [];
@@ -172,14 +218,14 @@ export class Hud {
   keepShells() { this.ask(h('div', { class: 'treasure kept' }, h('p', { class: 'asks' }, 'En erin zit…'), ...this.shells)); }
   /** De gekozen schelp gaat open; daarna laten de andere twee zien wat erin zat. */
   revealShells(shell: number, values: number[]) {
-    this.shells.forEach((s, i) => { s.disabled = true; s.querySelector('b')!.textContent = `+${values[i]}`; s.classList.add(i === shell ? 'picked' : 'other'); });
+    this.shells.forEach((s, i) => { s.disabled = true; s.querySelector('b')!.replaceChildren(String(values[i]), h('small', {}, 'stappen')); s.classList.add(i === shell ? 'picked' : 'other'); });
   }
   waitSkip(onSkip: () => void) { this.ask(button('Overslaan', () => { this.clear(); onSkip(); }, 'small skip')); }
 
   waitRoute(options: RouteOption[], remaining: number): Promise<number> {
     return new Promise((done) => this.ask(h('div', { class: 'routes' }, h('p', { class: 'asks' }, h('strong', {}, 'Kies je route'), ` nog ${remaining} ${remaining === 1 ? 'stap' : 'stappen'}`),
       ...options.map((o) => h('button', { type: 'button', class: 'route', style: `--c:${o.color}`, onclick: () => { audio.play('click'); this.clear(); done(o.to); } },
-        h('strong', {}, o.name), h('span', {}, o.hint), h('small', {}, `${o.steps} vakjes`))))));
+        h('strong', {}, o.name), h('span', {}, o.hint), h('small', {}, [`${o.steps} vakjes`, o.gems ? gemCount(o.gems) : '', o.shop ? 'winkel' : ''].filter(Boolean).join(' · ')))))));
   }
 
   confirm(leave: () => void) {

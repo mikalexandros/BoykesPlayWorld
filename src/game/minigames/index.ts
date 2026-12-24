@@ -1,3 +1,4 @@
+import type { MiniResult } from '../minigame-rules';
 import type { MiniGame } from './base';
 import { Golf } from './golf';
 import type { MiniId } from './list';
@@ -14,9 +15,9 @@ export function createMini(id: MiniId, seats: number, seed: number): MiniGame {
   }
 }
 
-/** Speelt een minigame met alleen bots in één keer uit. Geeft de spelers van winnaar naar laatste. */
-export function simulateMini(id: MiniId, players: number[], seed: number, random: () => number): number[] {
-  const game = createMini(id, players.length, seed), skill = players.map(() => 0.35 + random() * 0.5);
-  while (!game.done) { game.advance(1 / 60); players.forEach((_, i) => { if (game.bot(i, skill[i], random)) game.press(i); }); }
-  return game.ranking().map((seat) => players[seat]);
+/** Speelt een minigame met alleen bots in één keer uit. */
+export function simulateMini(id: MiniId, seats: number, seed: number, random: () => number): MiniResult {
+  const game = createMini(id, seats, seed), skill = Array.from({ length: seats }, () => 0.35 + random() * 0.5);
+  while (!game.done) { game.advance(1 / 60); skill.forEach((k, i) => { if (game.bot(i, k, random)) game.press(i); }); }
+  return game.result();
 }

@@ -1,31 +1,46 @@
-import { loops, RATE, record, rootOf, type Voice, type Work } from './samples';
+import { stereo } from './mixer';
+import { compute, loops, rootOf, type Job, type Voice } from './samples';
+import { RATE, type Work } from './synth';
 
-export interface Sample { buffer: AudioBuffer; root: number; loop: boolean }
+export interface Sample { buffer: AudioBuffer; root: number; loop: boolean; used: number }
 
 /** Zoveel opnamen liggen tegelijk bij de worker: hij hoeft dan niet op een druk beeld te wachten, en iets dringends kan nog voor. */
 const AHEAD = 6;
+/** Boven zoveel bytes gaan de opnamen weg die het langst niet klonken. Terug op die plek zijn ze zo weer uitgerekend. */
+const ROOM = 72e6;
 
 /** Bewaart alle opnamen en laat ontbrekende uitrekenen, de dringendste eerst. */
 export class Bank {
-  private ready = new Map<string, Sample>();
-  private queue: [Voice, number][] = [];
-  private busy = new Map<string, [Voice, number]>();
+  private ready = new Map<string, Sample>(); private echo: ((data: Float32Array[]) => void) | null = null; private kept = new Set<string>(); private bytes = 0;
+  private queue: Job[] = [];
+  private busy = new Map<string, Job>();
   /** `null` = deze browser kan het niet; dan rekenen we zelf tussen de beelden door. */
   private worker: Worker | null | undefined;
-  private work: { job: [Voice, number]; steps: Work } | null = null;
+  private work: { job: Job; steps: Work } | null = null;
 
-  /** Geeft de opname, of niets als die nog niet klaar is. */
-  get(voice: Voice, midi = 60): Sample | undefined { return this.ready.get(voice + rootOf(voice, midi)); }
+  /** Geeft de opname. Is die er nog niet, dan een buur: liever een tikje te licht of te donker dan een gat in de melodie. */
+  get(voice: Voice, midi = 60): Sample | undefined {
+    const root = rootOf(voice, midi), s = this.ready.get(voice + root) ?? this.ready.get(voice + (root + 3)) ?? this.ready.get(voice + (root - 3));
+    if (s) s.used = performance.now();
+    return s;
+  }
+  has(voice: Voice, midi = 60) { return this.ready.has(voice + rootOf(voice, midi)); }
+  /** Rekent de galm van de zaal uit en geeft hem door zodra hij er is. */
+  hall(rate: number, then: (data: Float32Array[]) => void) { this.echo = then; this.ask([['zaal', rate]], true); }
 
-  /** Zet opnamen vooraan in de rij. */
-  want(list: Iterable<[Voice, number]>) {
-    const keys = new Set<string>(), fresh: [Voice, number][] = [];
-    for (const [v, m] of list) {
-      const root = rootOf(v, m), key = v + root;
+  /** Vraagt opnamen aan: dringend = vooraan in de rij. `keep` = blijft altijd klaarliggen. */
+  want(list: Iterable<readonly [Voice, number]>, urgent = true, keep = false) { this.ask([...list].map(([v, m]): Job => [v, rootOf(v, m)]), urgent, keep); }
+  private ask(list: Job[], urgent: boolean, keep = false) {
+    const keys = new Set<string>(), fresh: Job[] = [];
+    for (const [v, r] of list) {
+      const key = v + r;
+      if (keep) this.kept.add(key);
       if (keys.has(key) || this.ready.has(key) || this.busy.has(key)) continue;
-      keys.add(key); fresh.push([v, root]);
+      keys.add(key); fresh.push([v, r]);
     }
-    this.queue = [...fresh, ...this.queue.filter(([v, r]) => !keys.has(v + r))];
+    if (!fresh.length) return;
+    if (urgent) this.queue = [...fresh, ...this.queue.filter(([v, r]) => !keys.has(v + r))];
+    else { const waiting = new Set(this.queue.map(([v, r]) => v + r)); this.queue.push(...fresh.filter(([v, r]) => !waiting.has(v + r))); }
     this.next();
   }
 
@@ -34,13 +49,13 @@ export class Bank {
     while (this.queue.length && this.busy.size < (this.worker ? AHEAD : 1)) {
       const job = this.queue.shift()!;
       this.busy.set(job[0] + job[1], job);
-      if (this.worker) this.worker.postMessage(job); else { this.work = { job, steps: record(...job) }; setTimeout(this.slice, 8); }
+      if (this.worker) this.worker.postMessage(job); else { this.work = { job, steps: compute(job) }; setTimeout(this.slice, 8); }
     }
   }
   private hire() {
     try {
       const w = this.worker = new Worker(new URL('./samples.worker.ts', import.meta.url), { type: 'module' });
-      w.onmessage = ({ data: [voice, root, channels] }: MessageEvent<[Voice, number, Float32Array[]]>) => this.store(voice, root, channels);
+      w.onmessage = ({ data: [job, channels] }: MessageEvent<[Job, Float32Array[]]>) => this.store(job, channels);
       w.onerror = () => { w.terminate(); this.worker = null; this.queue.unshift(...this.busy.values()); this.busy.clear(); this.next(); };
     } catch { this.worker = null; }
   }
@@ -48,12 +63,19 @@ export class Bank {
     const { job, steps } = this.work!, end = performance.now() + 5;
     let step = steps.next();
     while (!step.done && performance.now() < end) step = steps.next();
-    if (step.done) this.store(...job, step.value); else setTimeout(this.slice, 8);
+    if (step.done) this.store(job, step.value); else setTimeout(this.slice, 8);
   };
-  private store(voice: Voice, root: number, data: Float32Array[]) {
-    const buffer = new AudioBuffer({ length: data[0].length, numberOfChannels: data.length, sampleRate: RATE });
-    data.forEach((o, i) => buffer.copyToChannel(o as Float32Array<ArrayBuffer>, i));
-    this.ready.set(voice + root, { buffer, root, loop: loops(voice) }); this.busy.delete(voice + root);
-    this.next();
+  private store([what, root]: Job, data: Float32Array[]) {
+    const key = what + root;
+    if (what === 'zaal') this.echo!(data);
+    else {
+      this.ready.set(key, { buffer: stereo(data, RATE), root, loop: loops(what), used: performance.now() });
+      this.bytes += data.length * data[0].length * 4; if (this.bytes > ROOM) this.tidy();
+    }
+    this.busy.delete(key); this.next();
+  }
+  private tidy() {
+    const idle = [...this.ready].filter(([key, s]) => !this.kept.has(key) && performance.now() - s.used > 20000).sort(([, a], [, b]) => a.used - b.used);
+    for (const [key, { buffer }] of idle) { if (this.bytes < ROOM * 0.85) break; this.ready.delete(key); this.bytes -= buffer.length * buffer.numberOfChannels * 4; }
   }
 }

@@ -4,6 +4,7 @@ import { botCommand } from '../src/game/ai';
 import { distancesToFinish } from '../src/game/board';
 import { DEFAULT_RULES, Match, type Command, type GameEvent } from '../src/game/match';
 import { drawGame, drawMinigame, fromRanking, GAMES, isBig, modesFor, placeMinigames, rankMinigame, STEPS, validResult, type AnyGame, type GameId, type MiniResult, type MinigameSetup, type Mode } from '../src/game/minigame-rules';
+import { PRIZE_GEMS } from '../src/game/items';
 import { MINIGAMES } from '../src/game/minigames/list';
 import { WHEEL } from '../src/game/wheel';
 import { buildWorldMap } from '../src/world/islandMap';
@@ -112,7 +113,7 @@ describe('minigamevakjes', () => {
     for (let seed = 1; seed <= 60; seed++) {
       const spots = placeMinigames(board, dist, makeRandom(seed));
       expect(spots.length).toBeGreaterThanOrEqual(8); expect(spots.length).toBeLessThanOrEqual(13);
-      for (const id of spots) { const t = board.tiles[id]; expect(t.kind).toBe('normal'); expect([...t.next, ...t.prev].some((n) => spots.includes(n))).toBe(false); }
+      for (const id of spots) { const t = board.tiles[id]; expect(t.kind).toBe('normal'); expect(t.gems).toBe(0); expect(t.shop).toBe(null); expect([...t.next, ...t.prev].some((n) => spots.includes(n))).toBe(false); }
       spots.forEach((id, i) => i && gaps.add(id - spots[i - 1])); seen.add(spots.join());
     }
     expect(seen.size).toBe(60); expect(gaps.size).toBeGreaterThan(6);
@@ -124,8 +125,9 @@ describe('minigamevakjes', () => {
       [...main, board.finish].forEach((id, i) => expect(id - (main[i - 1] ?? board.start)).toBeLessThan(20));
       for (const id of spots) { hits[id]++; routes.add(board.tiles[id].route); expect(dist[id]).toBeGreaterThan(3); expect(dist[id]).toBeLessThan(dist[board.start] - 1); }
     }
-    expect(routes.size).toBe(5);
-    const used = hits.filter(Boolean); expect(used.length).toBeGreaterThan(80); expect(Math.max(...used) / Math.min(...used)).toBeLessThan(2);
+    // Hoofdpad en zijroutes; alleen in de lagune is elk vakje al iets bijzonders.
+    expect(routes.size).toBe(4);
+    const used = hits.filter(Boolean); expect(used.length).toBeGreaterThan(35); expect(Math.max(...used) / Math.min(...used)).toBeLessThan(2);
   });
 });
 
@@ -156,7 +158,7 @@ describe('wedstrijd met minigames', () => {
   });
   it('loopt ook met twee of drie spelers uit, en geeft na elke uitslag de beurt door', () => {
     for (const n of [2, 3]) for (let seed = 1; seed <= 60; seed++) {
-      const { m, log } = play(seed, n), turns = log.flatMap((e) => (e.type === 'turn' ? [e.player] : []));
+      const { m, log } = play(seed, n), turns = log.flatMap((e) => (e.type === 'turn' || e.type === 'skipped' ? [e.player] : []));
       expect(m.state.players[m.state.winner!].tile).toBe(board.finish);
       turns.forEach((p, i) => expect(p).toBe((i + 1) % n));
       for (const s of setups(log)) { expect(modesFor(n)).toContain(s.mode); expect(s.players.every((p) => p < n)).toBe(true); expect(new Set(s.players).size).toBe(s.players.length); }
@@ -190,13 +192,16 @@ describe('wedstrijd met minigames', () => {
       if (e.path.length !== Math.abs(e.amount)) expect(end === undefined || end === board.finish || end === board.start).toBe(true);
     }
   });
-  it('geeft bij een game van het rad alleen de draaier iets, en alleen als die wint', () => {
+  it('geeft bij een game van het rad alleen de draaier een schelp, en alleen als die wint; gems zijn er voor iedereen', () => {
     for (let seed = 1; seed <= 80; seed++) {
       const { log } = play(seed);
       log.forEach((e, i) => {
         if (e.type !== 'placed' || e.setup.prize === 'steps') return;
-        const next = log[i + 1]; expect(next.type).toBe(e.outcome.hostWon ? 'treasure' : 'turn');
-        if (e.outcome.hostWon) expect(next.player).toBe(e.setup.host);
+        const { placings } = e.outcome, paid = log.slice(i + 1, i + 1 + placings.length);
+        expect(paid.map((g) => g.type === 'gems' && [g.player, g.amount])).toEqual(placings.map((p) => [p.player, PRIZE_GEMS[e.setup.prize][p.place - 1]]));
+        const next = log[i + 1 + placings.length]; if (e.outcome.hostWon) { expect(next.type).toBe('treasure'); expect(next.player).toBe(e.setup.host); }
+        // Na een duelhandschoen draait dezelfde speler nog, en wie een donderwolk heeft slaat over.
+        else expect(['turn', 'skipped', 'spun']).toContain(next.type);
       });
     }
   });
@@ -229,7 +234,7 @@ describe('wedstrijd met minigames', () => {
     const slip = board.tiles.find((t) => t.kind === 'slip')!, m = stage([10, 20, 30, 40], 'ffa'), s = m.state;
     s.players[1].tile = slip.prev[0]; s.players[1].trail = [0, slip.prev[0]]; s.spots = [23, 31, 32, 33];
     const log = m.dispatch({ type: 'result', player: 0, result: points(100, 0, 900, 500) });
-    expect(log.map((e) => e.type)).toEqual(['placed', 'bonus', 'bonus', 'bonus', 'bonus', 'turn']);
+    expect(log.map((e) => e.type)).toEqual(['placed', 'gems', 'gems', 'gems', 'gems', 'bonus', 'bonus', 'bonus', 'bonus', 'turn']);
     expect(s.players[2].tile).toBe(33); expect(s.players[1].tile).toBe(0); expect([s.current, s.phase, s.mini]).toEqual([1, 'spin', null]);
   });
   it('gaat na de schatschelp verder met de gewone regels: langs een splitsing, op een minigamevakje of over de finish', () => {

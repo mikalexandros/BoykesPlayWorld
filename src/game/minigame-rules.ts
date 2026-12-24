@@ -1,4 +1,5 @@
 import type { Board } from './board';
+import { prizeGems } from './items';
 import type { MiniId } from './minigames/list';
 
 /** Regels rond minigames: welke game, wie tegen wie, en wat de uitslag op het bord oplevert. Kent geen 3D of DOM. */
@@ -12,7 +13,7 @@ export const isBig = (game: AnyGame): game is GameId => (GAMES as readonly strin
 export type Mode = 'ffa' | 'duel' | 'teams' | 'onevsthree' | 'coop';
 /**
  * Wat er te winnen valt. Op een gamevakje op het bord zijn dat stappen voor iedereen. Kwam de game van het rad (`duel` of `party`),
- * dan telt hij alleen voor wie draaide: die mag na een overwinning een schatschelp openen.
+ * dan mag alleen wie draaide na een overwinning een schatschelp openen. Gems verdient altijd iedereen die meedeed.
  */
 export type Prize = 'steps' | 'duel' | 'party';
 
@@ -38,7 +39,8 @@ export interface MiniResult {
   /** Alleen bij `coop`: is het gezamenlijke doel gehaald? */
   success?: boolean;
 }
-export interface Placing { seat: number; player: number; team: number; place: number; score: number; steps: number }
+/** `gems` krijgt iedereen die meedeed, ook als het niet om stappen ging. */
+export interface Placing { seat: number; player: number; team: number; place: number; score: number; steps: number; gems: number }
 export interface Outcome {
   /** Gesorteerd van winnaar naar laatste. */
   placings: Placing[];
@@ -93,8 +95,12 @@ export function drawMinigame<G extends AnyGame>(random: () => number, playerCoun
   return { game, mode, players, teams, host, prize, seed: Math.floor(random() * 2 ** 31) };
 }
 
-/** Uitslag van een strandspel: die kent alleen een volgorde van seats, van winnaar naar laatste. */
-export const fromRanking = (order: number[]): MiniResult => ({ seats: order.map((_, seat) => ({ score: order.length - order.indexOf(seat), tie: 0 })) });
+/** Uitslag van een strandspel: die kent alleen een volgorde van seats, van winnaar naar laatste. Wie volgens `same` even goed was als zijn voorganger, krijgt evenveel punten. */
+export function fromRanking(order: readonly number[], same: (before: number, seat: number) => boolean = () => false): MiniResult {
+  const seats: SeatResult[] = [];
+  order.forEach((seat, i) => { seats[seat] = { score: i && same(order[i - 1], seat) ? seats[order[i - 1]].score : order.length - i, tie: 0 }; });
+  return { seats };
+}
 
 /** Past deze uitslag bij de minigame? Online kan een ander apparaat van alles sturen. */
 export function validResult({ players, teams, mode }: MinigameSetup, r: MiniResult): boolean {
@@ -117,28 +123,28 @@ export function rankMinigame(setup: MinigameSetup, result: MiniResult): Outcome 
     const own = seats.filter((_, i) => teams[i] === t);
     return own.reduce((s, r) => s + r.score, 0) / own.length;
   });
-  const placings: Placing[] = players.map((player, seat) => ({ seat, player, team: teams[seat], place: 1, score: Math.round(seats[seat].score), steps: 0 }));
+  const placings: Placing[] = players.map((player, seat) => ({ seat, player, team: teams[seat], place: 1, score: Math.round(seats[seat].score), steps: 0, gems: 0 }));
   if (mode === 'coop') {
     const success = !!result.success;
     placings.sort((a, b) => better(seats[a.seat], seats[b.seat]));
-    if (prize === 'steps') for (const p of placings) p.steps = success ? STEPS[0] : LAST;
+    for (const p of placings) { p.gems = prizeGems(prize, success ? 1 : players.length); if (prize === 'steps') p.steps = success ? STEPS[0] : LAST; }
     return { placings, teamScores, winner: null, hostWon: success, success };
   }
   const teamGap = (a: Placing, b: Placing) => (mode === 'teams' || mode === 'onevsthree' ? Math.round(teamScores[b.team]) - Math.round(teamScores[a.team]) : 0);
   const order = (a: Placing, b: Placing) => teamGap(a, b) || better(seats[a.seat], seats[b.seat]);
   placings.sort((a, b) => order(a, b) || a.seat - b.seat);
   placings.forEach((p, i) => { p.place = i && order(placings[i - 1], p) === 0 ? placings[i - 1].place : i + 1; });
-  if (prize === 'steps') for (const p of placings) p.steps = STEPS[p.place - 1];
+  for (const p of placings) { p.gems = prizeGems(prize, p.place); if (prize === 'steps') p.steps = STEPS[p.place - 1]; }
   const [first, ...rest] = placings, tied = rest.some((p) => p.team !== first.team && p.place === first.place);
   return { placings, teamScores, winner: tied ? null : first.team, hostWon: placings.some((p) => p.player === host && (p.place === 1 || p.team === first.team)), success: null };
 }
 
 /**
- * Verdeelt minigamevakjes willekeurig over het bord: nooit op een bijzonder vakje, vlak na de start, vlak voor de finish of naast elkaar.
+ * Verdeelt minigamevakjes willekeurig over het bord: nooit op een bijzonder vakje of een vakje met gems, vlak na de start, vlak voor de finish of naast elkaar.
  * De vakjes liggen in `board.tiles` op volgorde van het pad, met de zijroutes erachter. Elk even lang stuk daarvan krijgt één minigame, zodat er nergens een lang leeg stuk is.
  */
-export function placeMinigames(board: Board, distance: number[], random: () => number, share = 0.12): number[] {
-  const total = distance[board.start], free = board.tiles.filter((t) => t.kind === 'normal' && distance[t.id] > 3 && distance[t.id] < total - 1);
+export function placeMinigames(board: Board, distance: readonly number[], random: () => number, share = 0.25): number[] {
+  const total = distance[board.start], free = board.tiles.filter((t) => t.kind === 'normal' && !t.gems && distance[t.id] > 3 && distance[t.id] < total - 1);
   const picked: number[] = [], goal = Math.round(free.length * share), at = (i: number) => Math.round(i * free.length / goal);
   for (let i = 0; i < goal; i++) {
     const part = free.slice(at(i), at(i + 1)).filter((t) => ![...t.next, ...t.prev].some((n) => picked.includes(n)));

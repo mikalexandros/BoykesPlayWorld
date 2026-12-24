@@ -1,26 +1,30 @@
-import { NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Vector3, WebGLRenderer, type Scene, type ToneMapping } from 'three';
-import { ease, Timeline } from './tween';
-import { onSettings, reducedMotion, settings } from './settings';
+import { NeutralToneMapping, PCFShadowMap, PerspectiveCamera, WebGLRenderer, type Scene, type ToneMapping } from 'three';
+import { Timeline } from './tween';
+import { LENS, Rig, type Pose, type Shot } from './camera';
+import { Post, type Look } from './post';
+import { onSettings, settings } from './settings';
 import { makeEnvironment } from '../world/materials';
 
-export interface Pose { pos: Vector3; look: Vector3 }
-/** Een eigen scène die tijdelijk de wereld vervangt, zoals een minigame. */
+export type { Pose, Shot } from './camera';
+/** Een eigen scène die tijdelijk de wereld vervangt, zoals een grote minigame. */
 export interface Stage { scene: Scene; camera: PerspectiveCamera; toneMapping: ToneMapping; exposure: number; update(dt: number, time: number): void }
 const PIXELS = { laag: 1, midden: 1.5, hoog: 2 }, SHADOW = { laag: 0, midden: 1024, hoog: 2048 };
 
 /** Renderer, camera en hoofdlus. Scènes hangen hun update-functie aan `onUpdate`. */
 export class Engine {
   readonly renderer: WebGLRenderer;
-  readonly camera = new PerspectiveCamera(36, 1, 0.3, 900);
+  readonly camera = new PerspectiveCamera(LENS, 1, 0.3, 900);
   readonly timeline = new Timeline();
-  readonly focus = new Vector3();
+  private rig = new Rig();
+  /** Waar de camera naar kijkt. */
+  readonly focus = this.rig.look;
   onUpdate: (dt: number, time: number) => void = () => {};
   onResize = new Set<() => void>();
   time = 0;
-  private pos = new Vector3(); private look = new Vector3();
-  private goal: () => Pose = () => ({ pos: this.pos, look: this.look });
-  private stiffness = 3; private flight = 0; private drift = 0;
-  private slow = 0; private scale = 1; private last = 0;
+  private post: Post;
+  /** Sterkte van alle beeldeffecten samen, en of ze nog aan mogen. */
+  private power = 0; private effects = true; private quality = settings.quality;
+  private slow = 0; private mean = 0; private before = 0; private scale = 1; private last = 0;
   private shadowSize = -1; private stage: Stage | null = null;
 
   constructor(canvas: HTMLCanvasElement, readonly scene: Scene, private sunShadow: { mapSize: { set(x: number, y: number): void }; map: { dispose(): void } | null }, private setShadow: (on: boolean) => void) {
@@ -28,17 +32,29 @@ export class Engine {
     this.renderer.toneMapping = NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.08;
     this.renderer.shadowMap.type = PCFShadowMap;
+    // Een beeld bestaat uit meerdere rondes; de tellers horen over het hele beeld te gaan.
+    this.renderer.info.autoReset = false;
     this.scene.environment = makeEnvironment(this.renderer);
-    addEventListener('resize', () => { this.applyQuality(); this.render(); });
-    onSettings(() => { this.scale = 1; this.applyQuality(); });
+    this.post = new Post(this.renderer);
+    addEventListener('resize', () => { this.applyQuality(); this.rig.apply(this.camera, this.time); this.draw(); });
+    onSettings(() => {
+      if (settings.quality !== this.quality) { this.scale = 1; this.slow = this.before = 0; this.effects = true; }
+      this.applyQuality();
+    });
     this.applyQuality();
   }
 
   /** Op smalle schermen gaat de camera verder weg, zodat dezelfde breedte zichtbaar blijft. */
   get fit() { return Math.min(1.75, Math.max(1, 1.25 / this.camera.aspect)); }
 
+  /** Sterkte van gloed, onscherpe randen, vignet en onderwaterbeeld. Zet een of meer waarden: `engine.look = { water: 1 }`. */
+  get look(): Look { return this.post.look; }
+  set look(look: Partial<Look>) { Object.assign(this.post.look, look); }
+
   private applyQuality() {
-    const q = settings.quality, size = SHADOW[q];
+    const q = this.quality = settings.quality, size = SHADOW[q];
+    this.power = q === 'laag' || !this.effects ? 0 : 1;
+    if (!this.power) this.post.release();
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, PIXELS[q]) * this.scale);
     this.renderer.setSize(innerWidth, innerHeight);
     this.camera.aspect = innerWidth / innerHeight;
@@ -60,30 +76,27 @@ export class Engine {
     this.renderer.toneMapping = stage?.toneMapping ?? NeutralToneMapping;
     this.renderer.toneMappingExposure = stage?.exposure ?? 1.08;
     if (stage) { stage.camera.aspect = this.camera.aspect; stage.camera.updateProjectionMatrix(); }
-    this.slow = 0;
+    this.slow = this.before = 0;
   }
-  render() { const s = this.stage ?? this; this.renderer.render(s.scene, s.camera); }
 
-  /** Camera volgt een (bewegend) doel met demping. */
-  follow(goal: () => Pose, stiffness = 3, drift = 0) { this.flight++; this.goal = goal; this.stiffness = stiffness; this.drift = reducedMotion() ? 0 : drift; }
+  /** Doel van de camera op dit moment. */
+  get goal() { return this.rig.goal; }
+  set goal(goal: () => Pose) { this.rig.goal = goal; }
+  /** Hoogte van grond of water op (x, z). Zolang die er is gaat geen vlucht door land of zee. */
+  set floor(floor: (x: number, z: number) => number) { this.rig.floor = floor; }
 
-  /** Vlucht naar een pose en blijft die daarna volgen. Geeft false als een andere camerabeweging het overnam. */
-  async fly(duration: number, goal: () => Pose, lift = 0, tl = this.timeline): Promise<boolean> {
-    if (reducedMotion()) { this.snap(goal()); this.goal = goal; return true; }
-    const id = ++this.flight, p0 = this.pos.clone(), l0 = this.look.clone();
-    this.goal = () => ({ pos: this.pos, look: this.look });
-    await tl.tween(duration, (t) => {
-      if (id !== this.flight) return;
-      const g = goal();
-      this.pos.lerpVectors(p0, g.pos, t); this.pos.y += Math.sin(t * Math.PI) * lift;
-      this.look.lerpVectors(l0, g.look, t);
-    }, ease.inOut);
-    if (id !== this.flight) return false;
-    this.goal = goal;
-    return true;
-  }
-  cancelFlight() { this.flight++; }
-  snap(pose: Pose) { this.flight++; this.pos.copy(pose.pos); this.look.copy(pose.look); this.goal = () => pose; }
+  /** Camera volgt een (bewegend) doel. Een hogere `stiffness` zit er dichter op; verspringt het doel, dan volgt een korte vlucht. */
+  follow(goal: () => Pose, stiffness = 3, drift = 0) { this.rig.follow(goal, stiffness, drift); }
+  /** Vlucht naar een (bewegende) pose en blijft die daarna volgen; `lift` is de boog omhoog. Geeft false als een andere camerabeweging het overnam. */
+  fly(duration: number, goal: () => Pose, lift = 0, tl = this.timeline) { return this.rig.fly(duration, goal, lift, tl); }
+  /** Filmshot langs punten of achter iets aan; blijft op het eind staan. Geeft false als een andere camerabeweging het overnam. */
+  path(duration: number, shot: Shot, tl = this.timeline) { return this.rig.path(duration, shot, tl); }
+  /** Korte trilling van de camera, bijvoorbeeld bij een klap. */
+  shake(strength = 0.3, seconds = 0.4) { this.rig.shake(strength, seconds); }
+  /** Kleine stoot in de lens: positief zoomt even in, negatief geeft vaart. */
+  kick(degrees = 3) { this.rig.kick(degrees); }
+  cancelFlight() { this.rig.release(); }
+  snap(pose: Pose) { this.rig.snap(pose); }
 
   /** Online moet het spel doorlopen als dit tabblad even niet in beeld is: anderen wachten op dit apparaat. */
   set background(on: boolean) { this.inBackground = on; this.onVisibility(); }
@@ -116,7 +129,7 @@ export class Engine {
       this.frame(Math.min(raw, 0.1));
       // Eerst eventueel schalen, dan tekenen: setSize wist het canvas.
       this.adapt(raw);
-      this.render();
+      this.draw();
     });
   }
 
@@ -126,25 +139,35 @@ export class Engine {
     this.timeline.update(dt);
     if (this.stage) return this.stage.update(dt, this.time);
     this.onUpdate(dt, this.time);
-    const g = this.goal(), k = 1 - Math.exp(-dt * this.stiffness);
-    this.pos.lerp(g.pos, k); this.look.lerp(g.look, k);
-    this.camera.position.copy(this.pos);
-    this.camera.position.x += Math.sin(this.time * 0.23) * this.drift; this.camera.position.y += Math.sin(this.time * 0.31) * this.drift * 0.35;
-    this.camera.lookAt(this.look);
-    this.focus.copy(this.look);
+    this.rig.update(dt); this.rig.apply(this.camera, this.time); this.post.look.update(dt);
+  }
+
+  draw() {
+    const { stage } = this; this.renderer.info.reset();
+    if (stage) this.renderer.render(stage.scene, stage.camera); else if (this.power > 0) this.post.draw(this.scene, this.camera, this.power, settings.quality === 'hoog', this.time); else this.renderer.render(this.scene, this.camera);
   }
 
   /** Voor controle tijdens ontwikkelen: zet de lus stil en speelt `seconds` af in vaste stappen, met één beeld aan het eind. */
   async step(seconds: number, dt = 1 / 30) {
     this.renderer.setAnimationLoop(null);
     for (let t = 0; t < seconds; t += dt) { this.frame(dt); await new Promise((r) => setTimeout(r)); }
-    this.render();
+    this.draw();
   }
 
-  /** Verlaagt de resolutie stapsgewijs als het apparaat het niet bijhoudt. */
+  /**
+   * Houdt het apparaat het niet bij, dan doven eerst de effecten uit en daalt daarna de resolutie, stap voor stap. Er is geen weg terug:
+   * een beeld dat heen en weer springt valt meer op dan een beeld dat iets zachter is.
+   */
   private adapt(dt: number) {
     if (dt > 0.5) return;
+    if (!this.effects && this.power > 0) { this.power = Math.max(0, this.power - dt * 2); if (!this.power) this.post.release(); }
+    this.mean += (dt - this.mean) * 0.05;
     this.slow = dt > 1 / 32 ? this.slow + dt : Math.max(0, this.slow - dt * 2);
-    if (this.slow > 2.5 && this.scale > 0.55) { this.scale *= 0.82; this.slow = 0; this.applyQuality(); }
+    if (this.slow < 2.5) return;
+    this.slow = 0;
+    if (this.power > 0) { this.effects = false; return; }
+    // Hielp de vorige stap niet, dan ligt het niet aan het aantal beeldpunten en wordt nog minder alleen lelijker.
+    if (this.scale < 0.6 || this.before && this.mean > this.before * 0.92) return;
+    this.before = this.mean; this.scale *= 0.82; this.applyQuality();
   }
 }

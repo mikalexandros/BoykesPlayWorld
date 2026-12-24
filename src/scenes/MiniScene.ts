@@ -1,116 +1,185 @@
-import { Group } from 'three';
+import { Group, Vector3 } from 'three';
 import { Actor } from '../characters/Actor';
-import { characterById } from '../characters/roster';
 import { audio, type Sound } from '../core/audio';
-import type { Engine } from '../core/Engine';
-import { Timeline } from '../core/tween';
-import type { MinigameSetup } from '../game/minigame-rules';
+import type { Outcome } from '../game/minigame-rules';
 import { createMini } from '../game/minigames';
 import type { MiniCue, MiniGame } from '../game/minigames/base';
-import { miniInfo, type MiniId } from '../game/minigames/list';
-import type { Link, LiveMessage } from '../net/link';
-import { MiniHud } from '../ui/minihud';
-import type { Portraits } from '../ui/screens';
+import type { MiniId } from '../game/minigames/list';
+import { CATALOG } from '../minigames/catalog';
+import { beside, Flow, type RunOptions } from '../minigames/flow';
+import { Thumbs } from '../minigames/thumbs';
+import type { LiveMessage } from '../net/link';
+import { shared } from '../world/materials';
 import type { World } from '../world/World';
 import { createView } from './minigames';
-import type { MiniView } from './minigames/view';
-import { Particles } from './Particles';
+import { Stage } from './minigames/stage';
+import { ARENA, type MiniView, type Room } from './minigames/view';
+import './minigames/themes.css';
 
 const SOUND: Partial<Record<MiniCue['kind'], Sound>> = { jump: 'jump', out: 'splash', climb: 'climb', bonk: 'bonk', top: 'boost', stop: 'aim', round: 'count', turn: 'hop', catch: 'catch', gold: 'gold', hurt: 'bonk' };
-/** Hoe vaak de eigen stand naar de anderen gaat, en hoelang we op een stil apparaat wachten. */
-const SEND_EVERY = 0.1, SILENT = 5;
+const CALL = { count: 'count', go: 'go', end: 'finish', win: 'fanfare', fail: 'aww' } satisfies Record<string, Sound>;
+/** Hoe vaak de eigen stand naar de anderen gaat, hoelang we op een stil apparaat wachten, en na afloop op de laatste standen. */
+const SEND_EVERY = 0.1, SILENT = 5, LINGER = 0.9, PATIENCE = 6;
+const UP = new Vector3(0, 1, 0);
 
-/** Speelt één minigame, van uitleg tot uitslag. De regels zitten in `game/minigames`, het decor in een `MiniView`. */
-export class MiniScene {
-  readonly hud: MiniHud;
-  private game: MiniGame; private view: MiniView;
-  private actors: Actor[]; private group = new Group(); private fx = new Particles(); private tl = new Timeline();
-  private skill: number[]; private running = false; private sent = 0;
-  private heard: number[]; private finals: boolean[];
-  private finish: (() => void) | null = null;
-  private alive = true;
+export interface MiniOptions extends RunOptions<MiniId> {
+  world: World;
+  /** Het toneel is van de minigame (`this`), of weer van het bord (`null`). Wie het toneel heeft, krijgt elk beeld `update`. */
+  stage?: (mini: MiniScene | null) => void;
+}
 
-  constructor(private engine: Engine, private world: World, private link: Link, private round: MinigameSetup<MiniId>, private key: string, portraits: Portraits) {
-    const { players } = round, seats = players.map((p) => link.config.seats[p]);
-    this.game = createMini(round.game, players.length, round.seed);
-    players.forEach((p, i) => { this.game.owned[i] = link.owns(p); });
+/**
+ * Speelt een strandspel in de wereld zelf, op het water bij de archipel. De regels staan in `game/minigames`, het beeld in een `MiniView`;
+ * hier lopen de twee klokken: die van de regels volgt altijd de echte tijd, die van het beeld mag even stilstaan of vertragen (zie `Stage`).
+ */
+export class MiniScene extends Flow<MiniId> {
+  protected declare pads: Thumbs; protected declare o: MiniOptions;
+  protected override readonly cut = 'De rest is al klaar!';
+  private game: MiniGame; private view!: MiniView; private stage!: Stage; private group = new Group();
+  private skill: number[]; private heard: number[]; private finals: boolean[];
+  private sent = 0; private wait = 0; private closed = false; private space: Room & { key: string } = { key: '', top: 0, right: 0, bottom: 0, left: 0 };
+  /** Licht en camera van voor de minigame. */
+  private before: (() => void) | null = null;
+
+  constructor(o: MiniOptions) {
+    super(o);
+    const { players, game, seed } = o.setup;
+    this.game = createMini(game, players.length, seed);
     this.skill = players.map(() => 0.3 + Math.random() * 0.5); this.heard = players.map(() => 0); this.finals = players.map(() => false);
-    this.actors = seats.map((s) => new Actor(characterById(s.character)));
-    this.view = createView({ game: this.game, actors: this.actors, engine, world, tl: this.tl, fx: this.fx });
-    this.group.add(...this.actors, this.view.group, this.fx);
-    world.scene.add(this.group);
-    this.hud = new MiniHud(miniInfo(round.game), seats.map((s, i) => ({ def: this.actors[i].def, name: s.name, local: s.human && link.owns(players[i]) })), portraits, round.prize === 'duel');
-    link.onLive = (m) => this.receive(m);
-    this.view.update(0, engine.time); engine.snap(this.view.pose());
+    this.claim();
+    // Meteen luisteren: een ander apparaat kan al spelen terwijl het hier nog laadt.
+    if (o.link) o.link.onLive = this.hear;
   }
 
-  /** Geeft de seats van winnaar naar laatste. Alleen de host kent de definitieve volgorde. */
-  async run(): Promise<number[]> {
-    const { hud, tl } = this;
-    this.labels();
-    // Wie te lang wacht met 'Klaar!' houdt online de rest niet tegen: het sein gaat dan vanzelf.
-    void hud.intro().then(() => { if (this.alive) this.link.ready(this.key); });
-    await this.link.opened(this.key);
-    if (!this.alive) return [];
-    hud.clearCenter();
-    for (const n of ['3', '2', '1']) { hud.shout(n); audio.play('count'); await tl.wait(0.75); }
-    hud.shout('Go!'); audio.play('go'); void tl.wait(0.7).then(() => hud.clearCenter());
-    this.running = true;
-    hud.play((seat) => { if (this.running && this.game.press(seat)) this.share(seat); });
-    await new Promise<void>((r) => { this.finish = r; });
-    hud.stop();
-    return this.game.ranking();
+  protected get camera() { return this.o.engine.camera; }
+  protected get over() { return this.game.done; }
+  protected async load() {}
+
+  /** Over welke plekken beslist dit apparaat? Zonder verbinding over allemaal. */
+  private claim() { this.o.setup.players.forEach((p, i) => { this.game.owned[i] = this.o.link?.owns(p) ?? true; }); }
+
+  protected build() {
+    const { engine, world, setup, portraits, stage } = this.o, { light, scene } = world;
+    // Viel er tijdens de loting iemand weg, dan speelt de host die plek.
+    this.claim();
+    const mood = { ...light }, goal = engine.goal;
+    this.before = () => { Object.assign(light, mood); light.update(0); engine.snap(goal()); engine.goal = goal; };
+    this.pads = new Thumbs(this.cast, CATALOG[setup.game].controls.a!, portraits, engine.renderer.domElement, (seat) => this.press(seat));
+    this.ui.root.append(this.pads.root);
+    const actors = this.cast.map((c) => new Actor(c.def));
+    this.stage = new Stage(this.game, actors, engine, world, () => this.room(), this.tl, () => this.view.pose());
+    this.view = createView(this.stage);
+    this.group.add(...actors, this.view.group, this.stage.fx); scene.add(this.group);
+    Object.assign(light, { dim: 0, reach: 1 }); light.snap(this.view.light); shared.uCutRadius.value = 0;
+    audio.hold = false; audio.scene('mini', setup.game);
+    stage?.(this);
+    this.view.update(0, engine.time); this.stage.shot.home(0);
   }
 
-  /** Toont de uitslag die voor iedereen geldt. */
-  async showResult(order: number[]) {
-    this.actors.forEach((a, i) => { a.gait = 'none'; a.mood = i === order[0] ? 'cheer' : 'sad'; });
-    this.fx.confetti(this.actors[order[0]].position.clone());
-    const spinner = this.link.config.seats[this.round.players[0]].name;
-    this.hud.result(order, order[0] === 0 ? 'Tijd voor een schatschelp!' : `Geen schat voor ${spinner} deze keer.`);
-    await this.tl.wait(2.8);
+  /** Wat er vrij is: naast de uitleg, en daarna tussen de standen bovenaan en de knoppen onderaan. */
+  private room(): Room {
+    const h = innerHeight, tall = innerWidth / h < 1.15, early = this.phase === 'intro', key = `${innerWidth} ${h} ${early}`, { root } = this.pads;
+    if (key !== this.space.key) this.space = { key, ...(early ? beside() : { top: tall ? h * 0.17 : Math.min(84, h * 0.2), bottom: root.childElementCount ? Math.min(h * 0.4, h - root.getBoundingClientRect().top + 6) : h * 0.05, left: 0, right: 0 }) };
+    return this.space;
   }
 
-  private receive(m: LiveMessage) {
-    const seat = this.round.players.indexOf(m.player);
-    if (m.key !== this.key || seat < 0 || this.game.owned[seat] || !Array.isArray(m.data)) return;
+  protected override arrive() {
+    const { stage, view } = this, { shot } = stage;
+    void (view.arrive?.() ?? this.sweep()).then(() => { if (this.alive && this.phase === 'intro') shot.home(0.8); });
+  }
+  /** Zonder eigen aankomst: van opzij en van hogerop in één zwaai naar de speelstand. */
+  private async sweep() {
+    const { pos, look } = this.view.pose(), from = pos.clone().sub(look), at = (turn: number, far: number, up: number) => from.clone().applyAxisAngle(UP, turn).multiplyScalar(far).add(look).setY(pos.y * up + 1.5);
+    await this.stage.shot.path(4.2, { cut: true, pos: [at(-0.85, 0.62, 0.55), at(-0.5, 0.95, 1.1), at(-0.16, 1.1, 1.15), pos.clone()], look: [look.clone().lerp(ARENA, 0.4), look.clone(), look.clone(), look.clone()] });
+  }
+  protected override begin() { this.stage.hurry(); this.stage.shot.home(0.9); }
+
+  protected sound(what: keyof typeof CALL) { audio.play(CALL[what]); }
+  protected result() { return this.game.result(); }
+  protected override settle() { return this.until(() => this.closed || this.behind); }
+
+  protected celebrate(winners: number[], { winner }: Outcome) {
+    const { actors, fx, crowd } = this.stage;
+    actors.forEach((a, i) => { a.gait = 'none'; a.mood = winners.includes(i) ? 'cheer' : 'sad'; });
+    for (const seat of winners) fx.confetti(actors[seat].position.clone());
+    crowd.react(winner === null ? 'good' : 'wild', actors[winners[0]]?.position);
+    this.view.finish(winners);
+  }
+
+  /** De punten van een strandspel zeggen alleen wie eerder is; in de uitslag staat het getal dat er in beeld stond. */
+  protected override tally() { return this.cast.map(({ seat }) => this.view.score(seat).points); }
+
+  protected skip() {
+    const { game, view } = this;
+    while (!game.done) { game.advance(1 / 60); this.bots(); }
+    // Van alles wat er in één klap gebeurde, telt voor het beeld alleen hoe het afliep.
+    for (const c of game.drain()) if (c.kind === 'out' || c.kind === 'top') view.cue(c);
+  }
+
+  protected strike() {
+    const { link, engine, world } = this.o;
+    world.scene.remove(this.group); this.view?.dispose(); this.stage?.dispose(); engine.cancelFlight();
+    audio.tension(0); audio.scene(link ? 'board' : 'menu');
+    this.before?.(); this.o.stage?.(null);
+  }
+
+  override dispose() {
+    super.dispose();
+    const { link } = this.o;
+    if (link?.onLive === this.hear) link.onLive = () => {};
+  }
+
+  override seatLost(player: number) {
+    super.seatLost(player);
+    const seat = this.o.setup.players.indexOf(player);
+    if (seat >= 0 && this.o.link?.owns(player)) this.game.owned[seat] = true;
+  }
+
+  private hear = (m: LiveMessage) => {
+    const { key } = this.o, seat = this.o.setup.players.indexOf(m.player);
+    if (m.key !== key || seat < 0 || this.game.owned[seat] || !Array.isArray(m.data)) return;
     this.heard[seat] = this.game.time;
     this.game.restore(seat, m.data);
     if (m.final) this.finals[seat] = true;
+  };
+  private share(seat: number, final = false) {
+    const { link, key = '', setup } = this.o;
+    if (link?.online && this.game.owned[seat]) link.live({ key, player: setup.players[seat], data: this.game.snapshot(seat), final });
   }
-  private share(seat: number, final = false) { if (this.link.online && this.game.owned[seat]) this.link.live({ key: this.key, player: this.round.players[seat], data: this.game.snapshot(seat), final }); }
-  private labels() { for (let i = 0; i < this.game.seats; i++) this.hud.setLabel(i, this.game.label(i)); }
+  private press(seat: number) { const did = this.game.press(seat); if (did) this.share(seat); return did; }
+  private bots() { const { game, o } = this; for (let i = 0; i < game.seats; i++) if (game.owned[i] && !(o.link ? o.link.human(o.setup.players[i]) : this.cast[i].human) && game.bot(i, this.skill[i], Math.random)) this.press(i); }
 
-  /** Iemand viel weg: de host speelt die plek verder als bot. */
-  seatLost(player: number) { const seat = this.round.players.indexOf(player); if (seat >= 0 && this.link.owns(player)) this.game.owned[seat] = true; }
-
-  private wait = 0;
-  update(dt: number, time: number) {
-    const { game, link } = this;
-    if (this.running) {
-      if (!game.done) {
-        game.advance(dt);
-        for (let i = 0; i < game.seats; i++) if (game.owned[i] && !link.human(this.round.players[i]) && game.bot(i, this.skill[i], Math.random) && game.press(i)) this.share(i);
-        this.sent += dt;
-        if (this.sent > SEND_EVERY) { this.sent = 0; for (let i = 0; i < game.seats; i++) this.share(i); }
-        // Een apparaat dat niets meer van zich laat horen, telt als stilstaan.
-        if (link.host) for (let i = 0; i < game.seats; i++) if (!game.owned[i] && !this.finals[i] && game.time - this.heard[i] > SILENT) game.owned[i] = true;
-      } else {
-        if (this.wait === 0) for (let i = 0; i < game.seats; i++) this.share(i, true);
-        this.wait += dt;
-        if (this.wait > 0.9 && (!link.host || this.wait > 6 || game.owned.every((o, i) => o || this.finals[i]))) { this.running = false; this.finish?.(); }
-      }
-      this.labels();
+  /** De regels, met de echte tijd. Na afloop volgt nog een staartje waarin iedereen zijn laatste stand doorgeeft. */
+  private rules(dt: number) {
+    const { game } = this, { link } = this.o;
+    if (!game.done) {
+      game.advance(dt); this.bots();
+      this.sent += dt;
+      if (this.sent > SEND_EVERY) { this.sent = 0; for (let i = 0; i < game.seats; i++) this.share(i); }
+      // Een apparaat dat niets meer van zich laat horen, telt als stilstaan.
+      if (link?.host) for (let i = 0; i < game.seats; i++) if (!game.owned[i] && !this.finals[i] && game.time - this.heard[i] > SILENT) game.owned[i] = true;
+      return;
     }
-    for (const c of game.drain()) { const s = SOUND[c.kind]; if (s) audio.play(s, c.kind === 'climb' || c.kind === 'stop' ? c.value : c.seat); this.view.cue(c); }
-    this.tl.update(dt);
-    this.view.update(dt, time);
-    for (const a of this.actors) a.update(dt, time);
-    this.fx.update(dt, this.engine.camera);
+    if (this.wait === 0) for (let i = 0; i < game.seats; i++) this.share(i, true);
+    this.wait += dt;
+    this.closed = this.wait > LINGER && (!link?.host || this.wait > PATIENCE || game.owned.every((o, i) => o || this.finals[i]));
   }
 
-  dispose() {
-    this.alive = false; this.running = false; this.link.onLive = () => {}; this.tl.clear();
-    this.world.scene.remove(this.group); this.view.dispose(); this.fx.dispose(); this.actors.forEach((a) => a.dispose()); this.hud.dispose();
+  protected refresh() {
+    const early = this.phase === 'intro', { clock = null, label = '' } = this.view.board?.() ?? {};
+    const live = this.cast.map((_, i) => { const s = { out: false, ...this.view.score(i) }; this.pads.rest(i, s.out && this.phase === 'play'); return s; });
+    this.ui.update(live, [], early ? null : clock, early ? '' : label, null);
+  }
+
+  update(dt: number, time: number) {
+    if (!this.alive || this.halted || !this.view) return;
+    const passed = this.tick(dt), { game, stage, view, phase } = this;
+    if (phase === 'play' || (phase === 'outro' && !this.closed)) this.rules(passed);
+    if (phase === 'play') { this.pads.poll(); this.refresh(); audio.tension(game.done ? 0 : view.tension?.() ?? 0); }
+    for (const c of game.drain()) { const s = SOUND[c.kind]; if (s) audio.play(s, c.kind === 'climb' || c.kind === 'stop' ? c.value : c.seat); view.cue(c); }
+    const step = stage.advance(passed);
+    if (step > 0) view.update(step, time);
+    stage.settle(passed, step, time);
+    this.tock(dt);
   }
 }

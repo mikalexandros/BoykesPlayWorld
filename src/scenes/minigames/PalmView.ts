@@ -16,8 +16,9 @@ import { PAL } from '../../world/palette';
 import { Sculpt, tone, V, type Family } from '../../world/sculpt';
 import { pillow } from '../shapes';
 import { SHAPE, SoftSprites } from '../Particles';
-import { colorRing, damp, foam, frame, islet, model, once, release, splash, spotlight, Wildlife } from './lagoon';
-import { ARENA, type MiniStage, type MiniView } from './view';
+import { colorRing, damp, foam, islet, model, once, release, splash, Wildlife } from './lagoon';
+import { frame } from './stage';
+import { ARENA, type MiniStage, type MiniView, type Room } from './view';
 
 /** Hoogte van het zand aan de voet, en hoever de voeten onder de top blijven zolang iemand nog klimt. */
 const SAND = 0.46, REACH = 2.25;
@@ -92,9 +93,9 @@ function cling(a: Actor, hold: Hold) {
     base(dt, time);
     if (hold.w < 0.01) return;
     for (const [joint, angles] of LIMBS) {
-      const i = rig.joints[joint], p = rig.parent[i], [x, y, z] = angles(hold.reach);
+      const i = rig.joints[joint], [x, y, z] = angles(hold.reach);
       q.setFromAxisAngle(X, x).premultiply(d.setFromAxisAngle(Y, y)).premultiply(d.setFromAxisAngle(Z, z));
-      bones[i].quaternion.slerp(q.premultiply(d.copy(p).invert()).multiply(p).multiply(rig.rest[i]), hold.w);
+      bones[i].quaternion.slerp(q.premultiply(rig.unparent[i]).multiply(rig.world[i]), hold.w);
     }
   };
 }
@@ -106,10 +107,10 @@ interface Climber {
 
 /** Een klimpalm per speler. Schudt de palm, dan zie je dat aan stam, noten, strepen en een stekelig uitroepteken. */
 export class PalmView implements MiniView {
-  readonly group = new Group();
-  private cam: Pose = { pos: new Vector3(), look: new Vector3() }; private points: V3[]; private framed = 0;
+  readonly group = new Group(); readonly light = 'goud';
+  private cam: Pose = { pos: new Vector3(), look: new Vector3() }; private points: V3[]; private framed: Room | null = null;
   private climbers: Climber[]; private stars: SoftSprites; private wildlife: Wildlife; private H: number;
-  private was: Palm['danger'] = 'none'; private badge: number; private at = new Vector3(); private turn = new Quaternion();
+  private was: Palm['danger'] = 'none'; private badge: number; private winners: readonly number[] | null = null; private at = new Vector3(); private turn = new Quaternion();
 
   constructor(private s: MiniStage<Palm>) {
     const { game, actors, engine, fx } = s, n = game.seats, tall = engine.camera.aspect < 1, gap = tall ? (n > 3 ? 2.95 : 3.3) : 4.5, half = (n - 1) / 2 * gap, edge = half + (tall ? 1.75 : 2.6);
@@ -120,10 +121,10 @@ export class PalmView implements MiniView {
     this.points = [[-edge, 0, 0.5], [edge, 0, 0.5], [0, -0.35, 1.5], [0, SAND + this.H + 1.1, 0]];
     this.group.position.copy(ARENA);
     this.climbers = actors.map((a, i) => this.plant(a, (i - (n - 1) / 2) * gap, i));
+    s.crowd.row([-edge, 0, -4.6], [edge, 0, -5.4], n + 2, ['pinguin', 'kokko', 'krab'], { act: 'swim' });
     this.group.add(foam(this.climbers.map((c): [number, number, number, number] => [c.x, 0, 1.38, 0.55])));
     this.stars = new SoftSprites(n * 4); this.group.add(this.stars);
     this.wildlife = new Wildlife(edge + 1, this.H * 0.8, fx); this.group.add(this.wildlife);
-    this.pose();
   }
 
   private plant(a: Actor, x: number, i: number): Climber {
@@ -142,15 +143,17 @@ export class PalmView implements MiniView {
   }
 
   pose() {
-    const { engine } = this.s, first = this.climbers.some((c) => c.top) ? this.s.game.ranking()[0] : -1, key = innerWidth * 1e4 + innerHeight + (first + 1) / 10;
-    if (key === this.framed) return this.cam;
-    this.framed = key;
-    return first < 0 ? frame(this.cam, engine.camera, this.points, 0.13) : spotlight(this.cam, engine, [this.climbers[first].x, SAND + this.H, 0], 0.1);
+    const room = this.s.room();
+    if (room !== this.framed) { this.framed = room; frame(this.s.engine.camera, this.points, 0.13, room, this.cam); }
+    return this.cam;
   }
+
+  score(seat: number) { const { height, topAt, stun } = this.s.game, top = topAt[seat] !== null; return { points: Math.round(height[seat] * 100), note: top ? 'boven!' : stun[seat] > 0 ? 'au!' : '' }; }
+  tension() { return Math.max(...this.s.game.height); }
+  finish(winners: readonly number[]) { this.winners = winners; this.s.shot.winner(winners, { pitch: 0.1, seconds: 1.2 }); }
 
   update(dt: number, time: number) {
     const { game, actors, fx } = this.s, danger = game.done ? 'none' : game.danger, calm = reducedMotion() ? 0.35 : 1;
-    this.pose();
     if (danger !== this.was) {
       this.was = danger;
       if (danger !== 'none') for (const c of this.climbers) fx.burst(this.at.set(c.x, SAND + this.H + 0.2, 0.3).add(ARENA), danger === 'warn' ? [PAL.leaf[1], PAL.moss[1], PAL.moss[2]] : [PAL.rose[1], PAL.leaf[1], PAL.gold[2]], { count: 9, speed: 2.4, up: 1.6, size: 0.34, life: 1.7, gravity: 3.2, drag: 1.6, spread: 0.9, tumble: true, shapes: [SHAPE.petal] });
@@ -170,10 +173,10 @@ export class PalmView implements MiniView {
   }
 
   private climb(c: Climber, a: Actor, i: number, dt: number, time: number, lean: number) {
-    const { game, engine } = this.s, stun = game.stun[i] > 0 && !game.done, ended = game.done && (a.mood === 'sad' || a.mood === 'cheer');
+    const { game, engine } = this.s, stun = game.stun[i] > 0 && !game.done, ended = !!this.winners;
     this.dizzy(i, a, stun, time, engine.camera.quaternion);
     if (c.top) { this.cheer(c, dt, time); return; }
-    if (ended && a.mood === 'cheer') { void this.summit(c, a); return; }
+    if (this.winners?.includes(i)) { void this.summit(c, a); return; }
     if (!stun && a.mood === 'slip') a.mood = 'idle';
     // Na afloop glijdt wie niet won omlaag en draait zich naar de camera.
     const goal = ended ? 0 : game.height[i];
@@ -232,7 +235,7 @@ export class PalmView implements MiniView {
   cue({ kind, seat }: MiniCue) {
     const c = this.climbers[seat], a = this.s.actors[seat];
     if (kind === 'climb') { c.hand = -c.hand; c.pull = 1; a.bump(1.6); }
-    if (kind === 'bonk') void this.bonk(c, a, seat);
+    if (kind === 'bonk') { this.s.crowd.react('gasp', a.position); void this.bonk(c, a, seat); }
     if (kind === 'top') void this.summit(c, a);
   }
 
