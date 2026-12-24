@@ -4,7 +4,7 @@ import { reducedMotion } from '../core/settings';
 import { ease, type Timeline } from '../core/tween';
 import { merge } from '../world/geo';
 import { enamel, HALF, matte, TAU, TOY, WHITE, type Paint } from '../world/goods/toy';
-import { SHAPE, SoftSprites } from './Particles';
+import { Puffs } from '../world/stationPuffs';
 import { UI } from './wheel/icons';
 import { Spring } from './wheel/run';
 
@@ -51,7 +51,7 @@ const prop = (a: number) => FLAT * (Math.abs(Math.cos(a)) + Math.abs(Math.sin(a)
 /** Schuine stand tijdens het wachten, en die van de worp: recht naar je toe, met net wat van de bovenkant en de zijkant erbij. */
 const TILT = turned(new Vector3(0.62, 0.78, 0).normalize(), 0.36), LEAN = turned(new Vector3(0.75, 0.66, 0).normalize(), 0.24), STILL = new Quaternion();
 /** De maat van het wachten: om de zoveel tijd een kwartslag, die zelf korter duurt. */
-const BEAT = 0.66, FLIP = 0.34, PUFFS = 7;
+const BEAT = 0.66, FLIP = 0.34;
 
 /** Dobbelsteen boven de speler. `reveal` slaat hem omhoog en laat hem vallen, stuiteren en omrollen naar de worp die de spelregels bepaalden. */
 export class Dice extends Group {
@@ -59,18 +59,19 @@ export class Dice extends Group {
   onSettle: () => void = () => {};
   /** De steen klapt ergens tegenaan: zacht op de maat tijdens het wachten, hard op de grond. `force` is 0-1. */
   onKnock: (force: number) => void = () => {};
-  private body = new Group(); private cube: Mesh; private dust = new SoftSprites(PUFFS);
+  private body = new Group(); private cube: Mesh; private dust = new Puffs(14, 2);
   private mode: 'hang' | 'fall' | 'leave' = 'hang'; private clock = 0; private flips = 0;
   private base = new Vector3(); private bob = new Spring(210, 11);
   /** Welke kant er tijdens het wachten naar je toe ligt, en de draai naar de camera. */
   private face = new Quaternion(); private view = new Quaternion(); private eye = new Vector3(0, 20, 30);
-  private puff = 1; private mark = new Vector3(); private p = new Vector3(); private q = new Quaternion(); private m = new Matrix4();
+  private q = new Quaternion(); private m = new Matrix4();
 
   constructor() {
     super();
     models ??= { white: build(enamel(0xfffaf2), matte(UI.ink)), red: build(enamel(UI.red), WHITE) };
     this.cube = new Mesh(models.white, TOY); this.cube.castShadow = true; this.body.add(this.cube); this.add(this.body, this.dust); this.visible = false;
-    for (let i = 0; i < PUFFS; i++) this.dust.tint(i, 0xfff3dc);
+    // Wolkjes blijven hangen waar de steen neerkwam, ook als hij zelf verder rolt
+    this.dust.matrixWorldAutoUpdate = false;
   }
 
   /** De andere steen, als die ook in beeld is. */
@@ -81,7 +82,7 @@ export class Dice extends Group {
   /** Valt van boven in beeld en blijft veren boven het hoofd van de speler. Een steen alleen betekent achteruit en is rood. */
   async appear(tl: Timeline, at: Vector3) {
     const calm = reducedMotion(); let landed = false;
-    this.mode = 'hang'; this.clock = this.flips = 0; this.puff = 1; this.base.copy(at); this.bob.rest(); this.squash(0); this.scale.setScalar(0.01); this.visible = true;
+    this.mode = 'hang'; this.clock = this.flips = 0; this.base.copy(at); this.bob.rest(); this.squash(0); this.scale.setScalar(0.01); this.visible = true;
     this.face.setFromUnitVectors(NORMAL[1 + Math.floor(Math.random() * 6)], FRONT);
     await tl.tween(0.35, (t) => {
       if (this.mode !== 'hang') return;
@@ -106,7 +107,7 @@ export class Dice extends Group {
     const way = pair ? new Vector3(side * 0.42, 0, 0.91) : new Vector3(0.91, 0, 0.42), axis = UP.clone().cross(way), flat = turned(UP, -Math.atan2(way.z, way.x)).multiply(between(NORMAL[value], UP)), loose = cube.quaternion.clone().multiply(flat.clone().invert());
     const kick = Math.sqrt(2 * GRAVITY * (pair && side > 0 ? 0.75 : 0.5)), air = (kick + Math.sqrt(kick * kick + 2 * GRAVITY * (high - prop(KNOCK)))) / GRAVITY, total = air + PRESS + HOP + TIP + ROCK;
     let hits = 0;
-    const land = (n: number, force: number) => { if (hits >= n) return; hits = n; this.onKnock(force); if (force > 0.5) { this.puff = 0; this.mark.set(at.x, floor + 0.12, at.z); } };
+    const land = (n: number, force: number) => { if (hits >= n) return; hits = n; this.onKnock(force); if (force > 0.5) this.dust.burst(new Vector3(at.x, floor, at.z), { count: Math.round(7 * force), size: 0.4 * force, speed: 4 * force, up: 0.6, life: 0.42, ring: 0.6 }); };
     /** `a` = hoek, `far` = afgelegde weg, `y` = hoogte van het midden, `k` = hoe plat hij gedrukt is, `spin` = wat er nog over is van de losse draai. */
     const put = (a: number, far: number, y: number, k: number, back: number, spin = STILL) => { cube.quaternion.setFromAxisAngle(axis, a).multiply(spin).multiply(flat); at.set(from.x + way.x * far, floor + y, from.z + way.z * far - (pair ? 0.3 * back : 0)); this.squash(k); };
     return tl.tween(total, (t) => {
@@ -136,7 +137,7 @@ export class Dice extends Group {
     await tl.tween(calm ? 0.6 : HOLD, (t) => { if (calm) return; facing(0.12 * Math.exp(-t * 4) * Math.sin(t * 13)); this.squash(0.14 * Math.exp(-t * 6) * Math.cos(t * 15)); }, ease.linear);
   }
 
-  dispose() { this.dust.dispose(); }
+  dispose() { this.dust.geometry.dispose(); this.dust.dispose(); }
 
   update(dt: number, camera: Camera) {
     if (!this.visible) return;
@@ -144,12 +145,7 @@ export class Dice extends Group {
     if (this.mode === 'hang') this.hang(dt);
     // De worp is gezien: verdwijnen mag doorlopen terwijl het spel al verdergaat
     if (this.mode === 'leave') { const t = (this.clock += dt) / LEAVE; this.scale.setScalar(Math.max(0.01, 1.22 * (1 + 0.5 * t - 1.5 * t * t))); this.visible = t < 1; }
-    this.puff = Math.min(1, this.puff + dt / 0.38);
-    for (let i = 0; i < PUFFS; i++) {
-      if (this.puff === 1) { this.dust.hide(i); continue; }
-      const a = (i + 0.4) / PUFFS * TAU, far = 0.55 + 0.85 * ease.out(this.puff);
-      this.dust.put(i, SHAPE.puff, this.p.set(Math.cos(a) * far, 0.25 * this.puff, Math.sin(a) * far).add(this.mark).sub(this.position).divideScalar(this.scale.x), camera.quaternion, 1 + 0.9 * this.puff + (i % 3) * 0.2, (1 - this.puff) ** 1.2);
-    }
+    this.dust.update(dt);
   }
 
   /** Wachten op de klap: op de maat klapt hij een kwartslag om, om en om over een andere as, met een rustje ertussen. Twee stenen doen dat om de beurt. */
