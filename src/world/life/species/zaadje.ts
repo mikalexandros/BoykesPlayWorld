@@ -43,11 +43,12 @@ export const zaadje: Kind = {
       const [arm, leg] = s > 0 ? [armL, legL] : [armR, legR];
       b.limb(arm, SKIN, [[s * 0.25, 0.47, 0.03, 0.05], [s * 0.36, 0.38, 0.055, 0.046], [s * 0.43, 0.305, 0.075, 0.052]], { n: 2, m: 7, cap: 1, weld: 0.045 });
       b.ball(arm, SKIN, [s * 0.455, 0.265, 0.08], [0.07, 0.078, 0.072], { m: 9, n: 6, weld: 0.04 });
-      // Regenlaarzen, een paar maten te groot, met een lichte zool en rand.
-      b.ball(leg, BOOT, [s * 0.145, 0.085, 0.07], [0.115, 0.088, 0.172], { m: 11, n: 6, weld: 0.05 });
-      b.limb(leg, BOOT, [[s * 0.145, 0.09, 0.01, 0.092], [s * 0.145, 0.2, 0.01, 0.106]], { n: 1, m: 10, cap: 1, weld: 0.05 });
+      // Regenlaarzen, een paar maten te groot, met een lichte zool en rand. De beentjes erin rekken mee tussen lijf en laars, hoe wild hij ook danst.
+      b.limb(leg, SKIN, [[s * 0.125, 0.37, 0, 0.076], [s * 0.145, 0.22, 0.01, 0.07]], { n: 4, m: 7, cap: 1, loose: true, hold: (q) => [body, leg, smoothstep(0.24, 0.34, q.y)] });
+      b.ball(leg, BOOT, [s * 0.145, 0.085, 0.07], [0.115, 0.088, 0.172], { m: 11, n: 6 });
+      b.skin(leg, BOOT, 2, 10, (t, a, v) => { const i = Math.round(t * 2), r = [0.094, 0.108, 0][i]; v.set(s * 0.145 + Math.cos(a) * r, i ? 0.21 : 0.06, 0.01 + Math.sin(a) * r); }, { open: 1, loose: true });
       b.ball(leg, SOLE, [s * 0.145, 0.026, 0.07], [0.122, 0.03, 0.18], { m: 11, n: 4 });
-      b.ball(leg, SOLE, [s * 0.145, 0.215, 0.012], [0.12, 0.026, 0.12], { m: 11, n: 4 });
+      b.ball(leg, SOLE, [s * 0.145, 0.215, 0.012], [0.12, 0.026, 0.12], { m: 11, n: 4, loose: true });
       b.spot(head, 0xff9d7a, { at: FACE, r: 0.316, yaw: 0.84, pitch: -0.16, w: 0.05, h: 0.034 }, s, 9);
     }
     b.eyes(INK); b.mouth(0x4d5a25, 0xf4715f);
