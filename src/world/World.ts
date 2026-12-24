@@ -3,7 +3,7 @@ import { buildAmbience } from './ambience';
 import { buildBridges } from './bridges';
 import { buildCave } from './cave';
 import { Daylight } from './daylight';
-import { buildFinish } from './finish';
+import { buildFinish, type Finish } from './finish';
 import { Gems } from './gems';
 import { buildWorldMap, type WorldMap } from './islandMap';
 import { Kit } from './kit';
@@ -37,6 +37,8 @@ export class World {
   readonly shops: ReadonlyMap<string, Shop>;
   readonly gems: Gems;
   readonly train: Train;
+  /** Het feesttheater op de top. */
+  readonly finish: Finish;
   private sky = new Sky();
   private kit: Kit;
 
@@ -53,8 +55,8 @@ export class World {
     scene.add(this.terrain.mesh, makeSea(this.terrain.depthMap), buildBridges(this.map, h), buildScatter(this.terrain));
     this.kit = new Kit(scene, this.map, this.terrain, this.light); this.life = this.kit.life; scene.add(emotes.group);
     this.setOverview(false);
-    for (const build of [buildTiles, buildCave, buildLandmarks, buildFinish, buildSetPieces, buildAmbience, buildPlaces]) build(this.kit);
-    this.shops = buildShops(this.kit); this.gems = new Gems(scene, this.map); this.train = new Train(this.kit);
+    for (const build of [buildTiles, buildCave, buildLandmarks, buildSetPieces, buildAmbience, buildPlaces]) build(this.kit);
+    this.shops = buildShops(this.kit); this.gems = new Gems(scene, this.map); this.train = new Train(this.kit); this.finish = buildFinish(this.kit);
   }
 
   tilePos(id: number) { return this.map.positions[id].clone().setY(this.map.positions[id].y + 0.24); }
