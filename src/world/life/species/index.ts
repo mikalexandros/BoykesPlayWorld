@@ -5,7 +5,10 @@ import { krab } from './krab';
 import { mol } from './mol';
 import { pinguin } from './pinguin';
 import { schaap } from './schaap';
+import { slak } from './slak';
+import { toekan } from './toekan';
 import { vonk } from './vonk';
+import { zaadje } from './zaadje';
 import { zeehond } from './zeehond';
 
 /**
@@ -24,12 +27,15 @@ import { zeehond } from './zeehond';
  * - `b.eyes()` en `b.mouth()` zijn voor iedereen hetzelfde; `eye` en `mouth` zeggen op welke bol ze liggen en hoe groot ze zijn. Zonder mond: `mouth: null`.
  *   Is het gezicht donker, leg dan achter elk oog een lichte bol (zie krab), anders zie je alleen de glimlichtjes.
  * - Onderste helft zwaar, één kenmerk dat je op twintig passen herkent. Ongeveer 1200 tot 1900 driehoeken.
+ * - Zie je benen, laat ze dan met `hold` overlopen van lijf naar voet en zet `loose` aan: zo rekken ze mee als hij danst, in plaats van los te laten.
  *
  * BEWEGING (`pose`). Alle bezigheden en gebaren draaien aan dezelfde knoppen `P`; hier vertaal je die naar dit lijf. Wie een hoofd, twee armen en
  * twee voeten heeft, is klaar met `r.stand(p, NEK)`. Anders zet je zelf botten met `r.body`, `r.joint` en `r.arm`: elk bot dat je in `build` gebruikt,
  * behalve voeten, ogen, mond en spullen, moet hier elk beeld een stand krijgen, en een ouder komt vóór zijn kind.
  * - Pas eerst `p` aan waar het lijf anders is: korte armen, scharen die nooit hangen, geen nek.
  * - Geef `joy` en `fear` een eigen trekje (dop lichten, scharen klepperen, wenkbrauwen) en laat `tuft` en `sway` iets na-veren.
+ * - `m` heeft de klok, de maat en waar hij mee bezig is: voor wat altijd doorgaat (rook uit een schoorsteen) of maar bij één bezigheid hoort.
+ * - Een gebaar dat bij dit lijf iets heel anders is, zet je in `own`: een slak schrikt zich naar binnen. `tempo`, `pace` en `glide` maken hem traag, langzaam of zo licht als een blad.
  * - Zonder armen: boetseer ze niet en zet `up` en `fore` om in iets anders, bijvoorbeeld een staart die zwaait. Roep `r.arm` wel aan, want daar hangen
  *   hoed noch voeten, maar wel zijn spullen aan.
  * - Wat na-veert, valt of rolt, onthoudt zijn stand in `r.mem`: `r.spring` is een veer (wol, vlam), `r.loose` zet iets los in de wereld (de bal van de zeehond).
@@ -44,5 +50,5 @@ import { zeehond } from './zeehond';
  */
 export const KINDS: Partial<Record<Species, Kind>> = {
   kokko, krab, pinguin,
-  zeehond, schaap, mol, vonk,
+  zeehond, zaadje, slak, schaap, mol, vonk, toekan,
 };
