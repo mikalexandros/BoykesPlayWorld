@@ -19,7 +19,7 @@ export const SONG = { value: new Float32Array(PIPES + 1) }, WAVE = { value: new 
  */
 function crystalMaterial(cutaway: boolean) {
   const m = clay({ rim: 0.15, cutaway,
-    attributesGLSL: { vertex: `attribute vec4 facet; varying vec4 vF; uniform float uSong[${PIPES + 1}];`, assign: 'vF = vec4(facet.xyz, uSong[int(facet.w+.5)]); transformed.y += facet.y*.22*vF.w; vWP.y += facet.y*.22*vF.w;', fragment: 'varying vec4 vF; uniform vec3 uWave;' },
+    attributesGLSL: { vertex: `attribute vec4 facet; varying vec4 vF; uniform float uSong[${PIPES + 1}];`, assign: 'vF = vec4(facet.xyz, uSong[int(facet.w+.5)]); float rek = max(0., position.y-6.2)*.05*vF.w; transformed.y += rek; vWP.y += rek;', fragment: 'varying vec4 vF; uniform vec3 uWave;' },
     colorGLSL: `{ vec3 eye = normalize(cameraPosition-vWP), hue = diffuseColor.rgb; float shine = fract((vF.y+vF.x*.2-eye.x*1.1-eye.y*.5)*.75);
       vec3 c = hue+(hue*.42+.07)*vF.z*(crisp(shine-.42)*crisp(.62-shine)+crisp(shine-.68)*crisp(.73-shine));
       float near = 1.-smoothstep(3.5,9.,length(vWP.xz-uCut.xz)), ring = (abs(vWP.x-uWave.x)-uWave.y)*.45, wave = uWave.z*exp(-ring*ring);

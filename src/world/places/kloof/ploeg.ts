@@ -52,6 +52,6 @@ export function buildCrew(kit: Kit) {
     const t = (time + 3) % EVERY; plan.localToWorld(boss.watch!.set(0, 0, 0));
     plan.rotation.z = Math.PI * (reducedMotion() ? 1 : keys(t, [0, 1, 0.9, 1, 1.05, 1.06, 1.55, -0.12, 1.85, 0.06, 2.1, 0, 5.2, 0, 5.6, 0.05, 6.1, 0.04, 6.9, 1.16, 7.5, 0.9, 8, 1.05, 8.4, 1]));
     if (last < 1 && t >= 1) boss.hop(0.14); if (last < 1.9 && t >= 1.9) boss.emote('uitroep'); if (last < 7.6 && t >= 7.6) boss.emote('vraag'); last = t;
-    boss.act = mate.act = seen(time) < 2.6 ? 'wave' : 'idle'; if (mate.act === 'idle') mate.act = 'work';
+    const hello = seen(time) < 2.6; boss.act = hello ? 'wave' : 'idle'; mate.act = hello ? 'wave' : 'work';
   });
 }

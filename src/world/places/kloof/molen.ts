@@ -135,12 +135,12 @@ export function buildMill(kit: Kit) {
     puff.visible = size > 0.01; puff.scale.setScalar(Math.max(0.001, size)); rider.visible = out > 0.1 && out < 7.6;
     at.copy(MOUTH).addScaledVector(pipe.aim, 0.9 + 0.9 * ease(out / 1.4)); at.y += keys(out, [1.2, 0, 8.6, 6.4]); at.x -= keys(out, [1.6, 0, 8.6, 2.2]); puff.position.copy(at);
     if (last < 0 && out >= 0 && !calm()) { kit.puffs.burst(root.localToWorld(at.copy(MOUTH)), { count: 7, size: 0.3, speed: 2.4, life: 0.5, ring: 0.7 }); miller.hop(0.3); }
-    miller.watch = out > -1.4 && out < 5 ? root.localToWorld(at.copy(out < 0 ? MOUTH : puff.position)) : null; miller.act = out > 1 && out < 4.5 ? 'wave' : 'idle';
+    miller.watch = out > -1.4 && out < 5 ? root.localToWorld(at.copy(out < 0 ? MOUTH : puff.position)) : null; miller.act = (out > 1 && out < 4.5) || seen(time) < 2.4 ? 'wave' : 'idle';
     if (last < 1 && out >= 1) rider.emote('lach'); last = out;
 
     // Is de grote wolk weg, dan tilt de kleine zijn vasthouder op: twee rukjes, en dan hangt hij.
     const r = t - 8.2 + (t < 1 ? EVERY : 0), lift = calm() ? 0 : keys(r, [0, 0, 0.14, 0.1, 0.34, 0, 0.7, 0, 0.86, 0.17, 1.06, 0, 1.4, 0, 1.85, 1.12, 2.2, 0.92, 3.4, 1.0, 4.6, 0]);
     lad.position.y = FLOOR + lift; lad.act = lift > 0.3 ? 'cheer' : 'idle'; if (lift > 0.3 && !high) lad.emote('uitroep'); high = lift > 0.3;
-    kite.position.set(-4.92, FLOOR + 2.5 + lift + Math.sin(time * 1.1) * 0.05 * (1 - lift), -0.75); line.position.copy(kite.position).y -= 0.25; void seen;
+    kite.position.set(-4.92, FLOOR + 2.5 + lift + Math.sin(time * 1.1) * 0.05 * (1 - lift), -0.75); line.position.copy(kite.position).y -= 0.25;
   });
 }

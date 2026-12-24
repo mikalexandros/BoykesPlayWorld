@@ -31,14 +31,14 @@ export function buildKites(kit: Kit) {
   const tree = new Mesh(toadstool(3.3, 0.2, [0x2f45b0, 0x3f86f0, 0xa4e6ff], 0x9fdcff), FLORA_SOLID); tree.position.set(stem.x, H(stem.x, stem.z) - 0.1, stem.z); tree.castShadow = tree.receiveShadow = true;
   const fly = [
     { at: V(29.4, 0, -22.1), sky: V(32.4, 15.9, -20.9), mesh: kite([RED, YELLOW, RED, CREAM], 1.15) },
-    { at: V(31.7, 0, -20.9), sky: V(35.8, 14.6, -19.5), mesh: kite([BLUE, CREAM, 0x2fa8ff, YELLOW], 0.85) },
+    { at: V(33.7, 0, -19.9), sky: V(36.2, 15.5, -18.7), mesh: kite([BLUE, CREAM, 0x2fa8ff, YELLOW], 0.85) },
   ];
   const stuck = new Group(), green = kite([GREEN, YELLOW, 0x7fd65a, CREAM], 0.8); green.position.y = -0.9; stuck.position.set(stem.x + 0.5, tree.position.y + 4.35, stem.z + 1.25); stuck.rotation.x = -0.3; stuck.add(green);
   const twine = new InstancedMesh(new CylinderGeometry(0.022, 0.022, 1, 5).translate(0, 0.5, 0), MAT.solid, fly.length), white = new Color(WHITE), m = new Matrix4(), q = new Quaternion(), hand = new Vector3(), knot = new Vector3(), dir = new Vector3(); twine.frustumCulled = false;
   twine.geometry.setAttribute('color', twine.geometry.attributes.normal.clone()); { const c = twine.geometry.attributes.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, white.r, white.g, white.b); }
   place.add(tree, stuck, ...fly.map((f) => f.mesh), place.detail(twine, 90));
 
-  const [ace, seed] = fly.map(({ at }, i) => kit.life.add(i ? 'zaadje' : 'kokko', { at: [at.x, H(at.x, at.z), at.z], yaw: 0.95, look: i, hat: i ? 'geen' : 'pet' })), sad = kit.life.add('pinguin', { at: [stem.x + 0.75, H(stem.x + 0.75, stem.z + 2.3), stem.z + 2.3], yaw: Math.PI - 0.5, look: 3 });
+  const [ace, seed] = fly.map(({ at }, i) => kit.life.add(i ? 'zaadje' : 'kokko', { at: [at.x, H(at.x, at.z), at.z], yaw: 0.95, look: i, hat: i ? 'geen' : 'pet' })), sad = kit.life.add('pinguin', { at: [26.5, H(26.5, -23.1), -23.1], yaw: 1.3, look: 3 });
   const seen = visitor(30, -18.9, 6); let last = 0;
   place.animate((_, time) => {
     const t = time % EVERY, calm = reducedMotion(), at = (when: number) => !calm && last < when && t >= when;
@@ -54,6 +54,6 @@ export function buildKites(kit: Kit) {
     if (at(LOOP)) ace.hop(0.18); ace.act = t > LOOP + 1.2 && t < LOOP + 3 ? 'cheer' : 'idle'; seed.act = t > LOOP + 1.3 && t < LOOP + 3.1 ? 'clap' : 'idle'; ace.watch = fly[0].mesh.position; seed.watch = t > LOOP - 0.5 && t < LOOP + 3 ? fly[0].mesh.position : fly[1].mesh.position;
     // De pinguïn kan er niet bij. Drie sprongen, elke hoger, en dan zit hij er maar bij.
     for (const [k, when] of [1, 1.8, 2.6].entries()) if (at(when)) sad.hop(0.25 + k * 0.16); if (at(3.5)) sad.emote('druppel');
-    sad.act = t > 3.3 && t < 10.8 ? 'sit' : 'idle'; sad.watch = stuck.position; stuck.rotation.z = 0.42 + (calm ? 0 : drift(time, 3.9, 5) * 0.05); if (seen(time) < 0.05) { ace.hop(0.2); sad.emote('vraag'); } last = t;
+    { const down = t > 3.3 && t < 11; sad.act = down ? 'sit' : 'idle'; sad.yaw = down ? 0.35 : 1.3; sad.watch = down ? null : stuck.position; } stuck.rotation.z = 0.42 + (calm ? 0 : drift(time, 3.9, 5) * 0.05); if (seen(time) < 0.05) { ace.hop(0.2); sad.emote('vraag'); } last = t;
   });
 }
