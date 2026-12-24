@@ -19,6 +19,7 @@ interface ClayOptions {
   weld?: number;
   /** Verfijning: punten rondom en ringen in de lengte. */
   m?: number; n?: number;
+  /** Licht van zichzelf, in de schemer dubbel zo sterk; onder nul alleen in de schemer. */
   glow?: number;
   /** Beweegt los van zijn buren: verborgen vlakken moeten dan blijven. */
   loose?: boolean;
@@ -131,7 +132,7 @@ export class Body {
   /** De ogen van de hele familie: inktzwarte, bolle ovalen met één glimlicht. Plek en maat komen van het bot. */
   eyes(ink: number) {
     for (const bone of [BONE.eyeL, BONE.eyeR]) {
-      this.skin(bone, ink, 3, 12, (t, a, v) => { const f = (1 - t) * 1.75; v.set(Math.sin(f) * Math.cos(a), Math.sin(f) * Math.sin(a), Math.cos(f)); }, { open: 1, from: BEHIND, morph: 1 });
+      this.skin(bone, ink, 3, 18, (t, a, v) => { const f = (1 - t) * 1.75; v.set(Math.sin(f) * Math.cos(a), Math.sin(f) * Math.sin(a), Math.cos(f)); }, { open: 1, from: BEHIND, morph: 1 });
       this.skin(bone, 0xffffff, 2, 8, (t, a, v) => { const s = (1 - t) * 0.31; v.set(-0.27 + Math.cos(a) * s, 0.4 + Math.sin(a) * s * 0.8, 0); v.z = Math.sqrt(1 - v.x * v.x - v.y * v.y) + 0.03 + 0.05 * t; }, { open: 1, from: BEHIND, morph: 2, glow: 0.55 });
     }
   }
@@ -166,7 +167,7 @@ export class Body {
         const k = Math.min(a.weld, best.weld), f = best.dist!;
         g.set(f(q.copy(p).setX(p.x + e)), f(q.copy(p).setY(p.y + e)), f(q.copy(p).setZ(p.z + e))).subScalar(f(p)).normalize();
         nor[i].lerp(g, close / 2).normalize(); pos[i].addScaledVector(nor[i], k * close * close / 4);
-        const [mine] = hold[i], [theirs] = best.hold(p);
+        const mine = boss(hold[i]), theirs = boss(best.hold(p));
         if (mine !== theirs) hold[i] = [mine, theirs, at > 0 ? 1 - close / 2 : close / 2];
       });
       return { ...a, pos, nor, hold, deep };
@@ -189,6 +190,8 @@ export class Body {
   }
 }
 
+/** Het bot dat het zwaarst telt: daaraan groeit een buur vast. */
+const boss = ([a, b, weight]: Hold) => (weight < 0.5 ? b : a);
 const middle = (pos: readonly Vector3[]) => pos.reduce((s, p) => s.addScaledVector(p, 1 / pos.length), new Vector3());
 /** Zachte normalen, gewogen naar oppervlak. */
 function normals(pos: Vector3[], tri: number[]): Vector3[] {

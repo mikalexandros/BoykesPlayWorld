@@ -1,11 +1,11 @@
 import { CatmullRomCurve3, Vector3 } from 'three';
 import { clamp, lerp, smoothstep } from '../../../core/noise';
 import { BONE, type P3 } from '../body';
-import { clip, ease, P } from '../pose';
+import { along, clip, P } from '../pose';
 import { ROOT, type Kind } from '../rig';
 
 const { body, head, armL, armR, legL: finL, legR: finR, extraA: tail, extraB: ball } = BONE;
-const COAT = 1, PALE = 2, DARK = 3, OWN = 5, WHITE = 0xfff6e0, INK = 0x141a33;
+const COAT = 1, PALE = 2, DARK = 3, TOY = 4, WHITE = 0xfff6e0, INK = 0x141a33;
 /** Van staartpunt tot kruin: hoogte, diepte en dikte. Hij ligt als een banaan, met zijn buik op het laagste punt. */
 const SPINE = [[0.5, -0.8, 0.055], [0.33, -0.69, 0.12], [0.24, -0.47, 0.2], [0.25, -0.27, 0.255], [0.296, -0.08, 0.296], [0.423, 0.07, 0.3], [0.605, 0.14, 0.248], [0.79, 0.175, 0.268]] as const, WIDE = 1.12;
 const LINE = new CatmullRomCurve3(SPINE.map(([y, z]) => new Vector3(0, y, z))), D = new Vector3();
@@ -18,8 +18,6 @@ const coat = (u: number, a: number, lift: number, v: Vector3) => {
 };
 /** Zo ver komt hij per plof vooruit, hoe hard zijn bal valt, en hoe ver hij vooroverzakt als hij slaapt. */
 const PLOP = 0.46, GRAVITY = 15, DOWN = 0.72;
-/** Vloeiend langs `[moment, stand, …]`. */
-const along = (c: number, keys: readonly number[]) => { let i = 2; while (i < keys.length - 2 && c > keys[i]) i += 2; return lerp(keys[i - 1], keys[i + 1], ease((c - keys[i - 2]) / (keys[i] - keys[i - 2]))); };
 
 /**
  * Zeehond, een geboren artiest: de bal blijft op zijn neus, wat er ook gebeurt, en daarna klapt hij voor zichzelf.
@@ -27,7 +25,7 @@ const along = (c: number, keys: readonly number[]) => { let i = 2; while (i < ke
  */
 export const zeehond: Kind = {
   tall: 1.1,
-  looks: [[0x6f8fb8, 0xfff3e0, 0x35426f, 0], [0x9197ab, 0xfff1dc, 0x3f4268, 0], [0x5a9aa6, 0xfff3e0, 0x26506b, 0], [0xb0948a, 0xfff0dc, 0x5a4352, 0]],
+  looks: [[0x6f8fb8, 0xfff3e0, 0x35426f, 0xef3e36], [0x9197ab, 0xfff1dc, 0x3f4268, 0xffb91a], [0x5a9aa6, 0xfff3e0, 0x26506b, 0xff7a2a], [0xb0948a, 0xfff0dc, 0x5a4352, 0x17a8b8]],
   eye: { on: head, at: HEAD, r: 0.278, yaw: 0.68, pitch: 0.2, w: 0.068, h: 0.098, roam: 0.32 },
   mouth: { on: head, at: [0, 0.73, 0.345], r: 0.17, pitch: -0.3, w: 0.07, roam: 0.2 },
   arm: { at: [0.27, 0.42, 0.12], hang: 0.75, hand: [0.51, 0.13, 0.17] },
@@ -45,11 +43,8 @@ export const zeehond: Kind = {
   },
 
   build(b) {
-    // Zijn nek buigt mee met de kop, zijn achterlijf met de staart. Het bot dat het zwaarst telt gaat voorop: daar groeien de vinnen aan vast.
-    const bend = (p: Vector3): readonly [number, number, number] => {
-      const up = smoothstep(0.44, 0.74, p.y + Math.min(0, p.z + 0.08) * 1.6), back = smoothstep(-0.1, -0.52, p.z), k = Math.max(up, back), far = up > back ? head : tail;
-      return k > 0.5 ? [far, body, k] : [body, far, 1 - k];
-    };
+    // Zijn nek buigt mee met de kop, zijn achterlijf met de staart.
+    const bend = (p: Vector3): readonly [number, number, number] => { const up = smoothstep(0.44, 0.74, p.y + Math.min(0, p.z + 0.08) * 1.6), back = smoothstep(-0.1, -0.52, p.z); return up > back ? [head, body, up] : [tail, body, back]; };
     b.limb(body, COAT, SPINE.map(([y, z, r]) => [0, y, z, r] as const), { up: [1, 0, 0], flat: WIDE, n: 11, m: 16, cap: [1, 4], hold: bend, weld: 0.06 });
     // Zijn bef volgt de vacht als een dikke slab, met een rand die erin verdwijnt.
     b.skin(body, PALE, 4, 18, (t, a, v) => { const [s, lift] = [[1.04, -0.02], [0.98, 0.01], [0.8, 0.018], [0.4, 0.02], [0, 0.02]][Math.round(t * 4)]; coat(0.65 + Math.sin(a) * 0.14 * s, Math.cos(a) * 0.92 * s, lift, v); }, { open: 1, hold: bend, from: LINE.getPoint(0.65) });
@@ -59,13 +54,14 @@ export const zeehond: Kind = {
       b.ball(head, PALE, pad, [0.118, 0.1, 0.112], { m: 12, n: 8, weld: 0.025 });
       for (const [yaw, pitch] of [[0.5, 0.2], [0.95, 0.02], [0.45, -0.3]]) b.spot(head, DARK, { at: pad, r: 0.112, yaw, pitch, w: 0.013, h: 0.013 }, s, 5, 0.006);
       for (const k of [0, 1]) b.limb(head, WHITE, [[s * 0.17, 0.775 - k * 0.05, 0.48, 0.017], [s * 0.28, 0.8 - k * 0.085, 0.47, 0.016], [s * 0.38, 0.775 - k * 0.115, 0.42, 0.008]], { n: 3, m: 4, cap: 1 });
-      b.limb(arm, COAT, [[s * 0.23, 0.45, 0.1, 0.1], [s * 0.36, 0.31, 0.13, 0.118], [s * 0.42, 0.24, 0.145, 0.11]], { flat: 0.46, n: 3, m: 8, cap: 1, weld: 0.05 });
+      // Zijn vinnen groeien niet vast: ze liggen langs zijn lijf, en dat zou meekomen als hij klapt.
+      b.limb(arm, COAT, [[s * 0.24, 0.44, 0.1, 0.112], [s * 0.36, 0.31, 0.13, 0.118], [s * 0.42, 0.24, 0.145, 0.11]], { flat: 0.52, n: 3, m: 9, cap: [2, 1], loose: true });
       b.limb(arm, DARK, [[s * 0.4, 0.26, 0.14, 0.121], [s * 0.49, 0.15, 0.165, 0.118], [s * 0.57, 0.055, 0.2, 0.06]], { flat: 0.46, n: 4, m: 9, cap: [1, 2], loose: true });
       b.limb(fin, DARK, [[s * 0.015, 0.49, -0.79, 0.055], [s * 0.13, 0.6, -0.86, 0.1], [s * 0.27, 0.69, -0.89, 0.055]], { flat: 0.42, n: 4, m: 8, cap: 1 });
     }
     // Strandbal van zes parten, om en om gekleurd en wit; elk part is een waaier van pool tot pool.
     const c = Math.cos(0.55), n = Math.sin(0.55);
-    for (let k = 0; k < 6; k++) b.skin(ball, k % 2 ? WHITE : OWN, 2, 8, (t, a, v) => {
+    for (let k = 0; k < 6; k++) b.skin(ball, k % 2 ? WHITE : TOY, 2, 8, (t, a, v) => {
       const lat = Math.PI * Math.min(1, a / 4.72), lon = (k + t) * Math.PI / 3, q = a > 5 ? 0 : BIG, x = Math.sin(lat) * Math.cos(lon) * q, y = Math.cos(lat) * q; v.set(BALL[0] + x * c - y * n, BALL[1] + x * n + y * c, BALL[2] + Math.sin(lat) * Math.sin(lon) * q);
     }, { open: 2, from: new Vector3(...BALL), loose: true });
     b.eyes(INK); b.mouth(0x4a2c45, 0xf4715f);

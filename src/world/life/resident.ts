@@ -31,6 +31,10 @@ const NEWS: Record<Happening, readonly [weight: number, seconds: number]> = { pa
 const PARTY: readonly Gesture[] = ['juich', 'juich', 'klap', 'wip'], WILD = [0.05, 0.7] as const;
 /** Wat iemand nog doet als er minder beweging gewenst is: niets waarbij hij van de grond komt. */
 const EASY: readonly Gesture[] = ['zwaai', 'knik'];
+/** Hoelang een graver over wegduiken en bovenkomen doet. */
+const DIVE = 0.85, RISE = 1.05;
+/** Waar het licht van een lantaarn vandaan komt, gerekend vanaf de hand. */
+const FLAME = [0, 0.2, 0.3] as const;
 
 /** Een voet staat vast op de grond en zet pas een stap als het lijf te ver weg is. Zo schuift er nooit een. */
 class Foot {
@@ -331,7 +335,7 @@ export class Dweller implements Resident {
     p[P.turn] += this.headYaw; p[P.nod] += this.headNod; p[P.gazeX] = clamp(p[P.gazeX] + this.eyeX, -1, 1); p[P.gazeY] = clamp(p[P.gazeY] + this.eyeY, -1, 1);
     p[P.squash] = clamp(p[P.squash] + this.q, -0.36, 0.32); p[P.tuft] += this.qv * 0.09;
     const shut = this.blink > 0 ? Math.sin(Math.PI * this.blink / BLINK) ** 0.5 : 0;
-    rig.dt = this.debt; rig.mem = this.mem; rig.dig = this.dig; rig.pool.r = 0;
+    rig.dt = this.debt; rig.mem = this.mem; rig.calm = stage.calm; rig.dig = this.dig; rig.lamp[3] = 0;
 
     const y = at.y + this.air, spin = aim + p[P.spin]; rig.kind = kind; rig.root(at.x, y, at.z, spin, s); kind.pose(rig, p, m);
     if (foot) {
@@ -352,8 +356,7 @@ export class Dweller implements Resident {
     row[ROW.spot] = at.x + b[o] * p[P.x] + b[o + 2] * p[P.z]; row[ROW.spot + 1] = at.y; row[ROW.spot + 2] = at.z + b[o + 8] * p[P.x] + b[o + 10] * p[P.z];
     // Op een bankje, een rand of een voertuig zou de vlek ernaast in de lucht hangen.
     row[ROW.spot + 3] = on || this.doing === 'swim' || (this.flat && this.doing === 'sit') ? 0 : kind.shade * s * (1 - 0.45 * clamp(this.air / 0.5)) * (this.dig ? clamp(Math.abs(this.dig - 1) * 5) : 1);
-    const { pool: [px, pz, pr] } = ROW; row[px] = rig.pool.x; row[pz] = rig.pool.z; row[pr] = on ? 0 : rig.pool.r;
-    this.debt = 0;
+    row.set(rig.lamp, ROW.lamp); this.debt = 0;
   }
   /** Legt de schaduwvlek op de helling waar hij staat. */
   private incline(ground: Stage['ground']) {
@@ -366,7 +369,5 @@ export class Dweller implements Resident {
     on.updateWorldMatrix(true, false); this.world.applyMatrix4(on.matrixWorld); const e = on.matrixWorld.elements; this.turned = Math.atan2(e[8], e[10]);
   }
 }
-const SPOT = { x: 0, z: 0 }, KEEP = newPose(), BLINK = 0.15, DIVE = 0.85, RISE = 1.05;
-/** Waar het licht van een lantaarn vandaan komt, gerekend vanaf de hand. */
-const FLAME = [0, 0.2, 0.3] as const;
+const SPOT = { x: 0, z: 0 }, KEEP = newPose(), BLINK = 0.15;
 const MOMENT: Moment = { t: 0, beat: 0, seed: 0, troop: 0, stride: 0, going: 0, act: 'idle', perch: false, air: 0, fall: 0, hold: 'geen', carry: null, low: 0, deep: 0, upright: false };
