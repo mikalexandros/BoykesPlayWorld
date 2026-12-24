@@ -48,8 +48,8 @@ const FLAP = `float up = sin(uTime*2.1-transformed.z*.8-sway*1.3)*uBeat; transfo
 
 /** Leven onder de rifsteiger: een school die eronderdoor trekt, en een rog die af en toe de lucht in moet. */
 export function buildRif(kit: Kit) {
-  const reef = kit.place(-34.4, 8.2, 6, { y: 0 }), shoal = new Mesh(school(), wet(kit.terrain, { vertex: 'attribute float sway;', pose: SWIM, sight: 3.6, tint: 0.14 }));
-  shoal.position.set(-34.4, 0, 8.2); shoal.frustumCulled = false; reef.detail(shoal, 70);
+  const reef = kit.place(-35.2, 7.9, 6.4, { y: 0 }), shoal = new Mesh(school(), wet(kit.terrain, { vertex: 'attribute float sway;', pose: SWIM, sight: 3.6, tint: 0.14 }));
+  shoal.position.set(-35.2, 0, 7.9); shoal.frustumCulled = false; reef.detail(shoal, 70);
 
   const LOOP = { x: -41.4, z: 4.4, long: 4.5, short: 2.1, turn: 0.905 }, LAP = 30, p = kit.place(LOOP.x, LOOP.z, 6, { y: 0.8 }), beat = { value: 1 };
   const manta = new Mesh(ray(), wet(kit.terrain, { vertex: 'attribute float sway; uniform float uBeat;', pose: FLAP, uniforms: { uBeat: beat }, sight: 2.6 })); p.detail(manta, 75);
