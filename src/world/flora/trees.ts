@@ -14,7 +14,7 @@ function trunk(g: Sculpt, path: (t: number) => Vector3, r: number, look: Family,
 const NUT: Family = [0x5b3436, 0x9a6440, 0xdda86a], SWING = 0.2;
 /** Palm: stam van gestapelde kokers in een luie S, waaierkroon van dikke bladen en drie noten. */
 export function palm(height: number, lean: number, seed: number, fruit: Family = NUT, q: Detail = 1) {
-  const g = new Sculpt(), r = makeRandom(seed * 31 + 7), at = (t: number) => V(lean * (t * t * 1.25 - 0.25 * Math.sin(t * Math.PI)), height * t, Math.sin(t * 2.6) * height * 0.03), n = q ? Math.round(height * 1.5) : 3, m = q ? 10 : 6;
+  const g = new Sculpt(), r = makeRandom(seed * 31 + 7), at = (t: number) => V(lean * (t * t * 1.25 - 0.25 * Math.sin(t * Math.PI)), height * t, Math.sin(t * 2.6) * height * 0.03), n = q ? Math.round(height * 1.5) : 3, m = q ? 12 : 6;
   for (let i = 0; i < n; i++) {
     const a = at(i / n), b = at((i + 1) / n), r0 = 0.3 - 0.13 * i / n + 0.2 * Math.exp(-i * 1.1), r1 = (0.3 - 0.13 * (i + 1) / n) * 1.16, give = (t: number) => SWING * t * t;
     g.tube((t) => a.clone().lerp(b, t), (t) => r0 + (r1 - r0) * t, (t) => tone(PALE, 0.12 + 0.3 * i / n + t * 0.42), 1, m, (_, t) => give((i + t) / n));

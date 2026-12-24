@@ -20,7 +20,7 @@ export interface Plant { kind: Species; at: Matrix4; tint: Color }
 const NEAR = 48, SLACK = 5, CELL = 60;
 /** Zoveel keer zijn eigen hoogte valt de schaduw bij lage zon: zover buiten beeld telt een plant nog mee. */
 const SHADOW = 1.75;
-/** Boven deze hoogte kijkt de camera op de kaart neer en krijgt ook de verte slagschaduw. */
+/** Boven deze hoogte kijkt de camera op de kaart neer: dan volstaat overal de grove uitvoering. */
 const MAP = 70;
 
 interface Item { id: number; at: Matrix4; tint: Color; ball: Sphere; /** Bol om de plant en zijn slagschaduw. */ shade: Sphere; low: boolean }
@@ -94,7 +94,7 @@ export class Grove extends LOD {
     for (let c = 0; c < cells.length; c++) {
       const cell = cells[c], { far, items } = cell;
       cell.near = !high && cell.center.distanceTo(eye) - cell.r < reach + (cell.near ? SLACK : 0);
-      if (far) { far.visible = !cell.near; far.castShadow = high; }
+      if (far) { far.visible = !cell.near; far.castShadow = high || !poor; }
       if (!cell.near || !frustum.intersectsSphere(ball.set(cell.center, cell.r))) continue;
       for (let i = 0; i < items.length; i++) for (let j = 0; j < items[i].length; j++) {
         const it = items[i][j];

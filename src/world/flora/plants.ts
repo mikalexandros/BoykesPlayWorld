@@ -137,10 +137,11 @@ export function flowers(petal: Family, seed: number, k: { heart?: Family; petals
   const { heart = PAL.gold, petals = 5, tall = 0.46, size = 0.17, n = 5, leafs = MEADOW } = k, g = new Sculpt(), r = makeRandom(seed * 17 + 11);
   for (let i = 0; i < n; i++) {
     const a = i * 2.4 + seed, d = i ? 0.22 + 0.13 * Math.sqrt(i) : 0, h = tall * (i ? 0.62 + r() * 0.3 : 1.05), x = Math.cos(a) * d, z = Math.sin(a) * d, top = V(x * 1.2, h, z * 1.2), s = i ? size * (0.78 + r() * 0.2) : size * 1.15;
-    g.tube(arc(V(x * 0.7, -0.04, z * 0.7), V(x * 0.8, h * 0.6, z * 0.8), top), () => 0.022, (t) => tone(leafs, 0.2 + t * 0.4), 2, 4, (_, t) => 0.16 * t);
+    g.tube(arc(V(x * 0.7, -0.04, z * 0.7), V(x * 0.8, h * 0.6, z * 0.8), top), () => 0.03, (t) => tone(leafs, 0.2 + t * 0.4), 3, 5, (_, t) => 0.16 * t);
     daisy(g, top, V(x * 0.5, 1, z * 0.5 + 0.35), s, petal, heart, petals, r() * TAU, 0.16);
-    for (const s2 of i % 2 ? [1] : [1, -1]) g.blade(V(x * 0.75, 0, z * 0.75), V(Math.cos(a + s2 * 1.3), 0.75, Math.sin(a + s2 * 1.3)), Y, 0.27, 0.075, (t) => tone(leafs, 0.15 + t * 0.6), { n: 2, bend: -0.8, flat: true, taper: 0 });
+    if (i) horn(g, V(x * 0.6, -0.03, z * 0.6), a, 0.75, 0.3 + r() * 0.08, 0.055, -1, leafs, 0.05);
   }
+  for (let i = 0; i < 4; i++) horn(g, V(0, -0.03, 0), i * 1.57 + seed, 0.85, 0.32, 0.06, -1, leafs, 0.05);
   return g.build();
 }
 

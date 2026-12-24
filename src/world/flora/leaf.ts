@@ -140,9 +140,9 @@ export function crown(g: Sculpt, [c, [rx, ry, rz]]: Pad, look: Family, k: CrownO
       for (const b of balls) if (b !== ball && b.wrap && to.copy(at).sub(b.p).lengthSq() < (b.rad * 1.28) ** 2 && to.normalize().dot(b.up) > Math.cos(b.wrap * 0.86)) { at.copy(b.p).addScaledVector(to, b.rad * 0.88); return light(1, at); }
       return null;
     };
-    dome(g, p, d.clone().add(V(0, 0.25, 0)), rad, deep, { n: q ? 4 : 3, m: q ? Math.round(7 + rad * 3.5) : 8, wrap: 1.8, heart, sway, tuck });
+    dome(g, p, d.clone().add(V(0, 0.25, 0)), rad, deep, { n: q ? 5 : 3, m: q ? Math.round(9 + rad * 5) : 8, wrap: 1.8, heart, sway, tuck });
     if (!wrap) continue;
-    dome(g, p, up, rad * (q ? 1.05 : 1.07), light, { n: 2, m: q ? waves * 6 : 12, wrap, edge: (b) => 1 + 0.15 * Math.sin(b * (q ? waves : 3) + w0) + 0.08 * Math.sin(b * 2 + w1), heart, sway: sway * 1.1 });
+    dome(g, p, up, rad * (q ? 1.05 : 1.07), light, { n: q ? 3 : 2, m: q ? waves * 7 : 12, wrap, edge: (b) => 1 + 0.15 * Math.sin(b * (q ? waves : 3) + w0) + 0.08 * Math.sin(b * 2 + w1), heart, sway: sway * 1.1 });
   }
 }
 
