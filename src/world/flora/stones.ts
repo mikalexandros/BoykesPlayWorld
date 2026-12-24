@@ -48,10 +48,10 @@ export function rock(seed: number, dark = 0x8d84b8, light = 0xe6e0f4) {
   return g.build();
 }
 /** Steenmannetje: drie of vier platte keien op elkaar, net niet recht. */
-export function cairn(seed: number, ink: Shades = PLAIN, q: Detail = 1, bands = false) {
+export function cairn(seed: number, ink: Shades = PLAIN, q: Detail = 1) {
   const g = new Sculpt(), r = makeRandom(seed * 47 + 1);
   let y = 0;
-  for (const [i, [w, h]] of ([[0.62, 0.3], [0.46, 0.26], [0.33, 0.2], [0.19, 0.15]] as const).entries()) { stone(g, V((r() - 0.5) * 0.18 * (i ? 1 : 0), y + h * 0.8, (r() - 0.5) * 0.14 * (i ? 1 : 0)), [w, h, w * 0.88], ink, seed + i * 2, { q, turn: r() * TAU, tilt: (r() - 0.5) * 0.16, bands: bands && !i }); y += h * 1.72; }
+  for (const [i, [w, h]] of ([[0.62, 0.3], [0.46, 0.26], [0.33, 0.2], [0.19, 0.15]] as const).entries()) { stone(g, V((r() - 0.5) * 0.18 * (i ? 1 : 0), y + h * 0.8, (r() - 0.5) * 0.14 * (i ? 1 : 0)), [w, h, w * 0.88], ink, seed + i * 2, { q, turn: r() * TAU, tilt: (r() - 0.5) * 0.16 }); y += h * 1.72; }
   return g.build();
 }
 

@@ -79,7 +79,10 @@ export class Grove extends LOD {
     let id = 0;
     for (const list of cells.values()) {
       const items: Item[][] = species.map(() => []), distant = list.filter((q) => q.kind.far), box = new Sphere();
-      for (const { kind, at, tint } of list) { const row = items[species.indexOf(kind)], ball = kind.near.boundingSphere!.clone().applyMatrix4(at), shade = kind.shadow ? new Sphere(ball.center, ball.radius + kind.near.boundingBox!.max.y * at.getMaxScaleOnAxis() * SHADOW) : ball; row.push({ id: id++, at, tint, ball, shade, low: !!kind.thin && row.length % 2 === 1 }); box.union(shade); }
+      for (const { kind, at, tint } of list) {
+        const row = items[species.indexOf(kind)], ball = kind.near.boundingSphere!.clone().applyMatrix4(at), reach = kind.near.boundingBox!.max.y * at.getMaxScaleOnAxis() * SHADOW, shade = kind.shadow ? new Sphere(ball.center, ball.radius + reach) : ball;
+        row.push({ id: id++, at, tint, ball, shade, low: !!kind.thin && row.length % 2 === 1 }); box.union(shade);
+      }
       const far = distant.length ? new Mesh(bake(distant), FLORA) : null;
       if (far) { far.receiveShadow = true; far.customDepthMaterial = FLORA_SHADE; this.add(far); }
       this.cells.push({ center: box.center, r: box.radius, far, near: false, items });

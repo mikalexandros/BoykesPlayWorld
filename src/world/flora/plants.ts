@@ -47,17 +47,17 @@ export function taro(seed: number, look: Family = JUNGLE, q: Detail = 1) {
 }
 
 /** Varen: een kelk van geveerde bladen. */
-export function fern(seed: number, look: Family = JUNGLE, q: Detail = 1) {
-  const g = new Sculpt(), r = makeRandom(seed * 11 + 3), n = q ? 8 : 5;
-  for (let i = 0; i < n; i++) frond(g, V(0, 0.02, 0), (i + r() * 0.4) / n * TAU, i % 2 ? 1.12 : 0.78, (i % 2 ? 1.05 : 1.2) * (0.92 + r() * 0.16), look, { q, fingers: 5, width: 0.2, bend: -1.7, sway: 0.3, heart: V(0, -0.8, 0), young: i % 2 ? 0.2 : 0.08 });
-  if (q) g.blob(V(0, 0.05, 0), [0.16, 0.12, 0.16], () => tone(look, 0.1), { n: 3, m: 7 });
+export function fern(seed: number, look: Family = JUNGLE) {
+  const g = new Sculpt(), r = makeRandom(seed * 11 + 3);
+  for (let i = 0; i < 8; i++) frond(g, V(0, 0.02, 0), (i + r() * 0.4) / 8 * TAU, i % 2 ? 1.12 : 0.78, (i % 2 ? 1.05 : 1.2) * (0.92 + r() * 0.16), look, { fingers: 5, width: 0.2, bend: -1.7, sway: 0.3, heart: V(0, -0.8, 0), young: i % 2 ? 0.2 : 0.08 });
+  g.blob(V(0, 0.05, 0), [0.16, 0.12, 0.16], () => tone(look, 0.1), { n: 3, m: 7 });
   return g.build();
 }
 
 /** Agave: een roos van dikke, spitse goten met een lichte zoom. */
-export function agave(seed: number, look: Family = [0x14706a, 0x36a383, 0xd8f39a], q: Detail = 1) {
+export function agave(seed: number, look: Family = [0x14706a, 0x36a383, 0xd8f39a]) {
   const g = new Sculpt(), r = makeRandom(seed * 7 + 9);
-  for (const [n, el, len] of q ? [[7, 0.3, 0.98], [5, 0.74, 0.9], [3, 1.18, 0.74]] as const : [[6, 0.45, 0.95], [3, 1.1, 0.75]] as const) for (let i = 0; i < n; i++) {
+  for (const [n, el, len] of [[7, 0.3, 0.98], [5, 0.74, 0.9], [3, 1.18, 0.74]] as const) for (let i = 0; i < n; i++) {
     const a = (i + el * 1.7 + r() * 0.2) / n * TAU, L = len * (0.92 + r() * 0.16), d = aim(a, el), u = aim(a, el + Math.PI / 2), side = d.clone().cross(u); let last = -1;
     for (let j = 0; j <= 4; j++) {
       const t = j / 4, w = L * 0.17 * (1 - t) ** 0.55 * (0.7 + 0.6 * Math.sin(t * 2.2)), p = d.clone().multiplyScalar(L * t).addScaledVector(u, L * 0.16 * t * t), ink = 0.1 + el * 0.2 + t * 0.32, sway = 0.05 * t;
@@ -183,7 +183,11 @@ export function mushroom(cap: number, capTop: number, dots = 0xfff6e0) {
     const top = V(x + tilt * 0.3, h, z), axis = V(tilt * 0.6, 1, 0.08).normalize();
     g.tube(arc(V(x, -0.04, z), V(x, h * 0.6, z), top), (t) => r * (0.36 - 0.1 * t), (t) => tone(stem, 0.25 + t * 0.5), 4, 8);
     g.lathe(top, axis, [[0.24, -0.02], [0.92, -0.14], [1, -0.06], [0.97, 0.06], [0.8, 0.36], [0.48, 0.6], [0, 0.72]].map(([a, b]) => [a * r, b * r]), (t) => t < 0.2 ? tone(stem, 0.2 + t) : tone(look, 0.2 + t * 0.7), 14);
-    for (const [a, e] of [[1.2, 0.5], [2.7, 0.95], [4.2, 0.6], [5.4, 1], [0.1, 1]] as const) if (r > 0.3 || a > 1 && a < 3 || a > 5) { const d = V(Math.cos(a) * Math.sin(e), Math.cos(e) * 0.74, Math.sin(a) * Math.sin(e)); dome(g, top.clone().addScaledVector(d, r * 0.95), d.clone().addScaledVector(axis, 0.3), r * 0.19, () => tone([dots, dots, dots], 1), { n: 1, m: 8, wrap: 1.3, flat: 0.4 }); }
+    for (const [a, e] of [[1.2, 0.5], [2.7, 0.95], [4.2, 0.6], [5.4, 1], [0.1, 1]] as const) {
+      if (r < 0.3 && (a < 1 || a > 3 && a < 5)) continue; // de kinderen hebben er minder
+      const d = V(Math.cos(a) * Math.sin(e), Math.cos(e) * 0.74, Math.sin(a) * Math.sin(e));
+      dome(g, top.clone().addScaledVector(d, r * 0.95), d.clone().addScaledVector(axis, 0.3), r * 0.19, () => tone([dots, dots, dots], 1), { n: 1, m: 8, wrap: 1.3, flat: 0.4 });
+    }
   }
   return g.build();
 }
@@ -207,15 +211,22 @@ export function vine(length: number, seed: number, flower: Family | null = null)
 export function starfish() {
   const g = new Sculpt(), look: Family = [0xd8562e, 0xff8a3c, 0xffd08a];
   g.blob(V(0, 0.03, 0), [0.16, 0.12, 0.16], (t) => tone(look, 0.3 + t * 0.5), { n: 4, m: 10 });
-  for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + 0.2; g.tube((t) => V(Math.cos(a + t * 0.16) * t * 0.4, 0.05 - t * 0.02, Math.sin(a + t * 0.16) * t * 0.4), (t) => 0.115 * (1 - t * t * 0.72), (t) => tone(look, 0.62 - t * 0.3), 4, 7); }
+  for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + 0.2; g.tube((t) => V(Math.cos(a + t * 0.16) * t * 0.4, 0.05 - t * 0.02, Math.sin(a + t * 0.16) * t * 0.4), (t) => 0.115 * Math.sqrt(1 - t ** 2.6), (t) => tone(look, 0.66 - t * 0.3), 6, 8); }
   return g.build();
 }
 
 /** Schelp: een dikke geribbelde waaier. */
 export function shell(seed: number) {
-  const g = new Sculpt(), look = [PAL.coral, PAL.apricot, PAL.peri][seed % 3], n = 9, at = (a: number, t: number, top: number) => { const e = 0.32 * t * (1 + 0.07 * Math.cos(a * n)); return V(Math.sin(a * 1.15) * e, top * (0.16 * Math.sin(Math.min(1, t * 1.1) * Math.PI * 0.62) * (1 + 0.22 * Math.cos(a * n) * t)) + 0.01, 0.16 - Math.cos(a * 1.15) * e); };
-  let last = -1; const m = n * 2 + 1;
-  for (let i = 0; i <= 4; i++) { let first = -1; for (let j = 0; j < m; j++) { const a = (j / (m - 1) - 0.5) * 2.1, t = i / 4, p = at(a, t, 1), v = g.vertex(p, V(Math.sin(a) * 0.6, 1, -Math.cos(a) * (t - 0.4)).normalize(), tone(look, 0.95 - t * 0.35 - (j % 2 ? 0 : 0.16))); if (first < 0) first = v; } if (last >= 0) g.strip(last, first, m); last = first; }
+  const g = new Sculpt(), look = [PAL.coral, PAL.apricot, PAL.peri][seed % 3], ribs = 5, m = ribs * 4 + 1; let last = -1;
+  for (let i = 0; i <= 4; i++) {
+    const t = i / 4; let first = -1;
+    for (let j = 0; j < m; j++) {
+      const u = j / (m - 1), a = (u - 0.5) * 2.5, rib = Math.abs(Math.sin(u * ribs * Math.PI)), e = 0.34 * t * (0.92 + 0.12 * rib * t), high = 0.17 * Math.sin(Math.min(1, t * 1.1) * Math.PI * 0.62) * (0.84 + 0.3 * rib * t);
+      const v = g.vertex(V(Math.sin(a) * e, high + 0.01, 0.16 - Math.cos(a) * e), V(Math.sin(a) * 0.6, 1, -Math.cos(a) * (t - 0.4)).normalize(), tone(look, 0.62 - t * 0.16 + rib * 0.36)); if (first < 0) first = v;
+    }
+    if (last >= 0) g.strip(last, first, m);
+    last = first;
+  }
   g.blob(V(0, 0.05, 0.17), [0.11, 0.06, 0.05], (t) => tone(look, 0.4 + t * 0.4), { n: 4, m: 8 });
   return g.build();
 }

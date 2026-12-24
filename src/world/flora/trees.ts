@@ -58,7 +58,10 @@ export function giant(seed: number, q: Detail = 1) {
     // Liaan met bladeren om en om
     const from = p.clone().addScaledVector(out, 0.5), end = from.clone().addScaledVector(out, 0.15).addScaledVector(Y, -2 - r() * 1.4), hang = arc(from, V(end.x, from.y - 0.8, end.z), end);
     g.tube(hang, () => 0.055, () => tone(JUNGLE, 0.36), 4, 5, (_, t) => 0.17 + 0.35 * t);
-    for (let k = 0; k < 6; k++) for (const face of [1, -1]) { const t = 0.34 + k * 0.13, s = k % 2 ? 1 : -1; g.blade(hang(t), V(s * 0.9, -0.75, 0.25), V(s * 0.3, 0.5, 1).multiplyScalar(face), 0.5 - k * 0.025, 0.17, (u) => tone(JUNGLE, 0.36 + u * 0.5), { n: 4, bend: -0.5 * face, sway: 0.17 + 0.35 * t, flat: true, taper: -0.4, round: 0.75 }); }
+    for (let k = 0; k < 6; k++) for (const face of [1, -1]) {
+      const t = 0.34 + k * 0.13, s = k % 2 ? 1 : -1;
+      g.blade(hang(t), V(s * 0.9, -0.75, 0.25), V(s * 0.3, 0.5, 1).multiplyScalar(face), 0.5 - k * 0.025, 0.17, (u) => tone(JUNGLE, 0.36 + u * 0.5), { n: 4, bend: -0.5 * face, sway: 0.17 + 0.35 * t, flat: true, taper: -0.4, round: 0.75 });
+    }
   }
   return g.build();
 }

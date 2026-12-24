@@ -12,8 +12,8 @@ import * as S from './stones';
 import * as T from './trees';
 
 /**
- * Plekken die vrij blijven van begroeiing: [x, z, straal]. Winkels, taferelen, wachters en decorstukken.
- * Een nieuw tafereel hoort hier een regel te krijgen; bomen houden er vanzelf hun kroon bij weg.
+ * Plekken die vrij blijven van begroeiing: [x, z, straal]. Winkels, taferelen, wachters en decorstukken. Bomen houden er vanzelf hun kroon bij weg.
+ * Een nieuw tafereel hoort hier een regel te krijgen; het kan ook zelf `FREE.push(...)` doen, mits bij het laden van de module, want het land wordt maar één keer beplant.
  */
 export const FREE: [x: number, z: number, r: number][] = [
   // Winkels
@@ -41,25 +41,65 @@ const RED = petals(0xc9352b, 0xf5574a, 0xff9c84), WHITE = petals(0xdfe3f5, 0xfff
 
 /** Alle soorten van het land. Bomen krijgen een grove uitvoering voor op de kaart, laag spul valt daar weg. */
 function kinds() {
-  const tree = (make: (q: Detail) => Species['near'], tall: number, wide: number, lo: number, hi: number, o: Partial<Kind> = {}): Kind => ({ near: make(1), far: make(0), mat: FLORA_SOLID, shadow: true, hull: true, tall, wide, foot: 0.7, scale: [lo, hi], ...o });
-  const leafy = { mat: undefined, hull: false } as const, airy = { ...leafy, foot: 0.45, land: 'zand' } as const;
-  const shrub = (make: (q: Detail) => Species['near'], tall: number, wide: number, lo: number, hi: number, o: Partial<Kind> = {}): Kind => tree(make, tall, wide, lo, hi, { foot: wide * 0.6, ...o });
+  type Make = (q: Detail) => Species['near'];
+  const tree = (make: Make, tall: number, wide: number, lo: number, hi: number, o: Partial<Kind> = {}): Kind => ({ near: make(1), far: make(0), mat: FLORA_SOLID, shadow: true, hull: true, tall, wide, foot: 0.7, scale: [lo, hi], ...o });
+  const shrub: typeof tree = (make, tall, wide, lo, hi, o) => tree(make, tall, wide, lo, hi, { foot: wide * 0.6, ...o });
   const low = (near: Species['near'], tall: number, wide: number, lo: number, hi: number, o: Partial<Kind> = {}): Kind => ({ near, tall, wide, foot: wide * 0.7, scale: [lo, hi], thin: true, ...o });
+  // Losse bladen zie je van twee kanten en ze werpen hun eigen, fijne schaduw. Een palm past ook op een smal strookje zand.
+  const leafy = { mat: undefined, hull: false } as const, airy = { ...leafy, foot: 0.45, land: 'zand' } as const, clump = { shadow: true, thin: false } as const, gem = { mat: MAT.jewel, hull: false } as const;
   return {
-    palmTall: tree((q) => T.palm(5.6, 1.5, 1, undefined, q), 6.4, 2.4, 0.85, 1.12, airy), palmLean: tree((q) => T.palm(4.4, 2.3, 2, undefined, q), 5.1, 2.3, 0.85, 1.1, airy), palmBaby: tree((q) => T.palm(2.1, 0.35, 3, undefined, q), 2.7, 1.6, 0.8, 1.15, airy),
-    leafA: tree((q) => T.roundTree(FOREST, 2, q), 4.9, 1.9, 0.82, 1.12), leafB: tree((q) => T.roundTree(MEADOW, 3, q, { h: 2, wide: 1.55 }), 4.4, 1.8, 0.8, 1.1),
-    giant: tree((q) => T.giant(3, q), 10, 4, 0.86, 1.08, { foot: 1.4 }), woodA: tree((q) => T.roundTree(JUNGLE, 4, q, { h: 2.9, wide: 1.8 }), 5.6, 2, 0.8, 1.1), woodB: tree((q) => T.roundTree(JUNGLE, 5, q, { h: 2.1, wide: 1.6 }), 4.6, 1.8, 0.8, 1.1),
-    pineTall: tree((q) => T.pine(6, 4, PINE, q), 6, 1.8, 0.85, 1.15), pineSmall: tree((q) => T.pine(3.6, 5, PINE, q), 3.6, 1.2, 0.8, 1.2), parasol: tree((q) => T.parasol(5, q), 5.2, 2.6, 0.85, 1.12),
-    toadTall: tree((q) => T.toadstool(3.5, 0.35, NIGHT, 0x9fdcff, q), 4.6, 1.8, 0.85, 1.15), toadSmall: tree((q) => T.toadstool(1.9, -0.25, NIGHT, 0x9fdcff, q), 2.6, 1.1, 0.8, 1.2), pineTeal: tree((q) => T.pine(4.8, 7, TEAL, q), 4.8, 1.5, 0.8, 1.15),
+    palmTall: tree((q) => T.palm(5.6, 1.5, 1, undefined, q), 6.4, 2.4, 0.85, 1.12, airy),
+    palmLean: tree((q) => T.palm(4.4, 2.3, 2, undefined, q), 5.1, 2.3, 0.85, 1.1, airy),
+    palmBaby: tree((q) => T.palm(2.1, 0.35, 3, undefined, q), 2.7, 1.6, 0.8, 1.15, airy),
+    leafA: tree((q) => T.roundTree(FOREST, 2, q), 4.9, 1.9, 0.82, 1.12),
+    leafB: tree((q) => T.roundTree(MEADOW, 3, q, { h: 2, wide: 1.55 }), 4.4, 1.8, 0.8, 1.1),
+    giant: tree((q) => T.giant(3, q), 10, 4, 0.86, 1.08, { foot: 1.4 }),
+    woodA: tree((q) => T.roundTree(JUNGLE, 4, q, { h: 2.9, wide: 1.8 }), 5.6, 2, 0.8, 1.1),
+    woodB: tree((q) => T.roundTree(JUNGLE, 5, q, { h: 2.1, wide: 1.6 }), 4.6, 1.8, 0.8, 1.1),
+    pineTall: tree((q) => T.pine(6, 4, PINE, q), 6, 1.8, 0.85, 1.15),
+    pineSmall: tree((q) => T.pine(3.6, 5, PINE, q), 3.6, 1.2, 0.8, 1.2),
+    pineTeal: tree((q) => T.pine(4.8, 7, TEAL, q), 4.8, 1.5, 0.8, 1.15),
+    parasol: tree((q) => T.parasol(5, q), 5.2, 2.6, 0.85, 1.12),
+    toadTall: tree((q) => T.toadstool(3.5, 0.35, NIGHT, 0x9fdcff, q), 4.6, 1.8, 0.85, 1.15),
+    toadSmall: tree((q) => T.toadstool(1.9, -0.25, NIGHT, 0x9fdcff, q), 2.6, 1.1, 0.8, 1.2),
     mangrove: tree((q) => T.mangrove(6, q), 4.6, 2.2, 0.85, 1.1, { land: 'zee' }),
-    blossomA: tree((q) => T.blossom(T.BLOSSOM, 7, 0, q), 5, 2.2, 0.85, 1.15), blossomB: tree((q) => T.blossom(T.BLOSSOM, 9, 1, q), 4.7, 2.5, 0.85, 1.12), blossomC: tree((q) => T.blossom(T.SNOW, 8, 0, q), 5, 2.2, 0.75, 1.05),
-    bush: shrub((q) => P.bush(FOREST, 4, { q }), 1.1, 1.3, 0.7, 1.05), hedge: shrub((q) => P.bush(MEADOW, 5, { heap: 'haag', q }), 0.8, 1.5, 0.75, 1.05), ball: shrub((q) => P.bush(FOREST, 7, { heap: 'bol', q }), 1.3, 0.9, 0.75, 1.15), bushRed: shrub((q) => P.bush(MEADOW, 3, { petal: RED, q }), 1.15, 1.3, 0.7, 1), bushMagenta: shrub((q) => P.bush(JUNGLE, 7, { petal: MAGENTA, q }), 1.15, 1.3, 0.7, 1),
-    bushDry: shrub((q) => P.bush(DRY, 6, { q }), 1.1, 1.3, 0.7, 1.1), ballDry: shrub((q) => P.bush(DRY, 9, { heap: 'bol', q }), 1.3, 0.9, 0.6, 1.1),
-    banana: shrub((q) => P.bananaPlant(4, JUNGLE, ORANGE, q), 2.3, 1.7, 0.85, 1.2, leafy), taro: shrub((q) => P.taro(2, JUNGLE, q), 1.15, 1.2, 0.85, 1.25, leafy), fern: { ...low(P.fern(5), 0.75, 1, 0.8, 1.3), shadow: true, thin: false }, ginger: { ...low(P.heliconia(ORANGE, 3), 1.6, 0.8, 0.85, 1.15), shadow: true, thin: false }, agave: { ...low(P.agave(2), 0.9, 0.9, 0.75, 1.2, { land: 'zand' }), shadow: true, thin: false },
-    rocks: shrub((q) => S.boulders(2, S.PLAIN, q), 0.95, 1.2, 0.5, 1.3, { land: 'zand' }), rocksLow: { ...low(S.boulders(5), 0.95, 1.2, 0.45, 0.8, { land: 'kust' }), mat: FLORA_SOLID, shadow: true }, layered: shrub((q) => S.boulders(1, S.PLAIN, q, true), 0.95, 1.2, 0.8, 1.7), cairn: shrub((q) => S.cairn(5, S.PLAIN, q), 1.5, 0.6, 0.8, 1.2, { land: 'zand' }),
-    shroom: { ...low(P.mushroom(0x2f55c8, 0x7fc4ff), 0.85, 0.6, 0.8, 1.4), mat: FLORA_GLOW }, cyan: shrub(() => S.crystal(0x1a5fd0, 0x8ff4ff, 1), 1.7, 0.8, 0.6, 1.15, { mat: MAT.jewel, hull: false }), pink: shrub(() => S.crystal(0x9c2a9e, 0xff9af0, 2), 1.7, 0.8, 0.5, 1, { mat: MAT.jewel, hull: false }),
-    grass: low(P.grassTuft(2), 0.65, 0.4, 0.8, 1.35, { land: 'zand' }), red: low(P.flowers(RED, 2), 0.5, 0.5, 0.85, 1.2), white: low(P.flowers(WHITE, 3), 0.5, 0.5, 0.8, 1.15), orange: low(P.flowers(ORANGE, 4), 0.5, 0.5, 0.85, 1.2), magenta: low(P.flowers(MAGENTA, 5), 0.5, 0.5, 0.85, 1.2), blue: low(P.flowers(BLUE, 6, { petals: 4 }), 0.5, 0.5, 0.8, 1.15), gold: low(P.flowers(GOLD, 7), 0.5, 0.5, 0.8, 1.15),
-    shell: low(P.shell(2), 0.2, 0.3, 0.9, 1.4, { land: 'kust' }), star: low(P.starfish(), 0.15, 0.4, 0.8, 1.2, { land: 'kust' }), coralRed: low(P.coral(PAL.coral, 4), 1, 0.5, 0.8, 1.4, { land: 'zee' }), coralGold: low(P.coral(PAL.gold, 9), 1, 0.5, 0.7, 1.2, { land: 'zee' }), seagrass: low(P.seagrass(3), 1.1, 0.5, 0.7, 1.1, { land: 'zee' }),
+    blossomA: tree((q) => T.blossom(T.BLOSSOM, 7, 0, q), 5, 2.2, 0.85, 1.15),
+    blossomB: tree((q) => T.blossom(T.BLOSSOM, 9, 1, q), 4.7, 2.5, 0.85, 1.12),
+    blossomC: tree((q) => T.blossom(T.SNOW, 8, 0, q), 5, 2.2, 0.75, 1.05),
+
+    bush: shrub((q) => P.bush(FOREST, 4, { q }), 1.1, 1.3, 0.7, 1.05),
+    hedge: shrub((q) => P.bush(MEADOW, 5, { heap: 'haag', q }), 0.8, 1.5, 0.75, 1.05),
+    ball: shrub((q) => P.bush(FOREST, 7, { heap: 'bol', q }), 1.3, 0.9, 0.75, 1.15),
+    bushRed: shrub((q) => P.bush(MEADOW, 3, { petal: RED, q }), 1.15, 1.3, 0.7, 1),
+    bushMagenta: shrub((q) => P.bush(JUNGLE, 7, { petal: MAGENTA, q }), 1.15, 1.3, 0.7, 1),
+    bushDry: shrub((q) => P.bush(DRY, 6, { q }), 1.1, 1.3, 0.7, 1.1),
+    ballDry: shrub((q) => P.bush(DRY, 9, { heap: 'bol', q }), 1.3, 0.9, 0.6, 1.1),
+    banana: shrub((q) => P.bananaPlant(4, JUNGLE, ORANGE, q), 2.3, 1.7, 0.85, 1.2, leafy),
+    taro: shrub((q) => P.taro(2, JUNGLE, q), 1.15, 1.2, 0.85, 1.25, leafy),
+    fern: low(P.fern(5), 0.75, 1, 0.8, 1.3, clump),
+    ginger: low(P.heliconia(ORANGE, 3), 1.6, 0.8, 0.85, 1.15, clump),
+    agave: low(P.agave(2), 0.9, 0.9, 0.75, 1.2, { ...clump, land: 'zand' }),
+
+    rocks: shrub((q) => S.boulders(2, S.PLAIN, q), 0.95, 1.2, 0.5, 1.3, { land: 'zand' }),
+    rocksLow: low(S.boulders(5), 0.95, 1.2, 0.45, 0.8, { ...clump, mat: FLORA_SOLID, land: 'kust' }),
+    layered: shrub((q) => S.boulders(1, S.PLAIN, q, true), 0.95, 1.2, 0.8, 1.7),
+    cairn: shrub((q) => S.cairn(5, S.PLAIN, q), 1.5, 0.6, 0.8, 1.2, { land: 'zand' }),
+    cyan: shrub(() => S.crystal(0x1a5fd0, 0x8ff4ff, 1), 1.7, 0.8, 0.6, 1.15, gem),
+    pink: shrub(() => S.crystal(0x9c2a9e, 0xff9af0, 2), 1.7, 0.8, 0.5, 1, gem),
+    shroom: low(P.mushroom(0x2f55c8, 0x7fc4ff), 0.85, 0.6, 0.8, 1.4, { mat: FLORA_GLOW }),
+
+    grass: low(P.grassTuft(2), 0.65, 0.4, 0.8, 1.35, { land: 'zand' }),
+    red: low(P.flowers(RED, 2), 0.5, 0.5, 0.85, 1.2),
+    white: low(P.flowers(WHITE, 3), 0.5, 0.5, 0.8, 1.15),
+    orange: low(P.flowers(ORANGE, 4), 0.5, 0.5, 0.85, 1.2),
+    blue: low(P.flowers(BLUE, 6, { petals: 4 }), 0.5, 0.5, 0.8, 1.15),
+    gold: low(P.flowers(GOLD, 7), 0.5, 0.5, 0.8, 1.15),
+
+    shell: low(P.shell(2), 0.2, 0.3, 0.9, 1.4, { land: 'kust' }),
+    star: low(P.starfish(), 0.15, 0.4, 0.8, 1.2, { land: 'kust' }),
+    coralRed: low(P.coral(PAL.coral, 4), 1, 0.5, 0.8, 1.4, { land: 'zee' }),
+    coralGold: low(P.coral(PAL.gold, 9), 1, 0.5, 0.7, 1.2, { land: 'zee' }),
+    seagrass: low(P.seagrass(3), 1.1, 0.5, 0.7, 1.1, { land: 'zee' }),
   } satisfies Record<string, Kind>;
 }
 type Name = keyof ReturnType<typeof kinds>;
@@ -68,12 +108,42 @@ type Mix = readonly (readonly [Name, number])[];
 /** Wat er in een streek groeit: onder de bomen, op de grond, als setje langs het pad, en welke boom er af en toe vlak langs het pad staat. */
 interface Flora { under: Mix; floor: Mix; sets: readonly (readonly Name[])[]; lane: Mix }
 const REGIONS: Record<Region, Flora> = {
-  strand: { under: [['agave', 3], ['bushRed', 2], ['ball', 2], ['rocks', 2]], floor: [['grass', 5], ['white', 2], ['red', 1]], sets: [['rocks', 'grass', 'agave'], ['agave', 'grass', 'grass'], ['bushRed', 'grass', 'white'], ['grass', 'grass', 'white', 'white'], ['agave', 'red', 'red'], ['rocks', 'grass', 'grass', 'white']], lane: [['palmTall', 3], ['palmLean', 3], ['palmBaby', 1]] },
-  jungle: { under: [['banana', 4], ['taro', 4], ['fern', 3], ['ginger', 2], ['bushMagenta', 1], ['ball', 1.5]], floor: [['fern', 3], ['grass', 3], ['orange', 2]], sets: [['taro', 'fern', 'orange', 'orange'], ['bushMagenta', 'fern', 'grass'], ['rocks', 'fern', 'grass'], ['ginger', 'taro', 'grass'], ['fern', 'fern', 'grass', 'grass'], ['hedge', 'orange', 'fern']], lane: [['woodB', 3], ['woodA', 2], ['palmLean', 1]] },
-  kloof: { under: [['bushDry', 3], ['ballDry', 3], ['layered', 3], ['cairn', 1], ['agave', 1]], floor: [['grass', 5], ['blue', 2]], sets: [['layered', 'grass', 'grass'], ['bushDry', 'grass', 'blue'], ['cairn', 'grass', 'grass'], ['ballDry', 'grass', 'blue', 'blue'], ['agave', 'grass', 'grass']], lane: [['pineSmall', 3], ['parasol', 2]] },
-  grot: { under: [['shroom', 4], ['cyan', 2], ['pink', 1.4], ['ball', 2]], floor: [['grass', 3], ['blue', 2], ['shroom', 1.5]], sets: [['cyan', 'shroom', 'grass'], ['shroom', 'shroom', 'grass'], ['pink', 'grass', 'grass'], ['rocks', 'shroom', 'blue'], ['blue', 'blue', 'grass']], lane: [['toadSmall', 3], ['pineTeal', 1]] },
-  eilanden: { under: [['bushRed', 2], ['ball', 2], ['rocks', 3], ['agave', 2]], floor: [['grass', 5], ['white', 2]], sets: [['rocks', 'grass', 'white'], ['bushRed', 'grass', 'grass'], ['agave', 'grass', 'grass'], ['white', 'white', 'grass'], ['rocks', 'agave', 'grass']], lane: [['palmTall', 2], ['palmLean', 2], ['palmBaby', 2]] },
-  top: { under: [['ball', 3], ['bush', 2], ['rocks', 3]], floor: [['grass', 5], ['gold', 2], ['white', 2]], sets: [['hedge', 'gold', 'gold'], ['rocks', 'grass', 'white', 'white'], ['white', 'white', 'grass'], ['gold', 'gold', 'grass', 'grass'], ['ball', 'grass', 'gold'], ['rocks', 'grass', 'grass']], lane: [['blossomA', 3], ['blossomC', 2], ['blossomB', 2]] },
+  strand: {
+    under: [['agave', 3], ['bushRed', 2], ['ball', 2], ['rocks', 2]],
+    floor: [['grass', 5], ['white', 2], ['red', 1]],
+    sets: [['rocks', 'grass', 'agave'], ['agave', 'grass', 'grass'], ['bushRed', 'grass', 'white'], ['grass', 'grass', 'white', 'white'], ['agave', 'red', 'red'], ['rocks', 'grass', 'grass', 'white']],
+    lane: [['palmTall', 3], ['palmLean', 3], ['palmBaby', 1]],
+  },
+  jungle: {
+    under: [['banana', 4], ['taro', 4], ['fern', 3], ['ginger', 2], ['bushMagenta', 1], ['ball', 1.5]],
+    floor: [['fern', 3], ['grass', 3], ['orange', 2]],
+    sets: [['taro', 'fern', 'orange', 'orange'], ['bushMagenta', 'fern', 'grass'], ['rocks', 'fern', 'grass'], ['ginger', 'taro', 'grass'], ['fern', 'fern', 'grass', 'grass'], ['hedge', 'orange', 'fern']],
+    lane: [['woodB', 3], ['woodA', 2], ['palmLean', 1]],
+  },
+  kloof: {
+    under: [['bushDry', 3], ['ballDry', 3], ['layered', 3], ['cairn', 1], ['agave', 1]],
+    floor: [['grass', 5], ['blue', 2]],
+    sets: [['layered', 'grass', 'grass'], ['bushDry', 'grass', 'blue'], ['cairn', 'grass', 'grass'], ['ballDry', 'grass', 'blue', 'blue'], ['agave', 'grass', 'grass']],
+    lane: [['pineSmall', 3], ['parasol', 2]],
+  },
+  grot: {
+    under: [['shroom', 4], ['cyan', 2], ['pink', 1.4], ['ball', 2]],
+    floor: [['grass', 3], ['blue', 2], ['shroom', 1.5]],
+    sets: [['cyan', 'shroom', 'grass'], ['shroom', 'shroom', 'grass'], ['pink', 'grass', 'grass'], ['rocks', 'shroom', 'blue'], ['blue', 'blue', 'grass']],
+    lane: [['toadSmall', 3], ['pineTeal', 1]],
+  },
+  eilanden: {
+    under: [['bushRed', 2], ['ball', 2], ['rocks', 3], ['agave', 2]],
+    floor: [['grass', 5], ['white', 2]],
+    sets: [['rocks', 'grass', 'white'], ['bushRed', 'grass', 'grass'], ['agave', 'grass', 'grass'], ['white', 'white', 'grass'], ['rocks', 'agave', 'grass']],
+    lane: [['palmTall', 2], ['palmLean', 2], ['palmBaby', 2]],
+  },
+  top: {
+    under: [['ball', 3], ['bush', 2], ['rocks', 3]],
+    floor: [['grass', 5], ['gold', 2], ['white', 2]],
+    sets: [['hedge', 'gold', 'gold'], ['rocks', 'grass', 'white', 'white'], ['white', 'white', 'grass'], ['gold', 'gold', 'grass', 'grass'], ['ball', 'grass', 'gold'], ['rocks', 'grass', 'grass']],
+    lane: [['blossomA', 3], ['blossomC', 2], ['blossomB', 2]],
+  },
 };
 
 /** Een bosje: middelpunt en stralen, de streek die de ondergroei levert, en de bomen van groot naar klein. */
@@ -119,10 +189,19 @@ const WOODS: readonly Wood[] = [
   { at: [-14.6, -57.4], r: [7.6, 7.2], of: 'top', trees: [['blossomB', 5], ['blossomA', 5], ['blossomC', 3], ['leafB', 3]], under: 10 },
   { at: [-53.4, -33.8], r: [2.4, 4.4], of: 'top', trees: [['blossomA', 2], ['blossomC', 1]], under: 3 },
   { at: [3.6, -70.2], r: [3, 3], of: 'top', trees: [['blossomA', 1], ['blossomB', 1]], under: 1 },
+  { at: [-32.2, -45.7], r: [0.8, 0.6], of: 'top', trees: [['blossomC', 1]], under: 0, floor: 1, size: 0.7 },
 ];
 
-/** Punten langs het spoor van de zeetrein: daar groeit niets in het water. */
-const TRACK = [[-30, 57], [-46, 53.5], [-56, 51.6], [-64, 49], [-72, 43], [-78, 36], [-80, 28], [-80, 20], [-74, 15.6], [-66, 12.5], [-58, 13], [-49, 14], [-40, 15], [-31, 16.6], [-22, 18], [-14, 19], [-6, 17.4], [1, 15.4], [8, 13.5], [17, 11.6], [26, 10], [37, 8.6], [43, 5.6], [48.5, 6.6], [57.5, 11], [66, 10.6], [76, 12], [81, 19], [84, 28], [83, 37], [80, 46], [74, 55], [66, 62], [57, 61], [48, 59], [40, 57], [31, 53.6], [22, 50], [12, 49.6], [2, 50.5], [-10, 57], [-20, 58]] as const;
+/** Stuurpunten van de zeetrein: langs zijn spoor groeit niets in het water. */
+const TRACK = [
+  [-8, 57], [-24, 57], [-39.5, 57], [-46, 53.8], [-55, 51.6], [-66, 50.2], [-78, 45], [-83, 33], [-80.5, 20], [-70, 12.4], [-56, 12.2], [-40, 15.2], [-26, 17.6], [-13, 18.6], [-1, 17], [9, 13.4], [20, 11.2], [30, 9.8],
+  [36, 8.2], [43.3, 5.2], [49.8, 7], [55.8, 11], [63.5, 11.3], [72, 10.8], [80, 13], [86, 20.5], [87, 30], [84, 46], [74, 57.5], [60, 62], [45, 59], [33, 52.5], [20, 48.8], [7.4, 49], [-1.6, 54.6],
+] as const;
+/** Op het spoor, of zo dichtbij dat een wagon het raakt. */
+const rail = (x: number, z: number) => TRACK.some(([ax, az], i) => {
+  const [bx, bz] = TRACK[(i + 1) % TRACK.length], dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+  return Math.hypot(ax + dx * t - x, az + dz * t - z) < 4.5;
+});
 
 /** Tint per streek voor soorten die overal groeien: stenen nemen de kleur van de rots aan, gras die van de grond. */
 const GRASS: Record<Region, number> = { strand: 0xffffff, jungle: 0xa6d8a8, kloof: 0xffe08c, grot: 0x9fe4e8, eilanden: 0xc4f2dc, top: 0xffffff };
@@ -161,7 +240,10 @@ export function plantGarden(terrain: Terrain, keep: readonly (readonly [number, 
     return true;
   };
   /** Zoekt een plek in een ellips; de eerste pogingen liggen dicht bij het hart. */
-  const settle = (name: Name, [x, z]: readonly [number, number], [rx, rz]: readonly [number, number], o: Parameters<typeof plant>[3] = {}, tries = 40) => { for (let i = 0; i < tries; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * Math.min(1, 0.3 + i / tries); if (plant(name, x + Math.cos(a) * d * rx, z + Math.sin(a) * d * rz, o)) return true; } return false; };
+  const settle = (name: Name, [x, z]: readonly [number, number], [rx, rz]: readonly [number, number], o: Parameters<typeof plant>[3] = {}, tries = 40) => {
+    for (let i = 0; i < tries; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * Math.min(1, 0.3 + i / tries); if (plant(name, x + Math.cos(a) * d * rx, z + Math.sin(a) * d * rz, o)) return true; }
+    return false;
+  };
 
   // 1. Bossen: van groot naar klein, dan ondergroei aan de voorkant, dan bodembloei aan de zoom
   for (const { at, r: size, of, trees, under = 5, floor = 3, size: scale = 1 } of WOODS) {
@@ -194,7 +276,7 @@ export function plantGarden(terrain: Terrain, keep: readonly (readonly [number, 
   const coves: { x: number; z: number }[] = [];
   for (let i = 0; i < 2600; i++) {
     const x = BOUNDS.minX + r() * (BOUNDS.maxX - BOUNDS.minX), z = BOUNDS.minZ + r() * (BOUNDS.maxZ - BOUNDS.minZ);
-    if (coves.some((c) => Math.hypot(c.x - x, c.z - z) < 7.5) || TRACK.some(([u, v]) => Math.hypot(u - x, v - z) < 5)) continue;
+    if (coves.some((c) => Math.hypot(c.x - x, c.z - z) < 7.5) || rail(x, z)) continue;
     const y = terrain.height(x, z), of = region(x, z), wet = y < 0.1;
     if (y < -0.85 || y > 1.15 || (y > -0.1 && y < 0.5)) continue;
     const set: readonly Name[] = wet ? (of === 'eilanden' && r() > 0.4 ? ['mangrove', 'seagrass', 'seagrass'] : r() > 0.5 ? ['coralRed', 'coralGold', 'seagrass'] : ['seagrass', 'seagrass', 'coralRed']) : r() > 0.5 ? ['rocksLow', 'shell', 'star'] : ['shell', 'star', 'shell'];

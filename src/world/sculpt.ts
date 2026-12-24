@@ -117,13 +117,6 @@ export class Sculpt {
     }
   }
 
-  /** Klein rond blaadje van zes driehoeken, voor kronen en slierten. */
-  dab(p: Vector3, n: Vector3, d: Vector3, size: number, c: Color, light: Vector3, sway = 0) {
-    const dir = d.clone().addScaledVector(n, -d.dot(n)).normalize(), side = dir.clone().cross(n), base = this.sw.length, w = [0.07, 0.35, 0.47, 0.26];
-    for (const [i, t] of [0, 0.32, 0.72, 1].entries()) for (const s of [-1, 1]) this.vertex(p.clone().addScaledVector(dir, t * size).addScaledVector(side, s * w[i] * size).addScaledVector(n, (t * 0.1 + 0.05) * size), light, c, sway);
-    for (let i = 0; i < 6; i += 2) this.idx.push(base + i, base + i + 1, base + i + 2, base + i + 1, base + i + 3, base + i + 2);
-  }
-
   /** Gedraaide vorm om een vrije as: hoeden, klokken, druppels. `scallop` golft de omtrek. */
   lathe(o: Vector3, axis: Vector3, profile: [number, number][], paint: Paint, m = 14, scallop: (a: number, t: number) => number = () => 1, sway = 0) {
     const y = axis.clone().normalize(), x = (Math.abs(y.x) > 0.8 ? V(0, 0, 1) : V(1, 0, 0)), n = profile.length;

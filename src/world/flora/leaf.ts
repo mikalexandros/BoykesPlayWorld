@@ -77,16 +77,29 @@ export function basis(axis: Vector3): [Vector3, Vector3, Vector3] {
   return [x, y, x.clone().cross(y)];
 }
 
-/** Bolkap rond `axis`, met verspringende rijen zodat ook een grove bol rond oogt. `edge` golft de onderrand. */
-export function dome(g: Sculpt, c: Vector3, axis: Vector3, r: number, paint: Paint, k: { n?: number; m?: number; wrap?: number; edge?: (a: number) => number; heart?: Vector3; soft?: number; sway?: number; flat?: number; /** Maakt er een ellipsoïde van. */ fit?: Vector3; /** Mag een punt verschuiven en dan zelf zijn kleur geven. */ tuck?: (p: Vector3) => Color | null } = {}) {
-  const { n = 4, m = 9, wrap = 1.95, edge, heart, soft = 0.3, sway = 0, flat = 1, fit, tuck } = k, [x, y, z] = basis(axis); let last = -1;
+interface DomeOptions {
+  /** Rijen en punten per rij, en tot welke hoek vanaf de top de kap doorloopt. */
+  n?: number; m?: number; wrap?: number;
+  /** Golft de onderrand: factor op `wrap` per hoek. */
+  edge?: (a: number) => number;
+  /** Punt waar de normalen deels vandaan wijzen, zodat losse bollen samen als één vorm belicht worden. */
+  heart?: Vector3;
+  sway?: number;
+  /** Platter langs de as, of als ellipsoïde langs de wereldassen. */
+  flat?: number; fit?: Vector3;
+  /** Mag een punt verschuiven en geeft het dan zelf zijn kleur. */
+  tuck?: (p: Vector3) => Color | null;
+}
+/** Bolkap rond `axis`, met verspringende rijen zodat ook een grove bol rond oogt. */
+export function dome(g: Sculpt, c: Vector3, axis: Vector3, r: number, paint: Paint, k: DomeOptions = {}) {
+  const { n = 4, m = 9, wrap = 1.95, edge, heart, sway = 0, flat = 1, fit, tuck } = k, [x, y, z] = basis(axis); let last = -1;
   for (let i = 0; i <= n; i++) {
     let first = -1;
     for (let j = 0; j < (i ? m : 1); j++) {
       const a = (j + (edge ? 0 : (i % 2) * 0.5)) / m * TAU, f = i / n * wrap * (edge && i === n ? edge(a) : 1);
       const d = y.clone().multiplyScalar(Math.cos(f) * flat).addScaledVector(x, Math.sin(f) * Math.cos(a)).addScaledVector(z, Math.sin(f) * Math.sin(a)), p = c.clone().addScaledVector(fit ? d.multiply(fit) : d, r);
       const nr = y.clone().multiplyScalar(Math.cos(f) / flat).addScaledVector(x, Math.sin(f) * Math.cos(a)).addScaledVector(z, Math.sin(f) * Math.sin(a)).normalize();
-      if (heart) nr.lerp(p.clone().sub(heart).normalize(), soft).normalize();
+      if (heart) nr.lerp(p.clone().sub(heart).normalize(), 0.3).normalize();
       const v = g.vertex(p, nr, tuck?.(p) ?? paint(i / n, p), sway * (1.4 - 0.4 * i / n)); if (first < 0) first = v;
     }
     if (i === 1) for (let j = 0; j < m; j++) g.triangle(last, first + j, first + (j + 1) % m);
