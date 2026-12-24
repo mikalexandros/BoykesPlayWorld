@@ -18,12 +18,12 @@ export interface Plant { kind: Species; at: Matrix4; tint: Color }
 
 /** Vanaf hier volstaat de grove uitvoering; de speelcamera kijkt niet verder dan 42. */
 const NEAR = 48, SLACK = 5, CELL = 60;
-/** Zover buiten beeld kan een plant nog een schaduw in beeld werpen. */
-const SHADOW = 9;
+/** Zoveel keer zijn eigen hoogte valt de schaduw bij lage zon: zover buiten beeld telt een plant nog mee. */
+const SHADOW = 1.75;
 /** Boven deze hoogte kijkt de camera op de kaart neer en krijgt ook de verte slagschaduw. */
 const MAP = 70;
 
-interface Item { id: number; at: Matrix4; tint: Color; ball: Sphere; low: boolean }
+interface Item { id: number; at: Matrix4; tint: Color; ball: Sphere; /** Bol om de plant en zijn slagschaduw. */ shade: Sphere; low: boolean }
 interface Cell { center: Vector3; r: number; far: Mesh | null; near: boolean; items: Item[][] }
 
 /** Voegt alle grove planten van een vak samen tot één vast model, met de tint ingebakken. */
@@ -59,7 +59,7 @@ function join(near: BufferGeometry, hull: BufferGeometry): [BufferGeometry, numb
 export class Grove extends LOD {
   private cells: Cell[] = []; private kinds: { mesh: InstancedMesh; seen: number; all: number; key: number }[] = [];
   private picks: [seen: Item[], dim: Item[]][] = [];
-  private frustum = new Frustum(); private wide = new Frustum(); private view = new Matrix4(); private eye = new Vector3(); private ball = new Sphere();
+  private frustum = new Frustum(); private view = new Matrix4(); private eye = new Vector3(); private ball = new Sphere();
 
   constructor(plants: Plant[]) {
     super();
@@ -74,12 +74,12 @@ export class Grove extends LOD {
       mesh.onBeforeShadow = () => { mesh.count = row.all; if (cut) geo.setDrawRange(cut, rest); };
       mesh.onAfterShadow = () => { mesh.count = row.seen; if (cut) geo.setDrawRange(0, cut); };
       this.kinds.push(row); this.picks.push([[], []]); this.add(mesh);
-      kind.near.computeBoundingSphere();
+      kind.near.computeBoundingSphere(); kind.near.computeBoundingBox();
     }
     let id = 0;
     for (const list of cells.values()) {
       const items: Item[][] = species.map(() => []), distant = list.filter((q) => q.kind.far), box = new Sphere();
-      for (const { kind, at, tint } of list) { const row = items[species.indexOf(kind)], ball = kind.near.boundingSphere!.clone().applyMatrix4(at); row.push({ id: id++, at, tint, ball, low: !!kind.thin && row.length % 2 === 1 }); box.union(ball); }
+      for (const { kind, at, tint } of list) { const row = items[species.indexOf(kind)], ball = kind.near.boundingSphere!.clone().applyMatrix4(at), shade = kind.shadow ? new Sphere(ball.center, ball.radius + kind.near.boundingBox!.max.y * at.getMaxScaleOnAxis() * SHADOW) : ball; row.push({ id: id++, at, tint, ball, shade, low: !!kind.thin && row.length % 2 === 1 }); box.union(shade); }
       const far = distant.length ? new Mesh(bake(distant), FLORA) : null;
       if (far) { far.receiveShadow = true; this.add(far); }
       this.cells.push({ center: box.center, r: box.radius, far, near: false, items });
@@ -87,19 +87,18 @@ export class Grove extends LOD {
   }
 
   override update(camera: Camera) {
-    const { eye, ball, wide, frustum, picks, cells, kinds } = this, poor = settings.quality === 'laag', reach = poor ? NEAR * 0.6 : NEAR;
+    const { eye, ball, frustum, picks, cells, kinds } = this, poor = settings.quality === 'laag', reach = poor ? NEAR * 0.6 : NEAR;
     eye.setFromMatrixPosition(camera.matrixWorld); const high = eye.y > MAP;
     frustum.setFromProjectionMatrix(this.view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem);
-    wide.copy(frustum); if (!poor) for (let i = 0; i < 6; i++) wide.planes[i].constant += SHADOW;
     for (let i = 0; i < picks.length; i++) picks[i][0].length = picks[i][1].length = 0;
     for (let c = 0; c < cells.length; c++) {
       const cell = cells[c], { far, items } = cell;
       cell.near = !high && cell.center.distanceTo(eye) - cell.r < reach + (cell.near ? SLACK : 0);
       if (far) { far.visible = !cell.near; far.castShadow = high; }
-      if (!cell.near || !wide.intersectsSphere(ball.set(cell.center, cell.r))) continue;
+      if (!cell.near || !frustum.intersectsSphere(ball.set(cell.center, cell.r))) continue;
       for (let i = 0; i < items.length; i++) for (let j = 0; j < items[i].length; j++) {
         const it = items[i][j];
-        if (!(poor && it.low) && wide.intersectsSphere(it.ball)) picks[i][frustum.intersectsSphere(it.ball) ? 0 : 1].push(it);
+        if (!(poor && it.low) && frustum.intersectsSphere(poor ? it.ball : it.shade)) picks[i][frustum.intersectsSphere(it.ball) ? 0 : 1].push(it);
       }
     }
     for (let i = 0; i < kinds.length; i++) {
