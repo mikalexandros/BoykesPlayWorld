@@ -38,7 +38,7 @@ export interface Kind {
   upright?: boolean;
   /** Verdwijnt en verschijnt via de grond als iemand `visible` omzet; `pose` speelt het op `r.dig`. */
   burrow?: boolean;
-  /** Waar een hoed staat (en welk bot daaronder verdwijnt als hij de kruin bedekt), en waar iets op de buik hangt. Met `on: BONE.hat` zet de soort hem zelf in `pose`. */
+  /** Waar een hoed staat (en welk bot daaronder verdwijnt als hij de kruin bedekt), en waar iets op de buik hangt. */
   hat: { on: number; at: P3; tilt: number; size: number; hides?: number }; front: P3;
   /** Waar een trompet aan de mond komt; alleen nodig bij een lange snavel of snuit. */
   blow?: P3;
@@ -154,6 +154,7 @@ export class Rig {
   hat(covers: boolean) {
     const { on, at, tilt, size, hides } = this.kind.hat;
     if (covers && hides !== undefined) for (let i = hides * 12; i < hides * 12 + 12; i += 4) { const { b } = this; b[i + 3] = b[on * 12 + i % 12] * at[0] + b[on * 12 + i % 12 + 1] * at[1] + b[on * 12 + i % 12 + 2] * at[2] + b[on * 12 + i % 12 + 3]; b[i] = b[i + 1] = b[i + 2] = 0; }
+    // Met `on: BONE.hat` heeft de soort hem in `pose` zelf al neergezet.
     if (on === BONE.hat) return;
     SHOULDER[0] = 0; SHOULDER[1] = 0; SHOULDER[2] = 0; this.joint(BONE.hat, on, SHOULDER, tilt, 0, 0, at[0], at[1], at[2], size, size, size);
   }

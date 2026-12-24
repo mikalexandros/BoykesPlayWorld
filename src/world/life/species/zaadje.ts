@@ -20,7 +20,7 @@ const dome = (k: number, d: number) => -SAG * k * k + 0.03 * k * k * Math.cos(d 
  */
 export const zaadje: Kind = {
   tall: 1.04,
-  looks: [[0xd6ee79, 0x2fa04c, 0xb4e86e, 0xffd02b], [0xf0ea8c, 0xf09a2b, 0xffdc7a, 0x1789e6], [0xaee8bb, 0x12908a, 0x9aeed0, 0xef4a3c], [0xe9ea90, 0xc4495c, 0xffbba6, 0x2fb457]],
+  looks: [[0xc9f06c, 0x2fa04c, 0xb4e86e, 0xffd02b], [0xf7f07a, 0xf09a2b, 0xffdc7a, 0x1789e6], [0xaee8bb, 0x12908a, 0x9aeed0, 0xef4a3c], [0xdff07a, 0xc4495c, 0xffbba6, 0x2fb457]],
   eye: { on: head, at: FACE, r: 0.3, yaw: 0.4, pitch: 0.08, w: 0.06, h: 0.092, roam: 0.6 },
   mouth: { on: head, at: FACE, r: 0.317, pitch: -0.27, w: 0.07, roam: 0.45 },
   arm: { at: [0.26, 0.46, 0.04], hang: 0.72, hand: [0.45, 0.27, 0.08] },
@@ -43,11 +43,12 @@ export const zaadje: Kind = {
       const [arm, leg] = s > 0 ? [armL, legL] : [armR, legR];
       b.limb(arm, SKIN, [[s * 0.25, 0.47, 0.03, 0.05], [s * 0.36, 0.38, 0.055, 0.046], [s * 0.43, 0.305, 0.075, 0.052]], { n: 2, m: 7, cap: 1, weld: 0.045 });
       b.ball(arm, SKIN, [s * 0.455, 0.265, 0.08], [0.07, 0.078, 0.072], { m: 9, n: 6, weld: 0.04 });
-      // Regenlaarzen, een paar maten te groot, met een lichte zool en rand.
-      b.ball(leg, BOOT, [s * 0.145, 0.085, 0.07], [0.115, 0.088, 0.172], { m: 11, n: 6, weld: 0.05 });
-      b.limb(leg, BOOT, [[s * 0.145, 0.09, 0.01, 0.092], [s * 0.145, 0.2, 0.01, 0.106]], { n: 1, m: 10, cap: 1, weld: 0.05 });
+      // Regenlaarzen, een paar maten te groot, met een lichte zool en rand. De beentjes erin rekken mee tussen lijf en laars, hoe wild hij ook danst.
+      b.limb(leg, SKIN, [[s * 0.125, 0.37, 0, 0.076], [s * 0.145, 0.22, 0.01, 0.07]], { n: 4, m: 7, cap: 1, loose: true, hold: (q) => [body, leg, smoothstep(0.24, 0.34, q.y)] });
+      b.ball(leg, BOOT, [s * 0.145, 0.085, 0.07], [0.115, 0.088, 0.172], { m: 11, n: 6 });
+      b.skin(leg, BOOT, 2, 10, (t, a, v) => { const i = Math.round(t * 2), r = [0.094, 0.108, 0][i]; v.set(s * 0.145 + Math.cos(a) * r, i ? 0.21 : 0.06, 0.01 + Math.sin(a) * r); }, { open: 1, loose: true });
       b.ball(leg, SOLE, [s * 0.145, 0.026, 0.07], [0.122, 0.03, 0.18], { m: 11, n: 4 });
-      b.ball(leg, SOLE, [s * 0.145, 0.215, 0.012], [0.12, 0.026, 0.12], { m: 11, n: 4 });
+      b.ball(leg, SOLE, [s * 0.145, 0.215, 0.012], [0.12, 0.026, 0.12], { m: 11, n: 4, loose: true });
       b.spot(head, 0xff9d7a, { at: FACE, r: 0.316, yaw: 0.84, pitch: -0.16, w: 0.05, h: 0.034 }, s, 9);
     }
     b.eyes(INK); b.mouth(0x4d5a25, 0xf4715f);
