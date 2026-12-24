@@ -16,6 +16,9 @@ const bill = (u: number, a: number, k: number, v: Vector3) => {
   v.set(Math.sin(a) * r * 0.68, v.y + ALONG.z * Math.cos(a) * r, v.z - ALONG.y * Math.cos(a) * r);
 };
 
+/** Eten doet hij met heel zijn snavel: alles erin, kop in de nek, en klokkend naar binnen. */
+const GULP = clip(2.6, { upR: [0, 1.15, 0.25, 1.75, 0.95, 1.75, 1.35, 1.15], foreR: [0, 1.15, 0.25, 1.55, 0.95, 1.55, 1.35, 1.15], longR: [0.05, 0, 0.25, 0.3, 0.95, 0.3, 1.3, 0], turn: [0, 0, 0.22, -0.22, 0.95, -0.22, 1.2, 0], neck: [0, 0, 0.2, 0.07, 0.42, 0.02, 0.9, 0.02, 1.1, 0.06, 1.9, 0], nod: [0, 0, 0.2, -0.32, 0.42, 0.22, 0.55, 0.16, 0.86, 0.2, 1.12, -0.85, 1.3, -0.72, 1.45, -0.85, 1.6, -0.72, 1.75, -0.8, 2.1, 0.12, 2.35, 0], gape: [0.05, 0, 0.22, 1.35, 0.36, 1.3, 0.46, 0.62, 0.86, 0.62, 1.0, 0, 1.12, 0.5, 1.22, 0, 1.4, 0.5, 1.5, 0, 1.68, 0.4, 1.78, 0], lean: [0, 0, 0.2, -0.05, 0.42, 0.12, 0.9, 0.1, 1.15, -0.12, 1.8, -0.1, 2.1, 0], squash: [0.9, 0, 1.12, 0.07, 1.3, 0, 1.45, 0.06, 1.6, 0, 1.78, 0.04, 2.1, -0.05, 2.35, 0], shutL: [0.9, 0, 1.05, 1, 2.2, 1, 2.4, 0], shutR: [0.9, 0, 1.05, 1, 2.2, 1, 2.4, 0], arc: [0.9, 0, 1.05, 1, 2.25, 1, 2.4, 0], tuft: [0.9, 0, 1.12, 0.6, 1.8, 0.5, 2.1, -0.2, 2.4, 0] });
+
 /**
  * Toekan: een vogel aan een snavel. Kijkt je met één oog aan, klappert, poetst en heeft overal commentaar op.
  * In een rij draaien alle snavels tegelijk om.
@@ -33,14 +36,14 @@ export const toekan: Kind = {
   build(b) {
     // Borst en kop zijn echte bollen, zodat bef en wangen er strak op liggen; de rug loopt schuin af naar de staart.
     b.ball(body, COAT, CHEST, 0.265, { m: 16, n: 10, weld: 0.1 });
-    b.ball(body, COAT, [0, 0.35, -0.14], [0.2, 0.2, 0.24], { m: 14, n: 9, rot: [-0.5, 0, 0], weld: 0.1 });
+    b.ball(body, COAT, [0, 0.35, -0.14], [0.2, 0.2, 0.24], { m: 12, n: 8, rot: [-0.5, 0, 0], weld: 0.1 });
     b.ball(head, COAT, FACE, 0.23, { m: 16, n: 10, weld: 0.1 });
-    b.spot(body, BIB, { at: CHEST, r: 0.268, yaw: 0, pitch: 0.12, w: 0.195, h: 0.21 }, 1, 18, 0.016);
+    b.spot(body, BIB, { at: CHEST, r: 0.268, yaw: 0, pitch: 0.29, w: 0.19, h: 0.222 }, 1, 18, 0.028);
     // De keel rekt mee tussen kop en borst.
-    b.ball(head, BIB, [0, 0.655, 0.105], [0.178, 0.17, 0.172], { m: 14, n: 9, loose: true, hold: (q) => [head, body, smoothstep(0.52, 0.7, q.y)] });
+    b.ball(head, BIB, [0, 0.645, 0.125], [0.152, 0.152, 0.164], { m: 16, n: 8, loose: true, hold: (q) => [head, body, smoothstep(0.52, 0.7, q.y)] });
     // De snavel, bijna zo groot als hijzelf: van opzij plat, met een gele rug, een donkere punt en een onderkant die klappert.
     const horn = (paint: number, n: number, m: number, from: number, to: number, k: number) => b.skin(head, paint, n + 2, m, (t, a, v) => { const i = Math.round(t * (n + 2)) - 1; bill(lerp(from, to, clamp(i / n)), a, i < 0 || i > n ? 0 : k, v); }, { loose: true });
-    horn(BEAK, 7, 12, 0, 0.75, 1); horn(TIP, 5, 12, 0.6, 1, 1.07);
+    horn(BEAK, 7, 12, 0, 0.65, 1); horn(TIP, 4, 12, 0.6, 1, 1.07);
     b.skin(head, RIDGE, 6, 8, (t, a, v) => { const out = a < Math.PI - 0.01; bill(t * 0.63, out ? 0.62 - a * 0.527 : (a - Math.PI) * 0.527 - 0.62, out && t < 1 ? 1.1 : 0.8, v); }, { open: 2, loose: true });
     b.limb(jaw, BEAK, [[0, 0.72, 0.18, 0.1], [0, 0.735, 0.36, 0.085], [0, 0.705, 0.52, 0.06], [0, 0.65, 0.62, 0.03]], { n: 6, m: 9, cap: 1, flat: 0.72, up: [1, 0, 0], loose: true });
     for (const [x, y, z] of [[-0.03, 1.045, -0.13], [0.035, 1.01, -0.18]]) b.limb(crest, COAT, [[x * 0.4, 0.96, -0.03, 0.055], [x, y, z, 0.044], [x * 1.4, y + 0.015, z - 0.09, 0.02]], { n: 3, m: 7, cap: 1, loose: true });
@@ -51,14 +54,18 @@ export const toekan: Kind = {
       // Vleugel van drie veren over elkaar, zodat hij ook kan wijzen, zwaaien en iets vasthouden.
       b.limb(arm, COAT, [[s * 0.2, 0.56, 0, 0.075], [s * 0.285, 0.41, -0.01, 0.115], [s * 0.335, 0.26, -0.03, 0.085], [s * 0.355, 0.15, -0.05, 0.035]], { flat: 0.42, up: [s, 0.35, 0], n: 4, m: 8, cap: 1, weld: 0.05 });
       b.limb(arm, COAT, [[s * 0.28, 0.36, -0.09, 0.07], [s * 0.325, 0.23, -0.12, 0.055], [s * 0.34, 0.15, -0.135, 0.024]], { flat: 0.42, up: [s, 0.35, 0], n: 2, m: 7, cap: 1, weld: 0.04 });
-      b.ball(body, COAT, [s * 0.11, 0.2, 0], [0.095, 0.085, 0.1], { m: 9, n: 6, weld: 0.06 });
-      b.limb(leg, CLAW, [[s * 0.11, 0.2, 0, 0.042], [s * 0.11, 0.05, 0.01, 0.045]], { n: 1, m: 7, cap: 1 });
+      b.ball(body, COAT, [s * 0.11, 0.2, 0], [0.095, 0.085, 0.1], { m: 7, n: 5, weld: 0.06 });
+      // Zijn poten rekken mee tussen lijf en grond, hoe wild hij ook danst.
+      b.limb(leg, CLAW, [[s * 0.11, 0.21, 0, 0.042], [s * 0.11, 0.05, 0.01, 0.045]], { n: 4, m: 6, cap: 1, loose: true, hold: (q) => [body, leg, smoothstep(0.06, 0.18, q.y)] });
       for (const t of [-1, 1]) b.ball(leg, CLAW, [s * 0.11 + t * 0.047, 0.036, 0.08], [0.044, 0.04, 0.095], { m: 7, n: 5 });
     }
     b.eyes(INK);
   },
 
   own: {
+    lik: GULP, hap: GULP,
+    // Krijst, fladdert op, en duikt dan met zijn vleugels tegen zijn kop weg achter zijn eigen snavel. Even gluren met één oog, en gauw weer dicht.
+    schrik: clip(2.6, { gape: [0, 0, 0.06, 1.4, 0.5, 1.2, 0.62, 0], upL: [0, 0.3, 0.1, 2.6, 0.5, 2.4, 0.62, 2.7, 1.25, 2.7, 1.35, 1.3, 1.68, 1.3, 1.76, 2.7, 2.2, 2.7, 2.6, 0.3], upR: [0, 0.3, 0.1, 2.6, 0.5, 2.4, 0.62, 2.7, 2.2, 2.7, 2.6, 0.3], foreL: [0, 0.1, 0.5, 0.2, 0.62, 1.55, 1.25, 1.55, 1.35, 0.5, 1.68, 0.5, 1.76, 1.55, 2.2, 1.55, 2.5, 0.1], foreR: [0, 0.1, 0.5, 0.2, 0.62, 1.55, 2.2, 1.55, 2.5, 0.1], longL: [0.5, 0, 0.64, 0.22, 1.25, 0.22, 1.35, 0, 1.68, 0, 1.76, 0.22, 2.2, 0.22, 2.5, 0], longR: [0.5, 0, 0.64, 0.22, 2.2, 0.22, 2.5, 0], squash: [0.45, 0, 0.62, -0.16, 1.25, -0.13, 1.4, -0.03, 1.66, -0.03, 1.78, -0.17, 2.2, -0.13, 2.6, 0], nod: [0, 0, 0.08, -0.35, 0.5, -0.2, 0.64, 0.24, 1.25, 0.22, 1.4, 0, 1.66, 0, 1.78, 0.28, 2.2, 0.22, 2.6, 0], turn: [0.5, 0, 0.6, 0.001, 1.28, 0, 1.4, 0.35, 1.66, 0.35, 1.76, 0, 2.6, 0], twist: [0.66, 0, 0.74, 0.05, 0.82, -0.05, 0.9, 0.05, 0.98, -0.05, 1.06, 0.05, 1.14, 0, 1.84, 0.05, 1.92, -0.05, 2.0, 0.05, 2.1, 0], shutL: [0, 0, 0.05, -0.3, 0.55, -0.3, 0.64, 1, 1.28, 1, 1.36, -0.3, 1.68, -0.3, 1.76, 1, 2.2, 1, 2.45, 0], shutR: [0, 0, 0.05, -0.3, 0.55, -0.3, 0.64, 1, 2.2, 1, 2.45, 0], tuft: [0, 0, 0.1, 1.2, 0.5, 0.9, 0.7, 0.3, 1.3, 0.3, 1.4, 0.8, 1.7, 0.6, 1.8, 0.2, 2.6, 0], fear: [0.55, 0, 0.65, 1, 2.2, 1, 2.6, 0] }, { hops: [[0.02, 0.34]] }),
     // Poetsen: kop helemaal om naar de vleugel, knabbelen, en dan alle veren uitschudden.
     krab: clip(2.7, { turn: [0, 0, 0.12, -0.25, 0.32, 2.75, 0.44, 2.5, 1.55, 2.5, 1.74, -0.3, 1.95, 0], nod: [0.1, 0, 0.36, 0.5, 0.5, 0.24, 0.64, 0.52, 0.78, 0.24, 0.92, 0.52, 1.06, 0.24, 1.2, 0.52, 1.5, 0.3, 1.75, -0.1, 2.0, 0], gape: [0.3, 0, 0.42, 0.45, 0.52, 0, 0.62, 0.45, 0.72, 0, 0.82, 0.45, 0.92, 0, 1.04, 0.45, 1.14, 0, 1.26, 0.3, 1.36, 0], upL: [0.1, 0.3, 0.36, 1.15, 1.55, 1.1, 1.8, 0.3], foreL: [0.1, 0.1, 0.36, -0.55, 1.55, -0.5, 1.8, 0.1], shutL: [0.4, 0, 0.55, 0.7, 1.5, 0.7, 1.65, 0], shutR: [0.4, 0, 0.55, 0.7, 1.5, 0.7, 1.65, 0], twist: [1.85, 0, 1.93, 0.2, 2.01, -0.2, 2.09, 0.17, 2.17, -0.14, 2.25, 0.08, 2.35, 0], squash: [1.7, 0, 1.86, -0.1, 2.05, 0.05, 2.4, 0], tuft: [1.8, 0, 1.93, 0.8, 2.01, -0.4, 2.09, 0.7, 2.17, -0.3, 2.3, 0.2, 2.5, 0], sway: [1.85, 0, 1.95, 0.35, 2.05, -0.35, 2.15, 0.3, 2.25, -0.2, 2.4, 0], upR: [1.8, 0.3, 1.95, 0.75, 2.25, 0.65, 2.45, 0.3] }),
     // Klepperen: drie keer kort, even wachten, en dan nog twee keer omdat niemand antwoordde.
@@ -74,7 +81,7 @@ export const toekan: Kind = {
   pose(r, p, m) {
     const quiet = m.act === 'idle' || m.act === 'sit' || m.act === 'wave' || m.act === 'work' ? 1 : m.act === 'sleep' || m.hold === 'trompet' ? 0 : 0.4;
     // Een vogel kijkt met één oog tegelijk: de kop klikt naar links of rechts, blijft hangen, en klikt weer. Wie bij elkaar zit, doet dat samen.
-    const c = m.beat / 3 + (m.seed % 1) * 0.06, i = Math.floor(c), side = (n: number) => (chance(n + m.troop * 3.1) < 0.5 ? -1 : 1) * (0.55 + 0.35 * chance(n * 1.7 + m.troop)), eye = lerp(side(i - 1), side(i), ease((c - i) / 0.09)) * quiet * (1 - ease(Math.abs(p[P.turn]) - 0.8)) * (1 - ease(Math.abs(p[P.tilt]) * 1.5 - 0.3));
+    const c = m.beat / 3 + (m.seed % 1) * 0.06, i = Math.floor(c), side = (n: number) => (chance(n + m.troop * 3.1) < 0.5 ? -1 : 1) * (0.55 + 0.35 * chance(n * 1.7 + m.troop)), eye = lerp(side(i - 1), side(i), ease((c - i) / 0.09)) * quiet * (1 - ease(Math.abs(p[P.turn]) - 0.8)) * (1 - ease(Math.abs(p[P.tilt]) * 1.5 - 0.3)) * (1 - ease(Math.max(p[P.fear], -p[P.nod] * 1.4)));
     p[P.turn] = clamp(p[P.turn] * 0.85 + eye, -2.3, 2.3); p[P.tilt] += eye * 0.22; p[P.nod] += Math.abs(eye) * 0.06;
     // Slapend wint de zwaarte van de snavel: hij kiept langzaam voorover, en schiet dan net op tijd overeind.
     if (m.act === 'sleep') { const slip = Math.abs(p[P.roll]) / 0.24; p[P.roll] *= 0.3; p[P.tilt] *= 0.6; p[P.turn] += m.seed % 1 < 0.5 ? -0.42 : 0.42; p[P.nod] = 0.24 + slip * 0.5; p[P.lean] = -0.04 + slip * 0.3; p[P.neck] = -0.03; p[P.tuft] = 0.2 - slip * 0.5; }
