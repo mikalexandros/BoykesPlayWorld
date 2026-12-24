@@ -42,7 +42,9 @@ function butterflies(kit: Kit) {
   const beds = new Sculpt(), wing = new Sculpt(), n = PATCHES.length * 3, fold = new InstancedBufferAttribute(new Float32Array(n), 1), leaf = flat(shade(0x36b56a, 0.92)), heart = flat(0xffb01f);
   wing.blob(V(0, 0, 0), [0.035, 0.035, 0.17], flat(0x2a2f55), { n: 6, m: 8 });
   for (const s of [-1, 1]) { wing.blob(V(s * 0.21, 0, 0.1), [0.2, 0.022, 0.17], flat(0xffffff), { n: 6, m: 14, sway: 1 }); wing.blob(V(s * 0.16, 0, -0.13), [0.14, 0.022, 0.13], flat(0xd9d9d9), { n: 6, m: 12, sway: 1 }); wing.blob(V(s * 0.25, 0.012, 0.12), [0.07, 0.02, 0.065], flat(0xfff6e0), { n: 5, m: 10, sway: 1 }); }
-  const geo = wing.build(); fold.setUsage(DynamicDrawUsage); geo.setAttribute('fold', fold);
+  // De vleugels vangen altijd licht van boven, ook dichtgevouwen: dan houden ze hun eigen kleur
+  const geo = wing.build(), { sway, normal } = geo.attributes; for (let i = 0; i < sway.count; i++) if (sway.getX(i)) normal.setXYZ(i, 0, 1, 0);
+  fold.setUsage(DynamicDrawUsage); geo.setAttribute('fold', fold);
   const flies = new InstancedMesh(geo, clay({ rim: 0.2, attributesGLSL: { vertex: 'attribute float sway, fold;', fragment: '', assign: 'if (sway > .5) transformed = vec3(position.x*cos(fold), position.y+abs(position.x)*sin(fold), position.z);' } }), n); flies.frustumCulled = false; flies.instanceMatrix.setUsage(DynamicDrawUsage);
   const swarm = PATCHES.flatMap(([tile, side, petals, hue], k) => {
     const p = kit.map.positions[tile], yaw = kit.tileYaw(tile, tile + 1), blooms = [[0, 3.3, 0.62], [0.72, 3, 0.46], [-0.66, 3.1, 0.5], [0.3, 4, 0.74], [-0.42, 4.1, 0.56]].map(([along, off, high]) => {
