@@ -1,7 +1,7 @@
 import { CatmullRomCurve3, Vector3 } from 'three';
 import { clamp, lerp, smoothstep } from '../../../core/noise';
 import { BONE, type P3 } from '../body';
-import { clip, ease, P } from '../pose';
+import { along, clip, P } from '../pose';
 import { ROOT, type Kind } from '../rig';
 
 const { body, head, armL, armR, legL: finL, legR: finR, extraA: tail, extraB: ball } = BONE;
@@ -18,8 +18,6 @@ const coat = (u: number, a: number, lift: number, v: Vector3) => {
 };
 /** Zo ver komt hij per plof vooruit, hoe hard zijn bal valt, en hoe ver hij vooroverzakt als hij slaapt. */
 const PLOP = 0.46, GRAVITY = 15, DOWN = 0.72;
-/** Vloeiend langs `[moment, stand, …]`. */
-const along = (c: number, keys: readonly number[]) => { let i = 2; while (i < keys.length - 2 && c > keys[i]) i += 2; return lerp(keys[i - 1], keys[i + 1], ease((c - keys[i - 2]) / (keys[i] - keys[i - 2]))); };
 
 /**
  * Zeehond, een geboren artiest: de bal blijft op zijn neus, wat er ook gebeurt, en daarna klapt hij voor zichzelf.
@@ -45,11 +43,8 @@ export const zeehond: Kind = {
   },
 
   build(b) {
-    // Zijn nek buigt mee met de kop, zijn achterlijf met de staart. Het bot dat het zwaarst telt gaat voorop: daar groeien de vinnen aan vast.
-    const bend = (p: Vector3): readonly [number, number, number] => {
-      const up = smoothstep(0.44, 0.74, p.y + Math.min(0, p.z + 0.08) * 1.6), back = smoothstep(-0.1, -0.52, p.z), k = Math.max(up, back), far = up > back ? head : tail;
-      return k > 0.5 ? [far, body, k] : [body, far, 1 - k];
-    };
+    // Zijn nek buigt mee met de kop, zijn achterlijf met de staart.
+    const bend = (p: Vector3): readonly [number, number, number] => { const up = smoothstep(0.44, 0.74, p.y + Math.min(0, p.z + 0.08) * 1.6), back = smoothstep(-0.1, -0.52, p.z); return up > back ? [head, body, up] : [tail, body, back]; };
     b.limb(body, COAT, SPINE.map(([y, z, r]) => [0, y, z, r] as const), { up: [1, 0, 0], flat: WIDE, n: 11, m: 16, cap: [1, 4], hold: bend, weld: 0.06 });
     // Zijn bef volgt de vacht als een dikke slab, met een rand die erin verdwijnt.
     b.skin(body, PALE, 4, 18, (t, a, v) => { const [s, lift] = [[1.04, -0.02], [0.98, 0.01], [0.8, 0.018], [0.4, 0.02], [0, 0.02]][Math.round(t * 4)]; coat(0.65 + Math.sin(a) * 0.14 * s, Math.cos(a) * 0.92 * s, lift, v); }, { open: 1, hold: bend, from: LINE.getPoint(0.65) });

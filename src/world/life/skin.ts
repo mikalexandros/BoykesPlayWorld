@@ -149,7 +149,7 @@ export function footprints(): Mesh<InstancedBufferGeometry> {
         vec4 v = viewMatrix * vec4(s.xyz + vec3(p.x, dot(p, slope), p.y), 1.), n = projectionMatrix * vec4(v.xy, v.z + .35, 1.); gl_Position = projectionMatrix * v; gl_Position.z = n.z / n.w * gl_Position.w; }`,
     fragmentShader: /* glsl */ `varying vec2 vP; varying float vK, vLit; uniform float uDusk;
       void main() { float a = max(0., 1. - dot(vP, vP)) * vK;
-        gl_FragColor = vLit > .5 ? vec4(vec3(2., 1.05, .22) * a * a * uDusk, 0.) : vec4(mix(vec3(1.), vec3(.36, .3, .62), pow(a, 1.3) * .62), 1.); }`,
+        gl_FragColor = vLit > .5 ? vec4(vec3(1.25, .62, .1) * a * a * uDusk, 0.) : vec4(mix(vec3(1.), vec3(.36, .3, .62), pow(a, 1.3) * .62), 1.); }`,
   }));
   m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 1; m.visible = false;
   return m;
