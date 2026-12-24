@@ -17,7 +17,7 @@ export const vonk: Kind = {
   arm: { at: [0.29, 0.36, 0.05], hang: 0.75, hand: [0.47, 0.2, 0.08] },
   foot: { x: 0.13, z: 0.04, lift: 0.09, seconds: 0.11, reach: 0.09, roll: 0.1, bob: 0.04 }, gait: 'stap',
   seat: 0.06, deep: 0.36, shade: 0.42,
-  hat: { on: head, at: [0, 0.72, -0.02], tilt: -0.12, size: 0.3, hides: [flame, tip] }, front: [0, 0.3, 0.36],
+  hat: { on: head, at: [0, 0.72, -0.02], tilt: -0.12, size: 0.3, hides: flame }, front: [0, 0.3, 0.36],
 
   build(b) {
     b.turn(head, HOT, [[0, 0.09], [0.22, 0.1], [0.325, 0.22], [0.34, 0.38], [0.3, 0.55], [0.21, 0.69], [0.1, 0.78], [0, 0.8]], { m: 16, n: 10, weld: 0.05, hold: (p) => [head, body, clamp((p.y - 0.12) / 0.2)], glow: 0.12 });

@@ -42,6 +42,8 @@ const PAIRS: [number, number][] = [...ARMS, [P.stepL, P.stepR], [P.liftL, P.lift
 const FLIPPED = new Set<number>([P.x, P.roll, P.twist, P.spin, P.turn, P.tilt, P.gazeX, P.sway, P.swing]);
 
 export const ease = (t: number) => { const k = t < 0 ? 0 : t > 1 ? 1 : t; return k * k * (3 - 2 * k); };
+/** Vloeiend langs `[moment, stand, moment, stand, …]`, van stilstand naar stilstand. */
+export const along = (t: number, keys: readonly number[]) => sample(keys, t);
 /** Toevalsgetal dat bij hetzelfde nummer altijd hetzelfde is. */
 export const chance = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 /** Blijft even op een willekeurige stand (−1 tot 1) en schuift dan naar de volgende: zo verstapt iemand zich, in plaats van te wiegen. */
