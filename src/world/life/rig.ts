@@ -32,6 +32,8 @@ export interface Kind {
   upright?: boolean;
   /** Waar een hoed staat (en welk bot daaronder verdwijnt als hij de kruin bedekt), en waar iets op de buik hangt. */
   hat: { on: number; at: P3; tilt: number; size: number; hides?: number }; front: P3;
+  /** Waar een trompet aan de mond komt; alleen nodig bij een lange snavel of snuit. */
+  blow?: P3;
   build(b: Body): void;
   /** Zet een houding om in botten. `r.stand(p)` doet het gewone werk voor iemand met een hoofd, twee armen en twee voeten. `m` heeft de klok en de maat. */
   pose(r: Rig, p: Pose, m: Moment): void;
@@ -136,9 +138,9 @@ export class Rig {
   }
   /** Iets op de buik, of voor de mond: dan schuin opzij, zodat je een trompet ook van voren herkent en de ogen vrij blijven. */
   front(mouth: boolean, p: Pose) {
-    const { front, mouth: m, eye } = this.kind;
+    const { front, mouth: m, eye, blow } = this.kind;
     SHOULDER[0] = 0; SHOULDER[1] = 0; SHOULDER[2] = 0;
-    if (mouth) { const f = m ?? eye; this.joint(BONE.front, f.on, SHOULDER, p[P.dip] + 0.05, 0.95, 0, 0, f.at[1] + Math.sin(m ? f.pitch : f.pitch - 0.45) * f.r, f.at[2] + Math.cos(f.pitch) * f.r); }
+    if (mouth) { const f = m ?? eye; this.joint(BONE.front, f.on, SHOULDER, p[P.dip] + 0.05, 0.95, 0, 0, blow ? blow[1] : f.at[1] + Math.sin(m ? f.pitch : f.pitch - 0.45) * f.r, blow ? blow[2] : f.at[2] + Math.cos(f.pitch) * f.r); }
     else this.joint(BONE.front, BONE.body, SHOULDER, p[P.dip], 0, 0, front[0], front[1], front[2]);
   }
 }
