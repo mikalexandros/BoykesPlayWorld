@@ -23,7 +23,7 @@ const oranges: Thing = (j, f) => j.at(f, () => { for (const [x, y, z] of [[-0.14
 
 /** Holle boomstronk met een dak van bananenblad. De gem ligt als een ei in een nest, en het personeel komt door een gat hoog in de stam. */
 export function toko(b: Bench): Works {
-  const { j, lit } = b, leaf = [[0x178a48, 0x33c368], [0x12793f, 0x27ad58], [0x2aa052, 0x6edb82]].map(([a, c]) => { const from = new Color(a), to = new Color(c); return (t: number) => from.clone().lerp(to, t); }), nerve = new Color(0x9be58f);
+  const { j, lit } = b, leaf = [[0x2aa352, 0x74dd84], [0x1f9650, 0x4fcb70], [0x46b85a, 0xaeee8e]].map(([a, c]) => { const from = new Color(a), to = new Color(c); return (t: number) => from.clone().lerp(to, t); }), nerve = new Color(0xd2f7b0);
   const edge = (a: number) => HIGH + 0.24 * Math.sin(a * 3 + 1) + 0.16 * Math.sin(a * 7);
   for (let i = 0; i < 18; i++) { const w = (TAU - MOUTH * 2) / 18, a = MOUTH + i * w; skin(j, [a, a + w + 0.004], [0, 1], 3, 9, (q, t) => stump()(q, t * edge(q)), shade(BARK, [1, 0.9, 1.08][i % 3])); }
   for (let i = 0; i < 9; i++) { const w = (TAU - MOUTH * 2) / 9, a = MOUTH + i * w; skin(lit, [a, a + w - 0.02], [0.1, 0.96], 3, 5, (q, t) => stump(0.88)(q, t * HIGH), shade(0xf3ab58, [1, 0.93, 1.06][i % 3]), -1); }
@@ -43,7 +43,7 @@ export function toko(b: Bench): Works {
   for (const s of [-1, 1]) j.tube((t) => V(s * (2.2 + 0.05 * Math.sin(t * 8)), STEP + t * 2.55, 0.82), () => 0.085, () => new Color(shade(WOOD, 0.94)), 8, 7);
   j.tube((t) => V(-3.1 + t * 6.2, EAVE.y + 0.06 + 0.07 * Math.sin(t * 9), 0.02), (t) => 0.13 + 0.03 * Math.sin(t * 23), () => new Color(shade(BARK, 1.14)), 16, 8);
   lampions(j, lit, V(-3, 3.72, 0.1), V(-2.85, 2.9, 1), { n: 1, sag: 0, colors: [YELLOW] }); lampions(j, lit, V(3, 3.72, 0.1), V(2.8, 2.9, 1), { n: 1, sag: 0, colors: [YELLOW] });
-  b.sign('Toekan Toko', { x: 0.5, y: 4.26, z: 0.1, rx: -0.1, rz: 0.015 }, 2.7, 0.7, YELLOW, '#5a2f16');
+  b.sign('Toekan Toko', { x: 0.55, y: 4.16, z: 0.62, rx: -0.2, rz: 0.015 }, 2.8, 0.72, YELLOW, '#5a2f16'); for (const x of [-0.45, 1.55]) j.tube((t) => V(x, 3.98, 0.05 + t * 0.55), () => 0.08, () => new Color(shade(BARK, 1.14)), 2, 7);
   const door = { x: -1.5, y: 4.3, z: 0.02, rx: -0.06 }; j.at(door, () => { j.slab(disc(0.42, 20), 0.18, shade(WOOD, 1.1), {}, 0.05); j.slab(disc(0.31, 18), 0.2, 0x3f2317, {}, 0.01); });
 
   // Dak: twee kransen grote bladeren, scheef en ongelijk, en bovenop het nest.
@@ -63,7 +63,7 @@ export function toko(b: Bench): Works {
 
   // De houten koekoek van de zaak is natuurlijk een toekan.
   const bird = new Toy(); const ink = matte(0x232a4a), sun = matte(0xffc61a), bill = matte(0xff8a1f), cream = matte(0xfff6e2);
-  bird.sweep([[0, 0, -0.5], [0, 0, 0]], 0.05, matte(0xc9985c), { n: 2, sides: 7 }).ball([0.2, 0.22, 0.22], ink, 14, 9).at({ p: [0, -0.04, 0.09] }, () => bird.ball([0.15, 0.14, 0.15], sun, 12, 7)).sweep([[0, 0.05, 0.14], [0, 0.07, 0.36], [0, -0.03, 0.55]], (t) => 0.12 - 0.07 * t, bill, { n: 6, sides: 9, flat: 1.15 });
+  bird.sweep([[0, -0.04, -0.5], [0, 0, 0]], 0.05, matte(0xc9985c), { n: 2, sides: 7 }).ball([0.2, 0.22, 0.22], ink, 14, 9).at({ p: [0, -0.04, 0.09] }, () => bird.ball([0.15, 0.14, 0.15], sun, 12, 7)).sweep([[0, 0.05, 0.14], [0, 0.07, 0.36], [0, -0.03, 0.55]], (t) => 0.12 - 0.07 * t, bill, { n: 6, sides: 9, flat: 1.15 });
   for (const s of [-1, 1]) bird.at({ p: [s * 0.14, 0.09, 0.13] }, () => bird.ball(0.06, cream, 9, 6).at({ p: [s * 0.025, 0, 0.03] }, () => bird.ball(0.036, ink, 8, 5)));
   const cuckoo = bird.mesh(), home = new Vector3(door.x, door.y, door.z), out = new Vector3(0, 0, 1); let last = 0;
   return {

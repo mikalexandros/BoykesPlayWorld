@@ -142,12 +142,13 @@ export function lamp({ j, lit }: Bench, f: Fit, hex: number) {
 
 /**
  * Vrije huid over een rooster van `nu` bij `nv` vakken: rompen, stammen, schelpen. `side` = -1 als de buitenkant de andere kant op kijkt.
- * Eén kleur per aanroep, zodat een kleurgrens scherp blijft.
+ * Eén kleur per aanroep, zodat een kleurgrens scherp blijft. Buiten het rooster wordt `at` nooit gevraagd: machten van iets negatiefs bestaan niet.
  */
 export function skin(j: Joiner, [u0, u1]: readonly [number, number], [v0, v1]: readonly [number, number], nu: number, nv: number, at: (u: number, v: number) => Vector3, hex: number, side = 1, sway = 0) {
-  const c = new Color(hex), e = 1e-3, ids: number[] = [];
+  const c = new Color(hex), e = 1e-3, ids: number[] = [], out = (u: number, v: number) => at(Math.min(u1, u + e), v).sub(at(Math.max(u0, u - e), v)).cross(at(u, Math.min(v1, v + e)).sub(at(u, Math.max(v0, v - e))));
   for (let k = 0; k <= nv; k++) for (let i = 0; i <= nu; i++) {
-    const u = u0 + (u1 - u0) * i / nu, v = v0 + (v1 - v0) * k / nv, n = at(u + e, v).sub(at(u - e, v)).cross(at(u, v + e).sub(at(u, v - e)));
+    // Waar alles in één punt samenkomt, telt de richting van er net naast.
+    const u = u0 + (u1 - u0) * i / nu, v = v0 + (v1 - v0) * k / nv; let n = out(u, v); if (n.length() < 1e-8) n = out(u, v + ((v0 + v1) / 2 - v) * 0.05);
     ids.push(j.vertex(at(u, v), n.multiplyScalar(side / (n.length() || 1)), c, sway));
   }
   for (let k = 0; k < nv; k++) for (let i = 0; i < nu; i++) { const a = k * (nu + 1) + i, b = a + nu + 1; j.triangle(ids[a], ids[a + 1], ids[b]); j.triangle(ids[a + 1], ids[b + 1], ids[b]); }

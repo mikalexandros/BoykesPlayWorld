@@ -9,6 +9,8 @@ import { Joiner, type Fit } from '../stationKit';
 import { canopy, counter, crystal, FLOOR, inside, jar, shelf, skin, type Bench, type Thing, type Wall, type Works } from './front';
 
 const CYAN = 0x4fe3f7, PINK = 0xff62cf, DIRT = 0x9a6650;
+/** Van zijn plek in de grot naar de heuvel erboven: daar staat hij zolang de kaart open is, want dan zit het dak dicht. */
+const HILL = V(3.6, 7.8, 1.2);
 
 /** Molshoop met een gat erin. Zo gaat dat als je op de gok graaft. */
 function hole(j: Joiner, f: Fit, r: number) {
@@ -56,12 +58,14 @@ export function gat(b: Bench): Works {
   // De pijl hangt aan één spijker, en wijst dus geregeld de verkeerde kant op.
   const arrow = new Joiner(), outline = [[-0.62, -0.17], [0.2, -0.17], [0.2, -0.38], [0.68, 0], [0.2, 0.38], [0.2, 0.17], [-0.62, 0.17]] as const;
   arrow.slab(outline, 0.12, WHITE, {}, 0.04); arrow.slab(outline.map(([x, y]) => [x * 0.86 - 0.02, y * 0.7] as const), 0.14, PINK, {}, 0.02); arrow.turned([[0.06, 0], [0.05, 0.05], [0, 0.06]], IRON, { x: -0.4, z: 0.07, rx: Math.PI / 2 }, 8);
-  const sign = new Mesh(arrow.build(), MAT.prop); sign.position.set(-2.95, 3.05, 0.5); sign.castShadow = true; let last = 0, thrown = 0; const dirt = new Vector3();
+  const sign = new Mesh(arrow.build(), MAT.prop); sign.position.set(-2.95, 3.05, 0.5); sign.castShadow = true; let last = 0, thrown = 0, up = 0, seen = 0; const dirt = new Vector3();
   return {
     parts: [sign], chores: [
       { x: 1.2, act: 'work', for: 5 }, { x: -1.2, yaw: Math.PI, act: 'work', for: 4 }, { x: -3.75, z: 1.55, up: -FLOOR, act: 'idle', for: 7, say: 'vraag' }, { x: 0.3, act: 'work', for: 5 }, { x: 0.3, act: 'sleep', for: 9 }, { x: -5, z: 0.5, up: -FLOOR, act: 'idle', for: 7, say: 'vraag' }, { x: 0, act: 'idle', for: 3 },
     ],
     run(time, near) {
+      // Als een mol: door het dak omhoog, en weer weg zodra de kaart dichtgaat.
+      up = kit.wide ? (reducedMotion() || time - seen > 0.3 ? 1 : Math.min(1, up + (time - seen) * 2.4)) : 0; seen = time; root.position.copy(b.home).addScaledVector(HILL, up * up * (3 - 2 * up));
       // Los: hij zwaait omlaag en blijft bungelen, tot hij een duw terug krijgt.
       const t = reducedMotion() ? 0 : time % 13, fall = 1 - Math.exp(-(t - 6) * 1.5) * Math.cos((t - 6) * 5.4), back = clamp((t - 11) / 0.25); sign.rotation.z = t < 6 ? 0.05 : (-2.5 * fall) * (1 - back) + 0.05; sign.rotation.z += back * 0.3 * Math.exp(-(t - 11.2) * 6) * Math.sin((t - 11.2) * 26);
       const beat = t < 6 ? 0 : t < 11 ? 1 : 2; if (beat !== last) { last = beat; if (beat && near) audio.play(beat > 1 ? 'tick' : 'bonk', -0.3); }
