@@ -94,8 +94,8 @@ export class MatchScene {
   private items: ItemShow;
   /** Gems en tas zoals ze in beeld staan; de spelregels lopen al voor. */
   private purses: { gems: number; bag: ItemId[] }[] = [];
-  /** Speler naar wie de camera even kijkt. */
-  private watched: number | null = null;
+  /** Speler naar wie de camera even kijkt, en de eigen camerastand van een voorwerp dat zijn kunstje doet. */
+  private watched: number | null = null; private shot: (() => Pose) | null = null;
   /** Winkel waar de speler voor de toonbank staat. */
   private shop: Shop | null = null;
 
@@ -120,7 +120,7 @@ export class MatchScene {
     this.group.add(...this.actors, ...this.dice, this.auras, this.fx, this.spots, ...this.arrows);
     world.scene.add(this.group);
     this.hud = new Hud(this.actors.map((a, i) => ({ def: a.def, name: seats[i].name, human: seats[i].human })), portraits, icons, { map: () => this.toggleMap(), leave: () => this.exit(false) });
-    this.items = new ItemShow({ tl: this.tl, world, actors: this.actors, hud: this.hud, fx: this.fx, group: this.group, name: (i) => this.name(i), slide: async (i, to) => { await this.slide(i, to); this.reach(i, to, this.active); }, watch: (i) => { this.watched = i ?? null; } });
+    this.items = new ItemShow({ engine, tl: this.tl, world, actors: this.actors, hud: this.hud, fx: this.fx, group: this.group, wheel: this.wheel, name: (i) => this.name(i), seat: (i) => this.slot(i), spot: (i, to) => this.spot(i, to), reach: (i, to) => this.reach(i, to, this.active), pay: (...purse) => this.pay(...purse), shoot: this.shoot });
     this.actors.forEach((_, i) => this.pay(i, START_GEMS));
     this.refresh();
     const canvas = engine.renderer.domElement;
@@ -159,6 +159,7 @@ export class MatchScene {
   private pose = (): Pose => {
     const f = this.engine.fit;
     if (this.overview) return { pos: new Vector3(this.pan.x, 158 * f * this.span, this.pan.z + 92 * f * this.span), look: this.pan.clone() };
+    if (this.shot) return this.shot();
     if (this.shop) return this.shop.view(f);
     const a = this.crowd ?? this.actors[this.watched ?? this.active].position, ahead = this.world.map.board.tiles[this.match.state.players[this.active].tile].next[0];
     // Het rad hangt op brede schermen rechts in beeld; wie aan de beurt is staat er dan links naast.
@@ -166,6 +167,12 @@ export class MatchScene {
     // Bij een routekeuze zoomt de camera uit en schuift het personage omhoog, vrij van de keuzekaarten.
     const c = this.choosing ? 1 : 0, look = a.clone().add(lead.multiplyScalar(1 - c)).add(new Vector3(0, 0.9, -1.2 + c * 4 - this.drop));
     return { pos: look.clone().add(new Vector3(0, (11.5 + c * 4.5) * f * this.zoom, (16.5 + c * 3) * f * this.zoom)), look };
+  };
+
+  /** Vliegt naar een eigen camerastand rond `player`, of zonder stand terug naar wie aan de beurt is. Wie de kaart open heeft, houdt die open. */
+  private shoot = (seconds: number, shot?: () => Pose, player?: number) => {
+    this.shot = shot ?? null; this.watched = player ?? null; this.ground = this.actors[this.active].position.y;
+    return this.engine.fly(seconds, this.pose, 0, this.tl);
   };
 
   private toggleMap() {
@@ -364,7 +371,7 @@ export class MatchScene {
           break;
         case 'step':
           // Rennen over het pad, en met een sprong op het laatste vakje landen.
-          if (e.left) await this.runTo(e.player, e.to); else await this.hop(e.player, e.to, 0.5, 1.5);
+          if (!await this.items.ride(e)) await (e.left ? this.runTo(e.player, e.to) : this.hop(e.player, e.to, 0.5, 1.5));
           this.reach(e.player, e.to); this.counting = e.left || null; audio.play('hop', e.left); this.pluck(e.player, e.to, e.gems); break;
         case 'choice': break;
         case 'effect': {
@@ -382,19 +389,17 @@ export class MatchScene {
           actor.mood = 'idle';
           break;
         }
-        case 'used': this.pay(e.player, 0, null, e.item); if (e.item !== 'slinger') await this.wheel.hide(tl); await this.items.play(e); this.counting = e.item === 'raket' ? ROCKET : null; break;
-        case 'chased': case 'skipped': await this.items.play(e); this.watched = null; break;
-        case 'swapped': await this.items.play(e); for (const i of [e.player, e.by]) this.reach(i, this.match.state.players[i].tile, this.active); this.watched = null; break;
-        case 'robbed': await this.items.play(e); this.pay(e.player, -e.gems, null, e.item); this.pay(e.by, e.gems, e.item); this.watched = null; break;
-        case 'stuck': this.counting = null; await this.items.play(e); this.pay(e.player, -e.gems); this.pay(e.by, e.gems); break;
+        case 'used': this.pay(e.player, 0, null, e.item); if (e.item !== 'slinger') void this.wheel.hide(tl); await this.items.play(e); this.counting = e.item === 'raket' ? ROCKET : null; break;
+        case 'chased': case 'robbed': await this.items.play(e); break;
+        case 'swapped': await this.items.play(e); for (const i of [e.player, e.by]) this.reach(i, this.match.state.players[i].tile, this.active); break;
+        case 'stuck': this.counting = null; await this.items.play(e); break;
+        case 'skipped': this.active = e.player; this.refresh(); await this.items.play(e); break;
         case 'gems': if (e.why === 'winkel') { this.pay(e.player, e.amount); audio.play('catch'); } break;
         case 'shop': await this.enter(e.player, e.shop, e.stock, e.open); break;
-        case 'bought': {
-          const model = this.shop!.take(e.item), from = model?.position.clone();
-          this.pay(e.player, -e.price, e.item); this.sold = true; audio.play('gold'); this.hud.say(`De ${itemInfo(e.item).name} zit in de tas!`, actor.def.color, 1800);
-          if (model && from) { this.group.add(model); await tl.tween(0.55, (t) => { model.position.lerpVectors(from, actor.position, t); model.position.y += 1.2 * t + Math.sin(t * Math.PI) * 1.2; model.scale.setScalar(1 - t * 0.7); }); model.removeFromParent(); }
+        case 'bought':
+          this.sold = true; this.hud.say(`De ${itemInfo(e.item).name} zit in de tas!`, actor.def.color, 1800);
+          await this.items.buy(e.player, this.shop!, e.item, e.price, () => this.pay(e.player, -e.price, e.item));
           break;
-        }
         case 'left': await this.exitShop(e.player); break;
         case 'turn': {
           this.counting = null;
@@ -413,18 +418,17 @@ export class MatchScene {
   private guests = new Set<number>(); private sold = false;
   /** Naar de toonbank. Valt er niets te kopen, dan zwaait de winkelier alleen. */
   private async enter(player: number, id: string, stock: ItemId[], open: boolean) {
-    const shop = this.world.shops.get(id)!, a = this.actors[player], full = this.purses[player].bag.length >= BAG;
+    const shop = this.world.shops.get(id)!, full = this.purses[player].bag.length >= BAG;
     this.counting = null;
-    if (!open) { this.hud.say(full ? `${this.name(player)}, je tas zit vol!` : `${this.name(player)} krijgt ${gemCount(GIFT)} cadeau!`, '#ffc94d', 1800); shop.keeper.emote('hart'); await this.tl.wait(1.4); return; }
+    if (!open) { this.hud.say(full ? `${this.name(player)}, je tas zit vol!` : `${this.name(player)} krijgt ${gemCount(GIFT)} cadeau!`, '#ffc94d', 1800); await this.items.wave(player, shop, full ? 0 : GIFT); return; }
     if (this.overview && this.link.owns(player) && this.link.human(player)) this.toggleMap();
     this.shop = shop; this.sold = false; shop.show(stock); this.hud.say(shop.def.name, '#ffc94d', 1600); audio.play('chest');
-    await a.leap(this.tl, { to: shop.door, height: 1, yaw: Math.PI, air: 0.5 });
-    a.rotation.y = Math.PI;
+    await this.items.arrive(player, shop);
   }
   private async exitShop(player: number) {
-    const a = this.actors[player]; this.shop?.clear(); this.shop = null; this.guests.add(player);
+    const shop = this.shop!; this.shop = null; this.guests.add(player);
     if (!this.sold && this.link.human(player)) this.hud.say('Kijken is gratis. Tot de volgende!', '#ffc94d', 1600);
-    await a.leap(this.tl, { to: this.slot(player), height: 1, yaw: 0, air: 0.5 });
+    await this.items.leave(player, shop); shop.clear();
   }
 
   /** Landingsrimpel in de kleur van het gebied. */
@@ -683,7 +687,7 @@ export class MatchScene {
     if (this.mini) { if (!this.hud.paused || this.link.online) this.mini.update(dt, time); return; }
     for (const a of this.actors) a.update(dt, time);
     for (const d of this.dice) d.update(dt, this.engine.camera);
-    this.items.update(time); this.wheel.update(dt, time); this.fx.update(dt, this.engine.camera); this.spots.update(dt, this.overview, this.engine.camera.position, this.actors, this.arrows);
+    this.items.update(dt, time); this.wheel.update(dt, time); this.fx.update(dt, this.engine.camera); this.spots.update(dt, this.overview, this.engine.camera.position, this.actors, this.arrows);
     if (this.dice.some((d) => d.visible) && Math.sin(time * 22) > 0.97) audio.play('dice');
     this.arrows.forEach((m, i) => {
       if (!m.visible) return this.auras.hide(ROUTE + i);
@@ -694,7 +698,7 @@ export class MatchScene {
     });
     this.goals.forEach((at, i) => { if (at && !this.overview) this.auras.put(GOAL + i, SHAPE.aura, this.tmp.copy(at).setY(at.y + 0.1), this.spin(time * 0.5), 3 + Math.sin(time * 9) * 0.25, 0.9); else this.auras.hide(GOAL + i); });
     // Zachte krans onder wie aan de beurt is
-    this.glow = lerp(this.glow, this.intro || this.overview || this.match.state.phase === 'over' ? 0 : 1, 1 - Math.exp(-dt * 5));
+    this.glow = lerp(this.glow, this.intro || this.overview || this.shot || this.match.state.phase === 'over' ? 0 : 1, 1 - Math.exp(-dt * 5));
     const me = this.actors[this.active].position;
     if (this.glow > 0.02) this.auras.put(ACTIVE, SHAPE.aura, this.tmp.set(me.x, this.ground + 0.09, me.z), this.spin(time * 0.3), 2.3 + Math.sin(time * 2.4) * 0.08, this.glow * 0.9); else this.auras.hide(ACTIVE);
 
@@ -728,6 +732,6 @@ export class MatchScene {
     this.offs.forEach((f) => f());
     if (this.overview) this.world.setOverview(false);
     this.daylight(); this.engine.background = false;
-    this.world.gems.heroes = []; this.world.scene.remove(this.group); this.fx.dispose(); this.auras.dispose(); this.spots.dispose(); this.dice.forEach((d) => d.dispose()); this.actors.forEach((a) => a.dispose()); this.hud.root.remove();
+    this.world.gems.heroes = []; this.world.scene.remove(this.group); this.fx.dispose(); this.items.dispose(); this.auras.dispose(); this.spots.dispose(); this.dice.forEach((d) => d.dispose()); this.actors.forEach((a) => a.dispose()); this.hud.root.remove();
   }
 }
