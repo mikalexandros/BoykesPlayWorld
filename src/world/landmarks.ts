@@ -36,10 +36,10 @@ export function buildLandmarks(kit: Kit) {
   // Per streek één model voor het vaste werk en één voor alles wat 's avonds brandt.
   const benches = new Map<Region, { j: Joiner; lit: Joiner }>(), bench = (r: Region) => { let b = benches.get(r); if (!b) benches.set(r, b = { j: new Joiner(), lit: new Joiner() }); return b; };
 
-  const { j, lit } = bench('strand'), perch = startGate(j, lit, letters, ground(GATE.x, GATE.z, { ry: GATE.ry }));
+  const { j, lit } = bench('strand'), perch = startGate(kit, j, lit, letters, ground(GATE.x, GATE.z, { ry: GATE.ry }));
   kit.life.add('kokko', { at: perch, hat: 'conducteur', act: 'wave', look: 1, yaw: GATE.ry });
   notice(j, letters, ground(SPOTS.chest[0] + 1.5, SPOTS.chest[1] - 0.5, { ry: 0.1 }), 'VERBODEN\nTE GRAVEN');
-  for (const [region, x, z, ry] of NAMES) nameSign(bench(region).j, letters, ground(x, z, { ry }), region, map.def.regions.find((r) => r.region === region)!.name);
+  for (const [region, x, z, ry, w] of NAMES) nameSign(bench(region).j, letters, ground(x, z, { ry }), region, map.def.regions.find((r) => r.region === region)!.name, w);
   for (const { b, x, z, next } of posts(map)) {
     const base = terrain.height(x, z);
     signpost(bench(b.region).j, letters, ground(x, z, { ry: 0.06 }), next.map((to, i) => {
@@ -55,7 +55,8 @@ export function buildLandmarks(kit: Kit) {
   for (const b of benches.values()) {
     const solid = new Mesh(b.j.build(), MAT.prop); solid.castShadow = solid.receiveShadow = true; scene.add(solid, new Mesh(b.lit.build(), MAT.lamp));
   }
-  const print = clay({ textured: true, rim: 0.2, colorGLSL: '' }), signs = new Mesh(letters.print.build(), print); print.map = letters.print.texture; signs.receiveShadow = true; scene.add(signs);
+  // In de schemer schijnen er lampjes op de borden, anders worden de letters grijs
+  const print = clay({ textured: true, rim: 0.2, colorGLSL: 'totalEmissiveRadiance += diffuseColor.rgb*uDusk*.35;' }), signs = new Mesh(letters.print.build(), print); print.map = letters.print.texture; signs.receiveShadow = true; scene.add(signs);
 
   for (const [x, zFrom, y, w, ry, reach] of [[51, 18, 14.9, 6, -0.3, 4.2], [-30, -18, 5.2, 4.5, 0, 3], [15.5, -58, 24, 5, -0.05, 6.2], [-22, -44, 11.4, 3.5, 0.1, 3]] as const) {
     // Zoek vanaf de voet naar het noorden waar de klif de gewenste hoogte bereikt.

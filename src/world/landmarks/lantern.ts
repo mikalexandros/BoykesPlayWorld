@@ -49,7 +49,7 @@ const at = (f: Fit, p: Vector3) => { const { x, y, z } = p.clone().applyMatrix4(
 export function pools(kit: Kit, lamps: readonly Vector3[]) {
   const pos: number[] = [], idx: number[] = [], rings = 4, n = 18;
   for (const { x, y, z } of lamps) {
-    const first = pos.length / 4, wide = 1.6 + (y - kit.terrain.height(x, z)) * 0.5;
+    const first = pos.length / 4, wide = 2 + (y - kit.terrain.height(x, z)) * 0.6;
     for (let i = 0; i <= rings; i++) for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, r = i / rings, px = x + Math.cos(a) * r * wide, pz = z + Math.sin(a) * r * wide; pos.push(px, kit.terrain.height(px, pz) + 0.05, pz, r); }
     for (let i = 0; i < rings; i++) for (let k = 0; k < n; k++) { const a = first + i * n + k, b = first + i * n + (k + 1) % n; idx.push(a, b, a + n, b, b + n, a + n); }
   }
@@ -58,7 +58,7 @@ export function pools(kit: Kit, lamps: readonly Vector3[]) {
     depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6, toneMapped: false, uniforms: { uDusk: shared.uDusk },
     blending: CustomBlending, blendSrc: OneMinusDstColorFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor,
     vertexShader: 'attribute float rim; varying float vR; void main(){ vR = rim; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }',
-    fragmentShader: 'varying float vR; uniform float uDusk; void main(){ gl_FragColor = vec4(1., .74, .32, .2)*pow(max(0., 1. - vR*vR), 1.5)*.7*uDusk; }',
+    fragmentShader: 'varying float vR; uniform float uDusk; void main(){ gl_FragColor = vec4(1., .74, .32, .2)*pow(max(0., 1. - vR*vR), 1.5)*uDusk; }',
   }));
   mesh.renderOrder = 1; mesh.visible = false; kit.scene.add(mesh); kit.animate(() => { mesh.visible = shared.uDusk.value > 0.01; });
 }

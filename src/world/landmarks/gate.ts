@@ -1,7 +1,10 @@
-import { Color, type Vector3 } from 'three';
+import { Color, Mesh, type Vector3 } from 'three';
+import { reducedMotion } from '../../core/settings';
+import type { Kit } from '../kit';
+import { clay, MAT } from '../materials';
 import { BLUE, bunting, deck, IRON, RED, rope, WHITE, WOOD, YELLOW } from '../props';
 import { V } from '../sculpt';
-import { rounded, spot, type Fit, type Joiner } from '../stationKit';
+import { Joiner, rounded, spot, type Fit } from '../stationKit';
 import { globe } from './lantern';
 import type { Letters } from './letters';
 
@@ -42,12 +45,18 @@ function checkIn(j: Joiner, lit: Joiner, f: Fit) {
   lit.at(f, () => lit.at(head, () => { lit.slab(rounded(0.4, 0.32, 0.06), 0.04, 0x55d46a, { z: 0.09 }, 0.015); for (const [x, y, l, a] of [[-0.07, -0.03, 0.12, -0.8], [0.05, 0.01, 0.22, 0.85]]) lit.block(l, 0.055, 0.03, WHITE, { x, y, z: 0.125, rz: a }, 0.01); }));
 }
 
+/** Kermislampjes die achter elkaar aan lopen, ook overdag. `sway` is hier de plek van het lampje in de rij: niets hieraan waait. */
+const RUNNING = clay({
+  lamp: true, attributesGLSL: { vertex: 'attribute float sway; varying float vLed;', assign: 'vLed = sway;', fragment: 'varying float vLed;' },
+  colorGLSL: 'float led = fract(vLed-uTime*.7), on = smoothstep(0.,.08,led)*(1.-smoothstep(.5,.95,led)); diffuseColor.rgb *= mix(vec3(.62,.40,.22), vec3(1.), on); totalEmissiveRadiance += vec3(.42,.28,.06)*on;',
+});
+
 /**
  * De feestpoort bij START: twee kermispalen met een lamp erop, het grote bord vol lampjes, en de reiswijzer eronder.
  * Alles staat rond `f`, met de voorkant naar +z. Geeft terug waar er iemand op de balk achter het bord kan staan.
  */
-export function startGate(j: Joiner, lit: Joiner, letters: Letters, f: Fit): Vector3 {
-  const { w, h, rise, y, z } = SIGN, tilt: Fit = { y, z, rz: -0.018 };
+export function startGate(kit: Kit, j: Joiner, lit: Joiner, letters: Letters, f: Fit): Vector3 {
+  const { w, h, rise, y, z } = SIGN, tilt: Fit = { y, z, rz: -0.018 }, led = new Joiner(), warm = new Color(0xffdf7e);
   lit.at(f, () => j.at(f, () => {
     deck(j, { y: 0.12, z: 0.7 }, 5.4, 2); j.block(1.9, 0.03, 2.04, RED, { y: 0.135, z: 0.7 }, 0.01); for (const s of [-1, 1]) j.block(0.14, 0.035, 2.05, YELLOW, { x: s * 0.84, y: 0.14, z: 0.7 }, 0.01);
     for (const s of [-1, 1]) {
@@ -69,10 +78,11 @@ export function startGate(j: Joiner, lit: Joiner, letters: Letters, f: Fit): Vec
     for (const s of [-1, 1]) rope(j, V(s * 1.05, y + 0.08, z), V(s * 1.0, y - 0.3 - s * 0.05, z), 0, 0.03);
     j.block(2.7, 0.56, 0.12, WHITE, { y: y - 0.56, z, rz: -0.05 }, 0.05);
     checkIn(j, lit, { x: 1.95, y: 0.1, z: 1.25, ry: -0.2 });
-    lit.at(tilt, () => { for (const [x, q] of spaced(arch(w - 0.22, h - 0.18, rise, 0.18), 34)) lit.turned([[0.085, 0], [0.075, 0.05], [0, 0.085]], 0xffdf7e, { x, y: q + 0.1, z: 0.12, rx: Math.PI / 2 }, 7); });
     // Kistje op de balk, zodat de conducteur eroverheen kan kijken
     j.block(1, 0.44, 0.5, WOOD, { y: 4.34, z: -0.1 }, 0.05);
   }));
+  led.at(f, () => led.at(tilt, () => spaced(arch(w - 0.22, h - 0.18, rise, 0.18), 36).forEach(([x, q], i) => led.lathe(V(x, q + 0.1, 0.12), V(0, 0, 1), [[0.09, 0], [0.08, 0.05], [0, 0.09]], () => warm, 7, () => 1, i / 4))));
+  const bulbs = new Mesh(led.build(), RUNNING); kit.scene.add(bulbs); kit.animate(() => { bulbs.material = reducedMotion() ? MAT.lamp : RUNNING; });
   const face = arch(w - 0.44, h - 0.36, rise, 0.14);
   letters.put('START', face, f, tilt, { y: 0.2, z: 0.13 }); letters.put('enkele reis Kokosberg', rounded(2.54, 0.42, 0.05), f, { y: y - 0.56, z: z + 0.065, rz: -0.05 });
   return V(0, 4.56, -0.1).applyMatrix4(spot(f));

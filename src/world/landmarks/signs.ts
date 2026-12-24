@@ -1,6 +1,6 @@
 import { Color } from 'three';
 import type { Region } from '../../game/board';
-import { BLUE, board, IRON, post, shade, STONE, WHITE, YELLOW } from '../props';
+import { BLUE, board, post, shade, STONE, WHITE, YELLOW } from '../props';
 import { V } from '../sculpt';
 import { disc, rounded, type Fit, type Joiner } from '../stationKit';
 import type { Letters } from './letters';
@@ -8,11 +8,13 @@ import type { Letters } from './letters';
 /** Kleuren van de twee wegen bij een splitsing: de hoofdweg en de zijweg. */
 const WAYS = [0xff8a1f, 0x17b8b0], WOOD = 0xb07a50;
 
-/** Stationsbord met de naam van een streek, en daarboven op de hoek het lijnmerk dat ook op de vakjes staat. */
-export function nameSign(j: Joiner, letters: Letters, f: Fit, region: Region, name: string) {
-  const w = 3.3, h = 0.84, at: Fit = { y: 1.42, rz: 0.02 }, round: Fit = { x: -w / 2 + 0.12, y: 0.2, z: 0.1, rz: 0.06 };
-  for (const s of [-1, 1]) j.at(f, () => { post(j, 1.72, { x: s * 1.12, z: -0.16 }, 0.1); j.turned([[0.09, 1.7], [0.15, 1.78], [0.12, 1.9], [0, 1.94]], YELLOW, { x: s * 1.12, z: -0.16 }, 10); });
-  j.at(f, () => { board(j, at, w, h, BLUE, 0.16); j.at(at, () => { j.slab(disc(0.56, 26), 0.2, WHITE, round, 0.05); }); });
+/** Stationsbord met de naam van een streek, en op de hoek het lijnmerk dat ook op de vakjes staat. Een smal bord heeft genoeg aan één paal. */
+export function nameSign(j: Joiner, letters: Letters, f: Fit, region: Region, name: string, w = 3.3) {
+  const h = 0.84 * (w / 3.3) ** 0.6, at: Fit = { y: 1.44, rz: 0.02 }, round: Fit = { x: 0.12 - w / 2, y: 0.2, z: 0.1, rz: 0.06 };
+  j.at(f, () => {
+    for (const x of w < 3 ? [0.1] : [-1.12, 1.12]) { post(j, 1.72, { x, z: -0.16 }, 0.1); j.turned([[0.09, 1.7], [0.15, 1.78], [0.12, 1.9], [0, 1.94]], YELLOW, { x, z: -0.16 }, 10); }
+    board(j, at, w, h, BLUE, 0.16); j.at(at, () => j.slab(disc(0.56, 26), 0.2, WHITE, round, 0.05));
+  });
   letters.put(name, rounded(w - 0.66, h - 0.16, 0.1), f, at, { x: 0.24, z: 0.092 }); letters.put(region, disc(0.48, 26), f, at, round, { z: 0.106 });
 }
 
@@ -31,7 +33,7 @@ export function signpost(j: Joiner, letters: Letters, f: Fit, ways: readonly { n
   });
   ways.forEach(({ name, x, y }, i) => {
     const side = x < 0 ? -1 : 1, at: Fit = { x: side * 0.34, y: 2.36 - i * 0.7, z: 0.2, rz: side * Math.sin(Math.atan2(y, Math.abs(x))) * 0.34, ry: -side * 0.1 };
-    j.at(f, () => j.at(at, () => { j.slab(arrow(w, h, side), 0.16, WAYS[i], {}, 0.05); j.slab(arrow(w - 0.16, h - 0.15, side), 0.18, 0xfff6e0, {}, 0.02); j.block(0.16, 0.16, 0.12, IRON, { x: -side * 0.34, z: 0.1 }, 0.04); }));
+    j.at(f, () => j.at(at, () => { j.slab(arrow(w, h, side), 0.16, WAYS[i], {}, 0.05); j.slab(arrow(w - 0.16, h - 0.15, side), 0.18, 0xfff6e0, {}, 0.02); }));
     letters.put(name, rounded(w - 0.62, h - 0.2, 0.04), f, at, { x: -side * 0.12, z: 0.096 });
   });
 }
@@ -43,6 +45,6 @@ export function notice(j: Joiner, letters: Letters, f: Fit, name: string) {
 }
 
 /** De naamborden staan waar je een streek binnenkomt, aan de kant van het pad waar ze niets verbergen. Bij de grot wijst de wegwijzer al. */
-export const NAMES: readonly (readonly [region: Region, x: number, z: number, ry: number])[] = [['jungle', -0.9, 31, 0.12], ['kloof', 47.4, 22.2, -0.22], ['eilanden', -13, -12.4, 0.1], ['top', -47.2, -30.4, -0.2]];
+export const NAMES: readonly (readonly [region: Region, x: number, z: number, ry: number, w?: number])[] = [['jungle', -0.9, 31, 0.12], ['kloof', 47.3, 18.4, -0.16, 2.5], ['eilanden', -13, -12.4, 0.1], ['top', -47.2, -30.4, -0.2]];
 /** Waar bij een splitsing de wegwijzer staat, gerekend vanaf het vakje. */
-export const POSTS: Record<string, readonly [dx: number, dz: number]> = { lagune: [-2, -2], boomtoppen: [2, -2], richel: [3.4, -1.2], rif: [-0.6, -3.1] };
+export const POSTS: Record<string, readonly [dx: number, dz: number]> = { lagune: [-2, -2], boomtoppen: [2, -2], richel: [3, -1.9], rif: [-0.6, -3.1] };
