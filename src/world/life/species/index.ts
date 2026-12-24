@@ -40,4 +40,8 @@ import { zeehond } from './zeehond';
  * NAKIJKEN: elke bezigheid, elk gebaar uit `gestures.ts`, alle hoeden (`hat`), iets in de hand (`arm.hand`), op de buik (`front`) en voor de mond, en `seat` en `deep`:
  * zit hij op de grond, en drijft hij tot zijn middel?
  */
-export const KINDS: Partial<Record<Species, Kind>> = { kokko, krab, pinguin, zeehond, schaap, mol, vonk, zaadje, slak, toekan };
+export const KINDS: Partial<Record<Species, Kind>> = {
+  kokko, krab, pinguin,
+  zeehond, schaap, mol, vonk,
+  zaadje, slak, toekan,
+};

@@ -4,66 +4,74 @@ import { clip, ease, P } from '../pose';
 import type { Kind } from '../rig';
 
 const { body, head, armL, armR, legL, legR, extraA: stem, extraB: leaf } = BONE;
-const SKIN = 1, LEAF = 2, PALE = 3, BOOT = 4, INK = 0x141a33;
-const NECK: P3 = [0, 0.4, 0], FACE: P3 = [0, 0.44, 0], TOP: P3 = [0, 0.78, -0.03], CROWN: P3 = [0, 0.96, -0.07];
+const SKIN = 1, LEAF = 2, PALE = 3, BOOT = 4, SOLE = 0xfff3dc, INK = 0x141a33;
+const NECK: P3 = [0, 0.42, 0], FACE: P3 = [0, 0.46, 0], TOP: P3 = [0, 0.8, -0.03], CROWN: P3 = [0, 0.98, -0.07];
 /** Silhouet van onder naar boven: een dikke pit met een puntje. */
-const LINE = [[0, 0.16], [0.17, 0.17], [0.28, 0.25], [0.315, 0.38], [0.295, 0.53], [0.21, 0.69], [0.09, 0.79], [0, 0.82]] as const;
-/** Omtrek van het blad: rond, met een punt vooraan en een inkeping achteraan, zodat je hem ziet draaien. */
-const TIP = 1.15, SIZE = 0.5, SAG = 0.17;
-const edge = (a: number) => { const d = Math.abs(Math.atan2(Math.sin(a - TIP), Math.cos(a - TIP))); return SIZE * (1 + 0.34 * Math.exp(-((d / 0.42) ** 1.5)) - 0.26 * Math.exp(-(((Math.PI - d) / 0.34) ** 2))); };
+const LINE = [[0, 0.17], [0.15, 0.185], [0.268, 0.265], [0.315, 0.4], [0.295, 0.55], [0.21, 0.71], [0.09, 0.81], [0, 0.84]] as const;
+/** Omtrek van het blad: rond, met een punt schuin vooraan en een inkeping achteraan, zodat je hem ziet draaien. */
+const TIP = 1.1, SIZE = 0.52, SAG = 0.17;
+const edge = (d: number) => SIZE * (1 + 0.36 * Math.exp(-((d / 0.4) ** 1.4)) - 0.3 * Math.exp(-(((Math.PI - d) / 0.26) ** 2)));
 /** Hoogte van het blad op straal `k` (0 = steel, 1 = rand): een koepel met een golvende rand. */
-const dome = (k: number, a: number) => -SAG * k * k + 0.028 * k * k * Math.sin(a * 5 + 0.6);
+const dome = (k: number, d: number) => -SAG * k * k + 0.03 * k * k * Math.cos(d * 4);
 
 /**
  * Zaadje: een pit met te grote regenlaarzen onder één groot blad. Dat is hoed, paraplu en parachute tegelijk:
  * hij licht het op bij het groeten, laat het tollen, zweeft eraan naar beneden en kruipt er van schrik helemaal onder.
  */
 export const zaadje: Kind = {
-  tall: 1.02,
-  looks: [[0xc9e96c, 0x2fa04c, 0xa8e063, 0xffc61a], [0xe9ea86, 0xf09a2b, 0xffd46a, 0x1789e6], [0xa6e3b4, 0x12908a, 0x8fe8c8, 0xef4a3c], [0xe3e58a, 0xc4495c, 0xffb09a, 0x2fb457]],
-  eye: { on: head, at: FACE, r: 0.298, yaw: 0.4, pitch: 0.1, w: 0.057, h: 0.087, roam: 0.6 },
-  mouth: { on: head, at: FACE, r: 0.317, pitch: -0.24, w: 0.07, roam: 0.45 },
-  arm: { at: [0.26, 0.44, 0.04], hang: 0.72, hand: [0.45, 0.25, 0.08] },
-  foot: { x: 0.135, z: 0.03, lift: 0.1, seconds: 0.15, reach: 0.1, roll: 0.12, bob: 0.04 }, gait: 'stap', glide: 1.1,
-  seat: 0.12, deep: 0.4, shade: 0.46,
-  hat: { on: leaf, at: [0, 0.965, -0.07], tilt: 0, size: 0.21 }, front: [0, 0.36, 0.36],
+  tall: 1.04,
+  looks: [[0xd6ee79, 0x2fa04c, 0xb4e86e, 0xffd02b], [0xf0ea8c, 0xf09a2b, 0xffdc7a, 0x1789e6], [0xaee8bb, 0x12908a, 0x9aeed0, 0xef4a3c], [0xe9ea90, 0xc4495c, 0xffbba6, 0x2fb457]],
+  eye: { on: head, at: FACE, r: 0.3, yaw: 0.4, pitch: 0.08, w: 0.06, h: 0.092, roam: 0.6 },
+  mouth: { on: head, at: FACE, r: 0.317, pitch: -0.27, w: 0.07, roam: 0.45 },
+  arm: { at: [0.26, 0.46, 0.04], hang: 0.72, hand: [0.45, 0.27, 0.08] },
+  foot: { x: 0.14, z: 0.03, lift: 0.1, seconds: 0.15, reach: 0.1, roll: 0.12, bob: 0.04 }, gait: 'stap', glide: 1.1,
+  seat: 0.1, deep: 0.42, shade: 0.46,
+  hat: { on: leaf, at: [0, 0.985, -0.07], tilt: 0, size: 0.21 }, front: [0, 0.38, 0.36],
 
   build(b) {
-    const bend = (p: { y: number }): readonly [number, number, number] => [head, body, smoothstep(0.28, 0.5, p.y)];
+    const bend = (p: { y: number }): readonly [number, number, number] => [head, body, smoothstep(0.3, 0.52, p.y)];
     b.turn(body, SKIN, LINE, { m: 16, n: 12, hold: bend, weld: 0.04 });
     // Eén dik blad: bovenkant, rand en een lichte onderkant.
-    const ring = [[0, 0], [0.34, 0], [0.68, 0], [0.93, 0], [1, 0.026], [0.93, 0.05], [0.5, 0.05], [0, 0.05]] as const;
-    b.skin(leaf, LEAF, 7, 20, (t, a, v) => { const [k, d] = ring[Math.round(t * 7)], r = edge(a) * k; v.set(Math.cos(a) * r, CROWN[1] + dome(k, a) - d, CROWN[2] + Math.sin(a) * r); }, { paint: (t) => (t > 0.65 ? PALE : LEAF), loose: true });
-    for (const [a, k] of [[TIP, 0.92], [TIP + 1.05, 0.72], [TIP - 1.05, 0.72], [TIP + 2.1, 0.66], [TIP - 2.1, 0.66]]) {
-      const at = (f: number, r: number): [number, number, number, number] => [Math.cos(a) * edge(a) * f, CROWN[1] + dome(f, a) + 0.008, CROWN[2] + Math.sin(a) * edge(a) * f, r];
-      b.limb(leaf, PALE, [at(0, 0.03), at(k * 0.55, 0.024), at(k, 0.012)], { n: 3, m: 5, cap: 1, flat: 0.6, up: [0, 1, 0], loose: true });
-    }
-    b.limb(stem, PALE, [[0, 0.77, -0.02, 0.05], [0.012, 0.86, -0.03, 0.036], [0, 0.945, -0.07, 0.034]], { n: 3, m: 7, cap: 1, loose: true });
+    const ring = [[0, 0], [0.36, 0], [0.7, 0], [0.94, 0], [1, 0.026], [0.93, 0.052], [0.5, 0.05], [0, 0.05]] as const, spot = (d: number, k: number, y = 0): P3 => [Math.cos(TIP + d) * edge(Math.abs(d)) * k, CROWN[1] + dome(k, d) + y, CROWN[2] + Math.sin(TIP + d) * edge(Math.abs(d)) * k];
+    b.skin(leaf, LEAF, 7, 32, (t, a, v) => { const [k, d] = ring[Math.round(t * 7)], u = a > Math.PI ? a - Math.PI * 2 : a; v.set(...spot(u - 0.18 * Math.sin(u * 2), k, -d)); }, { paint: (t) => (t > 0.5 ? PALE : LEAF), loose: true });
+    for (const [d, k] of [[0, 0.93], [0.95, 0.74], [-0.95, 0.74], [2, 0.7], [-2, 0.7]]) b.limb(leaf, PALE, [[...spot(d, 0, 0.008), 0.032], [...spot(d, k * 0.55, 0.008), 0.026], [...spot(d, k, 0.006), 0.013]], { n: 3, m: 5, cap: 1, flat: 0.6, up: [0, 1, 0], loose: true });
+    // Het steeltje prikt door het blad heen, als de punt van een paraplu.
+    b.limb(stem, PALE, [[0, 0.79, -0.02, 0.05], [0.012, 0.88, -0.03, 0.036], [0, 0.965, -0.07, 0.034]], { n: 3, m: 7, cap: 1, loose: true });
+    b.limb(leaf, PALE, [[0, 0.97, -0.07, 0.036], [0.004, 1.03, -0.08, 0.03], [0.035, 1.065, -0.085, 0.022]], { n: 3, m: 6, cap: 1, loose: true });
     for (const s of [1, -1] as const) {
       const [arm, leg] = s > 0 ? [armL, legL] : [armR, legR];
-      b.limb(arm, SKIN, [[s * 0.25, 0.45, 0.03, 0.05], [s * 0.36, 0.36, 0.055, 0.046], [s * 0.43, 0.285, 0.075, 0.052]], { n: 2, m: 7, cap: 1, weld: 0.045 });
-      b.ball(arm, SKIN, [s * 0.455, 0.245, 0.08], [0.07, 0.078, 0.072], { m: 9, n: 6, weld: 0.04 });
-      // Regenlaarzen, een paar maten te groot, met een lichte rand.
-      b.ball(leg, BOOT, [s * 0.14, 0.072, 0.075], [0.112, 0.085, 0.175], { m: 11, n: 6, weld: 0.04, shape: (p) => { if (p.y < 0) p.y *= 0.84; } });
-      b.limb(leg, BOOT, [[s * 0.135, 0.09, 0, 0.09], [s * 0.135, 0.21, -0.005, 0.1]], { n: 2, m: 10, cap: 1, weld: 0.04 });
-      b.spot(head, 0xff9d7a, { at: FACE, r: 0.316, yaw: 0.82, pitch: -0.14, w: 0.05, h: 0.034 }, s, 9);
+      b.limb(arm, SKIN, [[s * 0.25, 0.47, 0.03, 0.05], [s * 0.36, 0.38, 0.055, 0.046], [s * 0.43, 0.305, 0.075, 0.052]], { n: 2, m: 7, cap: 1, weld: 0.045 });
+      b.ball(arm, SKIN, [s * 0.455, 0.265, 0.08], [0.07, 0.078, 0.072], { m: 9, n: 6, weld: 0.04 });
+      // Regenlaarzen, een paar maten te groot, met een lichte zool en rand.
+      b.ball(leg, BOOT, [s * 0.145, 0.085, 0.07], [0.115, 0.088, 0.172], { m: 11, n: 6, weld: 0.05 });
+      b.limb(leg, BOOT, [[s * 0.145, 0.09, 0.01, 0.092], [s * 0.145, 0.2, 0.01, 0.106]], { n: 1, m: 10, cap: 1, weld: 0.05 });
+      b.ball(leg, SOLE, [s * 0.145, 0.026, 0.07], [0.122, 0.03, 0.18], { m: 11, n: 4 });
+      b.ball(leg, SOLE, [s * 0.145, 0.215, 0.012], [0.12, 0.026, 0.12], { m: 11, n: 4 });
+      b.spot(head, 0xff9d7a, { at: FACE, r: 0.316, yaw: 0.84, pitch: -0.16, w: 0.05, h: 0.034 }, s, 9);
     }
     b.eyes(INK); b.mouth(0x4d5a25, 0xf4715f);
   },
 
   own: {
-    // Blad als paraplu laten tollen: tegen de draai in opwinden, twee keer rond, en natrillen.
-    wip: clip(1.9, { sway: [0, 0, 0.26, -0.7, 0.85, 7.3, 1.12, 6.0, 1.4, 6.45, 1.7, 6.283], upR: [0, 0.3, 0.2, 2.9, 1.35, 2.9, 1.75, 0.3], foreR: [0, 0.1, 0.2, 0.7, 1.35, 0.7, 1.75, 0.1], longR: [0.05, 0, 0.22, 0.35, 1.35, 0.3, 1.7, 0], squash: [0, 0, 0.24, -0.1, 0.45, 0.08, 0.9, 0.02, 1.2, 0], shutL: [0.2, 0, 0.36, 1, 1.4, 1, 1.6, 0], shutR: [0.2, 0, 0.36, 1, 1.4, 1, 1.6, 0], arc: [0.2, 0, 0.36, 1, 1.45, 1, 1.65, 0], smile: [0, 0.4, 0.35, 1, 1.6, 1, 1.9, 0.5], gape: [0.3, 0, 0.45, 0.6, 1.1, 0.5, 1.4, 0] }, { hops: [[0.3, 0.16]] }),
+    // Blad op de schouder leggen als een parasol en laten tollen: opwinden, twee keer rond, natrillen, en weer opzetten.
+    wip: clip(2.3, { dip: [0, 0, 0.12, 0.16, 0.4, -1.02, 0.55, -0.9, 1.6, -0.9, 1.72, -1.02, 1.95, 0.14, 2.12, -0.04, 2.3, 0], sway: [0.2, 0, 0.5, -0.8, 1.15, 7.2, 1.4, 5.95, 1.62, 6.5, 1.85, 6.283], upR: [0, 0.3, 0.12, 0.2, 0.38, 2.75, 1.6, 2.75, 1.95, 0.3], foreR: [0, 0.1, 0.38, 0.5, 1.6, 0.5, 1.95, 0.1], longR: [0.1, 0, 0.38, 0.2, 1.6, 0.2, 1.9, 0], squash: [0, 0, 0.14, -0.09, 0.38, 0.07, 0.6, 0.01, 1.6, 0.02, 1.78, 0.07, 1.98, -0.07, 2.2, 0], tilt: [0.2, 0, 0.45, 0.1, 1.0, -0.1, 1.55, 0.1, 1.9, 0], roll: [0.2, 0, 0.45, 0.05, 1.0, -0.05, 1.55, 0.05, 1.9, 0], shutL: [0.3, 0, 0.45, 1, 1.5, 1, 1.68, 0], shutR: [0.3, 0, 0.45, 1, 1.5, 1, 1.68, 0], arc: [0.3, 0, 0.45, 1, 1.55, 1, 1.7, 0], smile: [0, 0.4, 0.4, 1, 1.9, 1, 2.3, 0.5], gape: [0.4, 0, 0.6, 0.6, 1.3, 0.5, 1.6, 0] }),
+    // Het blad klapt om, dan duikt hij eronder. Even gluren onder de rand door, nee toch niet, en dan pas eruit.
+    schrik: clip(2.7, { fear: [0, 0, 0.1, -0.36, 0.5, -0.3, 0.68, 1.1, 0.8, 1, 1.35, 1, 1.5, 0.5, 1.95, 0.5, 2.05, 1.05, 2.3, 1, 2.6, 0], squash: [0, 0, 0.07, 0.16, 0.2, 0.09, 0.5, 0.05, 0.7, -0.12, 2.3, -0.1, 2.5, 0.06, 2.7, 0], lean: [0, 0, 0.1, -0.2, 0.5, -0.15, 0.7, 0.05, 2.3, 0.03, 2.6, 0], dip: [1.35, 0, 1.5, -0.42, 1.95, -0.42, 2.05, 0], x: [0.8, 0, 0.86, 0.014, 0.92, -0.014, 0.98, 0.014, 1.04, -0.014, 1.1, 0.012, 1.16, -0.012, 1.22, 0], gazeX: [1.45, 0, 1.52, -0.9, 1.7, -0.9, 1.76, 0.9, 1.94, 0.9, 2.05, 0], upL: [0, 0.3, 0.06, 0.6, 0.2, 2.62, 2.2, 2.6, 2.6, 0.3], upR: [0, 0.3, 0.06, 0.6, 0.2, 2.62, 2.2, 2.6, 2.6, 0.3], foreL: [0, 0.1, 0.2, 0.62, 2.2, 0.6, 2.6, 0.1], foreR: [0, 0.1, 0.2, 0.62, 2.2, 0.6, 2.6, 0.1], longL: [0.08, 0, 0.2, 0.14, 0.6, 0], longR: [0.08, 0, 0.2, 0.14, 0.6, 0], shutL: [0, 0, 0.07, -0.3, 0.5, -0.3, 0.68, 1, 1.35, 1, 1.45, -0.3, 1.97, -0.3, 2.05, 1, 2.25, 1, 2.4, 0], shutR: [0, 0, 0.07, -0.3, 0.5, -0.3, 0.68, 1, 1.35, 1, 1.45, -0.3, 1.97, -0.3, 2.05, 1, 2.25, 1, 2.4, 0], gape: [0, 0, 0.09, 1.15, 0.5, 1, 0.7, 0.15, 2.4, 0.1], smile: [0, 0, 0.08, 0, 0.7, -0.4, 2.3, -0.4, 2.7, 0.3] }, { hops: [[0, 0.13]] }),
   },
 
   pose(r, p, m) {
     const hang = ease(m.fall / 0.8), hide = clamp(p[P.fear]), wow = Math.max(0, -p[P.fear]), joy = Math.max(0, p[P.joy]);
     // Hangt hij aan zijn blad, dan houdt hij de steel met beide handen vast en bungelt hij eronder.
     p[P.upL] += (2.95 - p[P.upL]) * hang; p[P.upR] += (2.95 - p[P.upR]) * hang; p[P.foreL] += (0.8 - p[P.foreL]) * hang; p[P.foreR] += (0.8 - p[P.foreR]) * hang;
-    p[P.squash] += hang * 0.05 - hide * 0.26;
+    // Wie schuilt, trekt de rand met beide handen naar beneden.
+    p[P.upL] += (1.25 - p[P.upL]) * hide; p[P.upR] += (1.25 - p[P.upR]) * hide; p[P.foreL] += (0.45 - p[P.foreL]) * hide; p[P.foreR] += (0.45 - p[P.foreR]) * hide;
+    p[P.squash] = Math.max(-0.36, p[P.squash] + hang * 0.05 - hide * 0.26);
+    // Een arm omhoog duwt het blad opzij: zo blijft een zwaaiende hand in beeld.
+    const left = smoothstep(1.3, 2.3, p[P.upL]) * (1 - hang), right = smoothstep(1.3, 2.3, p[P.upR]) * (1 - hang), own = m.hold === 'geen' ? 1 : 0;
     r.stand(p, NECK);
-    r.joint(stem, head, TOP, -0.1 + p[P.tuft] * 0.5 + p[P.nod] * -0.4, 0, p[P.tilt] * 0.4, 0, joy * 0.1 + hang * 0.05 - hide * 0.12, 0, 1, 1 + joy * 0.35 + hang * 0.5, 1);
-    const wide = 1 - hide * 0.12 + hang * 0.06, deep = 1 + hide * 1.9 + hang * 0.5 - wow * 5;
-    r.joint(leaf, stem, CROWN, hide * 0.12 - 0.06, p[P.sway], 0, 0, -hide * 0.16, 0, wide, deep, wide);
+    r.joint(stem, head, TOP, -0.1 + p[P.tuft] * 0.5 + p[P.nod] * -0.4 + p[P.dip] * own, 0, p[P.tilt] * 0.4 + (left - right) * 0.3 + p[P.swing] * own, 0, joy * 0.09 + (left + right) * 0.04 + hang * 0.05, 0, 1, 1 + joy * 0.35 + hang * 0.5, 1);
+    // De rand komt altijd een tel later: hij zakt door bij het afzetten en wappert op bij het neerkomen. Van een grote schrik klapt het blad om, als een paraplu in de wind.
+    const wide = 1 - hide * 0.04 + hang * 0.06, deep = Math.min(1.9 + hide * 2, 1 + hide * 2.9 + hang * 0.4 + p[P.tuft] * 1.2 - wow * 6);
+    r.joint(leaf, stem, CROWN, hide * 0.08 - 0.06, p[P.sway], deep < 0 ? Math.PI : 0, 0, hide * 0.07, hide * 0.09, wide, Math.max(0.12, Math.abs(deep)), wide);
   },
 };
