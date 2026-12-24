@@ -1,8 +1,10 @@
 import type { Kit } from '../kit';
 import { buildDorp } from './eilanden/dorp';
 import { buildKoor } from './eilanden/koor';
+import { buildRif } from './eilanden/rif';
+import { buildZwemles } from './eilanden/zwemles';
 
 /** Stroomeilanden: vissersdorp, zeehondenkoor, zwemles en leven onder het rif. */
 export function buildEilanden(kit: Kit) {
-  buildDorp(kit); buildKoor(kit);
+  buildDorp(kit); buildKoor(kit); buildZwemles(kit); buildRif(kit);
 }
