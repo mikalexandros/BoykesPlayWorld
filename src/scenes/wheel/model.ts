@@ -83,7 +83,7 @@ function prize(): BufferGeometry {
   return merge([
     made((t) => { t.at({ p: [0, 0, 0.0] }, () => t.cut(grow(rim, 0.055), 0.05, 0.014, INK)); t.at({ p: [0, 0, 0.012] }, () => t.cut(grow(rim, 0.03), 0.05, 0.014, SNOW)); }, PART.frame),
     made((t) => { t.at({ p: [0, 0, 0.2] }, () => t.cut(grow(star, 0.03), 0.02, 0.006, INK)); t.at({ p: [0, 0, 0.207] }, () => t.cut(star, 0.02, 0.006, enamel(UI.yellow))); }, PART.star),
-    made((t) => { for (let i = 0; i < DASHES; i++) { const a = (i + 0.5) / DASHES * TAU; t.at({ p: [Math.sin(a) * DASH_AT, MID + Math.cos(a) * DASH_AT, 0.22], r: [0, 0, -a] }, () => t.cut(block(0.026, 0.075, 0.024), 0.03, 0.01, SNOW)); } }, PART.dash),
+    made((t) => { for (let i = 0; i < DASHES; i++) { const a = (i + 0.5) / DASHES * TAU; t.at({ p: [Math.sin(a) * DASH_AT, MID + Math.cos(a) * DASH_AT, 0.22], r: [0, 0, -a] }, () => { const dash = block(0.03, 0.078, 0.028); t.cut(grow(dash, 0.022), 0.03, 0.01, INK); t.at({ p: [0, 0, 0.012] }, () => t.cut(dash, 0.03, 0.01, SNOW)); }); } }, PART.dash),
   ]);
 }
 

@@ -46,6 +46,8 @@ export class Wheel extends Group {
   private leaf = new Spring(1300, 13); private sway = new Spring(230, 9); private nod = new Spring(260, 9); private star = new Spring(420, 19);
   /** Zolang de binnenkomst het rad vasthoudt, veert het nog niet. */
   private held = false; private power = 0; private chase = 0; private age = 0; private won = -1; private stamped = false; private cranking = false;
+  /** Hoe lang het rad al niets doet, voor het zetje dat het zichzelf geeft. */
+  private wait = 0;
   /** Zoveel beelden staat het rad onzichtbaar klein in beeld, zodat de shaders klaarstaan vóór de eerste beurt. */
   private warm = 3;
 
@@ -83,7 +85,7 @@ export class Wheel extends Group {
   async appear(tl: Timeline) {
     if (this.visible && !this.warm && this.mode === 'idle') return; // hij hangt er al
     const calm = reducedMotion(); let landed = false;
-    this.warm = 0; this.mode = 'idle'; this.clearPrize(); this.age = this.power = 0; this.sway.rest(); this.nod.rest(); this.leaf.rest(); this.visible = true; this.body.scale.setScalar(1);
+    this.warm = 0; this.mode = 'idle'; this.clearPrize(); this.age = this.power = 0; this.sway.rest(); this.nod.rest(); this.leaf.rest(); this.visible = true; this.body.scale.setScalar(calm ? 0.001 : 1);
     if (calm) { await tl.tween(0.2, (t) => this.body.scale.setScalar(Math.max(0.001, t)), ease.out); return; }
     this.held = true; this.sway.x = this.body.rotation.z = -this.away; this.rotor.speed = 9;
     await tl.tween(0.5, (t) => {
@@ -95,7 +97,7 @@ export class Wheel extends Group {
 
   /** Schuift de gouden slinger op de naaf. De eerstvolgende `spin` wordt ermee gedraaid en stopt precies midden in het vak. */
   async crank(tl: Timeline) {
-    const { arm } = this, calm = reducedMotion(), rest = -0.75 - this.disc.rotation.z; this.cranking = arm.visible = true; this.wait = 0;
+    const { arm } = this, calm = reducedMotion(), rest = -0.75 - this.disc.rotation.z; this.cranking = arm.visible = true; arm.scale.setScalar(0.01); this.wait = 0;
     // Van dichtbij de camera schroevend naar de naaf, met de arm klaar om naar beneden te halen; daar klikt hij vast
     await tl.tween(calm ? 0.25 : 0.55, (t) => { const u = (1 - t) ** 2; arm.position.set(-0.9 * u, -0.7 * u, 0.15 + 2.6 * u); arm.rotation.set(-0.5 * u, 0.7 * u, rest + (calm ? 0 : 5 * (1 - t))); arm.scale.setScalar(0.76 * Math.min(1, t * 3 + 0.01)); }, ease.linear);
     this.nod.v = calm ? 0 : -1.6; this.onTick(1);
@@ -149,7 +151,6 @@ export class Wheel extends Group {
     this.shine(dt, time);
   }
 
-  private wait = 0;
   /** In rust geeft het rad zichzelf af en toe een zetje: even terug, en dan één vak verder. */
   private invite(dt: number) {
     const before = this.wait; this.wait += dt;
@@ -180,13 +181,13 @@ export class Wheel extends Group {
     this.quiet = 0.042; this.onTick(this.mode === 'spin' ? clamp(0.35 + speed / 34) : 0.25);
   }
 
-  /** De lampjes: rustig rondlopen, in de maat van de pinnen tijdens het draaien, en knipperen bij de uitslag. */
+  /** De lampjes: in rust gaat om en om één op de drie aan. Tijdens het draaien rennen drie kopjes met een staart rond, een stap per pin; bij de uitslag knippert alles. */
   private shine(dt: number, time: number) {
-    const { mode, age, chase, won } = this, calm = reducedMotion(), slow = mode === 'spin' && age > 1.5 && this.rotor.speed < 1.6, step = mode === 'spin' ? chase : Math.floor(time * (calm ? 1 : 2.6));
+    const { mode, age, chase, won } = this, calm = reducedMotion(), spin = mode === 'spin', tense = spin && age > 1.5 && this.rotor.speed < 1.6, step = spin ? chase : Math.floor(time * (calm ? 1 : 2.6)), every = spin ? 6 : 3;
     for (let i = 0; i < LAMPS; i++) {
-      const low = Math.min(i, LAMPS - 1 - i), third = (((i - step) % 3) + 3) % 3 === 0;
-      const on = won >= 0 ? calm || !this.stamped || (age < 1.02 ? age % 0.34 < 0.2 : (i + Math.floor(age / 0.3)) % 2 === 0) : mode === 'idle' && age < 0.9 ? age > 0.34 + (LAMPS / 2 - low) * 0.05 : slow ? low < 2 : third;
-      live.lamp.value[i] += ((on ? 1 : 0) - live.lamp.value[i]) * (1 - Math.exp(-dt * (on ? 34 : 11)));
+      const low = Math.min(i, LAMPS - 1 - i);
+      const on = won >= 0 ? calm || !this.stamped || (age < 1.02 ? age % 0.34 < 0.2 : (i + Math.floor(age / 0.3)) % 2 === 0) : mode === 'idle' && age < 0.9 ? age > 0.34 + (LAMPS / 2 - low) * 0.05 : tense ? low < 2 : (((i - step) % every) + every) % every === 0;
+      live.lamp.value[i] += ((on ? 1 : 0) - live.lamp.value[i]) * (1 - Math.exp(-dt * (on ? 40 : 11)));
     }
   }
 
