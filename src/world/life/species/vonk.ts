@@ -53,7 +53,7 @@ export const vonk: Kind = {
     for (const s of [1, -1] as const) {
       const [arm, leg] = s > 0 ? [armL, legL] : [armR, legR];
       b.limb(flame, RED, [[s * 0.13, 0.64, -0.07, 0.13], [s * (0.235 + s * 0.015), 0.84, -0.09, 0.105], [s * 0.2, 1.03 + s * 0.045, -0.1, 0.014]], { ...tongue, n: 4, m: 9 });
-      b.limb(arm, HOT, [[s * 0.28, 0.39, 0.04, 0.065], [s * 0.42, 0.27, 0.08, 0.055]], { n: 2, m: 7, cap: 1, weld: 0.04, glow: EMBER }); b.ball(arm, COAL, [s * 0.49, 0.2, 0.09], [0.1, 0.098, 0.094], { m: 10, n: 6 });
+      b.limb(arm, HOT, [[s * 0.3, 0.37, 0.05, 0.068], [s * 0.42, 0.27, 0.08, 0.055]], { n: 2, m: 7, cap: [2, 1], loose: true, glow: EMBER }); b.ball(arm, COAL, [s * 0.49, 0.2, 0.09], [0.1, 0.098, 0.094], { m: 10, n: 6 });
       b.ball(leg, COAL, [s * 0.15, 0.068, 0.09], [0.12, 0.072, 0.17], { m: 10, n: 5 });
       b.spot(head, 0xff7f45, { at: [0, 0.4, 0], r: 0.377, yaw: 0.6, pitch: 0, w: 0.046, h: 0.032 }, s);
     }
