@@ -36,7 +36,7 @@ export const zaadje: Kind = {
     b.skin(leaf, LEAF, 7, 32, (t, a, v) => { const [k, d] = ring[Math.round(t * 7)], u = a > Math.PI ? a - Math.PI * 2 : a; v.set(...spot(u - 0.18 * Math.sin(u * 2), k, -d)); }, { paint: (t) => (t > 0.5 ? PALE : LEAF), loose: true });
     for (const [d, k] of [[0, 0.93], [0.95, 0.74], [-0.95, 0.74], [2, 0.7], [-2, 0.7]]) b.limb(leaf, PALE, [[...spot(d, 0, 0.008), 0.032], [...spot(d, k * 0.55, 0.008), 0.026], [...spot(d, k, 0.006), 0.013]], { n: 3, m: 5, cap: 1, flat: 0.6, up: [0, 1, 0], loose: true });
     // Het steeltje prikt door het blad heen, als de punt van een paraplu.
-    b.limb(stem, PALE, [[0, 0.79, -0.02, 0.05], [0.012, 0.88, -0.03, 0.036], [0, 0.965, -0.07, 0.034]], { n: 3, m: 7, cap: 1, loose: true });
+    b.limb(stem, PALE, [[0, 0.64, -0.03, 0.04], [0, 0.8, -0.025, 0.048], [0.012, 0.88, -0.03, 0.036], [0, 0.965, -0.07, 0.034]], { n: 3, m: 7, cap: 1, loose: true });
     b.limb(leaf, PALE, [[0, 0.97, -0.07, 0.036], [0.004, 1.03, -0.08, 0.03], [0.035, 1.065, -0.085, 0.022]], { n: 3, m: 6, cap: 1, loose: true });
     for (const s of [1, -1] as const) {
       const [arm, leg] = s > 0 ? [armL, legL] : [armR, legR];
