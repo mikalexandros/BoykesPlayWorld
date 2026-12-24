@@ -1,0 +1,34 @@
+/*
+ * Affiches van de negen minigames: plat drukwerk op wit papier, met een eigen patroon en een eigen belettering. De automaat rolt erlangs en het
+ * oefenmenu hangt ze op. Een affiche is 12em breed en 14em hoog; wie hem plaatst bepaalt met `font-size` hoe groot dat is.
+ *   --print = patroon, --letter = lettertype, --kop = lettergrootte, --lijn = rand van de letters, --vul en --vul2 = kleur van de eerste en de tweede regel.
+ * Dezelfde namen staan op `.mg[data-game]`, zodat de cirkel tussen bord en game en de borden van de strandspellen hetzelfde drukwerk krijgen.
+ */
+@import '@fontsource/righteous/latin-400.css';
+@import '@fontsource/lilita-one/latin-400.css';
+
+.mg-poster { position: relative; isolation: isolate; width: 12em; height: 14em; overflow: hidden; border: .42em solid #fff; border-radius: 1em; background: var(--g1); }
+.mg-poster > i { position: absolute; inset: 0; z-index: -1; background: var(--print); }
+.mg-poster > svg { position: absolute; left: 50%; top: .55em; width: 8.5em; height: 8.5em; translate: -50%; overflow: visible; }
+.mg-poster > b { position: absolute; left: 50%; bottom: .42em; translate: -50%; rotate: -3.5deg; text-align: center; font: 400 var(--kop)/.88 var(--letter); color: var(--vul); white-space: nowrap; paint-order: stroke fill; -webkit-text-stroke: .26em var(--lijn); text-shadow: 0 .1em 0 var(--lijn); }
+.mg-poster > b span { display: block; } .mg-poster > b span + span { color: var(--vul2); }
+
+:is([data-poster='color-crash'], .mg[data-game='color-crash']) { --kop: 2.7em; --letter: 'Audiowide', var(--display); --lijn: #1b0b3f; --vul: #fff; --vul2: #4df3ff;
+  --print: linear-gradient(#0000 61%, #ff2e9a 0 62%, #0000 0), repeating-linear-gradient(90deg, #ff2e9a 0 .12em, #0000 0 1.86em) 50% 100% / 100% 38% no-repeat, repeating-linear-gradient(#ff2e9a 0 .12em, #0000 0 1.2em) 0 100% / 100% 38% no-repeat, repeating-conic-gradient(from -8deg at 50% 61%, #4a1a8f 0 16deg, #351170 0 32deg); }
+:is([data-poster='balance-panic'], .mg[data-game='balance-panic']) { --kop: 2.45em; --letter: 'Rye', var(--display); --lijn: #5a1220; --vul: #ffd675; --vul2: #fff6e0;
+  --print: repeating-conic-gradient(from 7.5deg at 50% 38%, #c4202b 0 15deg, #f8e8c4 0 30deg); }
+:is([data-poster='balloon-panic'], .mg[data-game='balloon-panic']) { --kop: 3.2em; --letter: 'Bangers', var(--display); --lijn: #120d1c; --vul: #ffd91a; --vul2: #fff;
+  --print: radial-gradient(circle, #1422b4 .2em, #0000 .23em) 0 0 / .7em .7em, repeating-conic-gradient(from 0deg at 50% 38%, #2f8bff 0 12deg, #1d5cf0 0 24deg); }
+:is([data-poster='block-drop'], .mg[data-game='block-drop']) { --kop: 3.05em; --letter: 'Lilita One', var(--display); --lijn: #27325c; --vul: #ffc14d; --vul2: #fff;
+  --print: linear-gradient(#ffb072 .16em, #0000 0) 0 0 / 100% 1.86em, linear-gradient(90deg, #ffb072 .16em, #0000 0) 0 0 / 3.72em 3.72em, conic-gradient(#ff8536 25%, #ff9a4e 0 50%, #ff8536 0 75%, #ff9a4e 0) 0 0 / 7.44em 3.72em; }
+:is([data-poster='lucky-spin'], .mg[data-game='lucky-spin']) { --kop: 2.95em; --letter: 'Limelight', var(--display); --lijn: #04352a; --vul: #ffe27a; --vul2: #fff1c4;
+  --print: repeating-radial-gradient(circle at 50% 100%, #0b6b50 0 .55em, #085540 0 1.1em) 0 0 / 2.8em 1.4em, #085540; }
+:is([data-poster='golf'], .mg[data-game='golf']) { --kop: 2.6em; --letter: 'Righteous', var(--display); --lijn: #0b5563; --vul: #fff; --vul2: #ffd83d;
+  --print: radial-gradient(.95em at 50% -.18em, #0000 97%, #0e8f97) 50% 100% / 1.5em 4.6em repeat-x, radial-gradient(.95em at 50% -.18em, #0000 97%, #2cc5c4) .75em 100% / 1.5em 6em repeat-x, repeating-conic-gradient(from 6deg at 50% 38%, #8be6e2 0 12deg, #6fdcd9 0 24deg); }
+:is([data-poster='palm'], .mg[data-game='palm']) { --kop: 2.55em; --letter: 'Grandstander Variable', var(--display); --lijn: #7a2708; --vul: #ffe27a; --vul2: #fff;
+  --print: radial-gradient(1.2em at 50% 110%, #0000 97%, #1f8440) 0 100% / 2.3em 2.2em repeat-x, linear-gradient(#0000 79%, #2fb457 0), radial-gradient(circle at 50% 58%, #ffe08a 5.4em, #0000 5.45em), repeating-conic-gradient(from 7.5deg at 50% 58%, #ff9d33 0 15deg, #ff8a1f 0 30deg); }
+[data-poster='palm'] > b { font-weight: 900; letter-spacing: -.02em; }
+:is([data-poster='parel'], .mg[data-game='parel']) { --kop: 2.85em; --letter: var(--display); --lijn: #0a3d57; --vul: #fff; --vul2: #a5efe4;
+  --print: radial-gradient(1.05em at 50% 104%, #ff8f7a 97%, #0000) 0 100% / 1.9em 3.4em repeat-x, radial-gradient(circle at 1.3em 2.2em, #0000 .34em, #a5efe4 .36em .52em, #0000 .55em), radial-gradient(circle at 10em 4.4em, #0000 .22em, #a5efe4 .24em .38em, #0000 .4em), radial-gradient(circle at 9.6em 1.4em, #0000 .4em, #a5efe4 .42em .6em, #0000 .63em), repeating-conic-gradient(from 168deg at 50% -2.4em, #1c97bd 0 6deg, #1281a6 0 12deg); }
+:is([data-poster='vang'], .mg[data-game='vang']) { --kop: 2.85em; --letter: 'Lilita One', var(--display); --lijn: #161b52; --vul: #ffd98a; --vul2: #fff;
+  --print: radial-gradient(circle at 50% 0, #ffd98a .36em, #0000 .39em) 0 .5em / 1.4em 1.4em repeat-x, linear-gradient(#161b52 .55em, #0000 0), repeating-linear-gradient(90deg, #3b45c4 0 1.4em, #2f38a8 0 2.8em); }
