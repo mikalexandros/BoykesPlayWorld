@@ -5,7 +5,7 @@ import { goods } from '../goods';
 import { barrel, deck, IRON, PILE, pole, rope, shade, WHITE, WOOD, YELLOW } from '../props';
 import { V } from '../sculpt';
 import { disc } from '../stationKit';
-import { canopy, counter, inside, jar, lamp, parcel, ring, shelf, skin, tin, toyMesh, WARM, type Bench, type Works } from './front';
+import { canopy, counter, inside, jar, lamp, parcel, ring, packed, shelf, skin, tin, WARM, type Bench, type Works } from './front';
 
 const DARK = 0x7d4a2d, SEA = -1;
 /** De romp: `u` van de boeg links naar de spiegel rechts, `v` van onder water tot het boord, `s` van bakboord naar stuurboord. */
@@ -22,7 +22,7 @@ export function boot(b: Bench): Works {
   for (let i = 0; i < 5; i++) skin(j, [i * 0.074 + 0.02, (i + 1) * 0.074 + 0.012], [-1, 1], 1, 4, (u, s) => hull(u, 1, s * 0.94).add(V(0, -0.08, 0)), shade(WOOD, [1.06, 0.96, 1.1][i % 3]), -1);
 
   // Kajuit
-  inside(b, { hex: 0xf2ad62 }); for (const s of [-1, 1]) j.block(0.14, 3.2, 1.3, shade(DARK, 1.35), { x: s * 2.22, y: 2.15, z: -0.86 }, 0.04, 1);
+  inside(b, { hex: 0xe9a163 }); for (const s of [-1, 1]) j.block(0.14, 3.2, 1.3, shade(DARK, 1.35), { x: s * 2.22, y: 2.15, z: -0.86 }, 0.04, 1);
   j.block(4.9, 0.17, 1.75, shade(WOOD, 1.04), { y: 3.88, z: -0.78 }, 0.05);
   shelf(lit, { y: 1.78, z: -1.16 }, 4.1, [tin(YELLOW), jar(0x5ec8e0), parcel(0xff7a4d, WHITE), jar(0x7ed957), tin(0xef4a3c), parcel(0x5a8dee, YELLOW), jar(0xff9ab8)]);
   shelf(lit, { y: 2.52, z: -1.16 }, 4.1, [parcel(0x7ed957, WHITE, 0.5, 0.36), jar(YELLOW), tin(0x1789e6), parcel(0xffc61a, 0xef4a3c, 0.46, 0.3), jar(0xff8a5c)]);
@@ -57,11 +57,11 @@ export function boot(b: Bench): Works {
   // Gezocht: de meeuw, die er zelf bovenop zit.
   const post = { x: -3.42, y: 1.22, z: 0.36, ry: 0.16 }; j.at(post, () => { pole(j, 1.2, { z: -0.08 }, 0.07, WOOD); });
   b.note('GEZOCHT', { ...post, y: 2.62 }, 1.14, 0.38, 0xffe9bd, '#c23a2b'); b.note('beloning:\n1 vis', { ...post, y: 1.98 }, 1.14, 0.8, 0xffe9bd);
-  const gull = toyMesh(goods('meeuw')), perch = new Vector3(post.x, 3.14, post.z); gull.position.copy(perch);
+  const [gull] = packed(goods('meeuw')), perch = new Vector3(post.x, 3.14, post.z); gull.position.copy(perch);
 
   const smoke = new Vector3(); let puffed = 0;
   return {
-    parts: [gull], chores: [
+    parts: [gull], deck: true, chores: [
       { x: -1.2, act: 'work', for: 5 }, { x: 1.3, yaw: Math.PI, act: 'work', for: 5 }, { x: 0.4, act: 'work', hold: 'bezem', for: 6 }, { x: 1.7, act: 'idle', for: 5 }, { x: -1.5, act: 'sleep', for: 10 }, { x: 0, act: 'dance', for: 4 },
     ],
     run(time) {
