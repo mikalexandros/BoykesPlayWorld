@@ -180,13 +180,13 @@ export class Wheel extends Group {
     this.quiet = 0.042; this.onTick(this.mode === 'spin' ? clamp(0.35 + speed / 34) : 0.25);
   }
 
-  /** De lampjes: rustig rondlopen, in de maat van de pinnen tijdens het draaien, en knipperen bij de uitslag. */
+  /** De lampjes: in rust gaat om en om één op de drie aan. Tijdens het draaien rennen drie kopjes met een staart rond, een stap per pin; bij de uitslag knippert alles. */
   private shine(dt: number, time: number) {
-    const { mode, age, chase, won } = this, calm = reducedMotion(), slow = mode === 'spin' && age > 1.5 && this.rotor.speed < 1.6, step = mode === 'spin' ? chase : Math.floor(time * (calm ? 1 : 2.6));
+    const { mode, age, chase, won } = this, calm = reducedMotion(), spin = mode === 'spin', tense = spin && age > 1.5 && this.rotor.speed < 1.6, step = spin ? chase : Math.floor(time * (calm ? 1 : 2.6)), every = spin ? 6 : 3;
     for (let i = 0; i < LAMPS; i++) {
-      const low = Math.min(i, LAMPS - 1 - i), third = (((i - step) % 3) + 3) % 3 === 0;
-      const on = won >= 0 ? calm || !this.stamped || (age < 1.02 ? age % 0.34 < 0.2 : (i + Math.floor(age / 0.3)) % 2 === 0) : mode === 'idle' && age < 0.9 ? age > 0.34 + (LAMPS / 2 - low) * 0.05 : slow ? low < 2 : third;
-      live.lamp.value[i] += ((on ? 1 : 0) - live.lamp.value[i]) * (1 - Math.exp(-dt * (on ? 34 : 11)));
+      const low = Math.min(i, LAMPS - 1 - i);
+      const on = won >= 0 ? calm || !this.stamped || (age < 1.02 ? age % 0.34 < 0.2 : (i + Math.floor(age / 0.3)) % 2 === 0) : mode === 'idle' && age < 0.9 ? age > 0.34 + (LAMPS / 2 - low) * 0.05 : tense ? low < 2 : (((i - step) % every) + every) % every === 0;
+      live.lamp.value[i] += ((on ? 1 : 0) - live.lamp.value[i]) * (1 - Math.exp(-dt * (on ? 40 : 11)));
     }
   }
 
