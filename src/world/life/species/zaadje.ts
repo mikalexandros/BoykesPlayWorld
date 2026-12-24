@@ -1,4 +1,4 @@
-import { clamp, smoothstep } from '../../../core/noise';
+import { clamp, lerp, smoothstep } from '../../../core/noise';
 import { BONE, type P3 } from '../body';
 import { clip, ease, P } from '../pose';
 import type { Kind } from '../rig';
@@ -26,7 +26,8 @@ export const zaadje: Kind = {
   arm: { at: [0.26, 0.46, 0.04], hang: 0.72, hand: [0.45, 0.27, 0.08] },
   foot: { x: 0.14, z: 0.03, lift: 0.1, seconds: 0.15, reach: 0.1, roll: 0.12, bob: 0.04 }, gait: 'stap', glide: 1.1,
   seat: 0.1, deep: 0.42, shade: 0.46,
-  hat: { on: leaf, at: [0, 0.985, -0.07], tilt: 0, size: 0.21 }, front: [0, 0.38, 0.36],
+  // Boven op de steel en niet op het blad zelf: anders rekt zijn hoed mee als hij het over zich heen trekt.
+  hat: { on: stem, at: [0, 0.99, -0.07], tilt: 0, size: 0.21 }, front: [0, 0.38, 0.36],
 
   build(b) {
     const bend = (p: { y: number }): readonly [number, number, number] => [head, body, smoothstep(0.3, 0.52, p.y)];
@@ -36,8 +37,8 @@ export const zaadje: Kind = {
     b.skin(leaf, LEAF, 7, 32, (t, a, v) => { const [k, d] = ring[Math.round(t * 7)], u = a > Math.PI ? a - Math.PI * 2 : a; v.set(...spot(u - 0.18 * Math.sin(u * 2), k, -d)); }, { paint: (t) => (t > 0.5 ? PALE : LEAF), loose: true });
     for (const [d, k] of [[0, 0.93], [0.95, 0.74], [-0.95, 0.74], [2, 0.7], [-2, 0.7]]) b.limb(leaf, PALE, [[...spot(d, 0, 0.008), 0.032], [...spot(d, k * 0.55, 0.008), 0.026], [...spot(d, k, 0.006), 0.013]], { n: 3, m: 5, cap: 1, flat: 0.6, up: [0, 1, 0], loose: true });
     // Het steeltje prikt door het blad heen, als de punt van een paraplu.
-    b.limb(stem, PALE, [[0, 0.79, -0.02, 0.05], [0.012, 0.88, -0.03, 0.036], [0, 0.965, -0.07, 0.034]], { n: 3, m: 7, cap: 1, loose: true });
-    b.limb(leaf, PALE, [[0, 0.97, -0.07, 0.036], [0.004, 1.03, -0.08, 0.03], [0.035, 1.065, -0.085, 0.022]], { n: 3, m: 6, cap: 1, loose: true });
+    b.limb(stem, PALE, [[0, 0.64, -0.03, 0.04], [0, 0.8, -0.025, 0.048], [0.012, 0.88, -0.03, 0.036], [0, 0.965, -0.07, 0.034]], { n: 3, m: 7, cap: 1, loose: true });
+    b.limb(stem, PALE, [[0, 0.97, -0.07, 0.036], [0.004, 1.03, -0.08, 0.03], [0.035, 1.065, -0.085, 0.022]], { n: 3, m: 6, cap: 1, loose: true });
     for (const s of [1, -1] as const) {
       const [arm, leg] = s > 0 ? [armL, legL] : [armR, legR];
       b.limb(arm, SKIN, [[s * 0.25, 0.47, 0.03, 0.05], [s * 0.36, 0.38, 0.055, 0.046], [s * 0.43, 0.305, 0.075, 0.052]], { n: 2, m: 7, cap: 1, weld: 0.045 });
@@ -60,18 +61,23 @@ export const zaadje: Kind = {
   },
 
   pose(r, p, m) {
-    const hang = ease(m.fall / 0.8), hide = clamp(p[P.fear]), wow = Math.max(0, -p[P.fear]), joy = Math.max(0, p[P.joy]);
+    const hang = ease(m.fall / 0.8), hide = clamp(p[P.fear]), wow = Math.max(0, -p[P.fear]), joy = Math.max(0, p[P.joy]), own = m.hold === 'geen' ? 1 : 0;
     // Hangt hij aan zijn blad, dan houdt hij de steel met beide handen vast en bungelt hij eronder.
     p[P.upL] += (2.95 - p[P.upL]) * hang; p[P.upR] += (2.95 - p[P.upR]) * hang; p[P.foreL] += (0.8 - p[P.foreL]) * hang; p[P.foreR] += (0.8 - p[P.foreR]) * hang;
     // Wie schuilt, trekt de rand met beide handen naar beneden.
     p[P.upL] += (1.25 - p[P.upL]) * hide; p[P.upR] += (1.25 - p[P.upR]) * hide; p[P.foreL] += (0.45 - p[P.foreL]) * hide; p[P.foreR] += (0.45 - p[P.foreR]) * hide;
     p[P.squash] = Math.max(-0.36, p[P.squash] + hang * 0.05 - hide * 0.26);
-    // Een arm omhoog duwt het blad opzij: zo blijft een zwaaiende hand in beeld.
-    const left = smoothstep(1.3, 2.3, p[P.upL]) * (1 - hang), right = smoothstep(1.3, 2.3, p[P.upR]) * (1 - hang), own = m.hold === 'geen' ? 1 : 0;
+    // Zijn gezicht zit laag: een hand ervoor komt niet hoger dan zijn mond, en wat hij erin heeft niet hoger dan zijn ogen. Zo zie je hem likken, klappen en giechelen.
+    const under = (up: number, fore: number, long: number, top: number) => { const k = smoothstep(1.25, 1.75, p[fore]) * (1 - hide); p[long] += 0.24 * k * (1 - p[long]); p[up] = Math.min(p[up], lerp(Math.PI, Math.acos(clamp((0.46 - top) / (0.27 * (1 + p[long])))), k)); };
+    under(P.upL, P.foreL, P.longL, 0.31); under(P.upR, P.foreR, P.longR, own ? 0.31 : 0.16);
+    // Eén arm omhoog duwt het blad naar de andere kant. Is de hand daar vrij, dan licht hij het bij de rand op als een hoed; zo blijft een zwaaiende hand in beeld.
+    const left = smoothstep(1.3, 2.1, p[P.upL]) * (1 - hang), right = smoothstep(1.3, 2.1, p[P.upR]) * (1 - hang);
+    const doff = (up: number, fore: number, long: number, k: number, free: number) => { const g = k * free * (1 - smoothstep(0.4, 0.8, p[up])); p[up] += (2.2 + joy * 0.4 - p[up]) * g; p[fore] += (0.15 - p[fore]) * g; p[long] += 0.2 * g; return k * 0.2 + g * 0.32; };
+    const tip = doff(P.upL, P.foreL, P.longL, right, 1) - doff(P.upR, P.foreR, P.longR, left, own);
     r.stand(p, NECK);
-    r.joint(stem, head, TOP, -0.1 + p[P.tuft] * 0.5 + p[P.nod] * -0.4 + p[P.dip] * own, 0, p[P.tilt] * 0.4 + (left - right) * 0.3 + p[P.swing] * own, 0, joy * 0.09 + (left + right) * 0.04 + hang * 0.05, 0, 1, 1 + joy * 0.35 + hang * 0.5, 1);
+    r.joint(stem, head, TOP, -0.1 + p[P.tuft] * 0.5 + p[P.nod] * -0.4 + p[P.dip] * own, 0, p[P.tilt] * 0.4 + tip + p[P.swing] * own, 0, joy * 0.09 + (left + right) * 0.04 + hang * 0.05 + hide * 0.07, hide * 0.09, 1, 1 + joy * 0.35 + hang * 0.5, 1);
     // De rand komt altijd een tel later: hij zakt door bij het afzetten en wappert op bij het neerkomen. Van een grote schrik klapt het blad om, als een paraplu in de wind.
     const wide = 1 - hide * 0.04 + hang * 0.06, deep = Math.min(1.9 + hide * 2, 1 + hide * 2.9 + hang * 0.4 + p[P.tuft] * 1.2 - wow * 6);
-    r.joint(leaf, stem, CROWN, hide * 0.08 - 0.06, p[P.sway], deep < 0 ? Math.PI : 0, 0, hide * 0.07, hide * 0.09, wide, Math.max(0.12, Math.abs(deep)), wide);
+    r.joint(leaf, stem, CROWN, hide * 0.08 - 0.06, p[P.sway], deep < 0 ? Math.PI : 0, 0, 0, 0, wide, Math.max(0.12, Math.abs(deep)), wide);
   },
 };
