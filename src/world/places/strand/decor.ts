@@ -32,6 +32,13 @@ export class Round {
   hits(at: number) { const { t, last } = this; return last <= t ? last < at && at <= t : at > last || at <= t; }
 }
 
+/** Hoeveel seconden er al iemand in de buurt is; 0 als er niemand is. Zo groet een druk tafereel een keer, in plaats van zolang de beurt duurt. */
+export class Visit {
+  private since = 0;
+  constructor(private readonly at: { x: number; z: number }, private readonly radius: number) {}
+  tick(dt: number) { return (this.since = near(this.at, this.radius) ? this.since + dt : 0); }
+}
+
 /** Bol lampje met een houten hoedje, voor op een paal of een tak. Gaat 's avonds aan. */
 export function lamp(j: Joiner, lit: Joiner, { x = 0, y = 0, z = 0 }: Fit, r = 0.17) {
   const at = { x, y, z };

@@ -4,7 +4,7 @@ import { crate, GREEN, lampion, ORANGE, pole, ROPE, shade, WHITE, WOOD, YELLOW }
 import { TAU, V } from '../../sculpt';
 import { Decor, part, ring, Round } from '../strand/decor';
 
-const FLAGS = [ORANGE, WHITE, 0xe0489f, YELLOW, WHITE, GREEN] as const, N = 14;
+const FLAGS = [ORANGE, WHITE, 0xe0489f, YELLOW, WHITE, GREEN] as const, N = 10;
 
 /**
  * De slingerploeg. Eén van de drie zit met zijn voeten in de lijn en hangt ondersteboven. Zijn maat springt om hem eruit te tikken,
@@ -23,7 +23,7 @@ export function slingers(kit: Kit) {
   for (const [i, [x, z]] of [[X + 0.55, Z + 1.75], [X + 1.2, Z + 1.5], [X + 1.05, Z + 2.15]].entries()) lampion(small, lit, { x, y: ground(x, z) + 0.66, z }, [YELLOW, ORANGE, YELLOW][i], 1.15);
 
   // De lijn: elk vlaggetje met zijn eigen stuk touw, zodat hij echt kan doorzakken en zwiepen
-  const long = from.distanceTo(to) / N * 1.06, flags = Array.from({ length: N }, (_, i) => d.part((j) => { j.tube((t) => V((t - 0.5) * long, 0, 0), () => 0.055, () => new Color(ROPE), 1, 6); j.slab([[0.21, 0], [-0.21, 0], [0, -0.5]], 0.06, FLAGS[i % 6], { y: -0.02 }, 0.015); }));
+  const long = from.distanceTo(to) / N * 1.06, flags = Array.from({ length: N }, (_, i) => d.part((j) => { j.tube((t) => V((t - 0.5) * long, 0, 0), () => 0.06, () => new Color(ROPE), 1, 6); j.slab([[0.27, 0], [-0.27, 0], [0, -0.66]], 0.07, FLAGS[i % 6], { y: -0.02 }, 0.02); }));
   const knot = d.part((j) => { for (const [k, r] of [[0.1, 0.24], [0.2, 0.27], [0.3, 0.24]]) j.turned([[r - 0.06, k - 0.05], [r, k - 0.03], [r, k + 0.03], [r - 0.06, k + 0.05]], ROPE, { rz: k - 0.2 }, 12); });
   d.done();
 

@@ -19,7 +19,7 @@ function lading(j: Joiner) {
 
 /** De bevoorrading van het feest, veel te zwaar geladen. De naam op de boeg klopt zolang er iemand blijft hozen. */
 export function buffetboot(kit: Kit) {
-  const X = -29.4, Z = 47.7, p = kit.place(X, Z, 5, { y: 1 }), d = new Decor(p), round = new Round(11.6, 1, 7);
+  const X = -17.3, Z = 27.0, p = kit.place(X, Z, 5, { y: 1 }), d = new Decor(p), round = new Round(11.6, 1, 7);
   const hull = d.part((j) => { boat(j, {}, { l: 4.6, w: 2.0, h: 1.1, hex: BLUE, trim: WHITE, seats: 0 }); j.block(3.4, 0.12, 1.3, WOOD, { y: 0.36 }, 0.03); lading(j); j.block(2.36, 0.42, 0.1, WHITE, { x: 0.02, y: 0.5, z: 1.0, rx: -0.16 }, 0.04); j.block(0.12, 1.2, 0.12, BEAM, { x: 1.85, y: 1.2 }, 0.03); }, { x: X, z: Z, ry: -0.16 });
   const pail = d.part((j) => { j.turned([[0.15, 0], [0.2, 0.3], [0.23, 0.31], [0.23, 0.35], [0.17, 0.34], [0.13, 0.1], [0, 0.1]], [YELLOW, YELLOW, WHITE, WHITE, IRON, IRON], {}, 12); }, {}, hull);
   const slosh = d.part((j) => { for (const [x, y, r] of [[0, 0, 0.17], [0.2, 0.07, 0.12], [-0.16, 0.1, 0.1]]) j.blob(V(x, y, 0), r, () => new Color(0x8fe4f7), { n: 6, m: 10 }); }, {}, hull);

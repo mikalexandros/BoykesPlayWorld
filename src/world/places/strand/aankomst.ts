@@ -3,7 +3,7 @@ import type { Kit } from '../../kit';
 import { BLUE, BEAM, CREAM, DARK, GREEN, IRON, lampion, ORANGE, RED, shade, TEAL, WHITE, WOOD, YELLOW } from '../../props';
 import { TAU, V } from '../../sculpt';
 import { disc, type Fit, type Joiner } from '../../stationKit';
-import { Decor, ring, Round, track } from './decor';
+import { Decor, ring, Round, track, Visit } from './decor';
 
 /** Koffer met twee riemen, sloten en een handvat aan de voorkant. Staat met zijn onderkant op y = 0. */
 function koffer(j: Joiner, f: Fit, w: number, h: number, d: number, hex: number, strap = CREAM) {
@@ -27,7 +27,7 @@ function hutkoffer(j: Joiner, w: number, h: number, d: number, hex: number) {
  * en telkens als die een vreugdesprongetje maakt, moet vader rennen.
  */
 export function aankomst(kit: Kit) {
-  const X = -54.9, Z = 42.3, y = kit.terrain.height(X, Z), p = kit.place(X, Z, 5, { y: y + 2 }), d = new Decor(p), round = new Round(13, 2), { big } = d;
+  const X = -54.9, Z = 42.3, y = kit.terrain.height(X, Z), p = kit.place(X, Z, 5, { y: y + 2 }), d = new Decor(p), round = new Round(13, 2), visit = new Visit(p.center, 9), { big } = d;
 
   // Lage bagagekar met vier dikke wielen
   const kar: Fit = { x: X, y, z: Z, ry: 0.12 };
@@ -56,15 +56,15 @@ export function aankomst(kit: Kit) {
   d.done();
 
   const kid = kit.life.add('kokko', { on: tower[6], at: [0, -0.02, 0], scale: 0.74, look: 1, act: 'sit', busy: true });
-  const dad = kit.life.add('kokko', { at: [X - 0.4, Z + 1.5], look: 0, yaw: Math.PI });
+  const dad = kit.life.add('kokko', { at: [X - 0.1, Z + 1.5], look: 0, yaw: Math.PI });
   kit.life.add('kokko', { at: [X + 2.1, seat.y! + 0.52, Z + 1.96], look: 3, scale: 0.94, act: 'sit', hat: 'strohoed', yaw: -0.2 });
-  const lean = track(0, 0, 4.7, 0, 5.05, -0.03, 5.7, 0.3, 5.95, 0.33, 6.75, -0.38, 7.05, -0.4, 7.85, 0.27, 8.1, 0.27, 8.8, -0.12, 9.4, 0.05, 9.9, 0), run = track(4.9, 0, 5.6, 1.5, 6.3, 1.6, 7.0, -1.75, 7.5, -1.75, 8.15, 1.3, 8.7, 1.2, 9.6, 0), top = new Vector3();
+  const lean = track(0, 0, 4.7, 0, 5.05, -0.03, 5.7, 0.3, 5.95, 0.33, 6.75, -0.38, 7.05, -0.4, 7.85, 0.27, 8.1, 0.27, 8.8, -0.12, 9.4, 0.05, 9.9, 0), run = track(4.9, 0, 5.6, 1.5, 6.3, 1.6, 7.0, -1.15, 7.5, -1.15, 8.15, 1.3, 8.7, 1.2, 9.6, 0), top = new Vector3();
   p.animate((dt, time) => {
-    const t = round.tick(dt, time);
+    const t = round.tick(dt, time), here = visit.tick(dt);
     // De top komt later dan de voet: elk stuk reageert een tel na het stuk eronder.
     tower.forEach((b, i) => { b.rotation.z = -(lean(t - i * 0.05) * (0.08 + i * 0.022) * 1.06) + ring(t - 4.72 - i * 0.02, 30, 9) * 0.03; });
-    dad.position.x = X - 0.4 + run(t); dad.position.z = Z + 1.5; dad.watch = t > 4.5 && t < 9.8 ? tower[6].getWorldPosition(top) : null;
-    kid.act = t > 2.6 && t < 4.6 ? 'cheer' : 'sit';
+    dad.position.x = X - 0.1 + run(t); dad.watch = t > 4.5 && t < 9.8 ? tower[6].getWorldPosition(top) : null;
+    kid.act = t > 2.6 && t < 4.6 ? 'cheer' : here > 0.5 && here < 3 ? 'wave' : 'sit';
     if (round.hits(4.45)) kid.hop(0.34);
     if (round.hits(4.95)) kit.life.react('bad', top.set(X, y, Z), 2.9);
     if (round.hits(10.2)) dad.emote('druppel', 1.8);

@@ -151,8 +151,8 @@ export function boomhut(kit: Kit) {
     kids.forEach((k, i) => {
       const own = (t + i * LIFT) % TOUR, [act, yaw] = tour(own, k.position); k.act = act; if (yaw !== null) k.yaw = yaw; else { walk.getTangentAt(part(own, 5.9, BOARD), burp); k.yaw = Math.atan2(burp.x, burp.z); }
       const hit = (at: number) => round.hits((at - i * LIFT + TOUR) % TOUR);
-      if (hit(3.8)) { kit.puffs.burst(burp.copy(pile).setY(pile.y + 0.5), { count: 9, size: 0.3, speed: 3, up: 1.6, life: 0.7, color: 0xffb53c }); snail.hop(0.05); }
-      if (hit(5)) { kit.puffs.burst(burp.copy(pile).setY(pile.y + 0.6), { count: 6, size: 0.24, speed: 2.2, up: 1.6, life: 0.6, color: 0xffd05a }); k.hop(0.45); k.emote(i ? 'lach' : 'ster', 1.3); }
+      if (hit(3.8)) { kit.puffs.burst(burp.copy(pile).setY(pile.y + 0.5), { count: 9, size: 0.3, speed: 3, up: 1.6, life: 0.7, color: 0xc8741f }); snail.hop(0.05); }
+      if (hit(5)) { kit.puffs.burst(burp.copy(pile).setY(pile.y + 0.6), { count: 6, size: 0.24, speed: 2.2, up: 1.6, life: 0.6, color: 0xc8741f }); k.hop(0.45); k.emote(i ? 'lach' : 'ster', 1.3); }
       if (hit(0.35)) k.hop(0.12);
     });
     const own = t % LIFT; heap.scale.set(1 + ring(own - 3.8, 20, 6) * 0.2 + ring(own - 5, 24, 7) * 0.12, 1 - ring(own - 3.8, 20, 6) * 0.42 + ring(own - 5, 24, 7) * 0.25, 1 + ring(own - 3.8, 20, 6) * 0.2);
