@@ -45,8 +45,8 @@ export function neus(b: Bench): Works {
   j.blob(HEAD.clone().add(V(0, 0.22, -0.14)), [2.72, 1.6, 1.6], () => new Color(COBALT), { n: 9, m: 24, to: 0.3 }); ring(j, 2.16, 0.12, WHITE, { x: 0, y: HEAD.y + 1.1, z: HEAD.z - 0.14 });
   const flue = V(1.35, 5.75, -1.25); j.turned([[0.26, 0], [0.24, 0.62], [0.34, 0.66], [0.34, 0.86], [0.24, 0.88]], [WHITE, WHITE, RED, RED, RED], { x: flue.x, y: flue.y, z: flue.z, rz: -0.08 }, 14);
 
-  shelf(lit, { y: 1.78, z: -1.2 }, 4.1, [jar(0x9be3ff), tin(COBALT), jar(0xffc1dd), tin(ORANGE), jar(0xc9f2a8), tin(WHITE, COBALT), jar(0x9be3ff)]);
-  const string = rope(lit, V(-2.1, 2.98, -1.1), V(2.1, 2.98, -1.1), 0.14, 0.025); for (const [t, hex, eaten] of [[0.12, 0xff8a5c, 0], [0.27, 0x4fb4f0, 0], [0.42, 0xffc23a, 0], [0.72, 0xfff3e0, 1], [0.88, 0xff8a5c, 0]]) { const p = string(t); fish(lit, { x: p.x, y: p.y, z: p.z, rz: (t - 0.5) * 0.12 }, hex, !!eaten); }
+  shelf(lit, { y: 1.6, z: -1.2 }, 4.1, [jar(0x9be3ff), tin(COBALT), jar(0xffc1dd), jar(0xc9f2a8), tin(ORANGE), jar(0x9be3ff)]);
+  const string = rope(lit, V(-2.1, 2.66, -1.1), V(2.1, 2.66, -1.1), 0.1, 0.025); for (const [t, hex, eaten] of [[0.12, 0xff8a5c, 0], [0.27, 0x4fb4f0, 0], [0.42, 0xffc23a, 0], [0.72, 0xfff3e0, 1], [0.88, 0xff8a5c, 0]]) { const p = string(t); fish(lit, { x: p.x, y: p.y, z: p.z, rz: (t - 0.5) * 0.12 }, hex, !!eaten); }
   counter(j, { hex: COBALT, wood: 0xe9bf86, front: SNOW }); canopy(lit, COBALT); for (const s of [-1, 1]) pole(j, 2.5, { x: s * 2.2, y: STEP, z: 0.8 }, 0.09, WHITE); lamp(b, { x: 2.52, y: 2.86, z: 0.86 }, ORANGE);
   b.sign('De Natte Neus', { x: 0, y: 3.86, z: 0.72, rx: -0.3 }, 3.1, 0.62, COBALT);
 

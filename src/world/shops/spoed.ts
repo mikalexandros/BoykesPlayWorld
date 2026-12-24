@@ -17,7 +17,7 @@ const pigeonholes: Wall = (j, w, h, hex) => {
   const cols = 5, rows = 3, foot = 0.5, s = w / cols, t = (h - foot) / rows; j.block(w, foot, 0.5, shade(hex, 0.92), { y: foot / 2, z: 0.2 }, 0.04);
   for (let i = 0; i <= cols; i++) j.block(0.09, h - foot, 0.5, shade(hex, 1.04), { x: i * s - w / 2, y: foot + (h - foot) / 2, z: 0.2 }, 0.025); for (let r = 0; r <= rows; r++) j.block(w + 0.06, 0.09, 0.54, shade(hex, 1.1), { y: foot + r * t, z: 0.21 }, 0.025);
   const post: readonly (readonly [x: number, w: number, h: number, hex: number, ribbon: number, lean?: number])[][] = [
-    [[-0.13, 0.4, 0.3, 0xd9a066, RED], [0.24, 0.24, 0.44, 0xfff1d4, 0x1789e6]], [[0, 0.62, 0.24, 0xc98b52, WHITE], [0.05, 0.42, 0.22, 0xef4a3c, YELLOW, 0.24]], [], [[-0.2, 0.26, 0.5, 0x5a8dee, WHITE], [0.13, 0.36, 0.3, 0xd9a066, GREEN]], [[0, 0.56, 0.42, 0xe2b27a, RED]],
+    [[-0.13, 0.4, 0.3, 0xd9a066, RED], [0.24, 0.24, 0.44, 0xfff1d4, 0x1789e6]], [[0, 0.62, 0.24, 0xc98b52, WHITE], [0.05, 0.42, 0.22, 0xef4a3c, YELLOW, 0.24]], [[-0.2, 0.26, 0.5, 0x5a8dee, WHITE], [0.13, 0.36, 0.3, 0xd9a066, GREEN]], [], [[0, 0.56, 0.42, 0xe2b27a, RED]],
     [[0.02, 0.5, 0.36, 0xe2b27a, GREEN]], [[-0.16, 0.34, 0.42, 0x35b45a, WHITE], [0.2, 0.24, 0.3, 0xd9a066, RED]], [[-0.08, 0.5, 0.24, 0xd9a066, RED], [-0.04, 0.34, 0.2, 0xffc61a, RED, 0.24]], [[0, 0.6, 0.4, 0xc98b52, YELLOW]], [[-0.15, 0.3, 0.3, 0xef4a3c, WHITE], [0.19, 0.28, 0.46, 0xe2b27a, 0x1789e6]],
   ];
   post.forEach((list, i) => { for (const [x, pw, ph, box, ribbon, up = 0] of list) parcel(box, ribbon, pw, ph)(j, { x: (i % cols + 0.5) * s - w / 2 + x * 0.94, y: foot + Math.floor(i / cols) * t + 0.045 + up, z: 0.26 + 0.05 * ((i * 3) % 4), ry: 0.12 * ((i * 5) % 3 - 1) }); });
@@ -34,7 +34,7 @@ export function spoed(b: Bench): Works {
   // De krul, om en om karamel en room
   const cells = 30; for (let i = 0; i < cells; i++) { const c = new Color(i % 5 === 0 ? STRIPE : i % 5 === 2 ? CREAM : SHELL), t0 = i / cells * END, t1 = (i + 1.03) / cells * END; j.tube((t) => curl(lerp(t0, t1, t)), (t) => fat(lerp(t0, t1, t)), () => c, 3, 12); }
   j.blob(curl(0), 0.2, () => new Color(STRIPE), { n: 6, m: 10 });
-  inside(b, { hex: 0xf0b860, seam: 0x8a5a36, w: 4.2, wall: pigeonholes }); b.note('vandaag', { x: 0, y: 1.98, z: -0.98 }, 0.56, 0.2);
+  inside(b, { hex: 0xf0b860, seam: 0x8a5a36, w: 4.2, wall: pigeonholes }); b.note('vandaag', { x: 0.84, y: 1.42, z: -0.98 }, 0.72, 0.24);
   counter(j, { hex: GREEN, wood: 0xe8b06a, front: CREAM }); canopy(lit, GREEN); for (const s of [-1, 1]) pole(j, 2.5, { x: s * 2.2, y: STEP, z: 0.8 }, 0.09, WHITE); lamp(b, { x: 2.52, y: 2.86, z: 0.86 }, RED);
   b.sign('Haast & Spoed', { x: 0.62, y: 4.12, z: 0.5, rx: -0.2, rz: -0.03 }, 2.9, 0.66, RED); b.gem.position.set(1.75, 4.5, -0.55);
 

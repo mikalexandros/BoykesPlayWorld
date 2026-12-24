@@ -33,7 +33,7 @@ export function naald(b: Bench): Works {
   const vault = (r: number, h: number) => [[r, 0] as const, ...Array.from({ length: 11 }, (_, i) => [Math.cos(i / 10 * Math.PI) * r, h - r + Math.sin(i / 10 * Math.PI) * r] as const), [-r, 0] as const];
   lit.at({ x: -1.28, y: 1, z: -1.34 }, () => {
     lit.slab(vault(0.74, 1.5), 0.16, 0xb98ab4, {}, 0.05); lit.slab(vault(0.55, 1.28), 0.2, 0x3a1c3c, {}, 0.02);
-    for (const [x, h, w, z, hex] of [[-0.24, 0.72, 0.3, 0.12, 0xf2542d], [0.22, 0.86, 0.34, 0.12, 0xf2542d], [0, 1, 0.36, 0.13, LAVA], [-0.12, 0.62, 0.24, 0.16, 0xffc23a], [0.14, 0.56, 0.22, 0.16, 0xffc23a], [0.02, 0.34, 0.2, 0.18, 0xfff0b0]]) lit.blade(V(x, 0.02, z), V(x * 0.3, 1, 0), V(0, 0, 1), h, w, () => new Color(hex), { n: 5, bend: x > 0 ? 0.25 : -0.25, round: 0.5, taper: 0.1, flat: true });
+    for (const [x, r, h, z, hex, lean] of [[-0.26, 0.19, 0.62, 0.12, 0xf2542d, 0.16], [0.27, 0.2, 0.74, 0.12, 0xf2542d, -0.12], [0, 0.26, 0.98, 0.13, LAVA, 0.05], [-0.14, 0.13, 0.42, 0.26, 0xffc23a, 0.1], [0.12, 0.15, 0.54, 0.26, 0xffc23a, -0.08], [0, 0.1, 0.26, 0.36, 0xfff0b0, 0]]) lit.turned([[0, 0], [r * 0.86, h * 0.1], [r, h * 0.28], [r * 0.6, h * 0.6], [r * 0.2, h * 0.87], [0, h]], hex, { x, z, rz: lean }, 12);
   }); for (const s of [-1, 1]) j.block(0.42, 3.6, 0.6, shade(PLUM, 0.86), { x: s * 2.3, y: 1.8, z: -0.2 }, 0.12, 1.1);
   shelf(lit, { x: 0.78, y: 1.78, z: -1.2 }, 2.4, [spool(CRIMSON), spool(0x1789e6, 1.2), jar(0xffd84a), spool(0x35b45a), spool(YELLOW, 1.15)]);
   shelf(lit, { x: 0.78, y: 2.6, z: -1.2 }, 2.4, [tin(LAVA, YELLOW), spool(WHITE), jar(LAVA), spool(0x7a5be0)]);

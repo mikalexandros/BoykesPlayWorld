@@ -4,6 +4,7 @@ import { clamp } from '../../core/noise';
 import { reducedMotion } from '../../core/settings';
 import type { Kit } from '../kit';
 import type { Act, Emote, Hold, Resident, Species } from '../life';
+import { emotes } from '../life/emotes';
 import { FLOOR } from './front';
 
 /** Eén klus: waar de winkelier staat, wat hij er doet en hoeveel seconden. */
@@ -20,24 +21,26 @@ const VOICE: Record<Species, number> = { kokko: 0, krab: 1, pinguin: 2, zeehond:
  */
 export class Keeper {
   readonly who: Resident;
-  private mood: 'klus' | 'klant' | 'blij' | 'dag' = 'klus'; private since = 0; private time = 0; private dug = -9; private said = -1; private readonly voice: number; private readonly day: number; private readonly guest = new Vector3();
+  private mood: 'klus' | 'klant' | 'blij' | 'dag' = 'klus'; private since = 0; private time = 0; private dug = -9; private said = -1; private readonly voice: number; private readonly day: number; private readonly guest = new Vector3(); private readonly ear = new Vector3();
 
-  constructor(kit: Kit, species: Species, on: Object3D, private readonly chores: readonly Chore[], private readonly pace = 1) {
+  constructor(kit: Kit, species: Species, private readonly on: Object3D, private readonly chores: readonly Chore[], private readonly pace = 1) {
     const [{ x, z = LANE, yaw = 0, act, hold }] = chores; this.voice = VOICE[species]; this.day = chores.reduce((n, c) => n + c.for, 0);
     this.who = kit.life.add(species, { at: [x, FLOOR, z], yaw, act, hold, on, scale: 1.18 });
   }
 
   private feel(mood: Keeper['mood']) { this.mood = mood; this.since = this.time; }
   private hop(height: number) { if (!reducedMotion()) this.who.hop(height); }
+  /** Ballonnetje naast zijn hoofd in plaats van erboven: van dichtbij zit daar de luifel. */
+  private say(kind: Emote, seconds: number) { this.on.localToWorld(this.ear.copy(this.who.position)); this.ear.x += 0.72; this.ear.y += 0.95; emotes.show(kind, this.ear, 0, seconds); }
 
   /** Er staat iemand voor de toonbank; `at` is waar die staat. */
   greet(at: Vector3) {
     // Hij praat half naar de zaal, zoals op het toneel: zo blijft zijn gezicht te zien.
     const asleep = this.who.act === 'sleep'; this.feel('klant'); this.guest.set(at.x - 0.7, at.y + 0.45, at.z + 1.2); this.who.watch = this.guest; this.who.hold = 'geen'; this.who.act = 'wave';
-    this.hop(asleep ? 0.42 : 0.2); if (asleep) this.who.emote('uitroep', 0.8); audio.play('chirp', this.voice);
+    this.hop(asleep ? 0.42 : 0.2); if (asleep) this.say('uitroep', 0.8); audio.play('chirp', this.voice);
   }
   /** Verkocht! */
-  sold() { this.feel('blij'); this.who.act = 'cheer'; this.hop(0.3); this.who.emote('hart', 1.2); audio.play('chirp', this.voice); }
+  sold() { this.feel('blij'); this.who.act = 'cheer'; this.hop(0.3); this.say('hart', 1.2); audio.play('chirp', this.voice); }
   /** De klant gaat weer. */
   wave() { this.feel('dag'); this.who.act = 'wave'; }
 

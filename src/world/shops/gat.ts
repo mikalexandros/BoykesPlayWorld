@@ -6,7 +6,7 @@ import { MAT } from '../materials';
 import { BEAM, IRON, shade, TEAL, wheel, WHITE, WOOD, YELLOW } from '../props';
 import { V } from '../sculpt';
 import { Joiner, type Fit } from '../stationKit';
-import { canopy, counter, crystal, FLOOR, inside, jar, shelf, skin, tin, type Bench, type Thing, type Wall, type Works } from './front';
+import { canopy, counter, crystal, FLOOR, inside, jar, shelf, skin, type Bench, type Thing, type Wall, type Works } from './front';
 
 const CYAN = 0x4fe3f7, PINK = 0xff62cf, DIRT = 0x9a6650;
 
@@ -23,8 +23,8 @@ const gem = (hex: number, s = 1): Thing => (j, f) => j.at(f, () => { for (const 
 /** Doorsnee van de grond: golvende lagen, met een ammoniet en een visgraat die hij onderweg tegenkwam. */
 const strata: Wall = (j, w, h) => {
   const hexes = [0xb8683e, 0xe39a4f, 0xf7c06a, 0xd98746, 0xffd48a, 0xe8a052], edge = (k: number, x: number) => (k === 0 ? 0 : k === hexes.length ? h : h * (k / hexes.length) + 0.09 * Math.sin(x * 1.3 + k * 2.1) + 0.04 * Math.sin(x * 3.1 + k)); hexes.forEach((hex, k) => skin(j, [-w / 2, w / 2], [0, 1], 14, 2, (x, v) => V(x, lerp(edge(k, x), edge(k + 1, x), v), 0.05 + 0.03 * Math.sin(v * Math.PI)), hex));
-  const bone = () => new Color(0xfff3dc); j.at({ x: 1.45, y: 1.86, z: 0.1, rz: 0.4 }, () => j.tube((t) => { const a = t * 13, r = 0.05 + 0.3 * t; return V(Math.cos(a) * r, Math.sin(a) * r, 0); }, (t) => 0.025 + 0.055 * t, (t) => new Color(Math.floor(t * 26) % 2 ? 0xffe3b8 : 0xf0bf86), 44, 6));
-  j.at({ x: -1.5, y: 1.9, z: 0.09, rz: -0.25 }, () => { j.tube((t) => V(-0.42 + t * 0.8, 0, 0), () => 0.03, bone, 2, 6); for (let i = 0; i < 4; i++) j.tube((t) => V(-0.2 + i * 0.15 - Math.abs(t - 0.5) * 0.16, (t - 0.5) * (0.42 - i * 0.07), 0), () => 0.024, bone, 4, 5); j.blob(V(-0.46, 0, 0), [0.14, 0.13, 0.05], bone, { n: 5, m: 9 }); j.blob(V(-0.5, 0.03, 0.04), 0.035, () => new Color(0x8a4a2c), { n: 3, m: 6 }); for (const s of [-1, 1]) j.tube((t) => V(0.36 + t * 0.16, s * t * 0.16, 0), () => 0.03, bone, 2, 5); });
+  const bone = () => new Color(0xfff3dc); j.at({ x: 1.38, y: 1.2, z: 0.1, rz: 0.4 }, () => j.tube((t) => { const a = t * 13, r = 0.06 + 0.42 * t; return V(Math.cos(a) * r, Math.sin(a) * r, 0); }, (t) => 0.035 + 0.075 * t, (t) => new Color(Math.floor(t * 26) % 2 ? 0xffe3b8 : 0xf0bf86), 44, 6));
+  j.at({ x: -1.15, y: 0.62, z: 0.09, rz: -0.12 }, () => { j.tube((t) => V(-0.42 + t * 0.8, 0, 0), () => 0.03, bone, 2, 6); for (let i = 0; i < 4; i++) j.tube((t) => V(-0.2 + i * 0.15 - Math.abs(t - 0.5) * 0.16, (t - 0.5) * (0.42 - i * 0.07), 0), () => 0.024, bone, 4, 5); j.blob(V(-0.46, 0, 0), [0.14, 0.13, 0.05], bone, { n: 5, m: 9 }); j.blob(V(-0.5, 0.03, 0.04), 0.035, () => new Color(0x8a4a2c), { n: 3, m: 6 }); for (const s of [-1, 1]) j.tube((t) => V(0.36 + t * 0.16, s * t * 0.16, 0), () => 0.03, bone, 2, 5); });
 };
 
 /** Winkel in de grotwand: mijnhout, twee karretjes als toonbank en kristallen als lamp. De mol groef er een paar keer naast. */
@@ -36,7 +36,7 @@ export function gat(b: Bench): Works {
   for (const s of [-1, 1]) { j.block(0.36, 3.75, 0.38, BEAM, { x: s * 2.42, y: 1.87, z: -0.05, rz: s * 0.025 }, 0.07, 1.06); j.block(0.24, 1.1, 0.24, shade(BEAM, 0.88), { x: s * 2.02, y: 3.32, z: -0.05, rz: s * -0.8 }, 0.05, 1); }
   j.block(5.7, 0.42, 0.46, shade(BEAM, 1.06), { y: 3.86, z: -0.02, rz: -0.012 }, 0.08, 1); for (const x of [-2.4, 2.4]) j.block(0.12, 0.5, 0.52, IRON, { x, y: 3.86, z: -0.02 }, 0.03, 1);
   inside(b, { hex: 0xffb04d, wall: strata });
-  shelf(lit, { y: 1.78, z: -1.2 }, 4.1, [gem(CYAN), jar(PINK), gem(PINK, 0.8), tin(YELLOW), gem(0x9b7bff, 0.9), jar(CYAN), gem(CYAN, 0.75), gem(PINK)]);
+  shelf(lit, { x: -0.72, y: 1.78, z: -1.2 }, 2.7, [gem(CYAN, 1.1), jar(PINK), gem(PINK), gem(0x9b7bff, 0.9)]);
 
   // Twee mijnkarretjes op het spoor dragen de toonbank
   counter(j, { hex: TEAL, wood: 0xdca061, front: null });

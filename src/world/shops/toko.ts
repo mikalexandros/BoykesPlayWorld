@@ -16,8 +16,8 @@ const stump = (k = 1) => (a: number, y: number) => V(Math.sin(a) * girth(a, y) *
 const MOUTH = 1.02;
 
 /** Fruit voor op de plank. */
-const pineapple: Thing = (j, f) => j.at(f, () => { j.turned([[0.1, 0], [0.17, 0.06], [0.19, 0.18], [0.15, 0.32], [0, 0.36]], [0xd98a1f, 0xf5a623, 0xffbe3c, 0xf5a623, 0xd98a1f], {}, 9); for (let i = 0; i < 7; i++) j.blade(V(0, 0.33, 0), V(Math.sin(i * 0.9) * (i ? 0.7 : 0), 1, Math.cos(i * 0.9) * (i ? 0.7 : 0)), V(Math.cos(i * 0.9), 0, -Math.sin(i * 0.9)), 0.26, 0.11, () => new Color(i % 2 ? 0x2fa055 : 0x55c26a), { n: 2, bend: 0.5, flat: true }); });
-const bananas: Thing = (j, f) => j.at(f, () => { for (let i = 0; i < 4; i++) j.tube((t) => { const a = -1.2 + t * 2.2; return V(-0.16 + i * 0.075 + Math.sin(a) * 0.1, 0.24 - Math.cos(a) * 0.2 + i * 0.012, 0.05 + i * 0.02); }, (t) => 0.03 + 0.035 * Math.sin(t * Math.PI), (t) => new Color(t > 0.9 || t < 0.06 ? 0x7a5a2a : 0xffd23c), 7, 7); });
+const pineapple: Thing = (j, f) => j.at(f, () => { j.turned([[0.11, 0], [0.19, 0.06], [0.21, 0.2], [0.16, 0.34], [0, 0.38]], [0xd98a1f, 0xf5a623, 0xffbe3c, 0xf5a623, 0xd98a1f], {}, 9); for (let i = 0; i < 7; i++) j.blade(V(0, 0.33, 0), V(Math.sin(i * 0.9) * (i ? 0.7 : 0), 1, Math.cos(i * 0.9) * (i ? 0.7 : 0)), V(Math.cos(i * 0.9), 0, -Math.sin(i * 0.9)), 0.26, 0.11, () => new Color(i % 2 ? 0x2fa055 : 0x55c26a), { n: 2, bend: 0.5, flat: true }); });
+const bananas: Thing = (j, f) => j.at(f, () => { for (let i = 0; i < 4; i++) j.tube((t) => { const a = -1.35 + t * 2.3; return V(Math.sin(a) * (0.3 - i * 0.035), 0.36 - Math.cos(a) * (0.28 - i * 0.05), 0.12 - i * 0.07); }, (t) => 0.035 + 0.045 * Math.sin(t * Math.PI), (t) => new Color(t > 0.9 || t < 0.06 ? 0x7a5a2a : 0xffd23c), 7, 7); });
 const melon: Thing = (j, f) => { const half = (r: number) => [...Array.from({ length: 13 }, (_, i) => [Math.cos(Math.PI + i / 12 * Math.PI) * r, Math.sin(Math.PI + i / 12 * Math.PI) * r + 0.3] as const)]; j.at({ ...f, rz: 0.06 }, () => { j.slab(half(0.3), 0.16, 0x2f9e55, {}, 0.02); j.slab(half(0.265), 0.17, 0xe9f7cf, { y: 0.004 }, 0.01); j.slab(half(0.235), 0.18, 0xff5a6e, { y: 0.008 }, 0.01); for (const [x, y] of [[-0.11, 0.21], [0.02, 0.15], [0.12, 0.22], [-0.02, 0.25]]) j.blob(V(x, y, 0.09), [0.016, 0.026, 0.012], () => new Color(0x3b2230), { n: 3, m: 6 }); }); };
 const oranges: Thing = (j, f) => j.at(f, () => { for (const [x, y, z] of [[-0.14, 0.13, 0], [0.13, 0.13, 0.04], [0, 0.13, -0.16], [0, 0.34, -0.02]]) j.blob(V(x, y, z), 0.135, (t) => new Color(0xff9a2e).lerp(new Color(0xef7420), t), { n: 6, m: 10 }); });
 
@@ -30,7 +30,7 @@ export function toko(b: Bench): Works {
   // Dikke lip van gegroeide bast rond de holte
   for (const s of [-1, 1]) j.tube((t) => { const p = stump(0.97)(s * MOUTH, t * 3.72); return p.setZ(p.z - 0.25 * t * t); }, (t, a) => 0.3 + 0.16 * (1 - t) ** 3 + 0.03 * Math.sin(a * 3 + t * 9), (t) => new Color(shade(BARK, 1.05 + 0.12 * Math.sin(t * 17))), 14, 9);
   lit.block(4.3, 0.14, 1.9, 0xc98544, { y: FLOOR - 0.07, z: -0.95 });
-  shelf(lit, { y: 1.78, z: -1.5 }, 3.7, [pineapple, melon, oranges, jar(0x7ed957), bananas, pineapple, melon]);
+  shelf(lit, { y: 1.78, z: -1.5 }, 3.7, [pineapple, melon, oranges, bananas, melon, pineapple]);
   shelf(lit, { y: 2.5, z: -1.5 }, 3.5, [jar(0x5ec8e0), oranges, jar(ORANGE), bananas, jar(RED)]);
 
   counter(j, { hex: ORANGE, wood: 0xdb9c58, front: null });
