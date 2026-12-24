@@ -1,4 +1,5 @@
 import { nextRandom } from '../core/rng';
+import type { Difficulty } from '../game/difficulty';
 import type { MiniResult, Mode } from '../game/minigame-rules';
 import { pack, patch } from './state';
 
@@ -14,14 +15,26 @@ export interface PlayerInput {
   x: number; y: number;
   /** Actieknoppen, waar zolang ze ingedrukt zijn. */
   a: boolean; b: boolean;
+  /**
+   * Alleen in games waarin je rondkijkt (`controls.look`): waar deze speler heen kijkt, in radialen. `yaw` 0 is van de camera af (+y),
+   * en rechtsom is positief; `pitch` omhoog is positief. `x` en `y` zijn daar gezien vanuit de speler: opzij en vooruit (zie `heading`).
+   * Ontbreekt het, dan blijft de speler kijken zoals hij keek.
+   */
+  yaw?: number; pitch?: number;
 }
 export const NO_INPUT: PlayerInput = { x: 0, y: 0, a: false, b: false };
+
+/** Loopt een speler die naar `yaw` kijkt met deze invoer, dan gaat hij in de wereld deze kant op. */
+export const heading = ({ x, y }: PlayerInput, yaw: number) => ({ x: x * Math.cos(yaw) + y * Math.sin(yaw), y: y * Math.cos(yaw) - x * Math.sin(yaw) });
+/** Kortste draai van `from` naar `to`, tussen -pi en pi. */
+export const turnTo = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
 export interface SimConfig {
   seed: number;
   mode: Mode;
   /** Teamnummer per seat; zie MinigameSetup. */
   teams: number[];
+  difficulty: Difficulty;
   /** Per seat: null voor een mens, anders de vaardigheid van de bot (0 = onhandig, 1 = bijna perfect). */
   bots: (number | null)[];
 }
@@ -38,8 +51,6 @@ export interface LiveSeat {
   /** Korte aanvulling onder de naam, bijvoorbeeld '7 hoog'. */
   note?: string;
 }
-/** Gezamenlijk doel bij samenwerken. */
-export interface Goal { label: string; value: number; target: number }
 
 /** Iets wat beweegt en online een beetje kan verspringen als de stand van de host binnenkomt. Het beeld schuift er dan zacht naartoe. */
 export interface Mover { id: string; at: object; keys: string[]; /** Grotere sprongen horen bij het spel en gaan meteen. */ leap: number }
@@ -111,7 +122,8 @@ export abstract class Sim<State extends object = object> {
   abstract clock(): number | null;
   /** Kopje boven in beeld, zoals 'Ronde 3 van 10'. */
   label(): string { return ''; }
-  goal(): Goal | null { return null; }
+  /** Waar een speler bij de start heen kijkt; zie `PlayerInput.yaw`. Zet het spel iemand later ergens anders neer, stuur dan `emit('face', seat, { yaw })`. */
+  facing(_seat: number): number { return 0; }
 
   /** De knop is in deze tijdstap ingedrukt (en was dat hiervoor nog niet). */
   protected pressed(seat: number, key: 'a' | 'b') { return this.inputs[seat][key] && !this.before[seat]?.[key]; }

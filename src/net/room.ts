@@ -1,12 +1,11 @@
 import { characterById, ROSTER } from '../characters/roster';
 import { settings } from '../core/settings';
-import type { Board } from '../game/board';
 import type { Command } from '../game/match';
 import { Gates, Log, Referee, type Link, type LiveMessage, type RaceConfig, type RaceRules, type SyncMessage } from './link';
 import { joinRoom, openRoom, type Hosting, type NetError, type Wire } from './wire';
 
 /** Verhoog dit als oude en nieuwe versies elkaar niet meer begrijpen. */
-const VERSION = 3;
+const VERSION = 4;
 const SEATS = 4, READY_LIMIT = 45_000, TURN_LIMIT = 75_000;
 /** Zo lang mag een gast het slot van de vorige race nog afkijken als de host al een nieuwe start. */
 const ENDING = 15_000;
@@ -59,7 +58,7 @@ export abstract class Room {
   /** De kamer is dicht. */
   onClosed: (reason: string) => void = () => {};
 
-  static async create(board: Board): Promise<Room> { const r = new HostRoom(board); await r.open(); return r; }
+  static async create(): Promise<Room> { const r = new HostRoom(); await r.open(); return r; }
   static async join(code: string): Promise<Room> { const r = new GuestRoom(); await r.connect(code); return r; }
 
   /** Eigen naam of personage wijzigen. Een personage van een medespeler blijft van die medespeler. */
@@ -70,7 +69,8 @@ export abstract class Room {
   abstract leave(): void;
 
   protected race(seed: number): RaceConfig {
-    return { seed, tileEffects: this.state.tileEffects, minigames: this.state.minigames, seats: this.state.seats.map((s, i) => ({ ...s, local: i === this.you })) };
+    const { map, difficulty, tileEffects, minigames } = this.state;
+    return { seed, map, difficulty, tileEffects, minigames, seats: this.state.seats.map((s, i) => ({ ...s, local: i === this.you })) };
   }
 }
 
@@ -116,12 +116,11 @@ class HostRoom extends Room {
   private guests: Guest[] = [];
   private link: HostLink | null = null;
   private over = false;
-  constructor(private board: Board) { super(); }
 
   async open() {
     this.hosting = await openRoom((w) => this.welcome(w), () => this.shut(ROOM_ERRORS['geen-verbinding']));
     const [first] = settings.characters, order = [first, ...ROSTER.map((r) => r.id).filter((id) => id !== first)].slice(0, SEATS);
-    this.state = { code: this.hosting.code, tileEffects: settings.tileEffects, minigames: settings.minigames, playing: false, seats: order.map((character) => this.bot(character)) };
+    this.state = { code: this.hosting.code, map: settings.map, difficulty: settings.difficulty, tileEffects: settings.tileEffects, minigames: settings.minigames, playing: false, seats: order.map((character) => this.bot(character)) };
     this.state.seats[0] = { character: first, human: true, name: nickname(settings.nickname) || characterById(first).name };
   }
   private bot(character: string): RoomSeat { return { character, name: characterById(character).name, human: false }; }
@@ -173,7 +172,7 @@ class HostRoom extends Room {
     const seed = crypto.getRandomValues(new Int32Array(1))[0];
     this.link?.retire();
     this.state.playing = true; this.share();
-    const link = this.link = new HostLink(this.race(seed), this.board, () => this.guests, () => {
+    const link = this.link = new HostLink(this.race(seed), () => this.guests, () => {
       // Een oude race die nog opruimt, mag een nieuwe niet stoppen.
       if (this.link !== link || this.over) return;
       this.link = null; this.state.playing = false; this.share();
@@ -192,7 +191,7 @@ class HostLink extends NetLink {
   private passed = new Set<string>();
   private timers = new Set<ReturnType<typeof setTimeout>>();
   private idle: ReturnType<typeof setTimeout> | undefined;
-  constructor(config: RaceConfig, board: Board, private guests: () => Guest[], private done: () => void) { super(config, 0); this.referee = new Referee(board, config); }
+  constructor(config: RaceConfig, private guests: () => Guest[], private done: () => void) { super(config, 0); this.referee = new Referee(config); }
 
   /** De host beslist over zichzelf en over alle bots. */
   override owns(player: number) { return player === 0 || !this.config.seats[player].human; }

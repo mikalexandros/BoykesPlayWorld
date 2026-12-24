@@ -15,7 +15,7 @@ const STEEL = 0xa9c6ea, STRAW = 0xf4cf74, BEAT = 60 / BPM;
 export function band(kit: Kit) {
   const X = -23.9, Z = 31.5, y = 1.86, p = kit.place(X, Z, 6, { y: y + 2 }), d = new Decor(p), round = new Round(24 * BEAT, 2), { big, small, lit } = d;
   d.letters(512, { naam: { w: 512, h: 150, draw: (g, w, h) => {
-    const face = '"Cherry Bomb One", "Arial Rounded MT Bold", sans-serif'; let px = h * 0.86; g.font = `${px}px ${face}`; px *= Math.min(1, w * 0.95 / g.measureText('De Valse Noot').width); g.font = `${px}px ${face}`;
+    const face = '"Lilita One", "Arial Rounded MT Bold", sans-serif'; let px = h * 0.86; g.font = `${px}px ${face}`; px *= Math.min(1, w * 0.95 / g.measureText('De Valse Noot').width); g.font = `${px}px ${face}`;
     g.fillStyle = '#fffaf0'; g.fillRect(-w / 2, -h / 2, w, h); g.fillStyle = '#ef4a3c'; g.fillText('De Valse Noot', 0, h * 0.03);
   } } });
 

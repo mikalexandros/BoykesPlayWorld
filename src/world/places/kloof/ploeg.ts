@@ -17,7 +17,7 @@ const PLAN: Label = { x: 0, y: 0, w: 512, h: 384, draw(g, w, h) {
   for (const s of [-1, 1]) { line(s * 178, 128, 50, s * 178, -20); g.beginPath(); g.arc(s * 178, -36, 18, 0, TAU); g.fill(); }
   line(-178, -20, 76, 178, -20); line(-178, 62, 156, 178, 62);
   for (const x of [-108, -36, 36, 108]) { const k = 1 - (x / 178) ** 2; line(x, -20 + 48 * k, 40, x, 62 + 47 * k); }
-  g.font = '92px "Cherry Bomb One", "Arial Rounded MT Bold", sans-serif'; g.fillText('BOVEN', 0, -104);
+  g.font = '92px "Lilita One", "Arial Rounded MT Bold", sans-serif'; g.fillText('BOVEN', 0, -104);
 } };
 
 /** Brugploeg op een steiger naast de touwbrug. De tekening hangt aan één spijker en draait zich telkens weer op zijn kop. */

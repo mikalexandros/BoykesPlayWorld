@@ -5,7 +5,7 @@ import type { Meta } from './catalog';
 export const emblem = (m: Meta, cls = 'mg-emblem') => svg('0 0 100 100', cls, m.emblem);
 export const paint = ({ colors: [deep, full, light] }: Meta) => `--g0:${deep};--g1:${full};--g2:${light}`;
 /** Affiche van een game: een vlak patroon, het embleem en een eigen belettering in twee regels. De opmaak per game staat in posters.css. */
-export const poster = (m: Meta) => h('div', { class: 'mg-poster', 'data-poster': m.id, style: paint(m), 'aria-hidden': 'true' }, h('i', {}), emblem(m), h('b', {}, ...(m.logo ?? m.title.split(' ')).map((word) => h('span', {}, word))));
+export const poster = (m: Meta) => h('div', { class: 'mg-poster', 'data-poster': m.id, style: paint(m), 'aria-hidden': 'true' }, h('i', {}), emblem(m), h('b', {}, ...m.title.split(' ').map((word) => h('span', {}, word))));
 
 /** Wacht in echte tijd, zodat een overgang ook in een verborgen tabblad afloopt. */
 export const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));

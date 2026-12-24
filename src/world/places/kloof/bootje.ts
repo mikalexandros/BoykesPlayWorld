@@ -8,7 +8,7 @@ import { Joiner, Print, rounded, type Label } from '../../stationKit';
 import { keys, visitor } from './ritme';
 
 const AT = { x: 51.2, z: 15.8, ry: 0.38 }, EVERY = 12, SCOOP = 0.62, FIRST = 5.4, SCOOPS = 5, DROPS = 5;
-const NAME: Label = { x: 0, y: 0, w: 512, h: 160, draw(g, w, h) { g.fillStyle = '#fffaf0'; g.fillRect(-w / 2, -h / 2, w, h); g.fillStyle = '#d8342c'; g.font = '112px "Cherry Bomb One", "Arial Rounded MT Bold", sans-serif'; g.fillText('DE LEK', 0, 8); } };
+const NAME: Label = { x: 0, y: 0, w: 512, h: 160, draw(g, w, h) { g.fillStyle = '#fffaf0'; g.fillRect(-w / 2, -h / 2, w, h); g.fillStyle = '#d8342c'; g.font = '112px "Lilita One", "Arial Rounded MT Bold", sans-serif'; g.fillText('DE LEK', 0, 8); } };
 
 /** Bootje DE LEK, met een kokko die hoost. Zodra hij even gaat zitten, begint het weer te zinken. */
 export function buildLeak(kit: Kit) {

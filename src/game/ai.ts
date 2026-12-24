@@ -1,7 +1,6 @@
 import type { Command, Match, PlayerState } from './match';
-import { BAG, itemInfo, LOOT, PINCH, ROCKET, type ItemId } from './items';
-
-const MAX_STEPS = 5;
+import { LEVELS } from './difficulty';
+import { BAG, itemInfo, LOOT, PINCH, type ItemId } from './items';
 
 /** Bots nemen meer risico (kortste route) wanneer ze achterliggen. */
 export function chooseRoute(match: Match, options: number[], random: () => number): number {
@@ -11,6 +10,9 @@ export function chooseRoute(match: Match, options: number[], random: () => numbe
   const byLength = [...options].sort((a, b) => dist[a] - dist[b]);
   return random() < 0.35 + ahead * 0.13 ? byLength[0] : byLength[byLength.length - 1];
 }
+
+/** Hoe ver een gewone draai gemiddeld komt. */
+const average = ({ wheel }: Match) => wheel.reduce((a, b) => a + b, 0) / wheel.length;
 
 type Use = Extract<Command, { type: 'use' }>;
 
@@ -42,10 +44,10 @@ function pickItem(match: Match, random: () => number): Use | null {
     const use: Use = { type: 'use', player, item };
     switch (item) {
       case 'slinger': {
-        const steps = Array.from({ length: MAX_STEPS }, (_, i) => i + 1).sort((a, b) => worth(match, me, b) - worth(match, me, a))[0];
-        offer(worth(match, me, steps) - 2.6, { ...use, steps }); break;
+        const steps = [...match.wheel].sort((a, b) => worth(match, me, b) - worth(match, me, a))[0];
+        offer(worth(match, me, steps) - average(match) + 0.4, { ...use, steps }); break;
       }
-      case 'raket': offer(mine <= ROCKET ? 99 : 3.2 + random(), use); break;
+      case 'raket': offer(mine <= match.reach ? 99 : 3.2 + random(), use); break;
       case 'bel': offer(rivals.some((p) => left(p.id) < mine) ? 1.6 : 2.6, use); break;
       case 'karamel': offer(rivals.some((p) => left(p.id) > mine && left(p.id) <= mine + 12) ? 2.8 : 0, use); break;
       case 'duel': offer(2.4, { ...use, target: match.targets(item)[Math.floor(random() * rivals.length)] }); break;
@@ -73,14 +75,10 @@ function pickPurchase(match: Match, random: () => number): ItemId | null {
 export function botCommand(match: Match, random: () => number): Command {
   const s = match.state, player = s.current;
   switch (s.phase) {
-    case 'spin': return pickItem(match, random) ?? { type: 'spin', player };
-    case 'dice': return { type: 'roll', player };
+    // Op een makkelijker niveau vergeet een bot geregeld wat er in zijn tas zit.
+    case 'spin': return (random() < LEVELS[match.rules.difficulty].slip ? null : pickItem(match, random)) ?? { type: 'spin', player };
     case 'choose': return { type: 'choose', player, to: chooseRoute(match, match.board.tiles[s.players[player].tile].next, random) };
     case 'treasure': return { type: 'open', player, shell: Math.floor(random() * 3) };
-    case 'opponent': {
-      const others = s.players.map((p) => p.id).filter((i) => i !== player);
-      return { type: 'challenge', player, opponent: others[Math.floor(random() * others.length)] };
-    }
     case 'shop': {
       const item = pickPurchase(match, random);
       return item ? { type: 'buy', player, item } : { type: 'leave', player };

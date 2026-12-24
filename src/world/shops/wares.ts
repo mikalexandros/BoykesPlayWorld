@@ -20,7 +20,7 @@ const SOLD = ITEMS.length, SHUT = SOLD + 1, CELLS = SHUT + 1, TAG = { w: 0.38, h
 let look: { shape: BufferGeometry; paint: ReturnType<typeof clay> } | undefined;
 function labels() {
   if (look) return look;
-  const cv = document.createElement('canvas'), g = cv.getContext('2d')!, W = 90, H = 120, face = '"Cherry Bomb One", "Arial Rounded MT Bold", sans-serif'; cv.width = W * CELLS; cv.height = H;
+  const cv = document.createElement('canvas'), g = cv.getContext('2d')!, W = 90, H = 120, face = '"Lilita One", "Arial Rounded MT Bold", sans-serif'; cv.width = W * CELLS; cv.height = H;
   const map = new CanvasTexture(cv); map.colorSpace = SRGBColorSpace; map.anisotropy = 8;
   const gem = (x: number, y: number, r: number) => { g.fillStyle = '#e8285f'; g.beginPath(); for (const [a, b] of [[-1, -0.25], [-0.58, -0.75], [0.58, -0.75], [1, -0.25], [0, 0.9]]) g.lineTo(x + a * r, y + b * r); g.fill(); g.fillStyle = '#ff9db8'; g.beginPath(); for (const [a, b] of [[-0.75, -0.28], [-0.45, -0.6], [-0.05, -0.6], [-0.3, -0.28]]) g.lineTo(x + a * r, y + b * r); g.fill(); };
   const draw = () => {
@@ -36,7 +36,7 @@ function labels() {
     }
     map.needsUpdate = true;
   };
-  draw(); if (!document.fonts.check('40px "Cherry Bomb One"')) void document.fonts.load('40px "Cherry Bomb One"').then(draw, () => {});
+  draw(); if (!document.fonts.check('40px "Lilita One"')) void document.fonts.load('40px "Lilita One"').then(draw, () => {});
   // Label met een dikke rand aan een touwtje; het nulpunt is de spijker.
   const { w, h } = TAG, top = -0.09, rim = [[-w / 2, -h], [w / 2, -h], [w / 2, -0.13], [w * 0.24, 0], [-w * 0.24, 0], [-w / 2, -0.13]], pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = [];
   const add = (x: number, y: number, z: number, n: readonly [number, number, number], u: number, v: number) => { pos.push(x, y + top, z); nor.push(...n); uv.push(u, v); return pos.length / 3 - 1; };

@@ -10,9 +10,9 @@ import { BlockDropSim } from '../src/minigames/block-drop/sim';
 import { ColorCrashSim } from '../src/minigames/color-crash/sim';
 import { LuckySpinSim } from '../src/minigames/lucky-spin/sim';
 import { runToEnd, type Sim, type SimConfig } from '../src/minigames/sim';
-import { buildWorldMap } from '../src/world/islandMap';
+import { worldMap } from '../src/world/maps';
 
-const { board } = buildWorldMap();
+const { board } = worldMap('kokos');
 const SIMS: Record<GameId, new (c: SimConfig) => Sim> = { 'color-crash': ColorCrashSim, 'balance-panic': BalancePanicSim, 'balloon-panic': BalloonPanicSim, 'block-drop': BlockDropSim, 'lucky-spin': LuckySpinSim };
 
 describe('hele race met de echte minigames', () => {

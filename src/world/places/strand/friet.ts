@@ -20,7 +20,7 @@ function zak(j: Joiner) {
 /** Frietkraam: de krab bakt voor drie, maar één zeehond eet met iedereen mee. */
 export function friet(kit: Kit) {
   const X = -31.5, Z = 31.1, y = 1.44, p = kit.place(X, Z, 6, { y: y + 2 }), d = new Decor(p), round = new Round(10.4, 1), { big, small, lit } = d;
-  d.letters(512, { naam: { w: 512, h: 190, draw: (g, w, h) => { let px = h * 0.98; g.font = `${px}px "Cherry Bomb One", "Arial Rounded MT Bold", sans-serif`; px *= Math.min(1, w * 0.96 / g.measureText('FRIET').width); g.font = `${px}px "Cherry Bomb One", "Arial Rounded MT Bold", sans-serif`; g.fillStyle = '#ef4a3c'; g.fillRect(-w / 2, -h / 2, w, h); g.fillStyle = '#fffaf0'; g.fillText('FRIET', 0, h * 0.03); } } });
+  d.letters(512, { naam: { w: 512, h: 190, draw: (g, w, h) => { let px = h * 0.98; g.font = `${px}px "Lilita One", "Arial Rounded MT Bold", sans-serif`; px *= Math.min(1, w * 0.96 / g.measureText('FRIET').width); g.font = `${px}px "Lilita One", "Arial Rounded MT Bold", sans-serif`; g.fillStyle = '#ef4a3c'; g.fillRect(-w / 2, -h / 2, w, h); g.fillStyle = '#fffaf0'; g.fillText('FRIET', 0, h * 0.03); } } });
 
   deck(big, { x: X, y, z: Z }, 5.4, 3, 2.7);
   big.at({ x: X - 0.1, y, z: Z - 0.72, rz: 0.02 }, () => zak(big)); d.text('naam', rounded(2.5, 0.86, 0.1), [{ x: X - 0.1, y, z: Z - 0.72, rz: 0.02 }, { y: 1.62, z: 0.795, rx: 0.09 }]);

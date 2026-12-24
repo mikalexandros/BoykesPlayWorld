@@ -133,7 +133,7 @@ export function board(j: Joiner, f: Fit, w: number, h: number, hex = BLUE, thick
 export const enamel = (text: string, bg: string, fg = '#fffaf0', rim = fg) => (g: CanvasRenderingContext2D, w: number, h: number) => {
   g.fillStyle = bg; g.fillRect(-w / 2, -h / 2, w, h);
   g.strokeStyle = rim; g.lineWidth = Math.max(3, h * 0.03); g.beginPath(); g.roundRect(-w / 2 + h * 0.06, -h / 2 + h * 0.06, w - h * 0.12, h - h * 0.12, h * 0.12); g.stroke();
-  const lines = text.split('\n'), face = '"Cherry Bomb One", "Arial Rounded MT Bold", sans-serif', row = h * 0.8 / lines.length; let px = row * 0.92;
+  const lines = text.split('\n'), face = '"Lilita One", "Arial Rounded MT Bold", sans-serif', row = h * 0.8 / lines.length; let px = row * 0.92;
   g.font = `${px}px ${face}`; px *= Math.min(1, (w - h * 0.42) / Math.max(...lines.map((l) => g.measureText(l).width))); g.font = `${px}px ${face}`;
   g.fillStyle = fg; lines.forEach((l, i) => g.fillText(l, 0, (i - (lines.length - 1) / 2) * row + px * 0.03));
 };

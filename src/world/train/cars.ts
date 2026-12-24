@@ -23,7 +23,7 @@ export class Car {
 
 export const SHEET = {
   name: { x: 0, y: 0, w: 640, h: 160, draw: enamel('Zeetrein', '#1789e6') },
-  one: { x: 640, y: 0, w: 192, h: 192, draw: (g, w) => { g.fillStyle = '#ffc61a'; g.fillRect(-w / 2, -w / 2, w, w); g.fillStyle = '#26386b'; g.font = `${w * 0.82}px "Cherry Bomb One", "Arial Rounded MT Bold", sans-serif`; g.fillText('1', 0, w * 0.05); } },
+  one: { x: 640, y: 0, w: 192, h: 192, draw: (g, w) => { g.fillStyle = '#ffc61a'; g.fillRect(-w / 2, -w / 2, w, w); g.fillStyle = '#26386b'; g.font = `${w * 0.82}px "Lilita One", "Arial Rounded MT Bold", sans-serif`; g.fillText('1', 0, w * 0.05); } },
   first: { x: 0, y: 160, w: 512, h: 128, draw: enamel('eerste klas', '#26386b', '#ffc61a') },
   feast: { x: 0, y: 288, w: 640, h: 128, draw: enamel('naar het feest', '#ef3e36') },
   bags: { x: 0, y: 416, w: 512, h: 128, draw: enamel('bagage', '#26386b') },

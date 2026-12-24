@@ -62,7 +62,7 @@ const MEDALS = [[3, '#ffc61a', '#1d2b53'], [2, '#1789e6', '#fffaf0'], [1, '#2fb4
 const medals = () => new Map(MEDALS.map(([n, back, front]) => {
   const cv = document.createElement('canvas'), g = cv.getContext('2d')!, disc = (r: number, c: string) => { g.beginPath(); g.arc(128, 128, r, 0, TAU); g.fillStyle = c; g.fill(); };
   cv.width = cv.height = 256; disc(126, '#1d2b53'); disc(116, '#fffaf0'); disc(99, back);
-  g.font = '400 136px "Cherry Bomb One", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = front; g.fillText(n > 0 ? `+${n}` : `\u2212${-n}`, 126, 134);
+  g.font = '400 136px "Lilita One", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = front; g.fillText(n > 0 ? `+${n}` : `\u2212${-n}`, 126, 134);
   const map = new CanvasTexture(cv); map.colorSpace = SRGBColorSpace; map.anisotropy = 4;
   return [n as number, new SpriteMaterial({ map, depthTest: false, depthWrite: false, fog: false })] as const;
 }));

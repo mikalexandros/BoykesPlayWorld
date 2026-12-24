@@ -34,7 +34,7 @@ const SAME = 48;
 const OLD = 1 / STEP;
 
 /** Wijziging in de invoer van een speler, met een oplopend nummer. */
-type Change = [n: number, tick: number, x: number, y: number, buttons: number];
+type Change = [n: number, tick: number, x: number, y: number, buttons: number, yaw: number, pitch: number];
 /** Alle invoer vanaf tijdstap `from`; wat daarvoor gebeurde is al verstuurd. */
 interface FromGuest { from: number; c: Change[] }
 interface FromHost { n: number; s: Record<string, unknown>; e: [number, SimEvent][]; /** Per seat: de laatste wijziging die verwerkt is, en hoe ruim de invoer op tijd was. */ a: number[]; m: (number | null)[]; end: boolean }
@@ -43,7 +43,7 @@ interface FromHost { n: number; s: Record<string, unknown>; e: [number, SimEvent
 const moving = (sim: Sim) => sim.movers().map(({ id, at, keys, leap }) => ({ id, keys, leap, at: at as Record<string, number> }));
 const buttons = (i: PlayerInput) => +i.a + 2 * +i.b;
 /** De host en de gast rekenen met precies dezelfde getallen; `x` en `y` zijn samen nooit langer dan 1. */
-const toInput = ([, , x, y, b]: Change): PlayerInput => { const d = Math.max(1, Math.hypot(x, y)); return { x: x / d, y: y / d, a: !!(b & 1), b: !!(b & 2) }; };
+const toInput = ([, , x, y, b, yaw, pitch]: Change): PlayerInput => { const d = Math.max(1, Math.hypot(x, y)); return { x: x / d, y: y / d, a: !!(b & 1), b: !!(b & 2), yaw, pitch: clamp(pitch, -1.5, 1.5) }; };
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /** Wijzigingen in de invoer van één speler. Wat iets te laat komt telt alsnog, één wijziging per tijdstap, zodat een korte druk niet verdwijnt. */
@@ -107,7 +107,7 @@ export class HostPlay implements Play {
   private receive({ key, player, data }: SyncMessage) {
     const { net, sim } = this, f = this.feeds.get(net!.players.indexOf(player)), { from, c } = (data ?? {}) as FromGuest;
     if (key !== net!.key || !f || !Number.isFinite(from) || !Array.isArray(c)) return;
-    f.feed.push(c.filter((v) => Array.isArray(v) && v.length === 5 && v.every(Number.isFinite))); f.heard = sim.ticks; f.margin = Math.min(f.margin ?? Infinity, from - sim.ticks);
+    f.feed.push(c.filter((v) => Array.isArray(v) && v.length === 7 && v.every(Number.isFinite))); f.heard = sim.ticks; f.margin = Math.min(f.margin ?? Infinity, from - sim.ticks);
   }
 }
 
@@ -169,7 +169,7 @@ export class GuestPlay implements Play {
   private acc = 0; private time = 0; private wait = 0; private urgent = false;
   /** Eigen plek, of -1 voor wie alleen kijkt. */
   private seat: number;
-  private last: Change = [0, 0, 0, 0, 0]; private mine: Change[] = []; private post: Change[] = []; private sent = 0;
+  private last: Change = [0, 0, 0, 0, 0, 0, 0]; private mine: Change[] = []; private post: Change[] = []; private sent = 0;
   /** Tot hier mag hij vooruit rekenen; zonder stand van de host dus nog helemaal niet. */
   private limit = 0;
   private inbox: FromHost[] = []; private pace: Pace; private once = new Once();
@@ -195,7 +195,7 @@ export class GuestPlay implements Play {
     // Staat het beeld stil, dan telt er ook geen invoer.
     if (sim.ticks >= end) return out;
     if (seat >= 0) {
-      const { last } = this, c: Change = [last[0] + 1, sim.ticks + 1, Math.round(now.x * 50) / 50, Math.round(now.y * 50) / 50, buttons(now)];
+      const { last } = this, c: Change = [last[0] + 1, sim.ticks + 1, Math.round(now.x * 50) / 50, Math.round(now.y * 50) / 50, buttons(now), Math.round((now.yaw ?? 0) * 1000) / 1000, Math.round((now.pitch ?? 0) * 1000) / 1000];
       if (c.some((v, i) => i > 1 && v !== last[i])) { this.urgent ||= c[4] !== last[4]; this.last = c; this.mine.push(c); this.post.push(c); }
     }
     while (sim.ticks < end && !sim.done) this.step(toInput(this.last), out);

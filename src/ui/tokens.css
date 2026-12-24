@@ -1,0 +1,14 @@
+/*
+ * Eén stijl voor het hele spel. Schermen, HUD en minigames gebruiken deze namen en verzinnen geen eigen kleuren.
+ * Regel: één scherm heeft een rustige ondergrond, inkt voor tekst en één accent. Kleur komt van de personages en het decor, niet van de knoppen.
+ */
+:root {
+  --cream: #fffaf1; --paper: #fbf7f0; --sand: #ead9bc; --line: #e6dccb;
+  --ink: #22304a; --ink-soft: #5d6880;
+  --sea: #2e9ca6; --sea-deep: #1f7680; --sea-pale: #d5ecea;
+  --coral: #f26b4e; --coral-deep: #c94f35;
+  --sun: #f4b942;
+  --display: 'Lilita One', 'Arial Rounded MT Bold', sans-serif; --text: 'Nunito Variable', system-ui, sans-serif;
+  --round: 16px; --round-l: 24px;
+  --lift: 0 2px 0 rgb(34 48 74 / .08), 0 10px 28px rgb(34 48 74 / .14);
+}

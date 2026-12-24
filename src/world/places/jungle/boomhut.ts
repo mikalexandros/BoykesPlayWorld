@@ -84,7 +84,7 @@ const TOUR = 20, LIFT = TOUR / 2, BOARD = 11, DOWN = V(22.9, 0, 17.55), LEFT = 2
  */
 export function boomhut(kit: Kit) {
   const ground = (x: number, z: number) => kit.terrain.height(x, z), p = kit.place(23, 17, 13, { y: 11 }), d = new Decor(p, 74), round = new Round(TOUR, 5.4), { big, small, lit } = d;
-  d.letters(256, { lift: { w: 256, h: 112, draw: (g, w, h) => { enamel('', '#ff8a1f', '#fffaf0')(g, w, h); for (const [text, px, y] of [['LIFT', 58, -0.13], ['max. 1 slak', 31, 0.27]] as const) { g.font = `${px}px "Cherry Bomb One", "Arial Rounded MT Bold", sans-serif`; g.fillText(text, 0, h * y); } } } });
+  d.letters(256, { lift: { w: 256, h: 112, draw: (g, w, h) => { enamel('', '#ff8a1f', '#fffaf0')(g, w, h); for (const [text, px, y] of [['LIFT', 58, -0.13], ['max. 1 slak', 31, 0.27]] as const) { g.font = `${px}px "Lilita One", "Arial Rounded MT Bold", sans-serif`; g.fillText(text, 0, h * y); } } } });
 
   const foliage = new Mesh(kroon(big), FLORA_SOLID); foliage.castShadow = foliage.receiveShadow = true; p.add(foliage);
   stam(big, ground, [[6.6, V(17.6, 9.35, 14.4), 0.62], [6.4, V(31.4, 9.05, 15.2), 0.56], [11, V(28.4, 12.35, 15.9), 0.34], [12.6, V(21.4, 15.1, 17.4), 0.36]]);

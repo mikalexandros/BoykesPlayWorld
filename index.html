@@ -10,7 +10,7 @@
     <style>
       @property --gat { syntax: '<length>'; inherits: false; initial-value: 0px; }
       html { background: #1789e6; }
-      #loader { --m: min(1.5vw, 2.2vh); position: fixed; inset: 0; z-index: 20; overflow: hidden; background: #1789e6; color: #fff; text-align: center; font: 400 max(18px, calc(var(--m) * 1.7))/1.25 'Cherry Bomb One', 'Arial Rounded MT Bold', sans-serif; user-select: none; }
+      #loader { --m: min(1.5vw, 2.2vh); position: fixed; inset: 0; z-index: 20; overflow: hidden; background: #1789e6; color: #fff; text-align: center; font: 400 max(18px, calc(var(--m) * 1.7))/1.25 'Lilita One', 'Arial Rounded MT Bold', sans-serif; user-select: none; }
       #loader .woord { position: absolute; left: 50%; top: 40%; width: calc(var(--m) * 40); translate: -50% -50%; overflow: visible; }
       #loader .zee { position: absolute; inset: 68% 0 -2px; }
       #loader .zee > svg { position: absolute; left: 0; bottom: 100%; width: 100%; height: calc(var(--m) * 1.4); margin-bottom: -1px; }
@@ -22,7 +22,7 @@
       #loader .rit i { position: absolute; left: calc(var(--m) * 11.6); bottom: calc(var(--m) * 5); width: calc(var(--m) * 1.7); aspect-ratio: 1; border-radius: 50%; background: #fff; opacity: 0; animation: ld-pof 1.26s infinite cubic-bezier(.2, .6, .4, 1); }
       #loader .rit i:nth-of-type(2) { animation-delay: -.42s; } #loader .rit i:nth-of-type(3) { animation-delay: -.84s; }
       #loader p { position: absolute; left: 50%; top: 84%; width: min(24em, 88vw); margin: 0; translate: -50% -50%; text-wrap: balance; }
-      #loader.failed p { top: 86%; font: 600 17px/1.4 'Grandstander Variable', sans-serif; } #loader.failed .rit * { animation: none; } #loader.failed .rit i { display: none; }
+      #loader.failed p { top: 86%; font: 600 17px/1.4 'Nunito Variable', sans-serif; } #loader.failed .rit * { animation: none; } #loader.failed .rit i { display: none; }
       /* Eerst springt alles weg, dan gaat het gat open met een witte rand */
       #loader.open { pointer-events: none; background: radial-gradient(circle at 50% 50%, #0000 calc(var(--gat) - .5px), #fff var(--gat) calc(var(--gat) + 1.6vmin), #1789e6 calc(var(--gat) + 1.6vmin + .5px)); animation: ld-open .62s .17s both cubic-bezier(.6, 0, .75, .6); }
       #loader.open .woord { animation: ld-weg .17s both ease-in; } #loader.open .zee, #loader.open p { transition: transform .17s ease-in; transform: translateY(70vh); }

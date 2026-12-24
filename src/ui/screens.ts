@@ -1,7 +1,6 @@
 import { ROSTER, characterById } from '../characters/roster';
 import { changeSettings, reducedMotion, settings, type Quality } from '../core/settings';
 import { audio } from '../core/audio';
-import type { Board } from '../game/board';
 import type { RaceRules } from '../net/link';
 import { Room, ROOM_ERRORS } from '../net/room';
 import { cleanCode } from '../net/wire';
@@ -59,7 +58,7 @@ export function menuScreen(go: Go) {
 const errorText = (e: unknown) => (typeof e === 'string' && e in ROOM_ERRORS ? ROOM_ERRORS[e as keyof typeof ROOM_ERRORS] : ROOM_ERRORS['geen-verbinding']);
 
 /** Aan het loket: een nieuwe kamer of meedoen met een code. `invite` is een code uit een gedeelde link; die verbindt meteen. */
-export function onlineScreen(go: Go, board: Board, enter: (r: Room) => void, invite: string) {
+export function onlineScreen(go: Go, enter: (r: Room) => void, invite: string) {
   const note = h('p', { class: 'note', role: 'status' });
   const code = h('input', { type: 'text', class: 'code', maxlength: 4, placeholder: 'ABCD', 'aria-label': 'Kamercode', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', value: invite });
   // Het veld zelf is doorzichtig; de vier vakjes eronder tonen wat erin staat.
@@ -84,7 +83,7 @@ export function onlineScreen(go: Go, board: Board, enter: (r: Room) => void, inv
     h('div', { class: 'loket' }, sign('blauw', h('h2', {}, 'Samen online')),
       h('label', { class: 'koffer' }, h('span', {}, 'Jouw naam'), name),
       h('div', { class: 'ways' },
-        ticket('rood make', [h('header', {}, h('strong', {}, 'Nieuwe kamer')), h('p', {}, 'Je krijgt een code om te delen. Lege plekken worden bots.'), stamp()], [withIcon(button('Maak een kamer', () => void attempt('Kamer openen…', () => Room.create(board)), 'primary', { 'data-focus': true }), 'plus')]),
+        ticket('rood make', [h('header', {}, h('strong', {}, 'Nieuwe kamer')), h('p', {}, 'Je krijgt een code om te delen. Lege plekken worden bots.'), stamp()], [withIcon(button('Maak een kamer', () => void attempt('Kamer openen…', () => Room.create()), 'primary', { 'data-focus': true }), 'plus')]),
         ticket('groen join', [h('header', {}, h('strong', {}, 'Meedoen')), h('div', { class: 'codebox' }, code, h('div', { class: 'tiles', 'aria-hidden': 'true' }, ...tiles))], [withIcon(button('Ga naar binnen', join, 'primary'), 'enter')])),
       note),
     h('div', { class: 'voet' }, backButton('Terug', () => { gone = true; go('menu'); })));

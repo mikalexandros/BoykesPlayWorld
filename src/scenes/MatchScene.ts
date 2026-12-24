@@ -1,4 +1,4 @@
-import { Box2, Box3, Color, Euler, Group, MathUtils, Mesh, Quaternion, SphereGeometry, TorusGeometry, Vector2, Vector3 } from 'three';
+import { Color, Euler, Group, Mesh, Quaternion, SphereGeometry, TorusGeometry, Vector3 } from 'three';
 import { Actor } from '../characters/Actor';
 import { characterById } from '../characters/roster';
 import { bud, paint, sweep, TAU } from './shapes';
@@ -9,11 +9,10 @@ import { reducedMotion, settings } from '../core/settings';
 import { ease, Timeline } from '../core/tween';
 import { botCommand } from '../game/ai';
 import type { Region } from '../game/board';
-import { BAG, gemCount, GIFT, itemInfo, LOOT, ROCKET, START_GEMS, type ItemId } from '../game/items';
+import { BAG, gemCount, GIFT, itemInfo, LOOT, START_GEMS, type ItemId } from '../game/items';
 import { Match, type Command, type GameEvent } from '../game/match';
-import { isBig, type GameId, type MiniResult, type MinigameSetup, type Outcome, type Prize } from '../game/minigame-rules';
-import { simulateMini } from '../game/minigames';
-import { TREASURE, WHEEL } from '../game/wheel';
+import type { MiniResult, MinigameSetup, Outcome } from '../game/minigame-rules';
+import { TREASURE } from '../game/wheel';
 import { CATALOG, preloadGames } from '../minigames/catalog';
 import type { Flow } from '../minigames/flow';
 import { openGame } from '../minigames/open';
@@ -27,10 +26,8 @@ import { gloss, MAT, shared } from '../world/materials';
 import { PAL } from '../world/palette';
 import type { Shop } from '../world/shops';
 import type { World } from '../world/World';
-import { Dice } from './Dice';
 import { ItemShow } from './ItemShow';
 import { MinigameTiles } from './MinigameTiles';
-import type { MiniScene } from './MiniScene';
 import { Particles, SHAPE, SoftSprites } from './Particles';
 import { awardLine, standings, steps } from './story';
 import { Wheel } from './Wheel';
@@ -62,11 +59,8 @@ let pointers: ReturnType<typeof pointer>[] | undefined;
 /** Eén keer modelleren, daarna hergebruiken in elke wedstrijd. */
 const routePointers = () => (pointers ??= [pointer(0xf0622a, 0xffa050), pointer(0x0c8488, 0x46d6c4)]);
 
-/** Tekst en kleur bij elk soort vak op het rad. */
-const SPUN = { back: ['Achteruit! Gooi de dobbelsteen', '#ff8fb3'], double: ['Dubbel! Gooi twee dobbelstenen', '#ffc94d'], duel: ['Duel om een schatschelp!', '#c59bf5'], party: ['Iedereen speelt! Wint {} een schat?', '#4cc9c0'] } as const;
-
 /** Uitslag voor een minigame die niet wil laden: het lot beslist. */
-const lot = ({ players, seed }: MinigameSetup): MiniResult => ({ seats: players.map((_, i) => ({ score: (seed >>> (i * 7)) % 1000, tie: 0 })), success: seed % 2 === 0 });
+const lot = ({ players, seed }: MinigameSetup): MiniResult => ({ seats: players.map((_, i) => ({ score: (seed >>> (i * 7)) % 1000, tie: 0 })) });
 
 /** Speelt een wedstrijd af: haalt commando's uit de `Link`, geeft ze aan `Match` en zet de events om in beeld en geluid. */
 export class MatchScene {
@@ -75,19 +69,19 @@ export class MatchScene {
   private match: Match;
   private actors: Actor[];
   private group = new Group();
-  private dice = [new Dice(), new Dice()]; private wheel = new Wheel();
-  private spots: MinigameTiles; /** De minigame die nu bezig is; `mini` is dezelfde zolang die in de wereld zelf speelt. */ private big: Flow | null = null; private mini: MiniScene | null = null; private rounds = 0;
+  private wheel: Wheel;
+  private spots: MinigameTiles; /** De minigame die nu bezig is. */ private big: Flow | null = null; private rounds = 0;
   private fx = new Particles();
   private arrows: Group[]; private auras: SoftSprites; private ground = 0; private glow = 0;
-  private overview = false; private pan = new Vector3(-6, 0, -14); /** Hoogte van de kaartcamera; 1 laat het hele eiland zien. */ private span = 1; private drag: { x: number; y: number } | null = null;
+  private overview = false; private pan = new Vector3(-6, 0, -14); private drag: { x: number; y: number } | null = null;
   private counting: number | null = null;
   private alive = true;
   private choosing = false;
   private intro = true;
   private ended = false;
   private tmp = new Vector3();
-  /** Camera dichterbij (< 1) of verder weg (> 1), hoeveel lager iemand in beeld staat, en het midden van een groep die samen beweegt. */
-  private zoom = 1; private drop = 0; private crowd: Vector3 | null = null;
+  /** Camera dichterbij (< 1) of verder weg (> 1), hoeveel lager iemand in beeld staat. */
+  private zoom = 1; private drop = 0;
   /** Afstand tot de finish zoals die in beeld is. De regels zijn al klaar voordat iemand een stap zet; zo loopt de stand per stap mee. */
   private shown: number[]; private goals: (Vector3 | null)[];
   private readonly offs: (() => void)[] = [];
@@ -106,7 +100,7 @@ export class MatchScene {
     this.shown = seats.map(() => this.match.dist[board.start]); this.goals = seats.map(() => null); this.auras = new SoftSprites(GOAL + seats.length);
     this.arrows = routePointers().map(([glass, gold]) => { const g = new Group(); g.add(new Mesh(glass, SEAGLASS), new Mesh(gold, MAT.gold)); g.children.forEach((m) => { m.castShadow = true; }); g.visible = false; return g; });
     ROUTE_COLORS.forEach((c, i) => this.auras.tint(ROUTE + i, c));
-    for (const d of this.dice) d.onSettle = () => this.fx.reveal(this.tmp.copy(d.position).sub(this.engine.camera.position).setLength(1.7).add(d.position));
+    this.wheel = new Wheel(this.match.wheel);
     this.wheel.onTick = (force) => audio.play('tick', force);
     engine.camera.add(this.wheel); this.wheel.layout(engine.camera);
     const fit = () => this.wheel.layout(engine.camera);
@@ -117,7 +111,7 @@ export class MatchScene {
     this.actors.forEach((a, i) => { a.position.copy(this.slot(i)); a.rotation.y = 1.2; });
     world.gems.heroes = this.actors;
     this.spots = new MinigameTiles(this.match.state.spots, board.tiles, world.map.positions, reducedMotion());
-    this.group.add(...this.actors, ...this.dice, this.auras, this.fx, this.spots, ...this.arrows);
+    this.group.add(...this.actors, this.auras, this.fx, this.spots, ...this.arrows);
     world.scene.add(this.group);
     this.hud = new Hud(this.actors.map((a, i) => ({ def: a.def, name: seats[i].name, human: seats[i].human })), portraits, icons, { map: () => this.toggleMap(), leave: () => this.exit(false) });
     this.items = new ItemShow({ engine, tl: this.tl, world, actors: this.actors, hud: this.hud, fx: this.fx, group: this.group, wheel: this.wheel, name: (i) => this.name(i), seat: (i) => this.slot(i), spot: (i, to) => this.spot(i, to), reach: (i, to) => this.reach(i, to, this.active), pay: (...purse) => this.pay(...purse), shoot: this.shoot });
@@ -158,12 +152,12 @@ export class MatchScene {
 
   private pose = (): Pose => {
     const f = this.engine.fit;
-    if (this.overview) return { pos: new Vector3(this.pan.x, 158 * f * this.span, this.pan.z + 92 * f * this.span), look: this.pan.clone() };
+    if (this.overview) return { pos: new Vector3(this.pan.x, 158 * f, this.pan.z + 92 * f), look: this.pan.clone() };
     if (this.shot) return this.shot();
     if (this.shop) return this.shop.view(f);
-    const a = this.crowd ?? this.actors[this.watched ?? this.active].position, ahead = this.world.map.board.tiles[this.match.state.players[this.active].tile].next[0];
+    const a = this.actors[this.watched ?? this.active].position, ahead = this.world.map.board.tiles[this.match.state.players[this.active].tile].next[0];
     // Het rad hangt op brede schermen rechts in beeld; wie aan de beurt is staat er dan links naast.
-    const lead = this.wheel.visible && this.engine.camera.aspect >= 1.15 ? new Vector3(3, 0, 0) : ahead === undefined || this.crowd ? new Vector3() : this.world.tilePos(ahead).sub(a).setY(0).clampLength(0, 1.8);
+    const lead = this.wheel.visible && this.engine.camera.aspect >= 1.15 ? new Vector3(3, 0, 0) : ahead === undefined ? new Vector3() : this.world.tilePos(ahead).sub(a).setY(0).clampLength(0, 1.8);
     // Bij een routekeuze zoomt de camera uit en schuift het personage omhoog, vrij van de keuzekaarten.
     const c = this.choosing ? 1 : 0, look = a.clone().add(lead.multiplyScalar(1 - c)).add(new Vector3(0, 0.9, -1.2 + c * 4 - this.drop));
     return { pos: look.clone().add(new Vector3(0, (11.5 + c * 4.5) * f * this.zoom, (16.5 + c * 3) * f * this.zoom)), look };
@@ -179,7 +173,7 @@ export class MatchScene {
 
   private toggleMap() {
     if (this.intro || this.ended) return;
-    this.overview = !this.overview; this.span = 1;
+    this.overview = !this.overview;
     if (this.overview) this.pan.set(this.actors[this.active].position.x * (this.engine.camera.aspect < 1.15 ? 0.75 : 0.35), 0, clamp(this.actors[this.active].position.z, -40, 20) * 0.3 - 8);
     this.world.setOverview(this.overview);
     this.hud.setMap(this.overview); this.wheel.cover(this.overview);
@@ -254,7 +248,7 @@ export class MatchScene {
   private seatLost(player: number) {
     this.hud.becomeBot(player); audio.play('leave');
     this.hud.say(`${this.name(player)} is weg. Een bot speelt verder.`);
-    this.mini?.seatLost(player); this.big?.seatLost(player);
+    this.big?.seatLost(player);
     if (this.link.owns(player) && player === this.match.state.current && this.match.state.phase !== 'minigame') this.takeOver?.();
   }
 
@@ -262,12 +256,11 @@ export class MatchScene {
   private prepare() {
     const { state } = this.match, me = state.current;
     if (state.phase === 'choose') this.showRoutes();
-    if (state.phase === 'dice') void this.showDice(state.dice === 'back' ? 1 : 2);
     if (state.phase === 'treasure' && !(this.link.owns(me) && this.link.human(me))) void this.hud.waitShell(`${this.name(me)} kiest een schatschelp`, false);
   }
 
   private async bot(): Promise<Command> {
-    await this.tl.wait({ spin: 0.6, dice: 0.7, choose: 0.9, opponent: 1.1, treasure: 1.4, shop: 1.3, minigame: 0, over: 0 }[this.match.state.phase]);
+    await this.tl.wait({ spin: 0.6, choose: 0.9, treasure: 1.4, shop: 1.3, minigame: 0, over: 0 }[this.match.state.phase]);
     return botCommand(this.match, Math.random);
   }
 
@@ -289,10 +282,8 @@ export class MatchScene {
         const { special, name, hello } = this.shop!.def, { gems, bag } = state.players[player], item = await hud.waitShop({ name, special, stock: state.stock, gems, bag, hello: this.guests.has(player) ? hello : 'Kies maar uit! Gebruiken doe je straks, vlak voor je draait.' });
         return item ? { type: 'buy', player, item } : { type: 'leave', player };
       }
-      case 'dice': await hud.waitPress(state.dice === 'back' ? 'Gooi achteruit!' : 'Gooi er twee!'); return { type: 'roll', player };
       case 'choose': return { type: 'choose', player, to: await hud.waitRoute(this.routes, state.remaining) };
-      case 'opponent': return { type: 'challenge', player, opponent: await hud.waitOpponent(this.actors.flatMap((_, i) => (i === player ? [] : [this.contender(i)]))) };
-      case 'treasure': return { type: 'open', player, shell: await hud.waitShell(`Kies een schelp: ${TREASURE[state.mini!.prize as Exclude<Prize, 'steps'>].join(', ').replace(/, (\d+)$/, ' of $1')} stappen`, true) };
+      case 'treasure': return { type: 'open', player, shell: await hud.waitShell(`Kies een schelp: ${TREASURE.join(', ').replace(/, (\d+)$/, ' of $1')} stappen`, true) };
       default: throw new Error(`Niets te vragen in fase '${state.phase}'`);
     }
   }
@@ -305,11 +296,6 @@ export class MatchScene {
     return { player: i, def: this.actors[i].def, name: this.name(i), note: notes.join(' · '), loot: item === 'meeuw' ? q.bag : undefined };
   }
 
-  private showDice(count: number) {
-    const at = this.actors[this.active].position;
-    return Promise.all(this.dice.slice(0, count).map((d, i) => d.appear(this.tl, at.clone().add(new Vector3(0.25 + (count > 1 ? (i - 0.5) * 2.3 : 0), 4.3, 0.55)))));
-  }
-
   /** Speelt events op volgorde af. */
   private async play(events: GameEvent[]): Promise<void> {
     const { tl } = this;
@@ -318,37 +304,12 @@ export class MatchScene {
       const actor = this.actors[e.player];
       switch (e.type) {
         case 'spun': {
-          const slot = WHEEL[e.slot], [text, color] = slot.kind === 'steps' ? [`${steps(slot.steps)} vooruit`, actor.def.color] : SPUN[slot.kind];
           audio.play('whoosh');
           await this.wheel.spin(tl, e.slot);
-          audio.play('land'); this.hud.say(text.replace('{}', this.name(e.player)), color, 2200);
-          // Wat er op het spel staat, moet je even kunnen lezen.
-          await tl.wait(slot.kind === 'duel' || slot.kind === 'party' ? 1 : 0.55);
+          audio.play('land'); this.hud.say(`${steps(e.steps)} vooruit`, actor.def.color, 2200);
+          await tl.wait(0.55);
           await this.wheel.hide(tl);
-          actor.mood = slot.kind === 'back' || slot.kind === 'double' ? 'ready' : 'idle';
-          if (slot.kind === 'steps') this.counting = slot.steps;
-          break;
-        }
-        case 'rolled': {
-          actor.mood = 'idle';
-          // De dobbelstenen worden geraakt op het hoogste punt van de sprong.
-          const used = this.dice.slice(0, e.dice.length), leap = actor.leap(tl, { height: 1.2, crouch: 0.2, air: 0.52 });
-          await tl.wait(0.46);
-          audio.play('hit'); used.forEach((d) => this.fx.hit(d.position));
-          const reveal = Promise.all(used.map((d, i) => d.reveal(tl, e.dice[i])));
-          await leap; this.land(actor.position);
-          await reveal;
-          const sum = e.dice.reduce((a, b) => a + b);
-          if (e.dice.length > 1) this.hud.say(`${e.dice.join(' + ')} = ${steps(sum)} vooruit`, '#ffc94d', 1400);
-          this.counting = sum;
-          break;
-        }
-        case 'back': {
-          this.hud.say(e.path.length ? `${steps(e.path.length)} achteruit` : 'Je staat al bij de start', '#ff8fb3', 1400);
-          actor.mood = 'slip'; audio.play('slip');
-          await tl.wait(0.3);
-          for (const [i, to] of e.path.entries()) { await this.slide(e.player, to); this.reach(e.player, to); this.counting = e.path.length - 1 - i || null; audio.play('hop', 5 - i % 6); }
-          this.counting = null; actor.mood = 'sad'; await tl.wait(0.7); actor.mood = 'idle';
+          actor.mood = 'idle'; this.counting = e.steps;
           break;
         }
         case 'minigame':
@@ -391,7 +352,7 @@ export class MatchScene {
           actor.mood = 'idle';
           break;
         }
-        case 'used': this.pay(e.player, 0, null, e.item); if (e.item !== 'slinger') void this.wheel.hide(tl); await this.items.play(e); this.counting = e.item === 'raket' ? ROCKET : null; break;
+        case 'used': this.pay(e.player, 0, null, e.item); if (e.item !== 'slinger') void this.wheel.hide(tl); await this.items.play(e); this.counting = e.item === 'raket' ? this.match.reach : null; break;
         case 'chased': case 'robbed': await this.items.play(e); break;
         case 'swapped': await this.items.play(e); for (const i of [e.player, e.by]) this.reach(i, this.match.state.players[i].tile, this.active); break;
         case 'stuck': this.counting = null; await this.items.play(e); break;
@@ -519,7 +480,7 @@ export class MatchScene {
     if (crowd.some(Boolean) && !players.some((p) => crowd[p])) {
       // Niemand hoeft te wachten op een spel waar geen mens aan meedoet. In een race met alleen bots valt er juist iets te kijken.
       this.hud.say(`${mode === 'duel' ? `${this.name(players[0])} tegen ${this.name(players[1])}` : 'Ieder voor zich'}: ${CATALOG[game].title}`, '#c59bf5', 2200);
-      const [result] = await Promise.all([isBig(game) ? simulate(setup as MinigameSetup<GameId>).catch((e: unknown) => { console.error(e); return lot(setup); }) : simulateMini(game, players.length, setup.seed, Math.random), tl.wait(1.9)]);
+      const [result] = await Promise.all([simulate(setup, link.config.difficulty).catch((e: unknown) => { console.error(e); return lot(setup); }), tl.wait(1.9)]);
       if (!this.alive) return;
       report(result);
       this.settled = (outcome) => this.announce(setup, outcome);
@@ -532,10 +493,9 @@ export class MatchScene {
     below(true);
     const back = () => { below(false); this.surroundings(Infinity); engine.snap(this.pose()); engine.follow(this.pose, 3); };
     const run = this.big = openGame({
-      engine, world: this.world, setup, link, key, portraits: this.portraits, mount: root.parentElement!, leave: () => this.exit(false),
+      engine, setup, link, difficulty: link.config.difficulty, key, portraits: this.portraits, mount: root.parentElement!, leave: () => this.exit(false),
       players: this.actors.map((a, i) => ({ def: a.def, name: this.name(i), human: link.human(i), local: link.human(i) && link.owns(i) })),
       gems: { icon: this.icons.gem, purses: this.purses.map((p) => p.gems) },
-      stage: (mini) => { this.mini = mini; this.group.visible = !mini; },
     });
     try {
       const result = await run.play();
@@ -569,21 +529,10 @@ export class MatchScene {
     await this.tl.wait(1.2);
   }
 
-  /** Stappen die een minigame oplevert: om de beurt op volgorde van plaats, of met zijn allen tegelijk na samenwerken. */
-  private async awards(list: Bonus[], { placings, success }: Outcome) {
+  /** Stappen die een minigame oplevert: om de beurt op volgorde van plaats. */
+  private async awards(list: Bonus[], { placings }: Outcome) {
     const { tl, engine } = this, { finish } = this.world.map.board;
-    if (success !== null && list.length > 1) {
-      // Staan ze te ver uit elkaar, dan worden ze te klein: dan speelt het op de kaart, met de portretten.
-      const spots = list.flatMap((b) => [this.actors[b.player].position.clone(), ...b.path.map((t) => this.world.tilePos(t))]), most = Math.max(...list.map((b) => b.path.length));
-      const opened = !this.overview && !this.gather(spots);
-      if (opened) { this.crowd = null; this.zoom = 1; this.toggleMap(); this.gather(spots); }
-      this.refresh(-1);
-      await engine.fly(opened ? 0.9 : 0.45 + this.zoom * 0.08, this.pose, 0, tl);
-      this.hud.say(`${success ? 'Samen gelukt' : 'Net niet gelukt'}: ${steps(most)} ${success ? 'vooruit' : 'terug'}`, success ? '#4cc9c0' : '#ff8fb3', 2200, true); audio.play(success ? 'boost' : 'slip');
-      await Promise.all(list.map((b) => this.advance(b, -1)));
-      await tl.wait(0.55);
-      this.crowd = null; this.zoom = 1; if (opened) this.back();
-    } else for (const [i, b] of list.entries()) {
+    for (const [i, b] of list.entries()) {
       this.drop = 1.5; // ruimte voor de medaille, onder de tekst
       const { player, amount, path } = b, actor = this.actors[player], far = actor.position.distanceTo(this.actors[this.active].position), last = path.at(-1) === finish;
       this.active = player; this.ground = actor.position.y; this.auras.tint(ACTIVE, actor.def.color); this.refresh();
@@ -602,25 +551,6 @@ export class MatchScene {
     engine.follow(this.pose, 3);
     // Blij of beteuterd blijven tot de volgende speler klaarstaat.
     void tl.wait(0.8).then(() => { if (!this.ended) this.actors.forEach((a) => { if (a.mood !== 'ready') a.mood = 'idle'; }); });
-  }
-
-  /**
-   * Zet de spelcamera (of de kaartcamera, als die open is) zo dichtbij mogelijk met alle `spots` in beeld, vrij van de spelerskaarten:
-   * die staan links, of boven op een staand scherm. Boven ieders hoofd blijft ruimte voor de medaille. Geeft false als ze daarvoor te ver uit elkaar staan.
-   */
-  private gather(spots: Vector3[]): boolean {
-    const eye = this.engine.camera.clone(), tall = eye.aspect < 1.15, map = this.overview, view = new Box2(new Vector2((tall ? 0 : 480 / innerWidth) - 0.88, -0.85), new Vector2(0.88, 1 - ((tall ? 190 : 66) + (map ? 116 : 0)) * 2 / innerHeight)), want = view.getCenter(new Vector2());
-    const at = new Box3().setFromPoints(spots).getCenter(map ? this.pan : (this.crowd = new Vector3())), [near, far] = map ? [0.3, 1.5] : [0.9, 3.2], seen = new Box2(), c = new Vector2();
-    for (let k = near; k < far; k += near / 9) for (let i = 0; i < 4; i++) {
-      if (map) this.span = k; else this.zoom = k;
-      const { pos, look } = this.pose(), d = pos.distanceTo(look), high = Math.tan(MathUtils.degToRad(eye.fov / 2)) * d;
-      eye.position.copy(pos); eye.lookAt(look); eye.updateMatrixWorld();
-      seen.makeEmpty(); for (const p of spots) for (const up of map ? [0] : [0, 4.5]) { const v = this.tmp.copy(p).setY(p.y + up).project(eye); seen.expandByPoint(c.set(v.x, v.y)); }
-      if (view.containsBox(seen)) return true;
-      // Schuif de groep naar het midden van het vrije deel. De camera kijkt schuin omlaag, dus omhoog in beeld is verder weg over de grond.
-      seen.getCenter(c).sub(want); at.x += c.x * high * eye.aspect; at.z -= c.y * high * d / (pos.y - look.y);
-    }
-    return false;
   }
 
   /** Huppelt vooruit of glijdt terug langs `path`, naar de eigen plek op het laatste vakje. Daar licht zolang een krans op. */
@@ -662,11 +592,8 @@ export class MatchScene {
     if (!this.intro) this.tl.speed = settings.speed;
     // Online loopt het spel door terwijl iemand het menu open heeft.
     if (!this.hud.paused || this.link.online) this.tl.update(dt);
-    if (this.mini) { if (!this.hud.paused || this.link.online) this.mini.update(dt, time); return; }
     for (const a of this.actors) a.update(dt, time);
-    for (const d of this.dice) d.update(dt, this.engine.camera);
     this.items.update(dt, time); this.wheel.update(dt, time); this.fx.update(dt, this.engine.camera); this.spots.update(dt, this.overview, this.engine.camera.position, this.actors, this.arrows);
-    if (this.dice.some((d) => d.visible) && Math.sin(time * 22) > 0.97) audio.play('dice');
     this.arrows.forEach((m, i) => {
       if (!m.visible) return this.auras.hide(ROUTE + i);
       const k = Math.sin(time * 2.6 + i * 1.4);
@@ -705,11 +632,11 @@ export class MatchScene {
 
   dispose() {
     this.alive = false; this.asking++; this.tl.clear(); this.engine.cancelFlight();
-    this.mini?.dispose(); this.mini = null; this.big?.dispose(); this.big = null; this.shop?.clear(); this.link.onSeat = () => {}; this.link.close();
+    this.big?.dispose(); this.big = null; this.shop?.clear(); this.link.onSeat = () => {}; this.link.close();
     this.engine.camera.remove(this.wheel); this.wheel.dispose();
     this.offs.forEach((f) => f());
     if (this.overview) this.world.setOverview(false);
     this.daylight(); this.engine.background = false;
-    this.world.gems.heroes = []; this.world.scene.remove(this.group); this.fx.dispose(); this.items.dispose(); this.auras.dispose(); this.spots.dispose(); this.dice.forEach((d) => d.dispose()); this.actors.forEach((a) => a.dispose()); this.hud.root.remove();
+    this.world.gems.heroes = []; this.world.scene.remove(this.group); this.fx.dispose(); this.items.dispose(); this.auras.dispose(); this.spots.dispose(); this.actors.forEach((a) => a.dispose()); this.hud.root.remove();
   }
 }

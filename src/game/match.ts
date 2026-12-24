@@ -1,9 +1,9 @@
 import { nextRandom } from '../core/rng';
 import { distancesToFinish, type Board } from './board';
-import { BAG, GIFT, itemInfo, ITEMS, LOOT, PINCH, RARE, ROCKET, START_GEMS, STICKY, type ItemId } from './items';
-import { drawGame, drawMinigame, GAMES, isBig, placeMinigames, rankMinigame, validResult, type AnyGame, type GameId, type MiniResult, type MinigameSetup, type Outcome, type Prize } from './minigame-rules';
-import { MINIGAMES } from './minigames/list';
-import { TREASURE, WHEEL } from './wheel';
+import { BAG, GIFT, itemInfo, ITEMS, LOOT, PINCH, RARE, START_GEMS, STICKY, type ItemId } from './items';
+import { LEVELS, type Difficulty } from './difficulty';
+import { drawGame, drawMinigame, GAMES, placeMinigames, rankMinigame, validResult, type GameId, type MiniResult, type MinigameSetup, type Outcome, type Prize } from './minigame-rules';
+import { TREASURE, WHEELS } from './wheel';
 
 export interface PlayerState {
   id: number; tile: number; spins: number;
@@ -22,9 +22,7 @@ export interface PlayerState {
 /** Waar het spel op wacht. */
 export type Phase =
   | 'spin' // aan het rad draaien, of eerst een voorwerp gebruiken
-  | 'dice' // gooien: twee stenen vooruit of één achteruit
   | 'choose' // route kiezen
-  | 'opponent' // tegenstander voor het duel kiezen
   | 'minigame' // uitslag van de minigame
   | 'treasure' // een van de drie schelpen openen
   | 'shop' // iets kopen of de winkel uit
@@ -36,15 +34,13 @@ export interface MatchState {
   phase: Phase;
   /** Stappen die na een routekeuze nog gezet moeten worden. */
   remaining: number;
-  /** Bij fase `dice`: achteruit met één steen of vooruit met twee. */
-  dice: 'back' | 'double' | null;
   /** Minigame die op een uitslag wacht, of waarvan de schatschelp nog dicht is. */
   mini: MinigameSetup | null;
-  lastGame: AnyGame | null;
+  lastGame: GameId | null;
   /** Vakjes waarop een minigame begint; elke wedstrijd anders. */
   spots: number[];
-  /** Games die nog niet aan de beurt zijn geweest: `tileBag` voor de vakjes, `wheelBag` voor het rad. */
-  tileBag: GameId[]; wheelBag: AnyGame[];
+  /** Games die nog niet aan de beurt zijn geweest. */
+  bag: GameId[];
   /** Eén voorwerp per beurt. */
   used: boolean;
   /** Bezig met een voorwerp waarna je nog gewoon mag draaien. De raket vliegt over alles heen. */
@@ -61,9 +57,7 @@ export interface MatchState {
 /** `player` is altijd wie aan de beurt is, ook bij de uitslag van een minigame. */
 export type Command =
   | { type: 'spin'; player: number }
-  | { type: 'roll'; player: number }
   | { type: 'choose'; player: number; to: number }
-  | { type: 'challenge'; player: number; opponent: number }
   | { type: 'result'; player: number; result: MiniResult }
   | { type: 'open'; player: number; shell: number }
   /** `target` is een speler, `steps` het getal voor de toverslinger. */
@@ -88,11 +82,10 @@ export type GameEvent =
   | { type: 'shop'; player: number; shop: string; stock: ItemId[]; open: boolean }
   | { type: 'bought'; player: number; item: ItemId; price: number }
   | { type: 'left'; player: number }
-  | { type: 'spun'; player: number; slot: number }
-  | { type: 'rolled'; player: number; dice: number[]; back: boolean }
+  /** `slot` is de plek op het rad, `steps` het getal dat daar staat. */
+  | { type: 'spun'; player: number; slot: number; steps: number }
   /** `gems` is wat er onderweg wordt opgeraapt, ook bij `effect`: dan per vakje van `path`. */
   | { type: 'step'; player: number; from: number; to: number; left: number; gems: number }
-  | { type: 'back'; player: number; amount: number; path: number[] }
   | { type: 'choice'; player: number; options: number[]; remaining: number }
   | { type: 'effect'; player: number; amount: number; path: number[]; gems: number[] }
   | { type: 'minigame'; player: number; setup: MinigameSetup }
@@ -104,14 +97,14 @@ export type GameEvent =
   | { type: 'turn'; player: number; round: number };
 
 export interface Rules {
-  dieSides: number;
+  /** Bepaalt de getallen op het rad en hoe goed de bots zijn. */
+  difficulty: Difficulty;
   /** Stroming- en glibbervakjes op de zijroutes. */
   tileEffects: boolean;
   /** Willekeurige vakjes die een minigame starten. */
   minigames: boolean;
 }
-export const DEFAULT_RULES: Rules = { dieSides: 6, tileEffects: true, minigames: true };
-const ALL_GAMES: readonly AnyGame[] = [...GAMES, ...MINIGAMES.map((g) => g.id)];
+export const DEFAULT_RULES: Rules = { difficulty: 'normal', tileEffects: true, minigames: true };
 
 /**
  * Spelregels zonder beeld of geluid. Commando's gaan erin, events komen eruit; de presentatie speelt alleen events af.
@@ -127,7 +120,7 @@ export class Match {
     this.dist = distancesToFinish(board);
     this.state = {
       players: Array.from({ length: playerCount }, (_, id) => ({ id, tile: board.start, spins: 0, trail: [board.start], gems: START_GEMS, bag: [], bubble: false, cloud: false, wet: false })),
-      current: 0, phase: 'spin', remaining: 0, dice: null, mini: null, lastGame: null, spots: [], tileBag: [], wheelBag: [], used: false, extra: null, stock: [], traps: [], round: 1, winner: null, rng: seed | 0,
+      current: 0, phase: 'spin', remaining: 0, mini: null, lastGame: null, spots: [], bag: [], used: false, extra: null, stock: [], traps: [], round: 1, winner: null, rng: seed | 0,
     };
     if (rules.minigames && playerCount > 1) {
       // Eigen reeks, zodat het rad niet verandert door de vakjes.
@@ -135,6 +128,10 @@ export class Match {
       this.state.spots = placeMinigames(board, this.dist, () => { const [n, r] = nextRandom(own); own = n; return r; });
     }
   }
+
+  /** De getallen op het rad, en het hoogste daarvan. */
+  get wheel() { return WHEELS[this.rules.difficulty]; }
+  get reach() { return LEVELS[this.rules.difficulty].max; }
 
   dispatch(cmd: Command): GameEvent[] {
     const s = this.state, p = s.players[s.current], events: GameEvent[] = [];
@@ -144,22 +141,10 @@ export class Match {
     switch (cmd.type) {
       case 'spin': {
         need('spin');
-        const slot = this.pick(WHEEL.length), hit = WHEEL[slot];
-        p.spins++;
-        events.push({ type: 'spun', player: p.id, slot });
-        if (hit.kind === 'steps') { s.remaining = hit.steps; this.advance(events); }
-        else if (hit.kind === 'back' || hit.kind === 'double') { s.phase = 'dice'; s.dice = hit.kind; }
-        else if (hit.kind === 'duel' && s.players.length > 2) s.phase = 'opponent';
-        else this.startMini(hit.kind, events);
-        break;
-      }
-      case 'roll': {
-        need('dice');
-        const back = s.dice === 'back', dice = Array.from({ length: back ? 1 : 2 }, () => 1 + this.pick(this.rules.dieSides)), sum = dice.reduce((a, b) => a + b);
-        s.dice = null;
-        events.push({ type: 'rolled', player: p.id, dice, back });
-        if (back) { events.push({ type: 'back', player: p.id, amount: sum, path: this.retreat(p, sum) }); this.arrive(p, events, false); }
-        else { s.remaining = sum; this.advance(events); }
+        const slot = this.pick(this.wheel.length), steps = this.wheel[slot];
+        p.spins++; s.remaining = steps;
+        events.push({ type: 'spun', player: p.id, slot, steps });
+        this.advance(events);
         break;
       }
       case 'choose':
@@ -167,20 +152,16 @@ export class Match {
         this.step(cmd.to, events);
         this.advance(events);
         break;
-      case 'challenge':
-        need('opponent', Number.isInteger(cmd.opponent) && cmd.opponent !== p.id && !!s.players[cmd.opponent]);
-        this.startMini('duel', events, cmd.opponent);
-        break;
       case 'result': {
         const setup = s.mini!;
         need('minigame', !!setup && validResult(setup, cmd.result));
         const outcome = rankMinigame(setup, cmd.result);
         events.push({ type: 'placed', player: p.id, setup, outcome });
-        // Iedereen die meedeed verdient gems; de schatschelp is er alleen voor wie aan het rad draaide.
+        // Iedereen die meedeed verdient gems; de schatschelp is er alleen voor wie de uitdaging deed.
         for (const { player, gems } of outcome.placings) this.reward(s.players[player], gems, 'spel', events);
         if (setup.prize !== 'steps' && outcome.hostWon) { s.phase = 'treasure'; break; }
         s.mini = null;
-        // Halen meer spelers de finish, dan wint de hoogste plaats. Op een gedeelde plaats, zoals na samenwerken, is wie het dichtstbij was er het eerst.
+        // Halen meer spelers de finish, dan wint de hoogste plaats. Op een gedeelde plaats is wie het dichtstbij was er het eerst.
         const moves = outcome.placings.map(({ player, place, steps }) => ({ player, place, steps, ...this.walk(s.players[player], steps) }))
           .sort((a, b) => a.place - b.place || a.path.length - b.path.length);
         for (const { player, steps, path, gems } of moves) if (steps) events.push({ type: 'bonus', player, amount: steps, path, gems });
@@ -189,7 +170,7 @@ export class Match {
       }
       case 'open': {
         need('treasure', cmd.shell === 0 || cmd.shell === 1 || cmd.shell === 2);
-        const values: number[] = [...TREASURE[s.mini!.prize as Exclude<Prize, 'steps'>]];
+        const values: number[] = [...TREASURE];
         for (let i = values.length - 1; i > 0; i--) { const j = this.pick(i + 1); [values[i], values[j]] = [values[j], values[i]]; }
         s.mini = null; s.remaining = values[cmd.shell];
         events.push({ type: 'treasure', player: p.id, shell: cmd.shell, values });
@@ -254,7 +235,7 @@ export class Match {
   /** Hoort er een getal of speler bij, dan moet die kloppen. */
   private fits({ item, target, steps }: Extract<Command, { type: 'use' }>) {
     const { ask } = itemInfo(item);
-    return ask === 'speler' ? this.targets(item).includes(target!) : ask === 'getal' ? WHEEL.some((w) => w.kind === 'steps' && w.steps === steps) : true;
+    return ask === 'speler' ? this.targets(item).includes(target!) : ask === 'getal' ? this.wheel.includes(steps!) : true;
   }
 
   private use(p: PlayerState, { item, target, steps }: Extract<Command, { type: 'use' }>, events: GameEvent[]) {
@@ -265,10 +246,10 @@ export class Match {
     switch (item) {
       case 'slinger':
         p.spins++; s.remaining = steps!;
-        events.push({ type: 'spun', player: p.id, slot: WHEEL.findIndex((w) => w.kind === 'steps' && w.steps === steps) });
+        events.push({ type: 'spun', player: p.id, slot: this.wheel.indexOf(steps!), steps: steps! });
         this.advance(events);
         break;
-      case 'raket': s.extra = 'raket'; s.remaining = ROCKET; this.advance(events); break;
+      case 'raket': s.extra = 'raket'; s.remaining = this.reach; this.advance(events); break;
       case 'bel': p.bubble = true; break;
       case 'duel': s.extra = 'duel'; this.startMini('duel', events, other!.id); break;
       case 'karamel': s.traps.push({ tile: p.tile, by: p.id }); break;
@@ -321,14 +302,9 @@ export class Match {
 
   /** Begint een minigame; de beurt gaat pas door na het commando `result`. */
   private startMini(prize: Prize, events: GameEvent[], opponent?: number) {
-    const s = this.state, wheel = prize !== 'steps', pick = (n: number) => this.pick(n);
-    // Het rad kiest uit alle games en speelt om de schatschelp; een bordvakje loot uit de vijf grote, met elke speelvorm.
-    const game = wheel ? drawGame(s.wheelBag, ALL_GAMES, pick, s.lastGame) : drawGame(s.tileBag, GAMES, pick, s.lastGame);
-    // Wat het rad net koos hoeft een vakje niet ook nog te kiezen, en andersom.
-    s.tileBag = s.tileBag.filter((g) => g !== game); s.wheelBag = s.wheelBag.filter((g) => g !== game);
-    const setup = drawMinigame(this.random, s.players.length, s.current, { game, prize, mode: wheel ? (prize === 'duel' || s.players.length === 2 ? 'duel' : 'ffa') : undefined, opponent });
-    // Bij de strandspellen is plek 0 altijd wie aan het rad draaide.
-    if (!isBig(game)) setup.players = [s.current, ...setup.players.filter((i) => i !== s.current)];
+    const s = this.state, game = drawGame(s.bag, GAMES, (n) => this.pick(n), s.lastGame);
+    s.bag = s.bag.filter((g) => g !== game);
+    const setup = drawMinigame(this.random, s.players.length, s.current, { game, prize, mode: prize === 'duel' ? 'duel' : undefined, opponent });
     s.lastGame = game; s.phase = 'minigame'; s.mini = setup;
     events.push({ type: 'minigame', player: s.current, setup });
   }

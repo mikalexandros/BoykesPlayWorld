@@ -1,5 +1,5 @@
 import { reducedMotion } from '../core/settings';
-import { isBig, type MinigameSetup, type Outcome } from '../game/minigame-rules';
+import type { MinigameSetup, Outcome } from '../game/minigame-rules';
 import { button, h, svg } from '../ui/dom';
 import type { Portraits } from '../ui/screens';
 import { CATALOG, MODE_NAME, TEAMS, type Meta } from './catalog';
@@ -8,7 +8,7 @@ import type { Pads } from './flow';
 import type { Hint } from './keys';
 import { bump, emblem, fitCard, paint, pause } from './parts';
 import { Results, type ResultOptions } from './results';
-import type { Goal, LiveSeat } from './sim';
+import type { LiveSeat } from './sim';
 import { Synth } from './synth';
 import type { Cast } from './types';
 
@@ -26,14 +26,13 @@ export class MiniUi {
   readonly layer = h('div', { class: 'mg-layer' });
   private clockEl = h('div', { class: 'mg-clock', 'aria-hidden': 'true' });
   private labelEl = h('div', { class: 'mg-label' });
-  private goalEl = h('div', { class: 'mg-goal' }); private goalFill = h('i', {}); private goalMark = h('b', {}); private goalText = h('span', {});
   private sayEl = h('div', { class: 'mg-say', role: 'status' }); private sayTimer = 0;
   private countEl = h('div', { class: 'mg-count', 'aria-hidden': 'true' });
   private iris: HTMLElement; private hud: HTMLElement; private box = h('div', { class: 'mg-box' });
   /** `goal` zijn de echte punten; `at` is het getal in beeld, dat er vlot naartoe telt. */
   private chips: { el: HTMLElement; points: HTMLElement; note: HTMLElement; rank: HTMLElement; shown: string; goal: number; at: number }[] = [];
   private totals: { el: HTMLElement; points: HTMLElement; at: number }[] = []; private lastClock: string | null = null; private standing = '';
-  private meta: Meta; private lastGoal: Goal | null = null;
+  private meta: Meta;
   /** Leeft zolang er een venster open is: toetsen, formaat en lettertypes. */
   private opened: AbortController | null = null; private controls: Pads | null = null;
   private fx = new Synth(); private still = reducedMotion();
@@ -54,11 +53,10 @@ export class MiniUi {
         this.totals.push({ el, points, at: 0 }); return el;
       })
       : [h('div', { class: 'mg-team', style: `--k:${cast.length}` }, ...cast.map(chip))];
-    this.goalEl.append(this.goalText, h('div', { class: 'mg-bar' }, this.goalFill, this.goalMark)); this.goalEl.hidden = true;
-    this.hud = h('div', { class: 'mg-hud' }, h('div', { class: 'mg-seats' }, ...groups), h('div', { class: 'mg-mid' }, this.clockEl, this.labelEl, this.goalEl), this.tools);
+    this.hud = h('div', { class: 'mg-hud' }, h('div', { class: 'mg-seats' }, ...groups), h('div', { class: 'mg-mid' }, this.clockEl, this.labelEl), this.tools);
     this.iris = h('div', { class: 'mg-iris', 'aria-hidden': 'true' }, emblem(this.meta));
     const [red, green, blue] = [1, 3, 5].map((i) => parseInt(this.meta.colors[1].slice(i, i + 2), 16));
-    this.root = h('section', { class: `screen mg${isBig(setup.game) ? '' : ' strand'}`, 'data-game': setup.game, 'data-mode': setup.mode, 'aria-label': `Minigame ${this.meta.title}`, style: `${paint(this.meta)};--g1-ink:${red * 0.3 + green * 0.59 + blue * 0.11 > 165 ? '#1d1730' : '#fff'}` }, this.layer, this.hud, this.sayEl, this.countEl, this.box, this.iris);
+    this.root = h('section', { class: `screen mg k${this.meta.kind}`, 'data-game': setup.game, 'data-mode': setup.mode, 'aria-label': `Minigame ${this.meta.title}`, style: `${paint(this.meta)};--g1-ink:${red * 0.3 + green * 0.59 + blue * 0.11 > 165 ? '#1d1730' : '#fff'}` }, this.layer, this.hud, this.sayEl, this.countEl, this.box, this.iris);
   }
 
   /** Klapt een venster open. Enter en spatie werken ook als de knop de aandacht kwijt is; `press` vangt ze zolang de knop nog niet mag. */
@@ -92,7 +90,7 @@ export class MiniUi {
 
   /** Kleuren van de strook achter wie tegen wie: een vak per speler of per team, met een witte naad ertussen. */
   private sides() {
-    const { cast, setup } = this, own = TEAMS[setup.mode]?.map((t) => t.color) ?? (setup.mode === 'coop' ? ['#2fb457'] : cast.map((c) => c.color)), n = own.length;
+    const { cast, setup } = this, own = TEAMS[setup.mode]?.map((t) => t.color) ?? cast.map((c) => c.color), n = own.length;
     return `--band:linear-gradient(102deg,${own.map((c, i) => `${i ? `#fff 0 calc(${i / n * 100}% + .22em),` : ''}${c} 0 calc(${(i + 1) / n * 100}% - ${i < n - 1 ? '.22em' : '0px'})`).join(',')})`;
   }
 
@@ -147,8 +145,8 @@ export class MiniUi {
 
   private bump(el: HTMLElement, by?: number) { if (!this.still) bump(el, by); }
 
-  /** Werkt punten, klok en doel bij; raakt de pagina alleen aan als er iets verandert. */
-  update(live: LiveSeat[], teams: number[], clock: number | null, label: string, goal: Goal | null) {
+  /** Werkt punten, en klok bij; raakt de pagina alleen aan als er iets verandert. */
+  update(live: LiveSeat[], teams: number[], clock: number | null, label: string) {
     const quick = this.still || !this.root.classList.contains('playing'), toward = (at: number, to: number) => (quick || at === to ? to : at + Math.sign(to - at) * Math.ceil(Math.abs(to - at) * 0.16));
     live.forEach((s, i) => {
       const c = this.chips[i], points = Math.round(s.points), key = `${s.out}|${s.note ?? ''}`;
@@ -163,18 +161,11 @@ export class MiniUi {
     const shown = clock === null ? '' : String(Math.max(0, Math.ceil(clock)));
     if (shown !== this.lastClock) { this.lastClock = shown; this.clockEl.textContent = shown; this.clockEl.classList.toggle('low', clock !== null && clock <= 5); this.clockEl.hidden = clock === null; }
     if (this.labelEl.textContent !== label) { this.labelEl.textContent = label; if (label) this.bump(this.labelEl, 1.16); }
-    this.goalEl.hidden = !goal; this.lastGoal = goal;
-    if (goal) {
-      const max = Math.max(goal.target * 1.15, goal.value, 1), met = goal.value >= goal.target;
-      this.goalFill.style.width = `${goal.value / max * 100}%`; this.goalMark.style.left = `${goal.target / max * 100}%`;
-      const text = `${goal.label}: ${Math.round(goal.value)} van ${Math.round(goal.target)}`; if (this.goalText.textContent !== text) this.goalText.textContent = text;
-      if (met !== this.goalEl.classList.contains('met')) { this.goalEl.classList.toggle('met', met); if (met) this.bump(this.goalEl, 1.14); }
-    }
   }
 
   /** Tussenstand: een plek per speler, of een kroon voor het team dat voorstaat. Bij gelijke stand staat er niets. */
   private rank(live: LiveSeat[], teams: number[]) {
-    const { mode } = this.setup, solo = mode === 'ffa' || mode === 'duel', v = (solo ? live.map((s) => s.points) : mode === 'coop' ? [] : teams).map(Math.round), even = v.every((x) => x === v[0]), place = v.map((x) => (even ? 0 : 1 + v.filter((y) => y > x).length)), key = place.join();
+    const { mode } = this.setup, solo = mode === 'ffa' || mode === 'duel', v = (solo ? live.map((s) => s.points) : teams).map(Math.round), even = v.every((x) => x === v[0]), place = v.map((x) => (even ? 0 : 1 + v.filter((y) => y > x).length)), key = place.join();
     if (key === this.standing) return;
     this.standing = key;
     if (solo) place.forEach((p, i) => { const { rank, el } = this.chips[i]; rank.hidden = !p; rank.textContent = String(p); rank.dataset.rank = String(p); el.classList.toggle('lead', p === 1); });
@@ -185,9 +176,9 @@ export class MiniUi {
 
   /** Uitslag met winst; klaar als de speler verder wil. */
   results(o: Outcome, opt: ResultOptions) {
-    const { setup, cast, meta, portraits, fx, still, lastGoal: goal, box } = this;
+    const { setup, cast, meta, portraits, fx, still, box } = this;
     this.root.classList.add('ended');
-    return new Results({ setup, cast, meta, portraits, fx, still, goal, box, open: (el, press) => { this.open(el, press); return this.opened!.signal; } }, o, opt).show();
+    return new Results({ setup, cast, meta, portraits, fx, still, box, open: (el, press) => { this.open(el, press); return this.opened!.signal; } }, o, opt).show();
   }
 
   /** Pauzevenster, met de bediening erbij voor wie die vergeten is. */

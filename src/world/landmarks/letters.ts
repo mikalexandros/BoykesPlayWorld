@@ -10,7 +10,7 @@ type Outline = readonly (readonly [number, number])[];
 
 /** Kermisletters die naar het midden toe meegroeien met de boog van het bord, met een platte schaduw. */
 const fair = (word: string): Draw => (g, w, h) => {
-  g.fillStyle = BLUE; g.fillRect(-w / 2, -h / 2, w, h); g.textBaseline = 'alphabetic'; g.font = `${h * 0.74}px "Cherry Bomb One", "Arial Rounded MT Bold", sans-serif`;
+  g.fillStyle = BLUE; g.fillRect(-w / 2, -h / 2, w, h); g.textBaseline = 'alphabetic'; g.font = `${h * 0.74}px "Lilita One", "Arial Rounded MT Bold", sans-serif`;
   const wide = [...word].map((c) => g.measureText(c).width), gap = (w * 0.89 - wide.reduce((a, b) => a + b, 0)) / (word.length - 1); let x = -w * 0.445;
   [...word].forEach((c, i) => {
     const mid = x + wide[i] / 2, u = mid / (w / 2), tall = 1.36 - 0.42 * u * u; x += wide[i] + gap;

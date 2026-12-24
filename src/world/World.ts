@@ -1,12 +1,13 @@
-import { DirectionalLight, Fog, HemisphereLight, Scene, Vector3, type PerspectiveCamera } from 'three';
+import { DirectionalLight, Fog, HemisphereLight, Scene, Vector3, type InstancedMesh, type Mesh, type PerspectiveCamera } from 'three';
 import { buildAmbience } from './ambience';
 import { buildBridges } from './bridges';
 import { buildCave } from './cave';
 import { Daylight } from './daylight';
 import { buildFinish, type Finish } from './finish';
 import { Gems } from './gems';
-import { buildWorldMap, type WorldMap } from './islandMap';
+import type { WorldMap } from './islandMap';
 import { Kit } from './kit';
+import { worldMap } from './maps';
 import { buildLandmarks } from './landmarks';
 import type { Life } from './life';
 import { emotes } from './life/emotes';
@@ -42,8 +43,9 @@ export class World {
   private sky = new Sky();
   private kit: Kit;
 
-  constructor() {
-    this.map = buildWorldMap();
+  /** `id` is de kaart, zie `maps`. */
+  constructor(readonly id: string) {
+    this.map = worldMap(id);
     this.terrain = new Terrain(this.map);
     const { scene } = this, h = (x: number, z: number) => this.terrain.height(x, z);
     scene.fog = new Fog(0xffffff, 80, 440);
@@ -57,6 +59,13 @@ export class World {
     this.setOverview(false);
     for (const build of [buildTiles, buildCave, buildLandmarks, buildSetPieces, buildAmbience, buildPlaces]) build(this.kit);
     this.shops = buildShops(this.kit); this.gems = new Gems(scene, this.map); this.train = new Train(this.kit); this.finish = buildFinish(this.kit);
+  }
+
+  /** Geeft alles terug aan de videokaart; daarna is deze wereld niet meer te gebruiken. */
+  dispose() {
+    const seen = new Set<{ dispose(): void }>();
+    this.scene.traverse((o) => { const m = o as Mesh; if (m.geometry) seen.add(m.geometry); if ((o as InstancedMesh).isInstancedMesh) seen.add(o as InstancedMesh); });
+    seen.forEach((g) => g.dispose()); this.sun.dispose(); this.scene.clear();
   }
 
   tilePos(id: number) { return this.map.positions[id].clone().setY(this.map.positions[id].y + 0.24); }

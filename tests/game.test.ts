@@ -7,9 +7,9 @@ import { botCommand } from '../src/game/ai';
 import { BAG, GIFT, itemInfo, ITEMS, LOOT, PINCH, PRIZE_GEMS, RARE, ROCKET, START_GEMS, STICKY, type ItemId } from '../src/game/items';
 import { TREASURE, WHEEL } from '../src/game/wheel';
 import { makeRandom } from '../src/core/rng';
-import { buildWorldMap } from '../src/world/islandMap';
+import { worldMap } from '../src/world/maps';
 
-const map = buildWorldMap();
+const map = worldMap('kokos');
 const { board } = map;
 
 /** Alleen draaien, lopen, winkels en voorwerpen: de minigamevakjes staan uit, die hebben hun eigen tests in minigame-rules.test.ts. */

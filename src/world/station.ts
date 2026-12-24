@@ -19,7 +19,7 @@ const WHITE = 0xfffaf0, CREAM = 0xfff1d4, IRON = 0x35509a, RED = 0xef4a3c, YELLO
 const ROPE = new Color(CREAM), BUOY = new Color(RED), HANDLE = new Color(0x5a3a4a);
 
 const PAINT = clay({ sway: true, rim: 0.28, colorGLSL: '' });
-const INK = '#1d2b53', display = (px: number) => `${px}px "Cherry Bomb One", "Arial Rounded MT Bold", sans-serif`;
+const INK = '#1d2b53', display = (px: number) => `${px}px "Lilita One", "Arial Rounded MT Bold", sans-serif`;
 
 /** Emaille bord: vlakke kleur met een dunne witte bies. */
 const enamel = (color: string) => (g: CanvasRenderingContext2D, w: number, h: number) => {

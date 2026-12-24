@@ -1,12 +1,13 @@
-import type { Board } from '../game/board';
-import { DEFAULT_RULES, Match, type Command, type Rules } from '../game/match';
+import type { Difficulty } from '../game/difficulty';
+import { Match, type Command, type Rules } from '../game/match';
+import { boardOf } from '../world/maps';
 
 /** Een plek in de race. `local` = dit apparaat bestuurt hem met een mens. */
 export interface Seat { character: string; name: string; human: boolean; local: boolean }
 /** Spelregels die je voor een race aan- of uitzet. */
-export interface RaceRules { tileEffects: boolean; minigames: boolean }
+export interface RaceRules { /** Id van de kaart, zie `world/maps`. */ map: string; difficulty: Difficulty; tileEffects: boolean; minigames: boolean }
 export interface RaceConfig extends RaceRules { seed: number; seats: Seat[] }
-export const rulesOf = ({ tileEffects, minigames }: RaceRules): Rules => ({ ...DEFAULT_RULES, tileEffects, minigames });
+export const rulesOf = ({ difficulty, tileEffects, minigames }: RaceRules): Rules => ({ difficulty, tileEffects, minigames });
 
 /** Stand van één plek in een minigame, of de einduitslag daarvan (`final`). */
 export interface LiveMessage { key: string; player: number; data: number[]; final: boolean }
@@ -76,7 +77,7 @@ export class Log<T = Command> {
 /** Scheidsrechter: speelt de race zonder beeld mee en laat alleen geldige commando's door. */
 export class Referee {
   private match: Match;
-  constructor(board: Board, config: RaceConfig) { this.match = new Match(board, config.seats.length, config.seed, rulesOf(config)); }
+  constructor(config: RaceConfig) { this.match = new Match(boardOf(config.map), config.seats.length, config.seed, rulesOf(config)); }
   get over() { return this.match.state.phase === 'over'; }
   allows(cmd: Command) { try { this.match.dispatch(cmd); return true; } catch { return false; } }
 }

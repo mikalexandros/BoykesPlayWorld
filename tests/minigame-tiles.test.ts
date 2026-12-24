@@ -1,9 +1,9 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { covers, lean } from '../src/scenes/MinigameTiles';
-import { buildWorldMap } from '../src/world/islandMap';
+import { worldMap } from '../src/world/maps';
 
-const { board, positions } = buildWorldMap(), up = new Vector3(0, 1, 0);
+const { board, positions } = worldMap('kokos'), up = new Vector3(0, 1, 0);
 /** Spelcamera achter een plek, zoals in MatchScene. */
 const camera = (at: Vector3) => at.clone().add(new Vector3(0, 12.4, 15.3));
 

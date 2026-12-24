@@ -3,7 +3,6 @@ import { button, h, svg } from '../ui/dom';
 import type { Portraits } from '../ui/screens';
 import { reason, TEAMS, type Meta } from './catalog';
 import { bump, confetti, fitCard, pause } from './parts';
-import type { Goal } from './sim';
 import type { Synth } from './synth';
 import type { Cast } from './types';
 
@@ -22,8 +21,6 @@ export interface ResultOptions {
 /** Wat de uitslag nodig heeft van het kader waar hij in staat. */
 export interface Frame {
   setup: MinigameSetup; cast: Cast[]; meta: Meta; portraits: Portraits; fx: Synth; still: boolean;
-  /** Gezamenlijk doel, zoals dat het laatst in beeld stond. */
-  goal: Goal | null;
   box: HTMLElement;
   /** Zet het venster neer. `press` vangt Enter, spatie en de controller zolang de knop er nog niet is. */
   open(el: HTMLElement, press: () => void): AbortSignal;
@@ -46,41 +43,36 @@ interface Row { p: Placing; el: HTMLElement; points: HTMLElement; shown: number;
 export class Results {
   private readonly card: HTMLElement; private readonly title: HTMLElement; private readonly main: HTMLElement;
   private readonly rows: Row[]; private readonly groups: { t: number; own: Row[]; total: HTMLElement; el: HTMLElement }[]; private readonly prize: HTMLElement | null;
-  private readonly reached = h('b', {}, '0'); private readonly purses = new Map<number, { el: HTMLElement; icon: HTMLElement; count: HTMLElement; has: number }>();
-  private readonly coop: boolean; private readonly teams: { name: string; color: string }[] | undefined;
+  private readonly purses = new Map<number, { el: HTMLElement; icon: HTMLElement; count: HTMLElement; has: number }>();
+  private readonly teams: { name: string; color: string }[] | undefined;
   private fast: boolean; private over = false; private rush = () => {}; private timer = 0; private done!: (v: 'next' | 'again') => void;
   private readonly rushed = new Promise<void>((r) => { this.rush = () => { this.fast = true; this.card.classList.add('fast'); r(); }; });
   private readonly choice = new Promise<'next' | 'again'>((r) => { this.done = r; });
 
   constructor(private f: Frame, private o: Outcome, private opt: ResultOptions) {
-    const { setup, cast, meta, portraits, goal } = f, { practice, gems, tally } = opt, coop = this.coop = o.success !== null, teams = this.teams = TEAMS[setup.mode], wheel = setup.prize !== 'steps';
+    const { setup, cast, portraits } = f, { practice, gems, tally } = opt, teams = this.teams = TEAMS[setup.mode], wheel = setup.prize !== 'steps';
     this.fast = f.still;
-    const [one, more] = meta.unit ?? ['', ''], humans = cast.filter((c) => c.human).length;
-    // De regels van een strandspel geven alleen een volgorde. In beeld staat wat je in het spel zag, maar nooit meer dan bij wie boven je eindigde.
-    let top = Infinity; const shown = new Map(o.placings.map((p) => [p, tally ? (top = Math.min(top, Math.round(tally[p.seat]))) : p.score])), most = !tally ? 1000 : one === '%' ? 100 : Math.max(1, ...shown.values());
-    // Samen is er geen eerste of laatste, dus staat iedereen op zijn eigen plek.
-    this.rows = (coop ? [...o.placings].sort((a, b) => a.seat - b.seat) : o.placings).map((p) => {
-      const c = cast[p.seat], v = shown.get(p)!, first = p.place === 1 && !coop, points = h('span', {}, '0');
-      const win = gems ? h('span', { class: 'mg-win' }, h('img', { src: gems.icon, alt: 'gems' }), h('span', {}, `+${p.gems}`)) : null, badge = practice || coop || wheel ? null : this.steps(p.steps, c);
-      const el = h('li', { class: first ? 'first' : '', style: `--c:${c.color};--t:${c.teamColor};--w:${v / most}` }, coop ? null : h('i', { class: 'mg-place', 'data-place': p.place }, String(p.place)),
+    const humans = cast.filter((c) => c.human).length, shown = new Map(o.placings.map((p) => [p, tally ? Math.round(tally[p.seat]) : p.score])), most = tally ? Math.max(1, ...shown.values()) : 1000;
+    this.rows = o.placings.map((p) => {
+      const c = cast[p.seat], v = shown.get(p)!, first = p.place === 1, points = h('span', {}, '0');
+      const win = gems ? h('span', { class: 'mg-win' }, h('img', { src: gems.icon, alt: 'gems' }), h('span', {}, `+${p.gems}`)) : null, badge = practice || wheel ? null : this.steps(p.steps, c);
+      const el = h('li', { class: first ? 'first' : '', style: `--c:${c.color};--t:${c.teamColor};--w:${v / most}` }, h('i', { class: 'mg-place', 'data-place': p.place }, String(p.place)),
         h('span', { class: 'mg-face' }, h('img', { src: portraits[c.def.id], alt: '' }), first ? svg('0 0 50 40', 'mg-crown', CROWN) : null, c.human && humans === 1 ? h('em', { class: 'mg-me' }, 'jij') : null),
         h('div', { class: 'mg-who' }, h('strong', {}, c.name), h('div', { class: 'mg-score' }, h('i', {}))),
-        h('b', {}, points, one === '%' ? '%' : one ? h('small', {}, v === 1 ? one : more) : null), win || badge ? h('div', { class: 'mg-prize' }, win, badge) : null);
+        h('b', {}, points), win || badge ? h('div', { class: 'mg-prize' }, win, badge) : null);
       return { p, el, points, shown: v, win, badge };
     });
     this.groups = teams && o.winner !== null ? [...new Set(o.placings.map((p) => p.team))].map((t) => {
       const total = h('b', {}, '0'), own = this.rows.filter((r) => r.p.team === t);
       return { t, own, total, el: h('section', { class: `mg-group${t === o.winner ? ' first' : ''}`, style: `--t:${teams[t].color}` }, h('header', {}, h('span', {}, teams[t].name), total), h('ol', {}, ...own.map((r) => r.el))) };
     }) : [];
-    const host = cast.find((c) => c.player === setup.host), shared = o.placings.find((p) => p.steps) ?? o.placings[0];
+    const host = cast.find((c) => c.player === setup.host);
     // Van het rad: alleen wie draaide kan een schatschelp openen.
-    this.prize = practice ? null : wheel ? h('div', { class: 'mg-shared' }, h('strong', {}, host?.name ?? ''), h('span', { class: `mg-steps mg-chest ${o.hostWon ? 'up' : 'none'}`, style: '--n:0' }, svg('0 0 48 44', 'mg-shell', SHELL), h('span', {}, o.hostWon ? 'opent een schatschelp!' : 'krijgt deze keer geen schat')))
-      : coop ? h('div', { class: 'mg-shared' }, h('strong', {}, 'Iedereen'), this.steps(shared.steps, null)) : null;
-    const max = goal && Math.max(goal.target * 1.15, goal.value, 1), meter = coop && goal && max ? h('div', { class: 'mg-goal mg-meter' }, h('span', {}, `${goal.label}: `, this.reached, ` van ${Math.round(goal.target)}`), h('div', { class: 'mg-bar' }, h('i', { style: `--to:${goal.value / max * 100}%` }), h('b', { style: `left:${goal.target / max * 100}%` }))) : null;
-    const moral = reason(setup, o, practice, (p) => shown.get(p)!), end = (v: 'next' | 'again') => () => this.end(v);
-    this.title = h('h2', { class: 'mg-fit', 'aria-live': 'polite' }, coop ? 'Is het gelukt?' : teams ? 'Welk team wint?' : 'En de winnaar is…');
+    this.prize = practice ? null : wheel ? h('div', { class: 'mg-shared' }, h('strong', {}, host?.name ?? ''), h('span', { class: `mg-steps mg-chest ${o.hostWon ? 'up' : 'none'}`, style: '--n:0' }, svg('0 0 48 44', 'mg-shell', SHELL), h('span', {}, o.hostWon ? 'opent een schatschelp!' : 'krijgt deze keer geen schat'))) : null;
+    const moral = reason(setup, o, (p) => shown.get(p)!), end = (v: 'next' | 'again') => () => this.end(v);
+    this.title = h('h2', { class: 'mg-fit', 'aria-live': 'polite' }, teams ? 'Welk team wint?' : 'En de winnaar is…');
     this.main = practice ? button('Nog een keer', end('again'), 'primary') : button('Terug naar het bord', end('next'), 'primary', { 'data-back': true });
-    this.card = h('article', { class: `mg-results${f.still ? ' fast' : ''}`, 'data-kind': setup.mode }, h('header', { class: 'mg-head' }, this.title), meter,
+    this.card = h('article', { class: `mg-results${f.still ? ' fast' : ''}`, 'data-kind': setup.mode }, h('header', { class: 'mg-head' }, this.title),
       ...(this.groups.length ? this.groups.map((g) => g.el) : [h('ol', { style: `--k:${this.rows.length}` }, ...this.rows.map((r) => r.el))]), this.prize,
       moral ? h('p', { class: 'mg-moral' }, moral) : null, h('div', { class: 'mg-row' }, this.main, practice ? button('Andere game', end('next'), '', { 'data-back': true }) : null));
     if (gems) for (const c of cast) {
@@ -113,22 +105,22 @@ export class Results {
 
   /** Het verhaal van leeg venster tot verdeelde winst. Geeft false als het venster intussen weg is. */
   private async story() {
-    const { f: { fx, goal, box, still, meta, cast }, o, coop, card, rows, groups, prize, title } = this;
-    const crowned = coop ? [] : rows.filter((r) => (groups.length ? r.p.team === o.winner : r.p.place === 1)), rest = rows.filter((r) => !crowned.includes(r)).reverse();
+    const { f: { fx, box, still, meta, cast }, o, card, rows, groups, prize, title } = this;
+    const crowned = rows.filter((r) => (groups.length ? r.p.team === o.winner : r.p.place === 1)), rest = rows.filter((r) => !crowned.includes(r)).reverse();
     await this.beat(430);
-    card.classList.add('fill'); if (coop && goal) this.tally(this.reached, Math.round(goal.value), 1500);
-    for (const [i, r] of rest.entries()) { if (this.gone) return false; this.turn(r); fx.fx('thud', i * 2); await this.beat(coop ? 230 : 330); }
-    if (!coop) card.classList.add('tense');
-    await this.beat(coop ? 700 : 520);
+    card.classList.add('fill');
+    for (const [i, r] of rest.entries()) { if (this.gone) return false; this.turn(r); fx.fx('thud', i * 2); await this.beat(330); }
+    card.classList.add('tense');
+    await this.beat(520);
     for (const [i, r] of [...crowned].reverse().entries()) { if (this.gone) return false; if (i) await this.beat(280); this.turn(r); fx.fx('thud', 8); }
     // Eerst staan alle punten stil, dan pas valt de naam van de winnaar.
-    if (!coop) await this.beat(560);
+    await this.beat(560);
     if (this.gone) return false;
     const won = o.winner === null ? [] : crowned;
-    card.classList.remove('tense'); card.classList.add('told', coop ? (o.success ? 'won' : 'lost') : o.winner === null ? 'tied' : 'won');
+    card.classList.remove('tense'); card.classList.add('told', o.winner === null ? 'tied' : 'won');
     if (won.length) card.style.setProperty('--win', this.teams?.[o.winner!].color ?? cast[won[0].p.seat].color);
     title.textContent = this.headline(); fitCard(card); if (!still) bump(title, 1.14);
-    this.opt.climax?.(); if (o.success !== false) { fx.fx('go'); if (!this.fast) box.append(confetti(38, [...meta.colors, '#fff', ...cast.map((c) => c.color)])); }
+    this.opt.climax?.(); fx.fx('go'); if (!this.fast) box.append(confetti(38, [...meta.colors, '#fff', ...cast.map((c) => c.color)]));
     await this.beat(520);
     for (const r of rows) { if (this.gone) return false; r.win?.classList.add('in'); if (r.badge) this.hop(r.badge); if (r.win || r.badge) { fx.fx('step', 9 - r.p.place * 2); await this.beat(110); } }
     if (prize) { this.hop(prize.querySelector<HTMLElement>('.mg-steps')!); await this.beat(160); }
@@ -154,8 +146,7 @@ export class Results {
   }
 
   private headline() {
-    const { o, f: { goal, cast }, teams } = this;
-    if (o.success !== null) return o.success ? 'Samen gelukt!' : goal && goal.value < goal.target * 0.75 ? 'Niet gelukt' : 'Net niet gelukt';
+    const { o, f: { cast }, teams } = this;
     return o.winner === null ? 'Gelijkspel!' : `${teams?.[o.winner].name ?? cast[o.placings[0].seat].name} wint!`;
   }
 

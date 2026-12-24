@@ -19,10 +19,9 @@
   --schaduw: rgb(29 43 83 / .25);
   /* Eén ontwerppixel: groeit mee op grote schermen, maar wordt op een telefoon nooit kleiner dan een echte */
   --p: max(1px, .1rem);
-  --display: 'Cherry Bomb One', 'Arial Rounded MT Bold', sans-serif; --text: 'Grandstander Variable', 'Trebuchet MS', sans-serif;
   --pad: max(16px, env(safe-area-inset-left)); --pop: cubic-bezier(.3, 1.6, .5, 1); --soft: cubic-bezier(.3, .7, .2, 1);
   /* Namen die het wedstrijdscherm en de minigames gebruiken */
-  --plum: var(--inkt); --pearl: #fff; --rose: #cf2f2b; --nacre: var(--papier); --gilt: var(--geel); --lift: 0 4px 0 var(--schaduw); --hem: inset 0 -3px 0 rgb(29 43 83 / .1);
+  --plum: var(--inkt); --pearl: #fff; --rose: #cf2f2b; --nacre: var(--papier); --gilt: var(--geel); --hem: inset 0 -3px 0 rgb(29 43 83 / .1);
 }
 .rood { --tone: var(--rood); --side: var(--rood-d); --op: #fff; } .geel { --tone: var(--geel); --side: var(--geel-d); --op: var(--inkt); } .blauw { --tone: var(--blauw); --side: var(--blauw-d); --op: #fff; }
 .groen { --tone: var(--groen); --side: var(--groen-d); --op: #fff; } .paars { --tone: var(--paars); --side: var(--paars-d); --op: #fff; } .oranje { --tone: var(--oranje); --side: var(--oranje-d); --op: #fff; }

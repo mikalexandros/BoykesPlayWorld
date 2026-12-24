@@ -4,7 +4,7 @@ import { Match, type Command } from '../src/game/match';
 import { Room } from '../src/net/room';
 import { rulesOf, type Link, type SyncMessage } from '../src/net/link';
 import type { Wire } from '../src/net/wire';
-import { buildWorldMap } from '../src/world/islandMap';
+import { worldMap } from '../src/world/maps';
 
 /** Nagebootste verbinding tussen twee apparaten: alles komt meteen aan, als tekst. `busy` is een volle lijn. */
 const { lines } = vi.hoisted(() => ({ lines: { host: null as ((w: unknown) => void) | null, made: [] as { near: { busy: boolean }; far: { busy: boolean } }[] } }));
@@ -17,7 +17,7 @@ vi.mock('../src/net/wire', () => {
   };
 });
 
-const { board } = buildWorldMap();
+const { board } = worldMap('kokos');
 /** Kamer met een host en `guests` gasten. `links[i]` is de race op apparaat i. */
 async function room(guests: number) {
   const rooms = [await Room.create(board)]; for (let i = 0; i < guests; i++) rooms.push(await Room.join('ABCD'));

@@ -27,7 +27,7 @@ function kantoor(big: Joiner, small: Joiner, lit: Joiner, w: number, h: number, 
  */
 export function snelpost(kit: Kit) {
   const X = 46.4, Z = 27.6, ground = (x: number, z: number) => kit.terrain.height(x, z), y = ground(X, Z), p = kit.place(X, Z, 6.5, { y: y + 2 }), d = new Decor(p), round = new Round(13, 0.5, 6), visit = new Visit(p.center, 9), { big, small, lit } = d;
-  d.letters(256, { naam: { w: 256, h: 66, draw: enamel('SNELPOST', '#fff1d4', '#ef4a3c') }, spoed: { w: 256, h: 92, draw: (g, w, h) => { g.fillStyle = '#e8b878'; g.fillRect(-w / 2, -h / 2, w, h); g.rotate(-0.06); g.font = `${h * 0.74}px "Cherry Bomb One", "Arial Rounded MT Bold", sans-serif`; g.fillStyle = '#ef4a3c'; g.fillText('SPOED!', 0, h * 0.03); } } });
+  d.letters(256, { naam: { w: 256, h: 66, draw: enamel('SNELPOST', '#fff1d4', '#ef4a3c') }, spoed: { w: 256, h: 92, draw: (g, w, h) => { g.fillStyle = '#e8b878'; g.fillRect(-w / 2, -h / 2, w, h); g.rotate(-0.06); g.font = `${h * 0.74}px "Lilita One", "Arial Rounded MT Bold", sans-serif`; g.fillStyle = '#ef4a3c'; g.fillText('SPOED!', 0, h * 0.03); } } });
 
   const W = 0.92, H = 0.74, D = 1.9, office = { x: 47.95, y: ground(47.95, 25.4) + 0.6, z: 25.4, ry: -0.45 }, sign = { y: H + W - 0.14, z: D / 2 + 0.16, rz: 0.045 };
   big.at(office, () => small.at(office, () => lit.at(office, () => { kantoor(big, small, lit, W, H, D); board(small, sign, 2.02, 0.54, RED, 0.12); })));

@@ -7,9 +7,9 @@ import { drawGame, drawMinigame, fromRanking, GAMES, isBig, modesFor, placeMinig
 import { PRIZE_GEMS } from '../src/game/items';
 import { MINIGAMES } from '../src/game/minigames/list';
 import { WHEEL } from '../src/game/wheel';
-import { buildWorldMap } from '../src/world/islandMap';
+import { worldMap } from '../src/world/maps';
 
-const { board } = buildWorldMap(), dist = distancesToFinish(board);
+const { board } = worldMap('kokos'), dist = distancesToFinish(board);
 const setup = (o: Partial<MinigameSetup> = {}): MinigameSetup => ({ game: 'color-crash', mode: 'ffa', players: [0, 1, 2, 3], teams: [0, 1, 2, 3], host: 0, prize: 'steps', seed: 1, ...o });
 const points = (...list: number[]): MiniResult => ({ seats: list.map((score) => ({ score, tie: 0 })) });
 const steps = (s: MinigameSetup, r: MiniResult) => { const out: Record<number, number> = {}; for (const p of rankMinigame(s, r).placings) out[p.player] = p.steps; return out; };

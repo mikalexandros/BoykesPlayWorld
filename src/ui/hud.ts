@@ -56,7 +56,7 @@ let pen: CanvasRenderingContext2D | null = null;
 /** Breedte van een tekst in het titellettertype, in em. Zo krimpt een lange naam precies genoeg om te passen (`--w` in de css). */
 export function fit(text: string): string {
   pen ??= document.createElement('canvas').getContext('2d')!;
-  pen.font = "100px 'Cherry Bomb One'";
+  pen.font = "100px 'Lilita One'";
   return `--w:${(pen.measureText(text).width / 100 + 0.12).toFixed(2)}`;
 }
 

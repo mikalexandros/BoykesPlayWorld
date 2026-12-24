@@ -25,7 +25,7 @@
   --print: repeating-radial-gradient(circle at 50% 100%, #0b6b50 0 .55em, #085540 0 1.1em) 0 0 / 2.8em 1.4em, #085540; }
 :is([data-poster='golf'], .mg[data-game='golf']) { --kop: 2.6em; --letter: 'Righteous', var(--display); --lijn: #0b5563; --vul: #fff; --vul2: #ffd83d;
   --print: radial-gradient(.95em at 50% -.18em, #0000 97%, #0e8f97) 50% 100% / 1.5em 4.6em repeat-x, radial-gradient(.95em at 50% -.18em, #0000 97%, #2cc5c4) .75em 100% / 1.5em 6em repeat-x, repeating-conic-gradient(from 6deg at 50% 38%, #8be6e2 0 12deg, #6fdcd9 0 24deg); }
-:is([data-poster='palm'], .mg[data-game='palm']) { --kop: 2.55em; --letter: 'Grandstander Variable', var(--display); --lijn: #7a2708; --vul: #ffe27a; --vul2: #fff;
+:is([data-poster='palm'], .mg[data-game='palm']) { --kop: 2.55em; --letter: 'Nunito Variable', var(--display); --lijn: #7a2708; --vul: #ffe27a; --vul2: #fff;
   --print: radial-gradient(1.2em at 50% 110%, #0000 97%, #1f8440) 0 100% / 2.3em 2.2em repeat-x, linear-gradient(#0000 79%, #2fb457 0), radial-gradient(circle at 50% 58%, #ffe08a 5.4em, #0000 5.45em), repeating-conic-gradient(from 7.5deg at 50% 58%, #ff9d33 0 15deg, #ff8a1f 0 30deg); }
 [data-poster='palm'] > b { font-weight: 900; letter-spacing: -.02em; }
 :is([data-poster='parel'], .mg[data-game='parel']) { --kop: 2.85em; --letter: var(--display); --lijn: #0a3d57; --vul: #fff; --vul2: #a5efe4;

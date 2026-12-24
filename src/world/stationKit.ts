@@ -75,7 +75,7 @@ export class Print {
     const draw = () => { for (const l of labels) { g.save(); g.beginPath(); g.rect(l.x, l.y, l.w, l.h); g.clip(); g.translate(l.x + l.w / 2, l.y + l.h / 2); g.textAlign = 'center'; g.textBaseline = 'middle'; l.draw(g, l.w, l.h); g.restore(); } this.texture.needsUpdate = true; };
     draw();
     // Bij een trage verbinding komt het letterbeeld pas na de wereld binnen.
-    if (!document.fonts.check('40px "Cherry Bomb One"')) void document.fonts.load('40px "Cherry Bomb One"').then(draw, () => {});
+    if (!document.fonts.check('40px "Lilita One"')) void document.fonts.load('40px "Lilita One"').then(draw, () => {});
   }
 
   /** Vlak met omtrek `outline` waarop het opschrift precies past, kijkend langs +z van `m`. */

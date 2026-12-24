@@ -1,4 +1,4 @@
-import { NeutralToneMapping, PCFShadowMap, PerspectiveCamera, WebGLRenderer, type Scene, type ToneMapping } from 'three';
+import { NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Scene, WebGLRenderer, type DirectionalLight, type Texture, type ToneMapping } from 'three';
 import { Timeline } from './tween';
 import { LENS, Rig, type Pose, type Shot } from './camera';
 import { Post, type Look } from './post';
@@ -6,8 +6,10 @@ import { onSettings, settings } from './settings';
 import { makeEnvironment } from '../world/materials';
 
 export type { Pose, Shot } from './camera';
+/** Deel van het scherm met een eigen camera, in schermpunten vanaf linksboven. Voor een gedeeld scherm. */
+export interface Pane { camera: PerspectiveCamera; x: number; y: number; w: number; h: number }
 /** Een eigen scène die tijdelijk de wereld vervangt, zoals een grote minigame. */
-export interface Stage { scene: Scene; camera: PerspectiveCamera; toneMapping: ToneMapping; exposure: number; update(dt: number, time: number): void }
+export interface Stage { scene: Scene; camera: PerspectiveCamera; toneMapping: ToneMapping; exposure: number; update(dt: number, time: number): void; /** Zonder vakken vult `camera` het hele scherm. */ panes?(): readonly Pane[] | null }
 const PIXELS = { laag: 1, midden: 1.5, hoog: 2 }, SHADOW = { laag: 0, midden: 1024, hoog: 2048 };
 
 /** Renderer, camera en hoofdlus. Scènes hangen hun update-functie aan `onUpdate`. */
@@ -27,14 +29,20 @@ export class Engine {
   private slow = 0; private mean = 0; private before = 0; private scale = 1; private last = 0;
   private shadowSize = -1; private stage: Stage | null = null;
 
-  constructor(canvas: HTMLCanvasElement, readonly scene: Scene, private sunShadow: { mapSize: { set(x: number, y: number): void }; map: { dispose(): void } | null }, private setShadow: (on: boolean) => void) {
+  /** Wat er in beeld is zolang er geen minigame speelt: het menudecor of een kaart. Zie `use`. */
+  scene = new Scene();
+  /** Spiegeling van de lucht, voor elke scène met glanzende materialen. */
+  readonly environment: Texture;
+  private sun: DirectionalLight | null = null;
+
+  constructor(canvas: HTMLCanvasElement) {
     this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.toneMapping = NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.08;
     this.renderer.shadowMap.type = PCFShadowMap;
     // Een beeld bestaat uit meerdere rondes; de tellers horen over het hele beeld te gaan.
     this.renderer.info.autoReset = false;
-    this.scene.environment = makeEnvironment(this.renderer);
+    this.environment = makeEnvironment(this.renderer);
     this.post = new Post(this.renderer);
     addEventListener('resize', () => { this.applyQuality(); this.rig.apply(this.camera, this.time); this.draw(); });
     onSettings(() => {
@@ -63,11 +71,21 @@ export class Engine {
     if (size !== this.shadowSize) {
       this.shadowSize = size;
       this.renderer.shadowMap.enabled = size > 0;
-      this.setShadow(size > 0);
-      if (size) this.sunShadow.mapSize.set(size, size);
-      this.sunShadow.map?.dispose(); this.sunShadow.map = null;
+      this.fitShadow();
     }
     this.onResize.forEach((fn) => fn());
+  }
+
+  private fitShadow() {
+    const { sun, shadowSize: size } = this; if (!sun) return;
+    sun.castShadow = size > 0; if (size) sun.shadow.mapSize.set(size, size);
+    sun.shadow.map?.dispose(); sun.shadow.map = null;
+  }
+
+  /** Wisselt van decor, bijvoorbeeld van het menu naar een kaart. */
+  use(scene: Scene, sun: DirectionalLight) {
+    this.camera.removeFromParent(); this.scene = scene; this.sun = sun; scene.environment = this.environment; scene.add(this.camera);
+    this.fitShadow();
   }
 
   /** Zet een andere scène in beeld; null brengt de wereld terug. De wereld staat zolang stil. */
@@ -143,8 +161,15 @@ export class Engine {
   }
 
   draw() {
-    const { stage } = this; this.renderer.info.reset();
-    if (stage) this.renderer.render(stage.scene, stage.camera); else if (this.power > 0) this.post.draw(this.scene, this.camera, this.power, settings.quality === 'hoog', this.time); else this.renderer.render(this.scene, this.camera);
+    const { stage } = this, panes = stage?.panes?.(); this.renderer.info.reset();
+    if (stage && panes?.length) this.split(stage.scene, panes); else if (stage) this.renderer.render(stage.scene, stage.camera); else if (this.power > 0) this.post.draw(this.scene, this.camera, this.power, settings.quality === 'hoog', this.time); else this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Elke speler op dit apparaat een eigen vak. */
+  private split(scene: Scene, panes: readonly Pane[]) {
+    const { renderer } = this; renderer.setScissorTest(true);
+    for (const { camera, x, y, w, h } of panes) { renderer.setViewport(x, innerHeight - y - h, w, h); renderer.setScissor(x, innerHeight - y - h, w, h); renderer.render(scene, camera); }
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
   }
 
   /** Voor controle tijdens ontwikkelen: zet de lus stil en speelt `seconds` af in vaste stappen, met één beeld aan het eind. */
