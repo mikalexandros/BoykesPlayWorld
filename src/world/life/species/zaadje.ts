@@ -26,7 +26,8 @@ export const zaadje: Kind = {
   arm: { at: [0.26, 0.46, 0.04], hang: 0.72, hand: [0.45, 0.27, 0.08] },
   foot: { x: 0.14, z: 0.03, lift: 0.1, seconds: 0.15, reach: 0.1, roll: 0.12, bob: 0.04 }, gait: 'stap', glide: 1.1,
   seat: 0.1, deep: 0.42, shade: 0.46,
-  hat: { on: leaf, at: [0, 0.985, -0.07], tilt: 0, size: 0.21 }, front: [0, 0.38, 0.36],
+  // Boven op de steel en niet op het blad zelf: anders rekt zijn hoed mee als hij het over zich heen trekt.
+  hat: { on: stem, at: [0, 0.99, -0.07], tilt: 0, size: 0.21 }, front: [0, 0.38, 0.36],
 
   build(b) {
     const bend = (p: { y: number }): readonly [number, number, number] => [head, body, smoothstep(0.3, 0.52, p.y)];
@@ -37,7 +38,7 @@ export const zaadje: Kind = {
     for (const [d, k] of [[0, 0.93], [0.95, 0.74], [-0.95, 0.74], [2, 0.7], [-2, 0.7]]) b.limb(leaf, PALE, [[...spot(d, 0, 0.008), 0.032], [...spot(d, k * 0.55, 0.008), 0.026], [...spot(d, k, 0.006), 0.013]], { n: 3, m: 5, cap: 1, flat: 0.6, up: [0, 1, 0], loose: true });
     // Het steeltje prikt door het blad heen, als de punt van een paraplu.
     b.limb(stem, PALE, [[0, 0.64, -0.03, 0.04], [0, 0.8, -0.025, 0.048], [0.012, 0.88, -0.03, 0.036], [0, 0.965, -0.07, 0.034]], { n: 3, m: 7, cap: 1, loose: true });
-    b.limb(leaf, PALE, [[0, 0.97, -0.07, 0.036], [0.004, 1.03, -0.08, 0.03], [0.035, 1.065, -0.085, 0.022]], { n: 3, m: 6, cap: 1, loose: true });
+    b.limb(stem, PALE, [[0, 0.97, -0.07, 0.036], [0.004, 1.03, -0.08, 0.03], [0.035, 1.065, -0.085, 0.022]], { n: 3, m: 6, cap: 1, loose: true });
     for (const s of [1, -1] as const) {
       const [arm, leg] = s > 0 ? [armL, legL] : [armR, legR];
       b.limb(arm, SKIN, [[s * 0.25, 0.47, 0.03, 0.05], [s * 0.36, 0.38, 0.055, 0.046], [s * 0.43, 0.305, 0.075, 0.052]], { n: 2, m: 7, cap: 1, weld: 0.045 });
@@ -69,9 +70,9 @@ export const zaadje: Kind = {
     // Een arm omhoog duwt het blad opzij: zo blijft een zwaaiende hand in beeld.
     const left = smoothstep(1.3, 2.3, p[P.upL]) * (1 - hang), right = smoothstep(1.3, 2.3, p[P.upR]) * (1 - hang), own = m.hold === 'geen' ? 1 : 0;
     r.stand(p, NECK);
-    r.joint(stem, head, TOP, -0.1 + p[P.tuft] * 0.5 + p[P.nod] * -0.4 + p[P.dip] * own, 0, p[P.tilt] * 0.4 + (left - right) * 0.3 + p[P.swing] * own, 0, joy * 0.09 + (left + right) * 0.04 + hang * 0.05, 0, 1, 1 + joy * 0.35 + hang * 0.5, 1);
+    r.joint(stem, head, TOP, -0.1 + p[P.tuft] * 0.5 + p[P.nod] * -0.4 + p[P.dip] * own, 0, p[P.tilt] * 0.4 + (left - right) * 0.3 + p[P.swing] * own, 0, joy * 0.09 + (left + right) * 0.04 + hang * 0.05 + hide * 0.07, hide * 0.09, 1, 1 + joy * 0.35 + hang * 0.5, 1);
     // De rand komt altijd een tel later: hij zakt door bij het afzetten en wappert op bij het neerkomen. Van een grote schrik klapt het blad om, als een paraplu in de wind.
     const wide = 1 - hide * 0.04 + hang * 0.06, deep = Math.min(1.9 + hide * 2, 1 + hide * 2.9 + hang * 0.4 + p[P.tuft] * 1.2 - wow * 6);
-    r.joint(leaf, stem, CROWN, hide * 0.08 - 0.06, p[P.sway], deep < 0 ? Math.PI : 0, 0, hide * 0.07, hide * 0.09, wide, Math.max(0.12, Math.abs(deep)), wide);
+    r.joint(leaf, stem, CROWN, hide * 0.08 - 0.06, p[P.sway], deep < 0 ? Math.PI : 0, 0, 0, 0, wide, Math.max(0.12, Math.abs(deep)), wide);
   },
 };
