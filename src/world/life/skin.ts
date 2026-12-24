@@ -78,7 +78,7 @@ function hook(s: WebGLProgramParametersWithUniforms, how: typeof OWN, depth: boo
       { mat4 m = directionalShadowMatrix[0]; vDirectionalShadowCoord[0].z -= .8 * length(vec3(m[0].z, m[1].z, m[2].z)); }
     #endif`);
   s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying float vGlow;\nvoid main() {')
-    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vGlow * (1. + uDusk);');
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * (vGlow < 0. ? -vGlow * uDusk : vGlow * (1. + uDusk));');
 }
 
 function dress(how: typeof OWN, extra: object): [Material, MeshDepthMaterial] {
