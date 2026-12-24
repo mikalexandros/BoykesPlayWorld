@@ -1,4 +1,4 @@
-import { AdditiveBlending, CircleGeometry, Color, DoubleSide, Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, NormalBlending, PlaneGeometry, ShaderMaterial, type BufferGeometry, type Scene, type Vector3 } from 'three';
+import { AdditiveBlending, CircleGeometry, Color, Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, NormalBlending, PlaneGeometry, ShaderMaterial, type Scene, type Vector3 } from 'three';
 import { GLSL_NOISE, shared } from '../materials';
 
 const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
@@ -42,58 +42,6 @@ function layer(rows: number[][], add: boolean, place: string, shape: string) {
   return m;
 }
 
-/** Lichtsluier in de maanpoort: traag golvende zijde van licht, dun in het midden en zacht langs de rand. */
-export function veil(R: number): Mesh {
-  const m = new Mesh(new CircleGeometry(R, 64), new ShaderMaterial({
-    transparent: true, depthWrite: false, side: DoubleSide, uniforms: { uTime: shared.uTime },
-    vertexShader: `varying vec2 vP; void main(){ vP=position.xy/${R.toFixed(2)}; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader: `varying vec2 vP; uniform float uTime; ${GLSL_NOISE}
-      void main(){ float r=length(vP); float t=uTime*.16;
-        float w=fbm(vP*vec2(1.6,.8)+vec2(t*.5,-t));
-        float fold=.5+.5*sin(vP.x*7.+w*7.+vP.y*1.2+t*2.); float fine=.5+.5*sin(vP.x*17.-w*9.-t*3.);
-        float silk=pow(fold,3.)*.75+pow(fine,4.)*.22;
-        vec3 c=mix(vec3(.42,.95,.86),vec3(1.,.62,.86),smoothstep(-.6,.6,vP.x+w-.5)); c=mix(c,vec3(1.,.86,.58),smoothstep(.0,-.9,vP.y+w*.4-.2));
-        float edge=smoothstep(.35,.97,r); float a=.06+silk*.30*(.35+.65*edge)+pow(edge,4.)*.34;
-        c=mix(c,vec3(1.,.98,.94),silk*.45); gl_FragColor=vec4(c,a*smoothstep(1.,.97,r)); ${OUT} }`,
-  }));
-  m.renderOrder = 4;
-  return m;
-}
-
-/** Stralenkrans: zacht uitgewaaierde lichtbundels die nergens een rand hebben. */
-export function radiance(R: number): Mesh {
-  const m = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
-    transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uTime: shared.uTime },
-    vertexShader: `varying vec2 vQ; void main(){ vQ=position.xy; vec4 v=modelViewMatrix*vec4(0.,0.,0.,1.); v.xy+=position.xy*${R.toFixed(1)}; gl_Position=projectionMatrix*v; }`,
-    fragmentShader: `varying vec2 vQ; uniform float uTime;
-      void main(){ float r=length(vQ), a=atan(vQ.y,vQ.x), t=uTime*.05;
-        float b=.5+.5*sin(a*7.+t+sin(a*2.-t)*1.3); b*=.6+.4*sin(a*11.-t*1.7+1.);
-        float g=max(0.,1.-r); float k=smoothstep(.10,.34,r)*max(b,0.)*g*g*.52+pow(g,3.)*.22;
-        vec3 c=mix(vec3(1.,.80,.42),vec3(1.,.58,.66),smoothstep(.1,.8,r));
-        gl_FragColor=vec4(c,k); ${OUT} }`,
-  }));
-  m.renderOrder = 3; m.frustumCulled = false;
-  return m;
-}
-
-/** Waterspiegels en -gordijnen van de fontein. uv.x = rondgang, uv.y = 0..1 van binnen/boven naar buiten/onder; uv.y > 2 = gordijn. */
-export function fountainWater(g: BufferGeometry): Mesh {
-  const m = new Mesh(g, new ShaderMaterial({
-    transparent: true, side: DoubleSide, uniforms: { uTime: shared.uTime },
-    vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader: `varying vec2 vUv; uniform float uTime; ${GLSL_NOISE}
-      void main(){ float fall=step(1.5,vUv.y), t=vUv.y-fall*2.; float a=vUv.x*6.2832; vec3 c; float k;
-        vec2 q=vec2(cos(a),sin(a));
-        float rip=sin(t*22.-uTime*2.6+vn(q*2.+uTime*.2)*3.); 
-        c=mix(vec3(.16,.72,.78),vec3(.55,.96,.90),t); c+=smoothstep(.55,1.,rip)*vec3(.22,.24,.2)*(1.-t*.4); c=mix(c,vec3(1.),smoothstep(.90,.98,t+vn(q*7.+uTime*.6)*.07)); k=.94;
-        if(fall>.5){ float s=vn(vec2(vUv.x*46.,t*1.6-uTime*1.5))*.6+vn(vec2(vUv.x*90.,t*2.4-uTime*2.1))*.4;
-          c=mix(vec3(.30,.82,.88),vec3(.93,1.,.99),smoothstep(.50,.72,s)+smoothstep(.75,1.,t)*.7); k=mix(.45,.85,smoothstep(.35,.65,s))*smoothstep(1.02,.86,t)*smoothstep(.0,.8,cos(a*14.)+t*.35+(s-.5)*.8); }
-        gl_FragColor=vec4(c,k); ${OUT} }`,
-  }));
-  m.renderOrder = 2;
-  return m;
-}
-
 /** Ademende gloed in de vulkaankrater: roze-goud dat traag rondwervelt. */
 export function craterGlow(R: number): Mesh {
   const m = new Mesh(new CircleGeometry(R, 48).rotateX(-Math.PI / 2), new ShaderMaterial({
@@ -108,7 +56,9 @@ export function craterGlow(R: number): Mesh {
 
 /** Vormen aan de hemel: een bloem van stralen, een palmboom, en een kokosnoot met drie ogen. */
 export type Sky = 'bloem' | 'palm' | 'kokosnoot';
-const SHAPES: readonly Sky[] = ['bloem', 'palm', 'kokosnoot'], SHOTS = 12, STARS = 176, RISE = 0.95, STAY = 2.6;
+const SHAPES: readonly Sky[] = ['bloem', 'palm', 'kokosnoot'], SHOTS = 12, STARS = 176, STAY = 2.6;
+/** Zoveel seconden klimt een pijl voordat hij openbreekt. */
+export const RISE = 0.95;
 
 /** Elke ster krijgt voor elke vorm een richting of plek, en een getal: het stuk van zijn straal (heel) en zijn kleur (achter de komma). */
 function stars() {

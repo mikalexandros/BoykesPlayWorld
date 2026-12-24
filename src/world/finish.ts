@@ -5,11 +5,12 @@ import { merge } from './geo';
 import type { Kit } from './kit';
 import { MAT } from './materials';
 import { GILDED, goldenCoconut } from './models/gate';
-import { Fireworks, type Sky } from './models/light';
+import { Fireworks, RISE, type Sky } from './models/light';
 import { Search, spots } from './places/top/beams';
 import { bench, raise } from './places/top/bench';
 import { Crowd } from './places/top/crowd';
 import { Drum } from './places/top/drum';
+import { stagefright } from './places/top/stagefright';
 import { BEAM, flames, gate, kettle, letters, PLINTH, plinth, podium, stand, TOP, TOWER, type Tribune } from './places/top/theater';
 import { BLUE, GREEN, ORANGE, RED, TEAL, VIOLET, WHITE, YELLOW } from './props';
 import { V } from './sculpt';
@@ -49,7 +50,7 @@ export class Finish {
     this.glint = new Mesh(merge([0, 1].map((k) => new CircleGeometry(0.5, 4).scale(k ? 1 : 0.17, k ? 0.17 : 1, 1))), new MeshBasicMaterial({ color: 0xffffff })); this.glint.position.set(0.42, 1.36, 0.95); this.glint.visible = false; this.coconut.add(this.glint);
     this.home = at(0, PLINTH.y, PLINTH.z); this.reset();
     this.spots = [{ at: at(0, TOP, 1.5), yaw: 0 }, { at: ground(-2.7, 4.6), yaw: 0.9 }, { at: ground(2.7, 4.6), yaw: -0.9 }, { at: ground(4.6, 5.2), yaw: -0.8 }];
-    this.audience = new Crowd(kit, STANDS, at); this.kettle = new Drum(kit, p, drum);
+    this.audience = new Crowd(kit, STANDS, at); this.kettle = new Drum(kit, p, drum); stagefright(kit, p, at(-4, TOP, TOWER.z - 0.5), 1.5);
     this.search = new Search([at(-6.4, -1, -5), at(6.4, -1, -5), at(-2.5, -1, -6), at(2.5, -1, -6)]); kit.scene.add(this.sky, this.search);
     p.animate((dt, time) => this.live(dt, time)); kit.animate((dt, time) => this.shoot(dt, time));
   }
@@ -65,7 +66,10 @@ export class Finish {
   private shoot(dt: number, time: number) {
     this.sky.update(); if (this.show < 0) return;
     this.search.sweep(time); const was = this.show, now = was + dt / BEAT; this.show = now % LAST;
-    for (const [beat, x, y, z, shape, size, main, side] of SHOW) if (beat >= was && beat < now) { this.sky.launch(V(x * 0.6, 2, z - 6).add(this.origin), V(x, y, z).add(this.origin), shape, size, main, side); audio.play('rocket', 0.5); }
+    for (const [beat, x, y, z, shape, size, main, side] of SHOW) {
+      const bang = beat + RISE / BEAT; if (bang >= was && bang < now) audio.play('firework', 1 - size / 11);
+      if (beat >= was && beat < now) { this.sky.launch(V(x * 0.6, 2, z - 6).add(this.origin), V(x, y, z).add(this.origin), shape, size, main, side); audio.play('rocket', 0.5); }
+    }
   }
 
   private live(dt: number, time: number) {

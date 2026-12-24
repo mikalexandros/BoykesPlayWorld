@@ -1,9 +1,9 @@
-import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
+import { Color, type BufferGeometry } from 'three';
 import { makeRandom } from '../../core/rng';
 import { merge } from '../geo';
 import { gloss } from '../materials';
 import { PAL } from '../palette';
-import { blend, blossom, curl, GOLD, lathe, letters, LIT, orb, petal, put, ring, scallop, skin, TAU, tube, type V3 } from './craft';
+import { blend, blossom, curl, GOLD, letters, LIT, orb, petal, put, ring, scallop, skin, TAU, tube, type V3 } from './craft';
 
 const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const GOLDS = [PAL.gold[0], PAL.gold[1], PAL.gold[2]] as const;
@@ -75,43 +75,6 @@ function vine(o: GateOptions, on: (t: number, ang: number, out?: number) => { p:
   return merge(parts);
 }
 
-/** Ronde treden van porselein, elk net een andere tint, met een gouden bies. */
-export function steps(list: [x: number, y: number, z: number, r: number, tones: readonly number[]][]) {
-  return merge(list.flatMap(([x, y, z, r, tones]) => [
-    lathe([[r * 0.96, -1.1], [r * 1.0, -0.3], [r * 1.02, -0.12], [r * 0.97, 0], [r * 0.8, 0.02], [0, 0.04]], tones, { seg: 48, rows: 9, p: [x, y, z] }),
-    ring(r * 0.84, 0.045, GOLDS, { seg: 48, sides: 5, squash: 0.6, kind: GOLD, p: [x, y + 0.03, z] }),
-  ]));
-}
-
-/** Fontein: golvend bekken, kelk met schulprand en een enorme open schelp als troonhemel. */
-export function fountain(): BufferGeometry {
-  const parts = [
-    lathe([[2.35, -0.6], [2.5, 0], [2.85, 0.28], [2.98, 0.62], [2.88, 0.86], [2.68, 0.84], [2.56, 0.62], [2.3, 0.42], [0, 0.4]], [PAL.rose[0], PAL.coral[1], PAL.coral[2], PAL.pearl, PAL.mint[2], PAL.lagoon[1]], { seg: 80, rows: 20, lobes: 16, depth: 0.045, ribs: (v) => ss(0, 0.2, v) * (1 - ss(0.55, 0.75, v)) }),
-    ring(2.62, 0.05, GOLDS, { seg: 64, sides: 7, kind: GOLD, p: [0, 0.8, 0] }),
-    lathe([[1.15, 0.3], [0.85, 0.55], [0.5, 1.0], [0.46, 1.3], [0.9, 1.52], [1.55, 1.74], [1.9, 2.02], [1.92, 2.16], [1.74, 2.14], [1.4, 1.98], [0, 1.94]], [PAL.rose[1], PAL.rose[2], PAL.pearl, PAL.coral[2], PAL.coral[1], PAL.pearl, PAL.mint[2]], { seg: 70, rows: 26, lobes: 14, depth: 0.09, ribs: (v) => ss(0.4, 0.6, v) * (1 - ss(0.75, 0.9, v)) }),
-    ring(0.5, 0.09, GOLDS, { seg: 28, sides: 8, kind: GOLD, p: [0, 1.16, 0] }),
-    scallop(3.35, [PAL.shell, PAL.rose[2], PAL.orchid[1], PAL.lilac[0], PAL.orchid[1]], [PAL.orchid[1], PAL.rose[1], PAL.coral[1]], { ribs: 11, seg: 88, rows: 9, bowl: 0.42, p: [0, 1.75, -1.15], r: [-0.2, 0, 0] }),
-  ];
-  // Parels op de schulprand, om en om groot en klein
-  for (let i = 0; i < 16; i++) { const a = (i + 0.5) / 16 * TAU, s = i % 2 ? 0.1 : 0.15; parts.push(orb([PAL.shell, 0xffffff], { n: 7, p: [Math.cos(a) * 2.79, 0.92, Math.sin(a) * 2.79], s })); }
-  return merge(parts);
-}
-
-/** Waterspiegels en gordijn, met uv zoals `fountainWater` verwacht. */
-export function fountainSheets(): BufferGeometry {
-  const seg = 72, pos: number[] = [], uv: number[] = [], idx: number[] = [];
-  const sheet = (rows: [r: number, y: number, v: number][]) => {
-    const start = pos.length / 3;
-    for (const [r, y, v] of rows) for (let i = 0; i <= seg; i++) { const a = i / seg * TAU, q = v >= 2 ? 1 + 0.035 * Math.cos(a * 14) : 1; pos.push(Math.cos(a) * r * q, y, Math.sin(a) * r * q); uv.push(i / seg, v); }
-    for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < seg; i++) { const a = start + j * (seg + 1) + i, b = a + seg + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
-  };
-  sheet([[1.75, 0.68, 0], [2.2, 0.68, 0.5], [2.6, 0.68, 1]]); sheet([[0, 2.08, 0.1], [0.9, 2.08, 0.5], [1.76, 2.08, 1]]);
-  sheet([[1.80, 2.13, 2], [1.93, 2.08, 2.12], [2.02, 1.75, 2.35], [2.08, 1.3, 2.65], [2.12, 0.62, 3]]);
-  const g = new BufferGeometry();
-  g.setAttribute('position', new Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-  return g;
-}
-
 /** Goud zoals je het zou schilderen: een lichte hemel, een donkere horizon en een warme vloer die erin weerspiegelen. Dag en nacht even begeerlijk. `sway` zegt wat goud is; de rest is glanzend blad. */
 export const GILDED = (() => {
   const m = gloss(0.45, 0, { rim: 0.3, attributesGLSL: { vertex: 'attribute float sway; varying float vGold;', assign: 'vGold = sway;', fragment: 'varying float vGold;' } }), base = m.onBeforeCompile;
@@ -138,14 +101,4 @@ export function goldenCoconut(): BufferGeometry {
   for (let i = 0; i < 9; i++) { const up = i > 5; parts.push(petal(up ? 0.95 : 1.5 - i % 2 * 0.2, up ? 0.24 : 0.36, [PAL.leaf[0], PAL.leaf[1], PAL.moss[2]], { n: 8, thick: 0.1, lift: up ? 1 : 0.85, droop: up ? 0.12 : 1.1, rib: 0.06, peak: 1.25, p: [0, H * 2 - 0.12, 0], r: [0, (up ? i / 3 + 0.12 : i / 6 + 0.083) * TAU, 0] })); }
   parts.push(orb(GOLDS, { n: 9, p: [0, H * 2 + 0.06, 0], s: [0.26, 0.2, 0.26], kind: GOLD }));
   return merge(parts);
-}
-
-/** Bloemenborder: losse bloesems en blad op de grond, op meegegeven plekken met hoogte. */
-export function flowerDrift(spots: V3[], petals: readonly (readonly number[])[], seed: number): BufferGeometry {
-  const r = makeRandom(seed);
-  return merge(spots.flatMap(([x, y, z], i) => {
-    const s = 0.75 + r() * 0.6, yaw = r() * TAU, parts = Array.from({ length: 4 }, (_, j) => petal(0.42 * s, 0.13 * s, [PAL.leaf[0], PAL.leaf[1], PAL.moss[2]], { n: 4, thick: 0.03, lift: 0.26 * s, droop: 0.12, kind: 0.03, r: [0, yaw + j * 1.6, 0], p: [x, y, z] }));
-    parts.push(blossom(0.26 * s, petals[i % petals.length], [PAL.gold[1], PAL.gold[2]], { p: [x, y + 0.24 * s, z], r: [0.35 + r() * 0.4, yaw * 0.2, 0], sway: 0.04 }));
-    return parts;
-  }));
 }
