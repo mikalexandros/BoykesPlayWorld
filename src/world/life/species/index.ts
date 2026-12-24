@@ -20,8 +20,10 @@ import { zeehond } from './zeehond';
  *
  * VORM (`build`). Klompen klei op `Body`: `ball`, `limb`, `turn`, `skin`, `spot`, en `model` voor iets uit `Sculpt` of `part()`.
  * - Elke klomp hoort bij één bot (`BONE`). Met `weld` groeit hij vast aan zijn buren, zodat een schouder één stuk klei blijft als de arm beweegt.
- *   `hold` laat één klomp overlopen van het ene bot in het andere (nek van de pinguïn). `extraA` en `extraB` zijn vrij: dop, wenkbrauw, vleugel, huisje.
- * - Kleur 1 tot en met 4 is een vak uit `looks` (vier varianten), elk ander getal een vaste kleur. Vlak en mat, twee of drie kleuren per soort.
+ *   `hold` laat één klomp overlopen van het ene bot in het andere (nek van de pinguïn). `extraA` en `extraB` zijn vrij: dop, wenkbrauw, vleugel, huisje;
+ *   zonder voeten ook `legL` en `legR`. Hangt een arm lángs het lijf, geef hem dan `loose` en geen `weld`: anders trekt hij bij het klappen zijn buik mee.
+ * - Kleur 1 tot en met 4 is een vak uit `looks` (vier varianten), 5 een kleur die elke bewoner zelf krijgt (een sjaal), elk ander getal een vaste kleur. Vlak
+ *   en mat, twee of drie kleuren per soort. Een scherpe kleurgrens binnen één klomp: zet twee ringen op dezelfde plek. `glow` onder nul brandt alleen in de schemer.
  * - `b.eyes()` en `b.mouth()` zijn voor iedereen hetzelfde; `eye` en `mouth` zeggen op welke bol ze liggen en hoe groot ze zijn. Zonder mond: `mouth: null`.
  *   Is het gezicht donker, leg dan achter elk oog een lichte bol (zie krab), anders zie je alleen de glimlichtjes.
  * - Onderste helft zwaar, één kenmerk dat je op twintig passen herkent. Ongeveer 1200 tot 1900 driehoeken.
@@ -33,6 +35,9 @@ import { zeehond } from './zeehond';
  * - Geef `joy` en `fear` een eigen trekje (dop lichten, scharen klepperen, wenkbrauwen) en laat `tuft` en `sway` iets na-veren.
  * - Zonder armen: boetseer ze niet en zet `up` en `fore` om in iets anders, bijvoorbeeld een staart die zwaait. Roep `r.arm` wel aan, want daar hangen
  *   hoed noch voeten, maar wel zijn spullen aan.
+ * - Wat na-veert, valt of rolt, onthoudt zijn stand in `r.mem`: `r.spring` is een veer (wol, vlam), `r.loose` zet iets los in de wereld (de bal van de zeehond).
+ *   Beweegt het ook als hij niets doet, laat het dan stil bij `r.calm`. `p[P.wet]` = hij ligt in het water.
+ * - `r.shine` laat hem in de schemer echt licht geven, met een warme plas op de grond. `burrow` laat hem via de grond komen en gaan; speel dat op `r.dig` (zie mol).
  *
  * VOETEN. `foot` beschrijft de linkervoet en zijn pas; het systeem zet hem neer en houdt hem vast op de grond. Zonder voeten (`null`) glijdt hij,
  * zoals een slak. `gait`: 'stap', 'zij' (zijwaarts) of 'wip' (sprongetjes). `reach` klein en `seconds` kort geeft drukke pasjes.

@@ -19,6 +19,7 @@ interface ClayOptions {
   weld?: number;
   /** Verfijning: punten rondom en ringen in de lengte. */
   m?: number; n?: number;
+  /** Licht van zichzelf, in de schemer dubbel zo sterk; onder nul alleen in de schemer. */
   glow?: number;
   /** Beweegt los van zijn buren: verborgen vlakken moeten dan blijven. */
   loose?: boolean;
@@ -51,8 +52,8 @@ const BEHIND = new Vector3(0, 0, -1);
  */
 export class Body {
   private lumps: Lump[] = [];
-  /** `fine` = 1 voor dichtbij; kleiner boetseert hetzelfde model met minder punten, voor in de verte. */
-  constructor(private readonly fine = 1) {}
+  /** `fine` = 1 voor dichtbij; kleiner boetseert hetzelfde model met minder punten, voor in de verte. Wat uit `model` komt laat je dan zelf eenvoudiger. */
+  constructor(readonly fine = 1) {}
   private less(n: number, least: number) { return Math.max(Math.min(n, least), Math.round(n * this.fine)); }
 
   /** Huid van `n` ringen met `points` punten; `at` krijgt de plek in de lengte (0-1) en de hoek rondom. */
@@ -87,13 +88,13 @@ export class Body {
     } });
   }
 
-  /** Worst door punten `[x, y, z, dikte]` met ronde uiteinden. `flat` < 1 maakt hem plat in de richting `up`. */
-  limb(bone: number, paint: number, nodes: readonly (readonly [number, number, number, number])[], o: ClayOptions & { flat?: number; up?: P3; cap?: number } = {}) {
-    const pts = nodes.map((p) => new Vector3(p[0], p[1], p[2])), curve = new CatmullRomCurve3(pts), k = nodes.length - 1, cap = this.less(o.cap ?? 2, 1), along = this.less(o.n ?? 4, 2), n = along + cap * 2;
+  /** Worst door punten `[x, y, z, dikte]` met ronde uiteinden. `flat` < 1 maakt hem plat in de richting `up`; `cap` = ringen per uiteinde, of [begin, eind]. */
+  limb(bone: number, paint: number, nodes: readonly (readonly [number, number, number, number])[], o: ClayOptions & { flat?: number; up?: P3; cap?: number | readonly [number, number] } = {}) {
+    const pts = nodes.map((p) => new Vector3(p[0], p[1], p[2])), curve = new CatmullRomCurve3(pts), k = nodes.length - 1, [head, tail] = (typeof o.cap === 'object' ? o.cap : [o.cap ?? 2, o.cap ?? 2]).map((c) => this.less(c, 1)), along = this.less(o.n ?? 4, 2), n = along + head + tail;
     const radius = (u: number) => { const s = clamp(u) * k, i = Math.min(k - 1, Math.floor(s)), f = s - i; return lerp(nodes[i][3], nodes[i + 1][3], f * f * (3 - 2 * f)); };
     const d = new Vector3(), side = new Vector3(), thin = new Vector3(), up = V(o.up ?? [0, 0, 1]), flat = o.flat ?? 1, w = new Vector3();
     this.skin(bone, paint, n, o.m ?? 9, (t, a, v) => {
-      const i = Math.round(t * n), start = i <= cap, end = i >= n - cap, u = start ? 0 : end ? 1 : (i - cap) / along, bend = start ? i / cap : end ? (n - i) / cap : 1;
+      const i = Math.round(t * n), start = i <= head, end = i >= n - tail, u = start ? 0 : end ? 1 : (i - head) / along, bend = start ? i / head : end ? (n - i) / tail : 1;
       curve.getPoint(u, v); curve.getTangent(u, d);
       side.crossVectors(up, d); if (side.lengthSq() < 1e-3) side.set(1, 0, 0).addScaledVector(d, -d.x); side.normalize(); thin.crossVectors(d, side);
       const r = radius(u), s = Math.sin(bend * Math.PI / 2) * r;
@@ -131,7 +132,7 @@ export class Body {
   /** De ogen van de hele familie: inktzwarte, bolle ovalen met één glimlicht. Plek en maat komen van het bot. */
   eyes(ink: number) {
     for (const bone of [BONE.eyeL, BONE.eyeR]) {
-      this.skin(bone, ink, 3, 12, (t, a, v) => { const f = (1 - t) * 1.75; v.set(Math.sin(f) * Math.cos(a), Math.sin(f) * Math.sin(a), Math.cos(f)); }, { open: 1, from: BEHIND, morph: 1 });
+      this.skin(bone, ink, 3, 18, (t, a, v) => { const f = (1 - t) * 1.75; v.set(Math.sin(f) * Math.cos(a), Math.sin(f) * Math.sin(a), Math.cos(f)); }, { open: 1, from: BEHIND, morph: 1 });
       this.skin(bone, 0xffffff, 2, 8, (t, a, v) => { const s = (1 - t) * 0.31; v.set(-0.27 + Math.cos(a) * s, 0.4 + Math.sin(a) * s * 0.8, 0); v.z = Math.sqrt(1 - v.x * v.x - v.y * v.y) + 0.03 + 0.05 * t; }, { open: 1, from: BEHIND, morph: 2, glow: 0.55 });
     }
   }
@@ -142,7 +143,7 @@ export class Body {
     this.skin(BONE.mouth, tongue, 2, 10, disc, { open: 1, from: BEHIND, morph: 4 });
   }
 
-  /** Los model uit `part()` of `Sculpt`, bijvoorbeeld een huisje op een rug. */
+  /** Los model uit `part()` of `Sculpt`, bijvoorbeeld een huisje op een rug. Een `glow` onder nul brandt alleen in de schemer, zoals een raam. */
   model(bone: number, g: BufferGeometry, glow = 0) {
     const { position, normal, color } = g.attributes, read = (a: typeof position) => Array.from({ length: a.count }, (_, i) => new Vector3(a.getX(i), a.getY(i), a.getZ(i))), c = new Color(), own: Hold = [bone, bone, 1];
     const pos = read(position);
@@ -166,7 +167,7 @@ export class Body {
         const k = Math.min(a.weld, best.weld), f = best.dist!;
         g.set(f(q.copy(p).setX(p.x + e)), f(q.copy(p).setY(p.y + e)), f(q.copy(p).setZ(p.z + e))).subScalar(f(p)).normalize();
         nor[i].lerp(g, close / 2).normalize(); pos[i].addScaledVector(nor[i], k * close * close / 4);
-        const [mine] = hold[i], [theirs] = best.hold(p);
+        const mine = boss(hold[i]), theirs = boss(best.hold(p));
         if (mine !== theirs) hold[i] = [mine, theirs, at > 0 ? 1 - close / 2 : close / 2];
       });
       return { ...a, pos, nor, hold, deep };
@@ -189,6 +190,8 @@ export class Body {
   }
 }
 
+/** Het bot dat het zwaarst telt: daaraan groeit een buur vast. */
+const boss = ([a, b, weight]: Hold) => (weight < 0.5 ? b : a);
 const middle = (pos: readonly Vector3[]) => pos.reduce((s, p) => s.addScaledVector(p, 1 / pos.length), new Vector3());
 /** Zachte normalen, gewogen naar oppervlak. */
 function normals(pos: Vector3[], tri: number[]): Vector3[] {
