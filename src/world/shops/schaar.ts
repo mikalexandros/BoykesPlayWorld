@@ -5,7 +5,7 @@ import { GOLD, Toy, TOY } from '../goods/toy';
 import { BLUE, crate, pole, RED, shade, TEAL, WHITE, WOOD, YELLOW } from '../props';
 import { TAU, V } from '../sculpt';
 import { disc, type Fit, type Joiner } from '../stationKit';
-import { canopy, counter, EAVE, FLOOR, jar, lamp, shelf, skin, STEP, tin, type Bench, type Works } from './front';
+import { canopy, counter, EAVE, FLOOR, jar, lamp, shelf, skin, STEP, tin, type Bench, type Thing, type Works } from './front';
 
 /** De boot staat op zijn spiegel: `t` loopt van de grond (0) naar de punt van de boeg (1). */
 const HIGH = 5.75, half = (t: number) => 3.05 * (1 - t ** 2.9) * (0.84 + 0.16 * Math.min(1, t / 0.4)), rim = (t: number) => -0.42 + 0.4 * t * t, deep = (t: number) => 1.6 * (1 - t ** 4);
@@ -48,8 +48,8 @@ export function schaar(b: Bench): Works {
   // Het voordek sluit de boot boven de luifel.
   for (let i = 0; i < 7; i++) skin(j, [-1 + i * 2 / 7, -1 + (i + 1) * 2 / 7 - 0.02], [0.64, 0.97], 1, 8, (u, t) => V(u * half(t) * 0.96, t * HIGH, rim(t) - 0.03), shade(WOOD, [1.06, 0.97, 1.1, 0.95, 1.04][i % 5]));
   // Roeibankjes als planken, vol kokosnoten met een nieuw kapsel.
-  shelf(lit, { y: 1.78, z: -1.2 }, 4.3, [jar(0x5ec8e0), jar(YELLOW), tin(RED), jar(0xff9a6b), tin(BLUE), jar(TEAL), jar(0xff7ab0)]);
-  shelf(lit, { y: 2.5, z: -1.2 }, 4.1, (['kuif', 'hanenkam', 'bloempot', 'kuif', 'hanenkam'] as const).map((h) => (o, f) => nut(o, f, 0.21, h)));
+  shelf(lit, { y: 1.78, z: -1.2 }, 4.3, [...(['kuif', 'hanenkam'] as const).map((h): Thing => (o, f) => nut(o, f, 0.22, h)), jar(0x5ec8e0), jar(YELLOW, WHITE, 1.2), ...(['bloempot', 'woest', 'hanenkam'] as const).map((h): Thing => (o, f) => nut(o, f, 0.2, h))]);
+  shelf(lit, { y: 2.56, z: -1.2 }, 4.1, [tin(RED), jar(0xff9a6b), tin(BLUE), jar(TEAL), jar(0xff7ab0), tin(YELLOW)]);
   counter(j, { hex: RED, front: TEAL }); canopy(lit, RED);
   for (const s of [-1, 1]) { pole(j, 2.5, { x: s * 2.2, y: STEP, z: 0.8 }, 0.09, WHITE); lamp(b, { x: s * 2.52, y: 2.86, z: 0.86 }, TEAL); }
   // De luifel hangt aan een roeispaan.
