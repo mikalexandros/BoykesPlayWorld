@@ -23,7 +23,7 @@ export const vonk: Kind = {
   mouth: { on: head, at: FACE, r: 0.317, pitch: -0.14, w: 0.084, roam: 0.35 },
   arm: { at: [0.3, 0.37, 0.05], hang: 0.75, hand: [0.49, 0.2, 0.09] },
   foot: { x: 0.15, z: 0.05, lift: 0.09, seconds: 0.1, reach: 0.09, roll: 0.1, bob: 0.05 }, gait: 'stap', tempo: 1.3, pace: 1.3,
-  seat: 0.06, deep: 0.36, shade: 0.44,
+  seat: 0.06, deep: 0.27, shade: 0.44,
   hat: { on: head, at: [0, 0.74, -0.02], tilt: -0.12, size: 0.3, hides: flame }, front: [0, 0.3, 0.42],
   own: {
     // De hik: wangen bol, en dan schiet er een steekvlam uit, twee keer. Daarna kijkt hij of iemand het zag.
@@ -46,14 +46,14 @@ export const vonk: Kind = {
     // Van onderen zit hij nog in zijn korst: een kom gestold gesteente met een kartelrand.
     b.skin(body, COAL, 4, 18, (t, a, v) => { const i = Math.round(t * 4), [q, y] = [[0.33, 0.255], [0.395, 0.255], [0.38, 0.17], [0.27, 0.09], [0, 0.085]][i]; v.set(Math.cos(a) * q, y + (i < 2 ? Math.cos(a * 9) * 0.045 : 0), Math.sin(a) * q); }, { open: 1, loose: true });
     // De grote tong staat met zijn voet vast op zijn hoofd; de rest kan erin wegzakken.
-    const rise = (p: Vector3): readonly [number, number, number] => (p.y < 0.9 ? [flame, head, smoothstep(0.78, 0.9, p.y)] : [tip, flame, smoothstep(0.9, 1.16, p.y)]), tongue = { glow: BLAZE, cap: [1, 1] as const, loose: true };
-    b.limb(flame, HOT, [[0, 0.66, -0.02, 0.215], [0.03, 0.86, -0.04, 0.17], [-0.035, 1.05, -0.07, 0.095], [0.055, 1.25, -0.1, 0.018]], { ...tongue, hold: rise, n: 6, m: 11, weld: 0.07, glow: EMBER });
+    const rise = (p: Vector3): readonly [number, number, number] => (p.y < 0.9 ? [flame, head, smoothstep(0.78, 0.9, p.y)] : [tip, flame, smoothstep(0.9, 1.05, p.y)]), tongue = { glow: BLAZE, cap: [1, 1] as const, loose: true };
+    b.limb(flame, HOT, [[0, 0.66, -0.02, 0.215], [0.03, 0.86, -0.04, 0.17], [-0.035, 1.06, -0.07, 0.102], [0.055, 1.27, -0.1, 0.012]], { ...tongue, hold: rise, n: 6, m: 11, weld: 0.07, glow: EMBER });
     b.limb(flame, RED, [[0, 0.62, -0.15, 0.17], [-0.03, 0.85, -0.19, 0.14], [0.035, 1.1, -0.2, 0.016]], { ...tongue, n: 4, m: 9 });
     b.limb(flame, GOLD, [[0, 0.72, 0.13, 0.1], [-0.035, 0.86, 0.13, 0.095], [0.03, 1.07, 0.05, 0.014]], { ...tongue, n: 4, m: 9 }); b.limb(flame, CORE, [[-0.005, 0.72, 0.2, 0.05], [-0.025, 0.81, 0.205, 0.052], [0.01, 0.94, 0.16, 0.01]], { ...tongue, n: 3, m: 8, glow: BLAZE * 2 });
     for (const s of [1, -1] as const) {
       const [arm, leg] = s > 0 ? [armL, legL] : [armR, legR];
       b.limb(flame, RED, [[s * 0.13, 0.64, -0.07, 0.13], [s * (0.235 + s * 0.015), 0.84, -0.09, 0.105], [s * 0.2, 1.03 + s * 0.045, -0.1, 0.014]], { ...tongue, n: 4, m: 9 });
-      b.limb(arm, HOT, [[s * 0.28, 0.39, 0.04, 0.065], [s * 0.42, 0.27, 0.08, 0.055]], { n: 2, m: 7, cap: 1, weld: 0.04, glow: EMBER }); b.ball(arm, COAL, [s * 0.49, 0.2, 0.09], [0.1, 0.098, 0.094], { m: 10, n: 6 });
+      b.limb(arm, HOT, [[s * 0.3, 0.37, 0.05, 0.068], [s * 0.42, 0.27, 0.08, 0.055]], { n: 2, m: 7, cap: [2, 1], loose: true, glow: EMBER }); b.ball(arm, COAL, [s * 0.49, 0.2, 0.09], [0.1, 0.098, 0.094], { m: 10, n: 6 });
       b.ball(leg, COAL, [s * 0.15, 0.068, 0.09], [0.12, 0.072, 0.17], { m: 10, n: 5 });
       b.spot(head, 0xff7f45, { at: [0, 0.4, 0], r: 0.377, yaw: 0.6, pitch: 0, w: 0.046, h: 0.032 }, s);
     }
