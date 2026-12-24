@@ -100,6 +100,8 @@ export class Stage {
 
   constructor(readonly cast: Cast, readonly bubbles: readonly Bubble[], readonly clouds: readonly Cloud[]) {
     this.bang.visible = false; this.bang.castShadow = false; cast.group.add(...bubbles, ...clouds, this.drops, this.puffs, this.bang);
+    // De eerste zeepbel mag niet haperen: de shaders worden alvast op de achtergrond gemaakt.
+    void cast.engine.renderer.compileAsync(cast.group, cast.engine.camera, cast.world.scene);
   }
 
   get first() { return this.pace === 1; }

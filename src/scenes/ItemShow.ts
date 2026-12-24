@@ -50,6 +50,9 @@ export class ItemShow {
   leave(player: number, shop: Shop) { return counter.leave(this.stage, player, shop); }
   async wave(player: number, shop: Shop, gift: number) { await counter.wave(this.stage, player, shop, gift); void this.cast.shoot(0.5); }
 
+  /** De race is voorbij: bellen knappen en wolken gaan naar huis, zodat iedereen vrij op de foto staat. */
+  finish() { this.stage.bubbles.forEach((b) => { if (b.visible) b.pop(this.stage); }); this.stage.clouds.forEach((c) => { if (c.visible) this.stage.puffs.burst(c.position, { count: 6, size: 0.4 }); c.visible = false; }); }
+
   update(dt: number, time: number) { this.stage.update(dt, time); }
   dispose() { this.stage.dispose(); }
 }

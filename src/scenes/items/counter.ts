@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import type { Actor } from '../../characters/Actor';
 import { audio } from '../../core/audio';
 import { clamp } from '../../core/noise';
-import type { ItemId } from '../../game/items';
+import { itemInfo, type ItemId } from '../../game/items';
 import type { Shop } from '../../world/shops';
 import { back, linear, rush, seg, yaw, type Stage } from './stage';
 
@@ -13,21 +13,23 @@ async function walk(s: Stage, a: Actor, to: Vector3, turn: number) {
   if (gap) await a.leap(tl, { to, height: 1.1, air: 0.5, yaw: way });
   else {
     a.gait = 'run';
-    await tl.tween(Math.max(0.36, from.distanceTo(to) / 7.5), (t) => { s.above(a.position.lerpVectors(from, to, t), 0.03); a.rotation.y = yaw0 + by * Math.min(1, t * 3); }, linear);
+    await tl.tween(clamp(from.distanceTo(to) / 8, 0.36, 0.85), (t) => { s.above(a.position.lerpVectors(from, to, t), 0.03); a.rotation.y = yaw0 + by * Math.min(1, t * 3); }, linear);
     a.gait = 'none';
   }
   a.position.copy(to); void a.face(turn, 0.22);
 }
 
 /** Naar de toonbank. De winkelier zwaait al voordat de klant er is, en die zwaait terug. */
-export async function arrive(s: Stage, player: number, shop: Shop) {
-  const a = s.cast.actors[player];
-  await walk(s, a, shop.door, shop.face); void a.act('wave', 0.8);
+export async function arrive(s: Stage, player: number, { door, face }: Shop) {
+  const a = s.cast.actors[player], to = door.clone(), tile = s.cast.world.tilePos(s.tile(to));
+  // Bij sommige winkels ligt er een vakje voor de toonbank: daar staat hij op, en niet erin.
+  if (Math.hypot(to.x - tile.x, to.z - tile.z) < 1.5) to.y = tile.y + 0.09;
+  await walk(s, a, to, face); void a.act('wave', 0.8);
 }
 
 /** Gems op de toonbank, en het voorwerp springt de rugzak in. Allebei blij. */
 export async function buy(s: Stage, player: number, shop: Shop, item: ItemId, price: number, paid: () => void) {
-  const { cast: { actors, group, tl } } = s, a = actors[player], { x, y, z } = a.position, dx = Math.sin(shop.face), dz = Math.cos(shop.face), hand = new Vector3(x + dx * 0.4, y + 1.3, z + dz * 0.4), desk = new Vector3(x + dx * 1.7, y + 1.25, z + dz * 1.7);
+  const { actors, group, hud, tl } = s.cast, a = actors[player], { x, y, z } = a.position, dx = Math.sin(shop.face), dz = Math.cos(shop.face), hand = new Vector3(x + dx * 0.4, y + 1.3, z + dz * 0.4), desk = new Vector3(x + dx * 1.7, y + 1.25, z + dz * 1.7);
   await Promise.all(Array.from({ length: Math.min(4, Math.ceil(price / 4)) }, async (_, i) => { await tl.wait(i * 0.06); await s.gem(hand, desk, 0.9, 0.3); audio.play('catch', i); }));
   paid(); audio.play('gold');
   const ware = shop.take(item);
@@ -40,7 +42,7 @@ export async function buy(s: Stage, player: number, shop: Shop, item: ItemId, pr
     }, linear);
     ware.removeFromParent();
   }
-  audio.play('catch', 4); a.bump(6); a.mood = 'cheer'; s.puffs.burst(s.p.set(x - dx * 0.5, y + 1.5, z - dz * 0.5), { count: 4, size: 0.22, speed: 1.6 });
+  hud.say(`De ${itemInfo(item).name} zit in de tas!`, a.def.color, 1800); audio.play('catch', 4); a.bump(6); a.mood = 'cheer';
   await tl.wait(0.45); a.mood = 'idle';
 }
 

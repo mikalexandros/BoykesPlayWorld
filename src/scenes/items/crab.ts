@@ -74,7 +74,7 @@ export const krab: Act = async (s, { player, target, blocked }) => {
       await s.tween(0.15, (t) => { s.above(q.lerpVectors(from, end, t), 0.03); you.rotation.y = turn0 + by * Math.min(1, t * 2.5); });
       reach(target!, to); audio.play('hop', i % 6); s.puffs.burst(s.p.copy(end).setY(end.y), { count: 3, size: 0.34, speed: 1.6 });
     }
-    q.copy(seat(target!)); you.carry = false; you.gait = 'none'; you.mood = 'sad'; hanging = false; claw.rotation.z = 0.7;
+    q.copy(seat(target!)); you.carry = false; you.gait = 'none'; you.mood = 'sad'; hanging = false; claw.rotation.z = 0.7; void me.act('clap', 1.2);
     // Losgelaten. Nog even zwaaien, en weg is hij.
     const out0 = p.clone(), way1 = Math.sign(out0.x - q.x) || 1, down = q.clone().add(new Vector3(way1 * 1.75, FOOT, 0.55)); legs = 8; audio.play('pop', 1);
     await s.tween(0.18, (t) => { s.arc(p, out0, down, 0.7, t); crab.rotation.z *= 1 - t; }); head(-way1, 0); crab.rotation.y = way1 * -0.35;

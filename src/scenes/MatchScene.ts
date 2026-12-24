@@ -399,7 +399,7 @@ export class MatchScene {
         case 'gems': if (e.why === 'winkel') { this.pay(e.player, e.amount); audio.play('catch'); } break;
         case 'shop': await this.enter(e.player, e.shop, e.stock, e.open); break;
         case 'bought':
-          this.sold = true; this.hud.say(`De ${itemInfo(e.item).name} zit in de tas!`, actor.def.color, 1800);
+          this.sold = true;
           await this.items.buy(e.player, this.shop!, e.item, e.price, () => this.pay(e.player, -e.price, e.item));
           break;
         case 'left': await this.exitShop(e.player); break;
@@ -408,7 +408,7 @@ export class MatchScene {
           await Promise.all([this.settle(), tl.wait(0.5)]);
           break;
         }
-        case 'won': await this.celebrate(e.player); break;
+        case 'won': this.items.finish(); await this.celebrate(e.player); break;
       }
     }
   }
