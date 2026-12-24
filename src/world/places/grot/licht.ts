@@ -1,6 +1,6 @@
 import { BufferGeometry, CustomBlending, DstColorFactor, Float32BufferAttribute, Mesh, OneFactor, ShaderMaterial, SrcAlphaFactor, Vector3, ZeroFactor } from 'three';
 import { clamp, lerp, smoothstep } from '../../../core/noise';
-import { IRON, PILE, shade } from '../../props';
+import { IRON, shade } from '../../props';
 import type { Fit, Joiner } from '../../stationKit';
 
 /** Wat er in het hart van een lichtplas met elke kleur gebeurt: lamplicht maakt rots warmer én minder blauw, dus sommige kanalen gaan omlaag. */
@@ -34,7 +34,7 @@ export class Glow {
     for (const { at, beam, reach } of this.lamps) for (const { geo: { attributes: { position, normal }, index }, list } of this.faces) for (const f of list) {
       const v = [0, 1, 2].map((k) => index!.getX(f + k)); if (!v.some((k) => p.fromBufferAttribute(position, k).distanceTo(at) < reach)) continue;
       for (const k of v) {
-        p.fromBufferAttribute(position, k); ray.subVectors(at, p); const face = Math.max(0, n.fromBufferAttribute(normal, k).dot(ray) / ray.length()) * 0.7 + 0.3, clear = p.y < at.y ? lerp(0.2, 1, smoothstep(1.9, 3.1, this.away(p.x, p.z))) : 1;
+        p.fromBufferAttribute(position, k); ray.subVectors(at, p); const face = Math.max(0, n.fromBufferAttribute(normal, k).dot(ray) / ray.length()) * 0.7 + 0.3, clear = p.y < at.y ? lerp(0.12, 1, smoothstep(2.3, 3.7, this.away(p.x, p.z))) : 1;
         this.pos.push(p.x, p.y, p.z); this.to.push(ray.x / reach, ray.y / reach, ray.z / reach); this.tint.push(...beam.map((c) => (c - 1) * face * clear));
       }
     }
@@ -48,6 +48,9 @@ export class Glow {
   }
 }
 
+/** Hout van de mijnwerkers: verzadigder dan buiten, want het blauwe licht hier haalt er warmte uit. */
+export const TIMBER = 0xc96f35, LOG = 0xdd8a44, BOARD = 0xf2b468;
+
 /** Mijnlamp: dikke ijzeren kap en voet, vier spijlen en een bol van amber. Hangt met zijn oog op y = 0. */
 export function minersLamp(j: Joiner, lit: Joiner, f: Fit, size = 1) {
   const s = size, dark = shade(IRON, 0.72);
@@ -60,7 +63,7 @@ export function minersLamp(j: Joiner, lit: Joiner, f: Fit, size = 1) {
 }
 /** Balk die uit de rots steekt met een lamp eraan, naar voren (+z). Geeft de plek van het licht. */
 export function bracket(j: Joiner, lit: Joiner, at: Vector3, ry = 0, size = 1.5): Vector3 {
-  j.at({ x: at.x, y: at.y, z: at.z, ry }, () => { j.block(0.3, 0.3, 2.2, PILE, {}, 0.07); j.block(0.38, 0.38, 0.2, shade(PILE, 1.25), { z: 1.05 }, 0.06); });
+  j.at({ x: at.x, y: at.y, z: at.z, ry }, () => { j.block(0.3, 0.3, 2.2, TIMBER, {}, 0.07); j.block(0.38, 0.38, 0.2, LOG, { z: 1.05 }, 0.06); });
   const hang = new Vector3(Math.sin(ry) * 0.84, -0.12, Math.cos(ry) * 0.84).add(at); minersLamp(j, lit, { x: hang.x, y: hang.y, z: hang.z, ry }, size);
   return hang.clone().setY(hang.y - 0.6 * size);
 }

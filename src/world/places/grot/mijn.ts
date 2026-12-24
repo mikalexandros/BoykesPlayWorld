@@ -3,12 +3,12 @@ import { clamp } from '../../../core/noise';
 import { reducedMotion } from '../../../core/settings';
 import type { Kit } from '../../kit';
 import { MAT } from '../../materials';
-import { BEAM, crate, DARK, IRON, PILE, PLANK, RED, shade, WOOD, YELLOW } from '../../props';
+import { crate, DARK, IRON, RED, shade, YELLOW } from '../../props';
 import { V } from '../../sculpt';
 import { Joiner } from '../../stationKit';
 import { keys, spring, visitor } from '../kloof/ritme';
 import { Crystals, CRYSTAL, CYAN, MAGENTA } from './kristal';
-import { minersLamp } from './licht';
+import { BOARD, LOG, minersLamp, TIMBER } from './licht';
 
 /** Het spoor loopt over een steiger langs de wand: rechts de schacht in, links omhoog naar de stortgoot. */
 const Z = -10.75, SHAFT = 18.2, TIP = 9.35, EVERY = 15.5, rail = (x: number) => 7.45 - (x - 8.6) * 0.1, SLOPE = Math.atan(-0.1);
@@ -21,32 +21,32 @@ export function buildMine(kit: Kit) {
   const west = 8.0, east = 17.2, long = east - west;
   for (let i = 0; i < 5; i++) {
     const x = west + 0.4 + i * (long - 1.1) / 4, top = rail(x) - 0.24;
-    for (const dz of [-0.45, 0.45]) { const y = H(x, Z + dz) - 0.3; j.block(0.3, top - y, 0.3, PILE, { x, y: (top + y) / 2, z: Z + dz, rz: (i % 2 ? 1 : -1) * 0.02 }, 0.07); }
-    j.block(0.36, 0.28, 1.5, BEAM, { x, y: top + 0.02, z: Z }, 0.07);
-    if (i < 4) j.block(2.5, 0.2, 0.16, shade(PILE, 1.15), { x: x + (long - 1.1) / 8, y: top - 0.85, z: Z + 0.52, rz: (i % 2 ? 1 : -1) * 0.5 }, 0.05);
+    for (const dz of [-0.45, 0.45]) { const y = H(x, Z + dz) - 0.3; j.block(0.3, top - y, 0.3, TIMBER, { x, y: (top + y) / 2, z: Z + dz, rz: (i % 2 ? 1 : -1) * 0.02 }, 0.07); }
+    j.block(0.36, 0.28, 1.5, TIMBER, { x, y: top + 0.02, z: Z }, 0.07);
+    if (i < 4) j.block(2.5, 0.2, 0.16, shade(TIMBER, 0.92), { x: x + (long - 1.1) / 8, y: top - 0.85, z: Z + 0.52, rz: (i % 2 ? 1 : -1) * 0.5 }, 0.05);
   }
-  for (let i = 0; i < 17; i++) { const x = west + 0.28 + i * 0.545; j.block(0.49, 0.13, 1.34 + (i * 7 % 3) * 0.08, i % 4 === 2 ? shade(PLANK, 0.84) : i % 3 ? PLANK : shade(PLANK, 0.92), { x, y: rail(x) - 0.05, z: Z + (i % 2 ? 0.03 : -0.02), rz: SLOPE }, 0.04); }
+  for (let i = 0; i < 17; i++) { const x = west + 0.28 + i * 0.545; j.block(0.49, 0.13, 1.34 + (i * 7 % 3) * 0.08, i % 4 === 2 ? shade(BOARD, 0.86) : i % 3 ? BOARD : shade(BOARD, 0.94), { x, y: rail(x) - 0.05, z: Z + (i % 2 ? 0.03 : -0.02), rz: SLOPE }, 0.04); }
   for (const dz of [-0.36, 0.36]) j.block(long + 0.6, 0.12, 0.13, IRON, { x: (west + east) / 2 + 0.3, y: rail((west + east) / 2 + 0.3) + 0.07, z: Z + dz, rz: SLOPE }, 0.04);
   for (const dz of [-0.4, 0.4]) j.block(0.26, 0.85, 0.26, RED, { x: west + 0.02, y: rail(west) + 0.3, z: Z + dz }, 0.07); j.block(0.2, 0.26, 1.25, YELLOW, { x: west + 0.06, y: rail(west) + 0.5, z: Z }, 0.07);
   // Schacht: een portaal van zware balken waar het donker achter ligt
   j.at({ x: 17.35, y: rail(17.35), z: Z, ry: -Math.PI / 2 + 0.3 }, () => {
     j.slab([[-0.78, -0.5], [0.78, -0.5], [0.78, 1.45], [0.4, 1.95], [-0.4, 1.95], [-0.78, 1.45]], 0.1, 0x1a1446, { z: -0.22 }, 0.02);
-    for (const s of [-1, 1]) { j.block(0.4, 2.7, 0.46, BEAM, { x: s * 0.86, y: 0.75, rz: s * -0.05 }, 0.09); j.block(0.26, 0.95, 0.3, PILE, { x: s * 0.52, y: 1.78, rz: s * 0.8 }, 0.06); }
-    j.block(2.5, 0.46, 0.54, WOOD, { y: 2.16 }, 0.1); j.block(0.5, 0.4, 0.16, shade(YELLOW, 0.95), { y: 2.16, z: 0.3, rz: 0.04 }, 0.05);
+    for (const s of [-1, 1]) { j.block(0.4, 2.7, 0.46, TIMBER, { x: s * 0.86, y: 0.75, rz: s * -0.05 }, 0.09); j.block(0.26, 0.95, 0.3, TIMBER, { x: s * 0.52, y: 1.78, rz: s * 0.8 }, 0.06); }
+    j.block(2.5, 0.46, 0.54, LOG, { y: 2.16 }, 0.1); j.block(0.5, 0.4, 0.16, shade(YELLOW, 0.95), { y: 2.16, z: 0.3, rz: 0.04 }, 0.05);
   });
   minersLamp(j, lit, { x: 13.1, y: rail(13.1) - 0.3, z: Z + 0.72 }, 1.1);
   // Stortgoot naar de kist
-  j.at({ x: 7.95, y: 6.2, z: -10.1, rz: 1.02, ry: -0.5 }, () => { j.block(2.1, 0.14, 0.86, shade(WOOD, 1.05), {}, 0.04); for (const s of [-1, 1]) j.block(2.1, 0.42, 0.12, BEAM, { y: 0.16, z: s * 0.42 }, 0.04); });
+  j.at({ x: 7.95, y: 6.2, z: -10.1, rz: 1.02, ry: -0.5 }, () => { j.block(2.1, 0.14, 0.86, shade(LOG, 1.05), {}, 0.04); for (const s of [-1, 1]) j.block(2.1, 0.42, 0.12, TIMBER, { y: 0.16, z: s * 0.42 }, 0.04); });
   const bin = { x: 7.75, z: -9.35 }, floor = H(bin.x, bin.z), load = new Crystals(), heap = new Crystals();
-  crate(j, { ...bin, y: floor - 0.04, ry: 0.12 }, { w: 1.7, h: 0.95, d: 1.25, hex: WOOD });
+  crate(j, { ...bin, y: floor - 0.04, ry: 0.12 }, { w: 1.7, h: 0.95, d: 1.25, hex: LOG });
   for (const [i, [dx, dy, dz, ax, az, h]] of ([[-0.45, 0.7, 0, -0.5, 0.2, 0.85], [0.1, 0.75, -0.1, 0.1, 0.4, 1.0], [0.5, 0.68, 0.1, 0.6, 0.2, 0.8], [-0.1, 0.65, 0.3, -0.2, 0.9, 0.7]] as const).entries()) heap.shard(V(bin.x + dx, floor + dy, bin.z + dz), V(ax, 1, az), h, 0.2, i % 2 ? CYAN : MAGENTA, i + 40);
   for (const [i, [dx, dz, ax, az, h]] of ([[-0.3, 0.05, -0.35, 0.25, 0.95], [0.12, -0.12, 0.15, 0.1, 1.15], [0.36, 0.14, 0.55, 0.3, 0.8]] as const).entries()) load.shard(V(dx, 0.35, dz), V(ax, 1, az), h, 0.21, i === 1 ? MAGENTA : CYAN, i + 50);
 
   // Kar: kiept om de voorkant van zijn bak
   const cart = new Group(), tub = new Group(), c = new Joiner(), b = new Joiner(), iron = shade(IRON, 0.92);
-  c.block(1.16, 0.16, 0.66, DARK, { y: 0.3 }, 0.05); for (const x of [-0.36, 0.36]) for (const s of [-1, 1]) { c.turned([[0.08, -0.07], [0.23, -0.06], [0.23, 0.05], [0.1, 0.07], [0, 0.08]], [iron, YELLOW, YELLOW, iron, iron], { x, y: 0.22, z: s * 0.42, rx: s * Math.PI / 2 }, 16); }
-  for (const s of [-1, 1]) { b.block(1.26, 0.72, 0.1, s > 0 ? WOOD : shade(WOOD, 0.8), { x: 0.6, y: 0.4, z: s * 0.42, rx: s * 0.12 }, 0.03); b.block(1.4, 0.13, 0.15, iron, { x: 0.6, y: 0.78, z: s * 0.47 }, 0.04); for (const x of [0.14, 1.06]) b.block(0.14, 0.74, 0.14, iron, { x, y: 0.4, z: s * 0.44, rx: s * 0.12 }, 0.03); }
-  for (const s of [-1, 1]) { b.block(0.1, 0.7, 0.84, shade(WOOD, 0.9), { x: 0.6 + s * 0.6, y: 0.4, rz: -s * 0.12 }, 0.03); b.block(0.14, 0.13, 1.05, iron, { x: 0.6 + s * 0.68, y: 0.78 }, 0.04); } b.block(1.2, 0.1, 0.82, DARK, { x: 0.6, y: 0.06 }, 0.03);
+  c.block(1.16, 0.16, 0.66, DARK, { y: 0.3 }, 0.05); for (const x of [-0.36, 0.36]) for (const s of [-1, 1]) { const f = { x, y: 0.24, z: s * 0.42, rx: s * Math.PI / 2 }; c.turned([[0.25, -0.06], [0.25, 0.05], [0.16, 0.06], [0.16, 0]], iron, f, 18); c.turned([[0.17, -0.02], [0.17, 0.04], [0, 0.04]], YELLOW, f, 14); c.turned([[0.07, 0], [0.07, 0.1], [0, 0.11]], iron, f, 10); }
+  for (const s of [-1, 1]) { b.block(1.26, 0.72, 0.1, s > 0 ? LOG : shade(LOG, 0.8), { x: 0.6, y: 0.4, z: s * 0.42, rx: s * 0.12 }, 0.03); b.block(1.4, 0.13, 0.15, iron, { x: 0.6, y: 0.78, z: s * 0.47 }, 0.04); for (const x of [0.14, 1.06]) b.block(0.14, 0.74, 0.14, iron, { x, y: 0.4, z: s * 0.44, rx: s * 0.12 }, 0.03); }
+  for (const s of [-1, 1]) { b.block(0.1, 0.7, 0.84, shade(LOG, 0.9), { x: 0.6 + s * 0.6, y: 0.4, rz: -s * 0.12 }, 0.03); b.block(0.14, 0.13, 1.05, iron, { x: 0.6 + s * 0.68, y: 0.78 }, 0.04); } b.block(1.2, 0.1, 0.82, DARK, { x: 0.6, y: 0.06 }, 0.03);
   tub.position.set(-0.6, 0.4, 0); cart.position.z = Z; cart.rotation.z = SLOPE;
   const still = new Mesh(j.build(), MAT.prop), under = new Mesh(c.build(), MAT.prop), over = new Mesh(b.build(), MAT.prop), gems = new Mesh(load.build(), CRYSTAL); for (const m of [still, under, over]) m.castShadow = m.receiveShadow = true;
   tub.add(over); cart.add(under, tub); place.add(still, new Mesh(heap.build(), CRYSTAL), cart, gems, new Mesh(lit.build(), MAT.lamp));

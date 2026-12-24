@@ -5,11 +5,12 @@ import { melody } from '../../../core/music/theory';
 import { reducedMotion } from '../../../core/settings';
 import type { Kit } from '../../kit';
 import { MAT } from '../../materials';
-import { BEAM, CREAM, DARK, PILE, shade, stool, WOOD, YELLOW } from '../../props';
+import { CREAM, DARK, shade, stool, YELLOW } from '../../props';
 import { V } from '../../sculpt';
 import { Joiner } from '../../stationKit';
 import { visitor } from '../kloof/ritme';
 import { Crystals, CRYSTAL, CYAN, MAGENTA, PIPES, SONG, VIOLET, WAVE } from './kristal';
+import { BOARD, LOG, TIMBER } from './licht';
 
 /** Rij pijpen van laag (lang, links) naar hoog. De kist waar ze in staan ligt op `BASE` en draait een stukje mee met de wand. */
 const MID = { x: 24.1, z: -10.55 }, TURN = -0.17, GAP = 0.52, BASE = 6.15, WIDE = GAP * (PIPES - 1);
@@ -27,18 +28,18 @@ export function buildOrgan(kit: Kit) {
     pipes.shard(V(x, BASE + 0.1, z), V((i - 4.5) * 0.008, 1, 0.03), 5.1 - i * 0.33, 0.31, i < 3 ? VIOLET : i < 7 ? CYAN : MAGENTA, i + 3, i + 1);
     gold.turned([[0.36, -0.05], [0.42, 0.02], [0.42, 0.2], [0.35, 0.28], [0.3, 0.28]], YELLOW, { x, y: BASE + 0.12, z }, 14);
   }
-  j.block(WIDE + 1.0, 0.62, 1.15, BEAM, { ...on(0), y: BASE - 0.12, ry: TURN }, 0.12); j.block(WIDE + 1.2, 0.16, 1.3, shade(WOOD, 1.05), { ...on(0), y: BASE + 0.2, ry: TURN }, 0.05);
-  for (const u of [-WIDE / 2, 0, WIDE / 2]) { const { x, z } = on(u, 0.3), y = H(x, z) - 0.3; j.block(0.42, BASE - y, 0.42, PILE, { x, y: (BASE + y) / 2 - 0.1, z, ry: TURN }, 0.09); }
+  j.block(WIDE + 1.0, 0.62, 1.15, TIMBER, { ...on(0), y: BASE - 0.12, ry: TURN }, 0.12); j.block(WIDE + 1.2, 0.16, 1.3, BOARD, { ...on(0), y: BASE + 0.2, ry: TURN }, 0.05);
+  for (const u of [-WIDE / 2, 0, WIDE / 2]) { const { x, z } = on(u, 0.3), y = H(x, z) - 0.3; j.block(0.42, BASE - y, 0.42, LOG, { x, y: (BASE + y) / 2 - 0.1, z, ry: TURN }, 0.09); }
 
   // Speeltafel met twee rijen toetsen; de organist zit er opzij achter, zodat je zijn gezicht ziet
   const desk = { x: 22.95, z: -9.75 }, floor = H(desk.x, desk.z);
   j.at({ ...desk, y: floor, ry: Math.PI / 2 + 0.35 }, () => {
-    j.block(1.5, 1.0, 0.75, BEAM, { y: 0.48 }, 0.1, 0.94); j.block(1.66, 0.14, 0.9, WOOD, { y: 1.0 }, 0.05); j.block(1.5, 0.62, 0.2, BEAM, { y: 1.32, z: 0.3 }, 0.07);
+    j.block(1.5, 1.0, 0.75, TIMBER, { y: 0.48 }, 0.1, 0.94); j.block(1.66, 0.14, 0.9, BOARD, { y: 1.0 }, 0.05); j.block(1.5, 0.62, 0.2, TIMBER, { y: 1.32, z: 0.3 }, 0.07);
     for (const [y, z] of [[1.1, -0.26], [1.24, -0.02]]) for (let i = 0; i < 8; i++) j.block(0.155, 0.09, 0.3, i % 3 === 1 ? shade(DARK, 0.7) : CREAM, { x: (i - 3.5) * 0.17, y, z }, 0.025);
   });
-  stool(j, { x: desk.x - 1.15, y: floor, z: desk.z + 0.35 }, shade(WOOD, 0.9), 0.42);
+  stool(j, { x: desk.x - 1.15, y: floor, z: desk.z + 0.35 }, LOG, 0.42);
   // Trapje voor het koor: de kleinste staat het hoogst
-  const steps = [[24.7, -9.35, 0], [25.6, -9.3, 0.34], [26.45, -9.05, 0.66]] as const; for (const [x, z, y] of steps) if (y) j.block(0.95, y + 0.3, 0.9, y > 0.4 ? WOOD : shade(WOOD, 0.86), { x, y: H(x, z) + y / 2 - 0.15, z }, 0.07);
+  const steps = [[24.7, -9.35, 0], [25.6, -9.3, 0.34], [26.45, -9.05, 0.66]] as const; for (const [x, z, y] of steps) if (y) j.block(0.95, y + 0.3, 0.9, y > 0.4 ? LOG : TIMBER, { x, y: H(x, z) + y / 2 - 0.15, z }, 0.07);
   const wood = new Mesh(j.build(), MAT.prop), rings = new Mesh(gold.build(), MAT.gold), glass = new Mesh(pipes.build(), CRYSTAL); wood.castShadow = wood.receiveShadow = true; place.add(wood, glass, place.detail(rings, 90));
 
   const player = kit.life.add('mol', { at: [desk.x - 1.15, floor + 0.44, desk.z + 0.35], yaw: Math.PI / 2 - 0.25, look: 3, act: 'work', hat: 'conducteur' });

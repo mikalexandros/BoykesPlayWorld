@@ -43,6 +43,6 @@ export function buildHall(kit: Kit) {
   const walkers = [0, 1].map((k) => { const l = new PointLight(0xffa23e, 0, 10, 1.3); kit.scene.add(l); return { l, near: lamps.filter((_, i) => i % 2 === k) }; });
   kit.animate(() => {
     const { x } = shared.uCut.value;
-    for (const { l, near } of walkers) { const best = near.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a)); l.position.copy(best).z += 0.7; l.intensity = 3.2 * smoothstep(13, 6, Math.abs(best.x - x)) * kit.light.dim; }
+    for (const { l, near } of walkers) { const best = near.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a)); l.position.copy(best).z += 0.7; l.intensity = 1.5 * smoothstep(13, 6, Math.abs(best.x - x)) * kit.light.dim; }
   });
 }
