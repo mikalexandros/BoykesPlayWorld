@@ -5,7 +5,7 @@ import type { Act } from '../../life';
 import { BEAM, CREAM, DARK, deck, enamel, IRON, lampions, ORANGE, PILE, pole, RED, rope, ROPE, shade, WHITE, WOOD, YELLOW } from '../../props';
 import { TAU, V } from '../../sculpt';
 import { disc, rounded, type Fit, type Joiner } from '../../stationKit';
-import { arch, Decor, near, part, ring, Round, track } from '../strand/decor';
+import { arch, Decor, lamp, near, part, ring, Round, track } from '../strand/decor';
 import { core, kroon, stam } from './reus';
 
 const GLOW = 0xffd36b, MAGENTA = 0xe0489f, LEAF: readonly number[] = [0xff9a2e, 0xffc23c, 0xf0702c, 0xb9dc4e];
@@ -49,11 +49,6 @@ function rail(j: Joiner, lit: Joiner, y: number, ...at: (readonly [x: number, z:
   for (let i = 1; i < top.length; i++) rope(j, top[i - 1], top[i], 0.12, 0.05);
   for (const [x, z] of [at[0], at[at.length - 1]]) lamp(j, lit, { x, y: y + 0.8, z });
 }
-/** Bol lampje met een houten hoedje. */
-function lamp(j: Joiner, lit: Joiner, f: Fit, r = 0.17) {
-  lit.at(f, () => lit.turned([[r * 0.6, 0], [r, r * 0.55], [r * 1.02, r * 1.1], [r * 0.7, r * 1.75]], [shade(YELLOW, 0.9), YELLOW, YELLOW, YELLOW], {}, 12)); j.at(f, () => { j.turned([[r * 0.72, -0.03], [r * 0.72, 0.03]], [DARK], {}, 10); j.turned([[r * 1.05, r * 1.68], [r * 1.1, r * 1.85], [r * 0.4, r * 2.3], [0, r * 2.35]], [DARK, WOOD, WOOD, WOOD], {}, 12); });
-}
-
 const RUN = new CatmullRomCurve3([[17.1, 10.62, 16.35], [15.7, 10.1, 16.25], [14.3, 9.1, 15.4], [13.1, 8.2, 15.7], [13, 7.4, 17.2], [14.5, 6.75, 18.7], [16.6, 6.45, 19.9], [18.5, 6.3, 21.4], [19.6, 6.25, 23.1]].map(([x, y, z]) => V(x, y, z)), false, 'centripetal');
 /** Uitgeholde boomstam die om de rots heen onder de hangbrug door duikt. `RUN` is het midden van de goot. */
 function slide(j: Joiner) {

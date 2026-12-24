@@ -4,6 +4,7 @@ import { reducedMotion } from '../../../core/settings';
 import { merge } from '../../geo';
 import type { Place } from '../../kit';
 import { clay, MAT, shared } from '../../materials';
+import { DARK, shade, WOOD, YELLOW } from '../../props';
 import { Joiner, Print, spot, type Fit, type Label } from '../../stationKit';
 
 /** Wie er aan de beurt is: het kijkgat van de grot loopt al met die speler mee, dus daar kan elk tafereel naar kijken. */
@@ -29,6 +30,12 @@ export class Round {
   tick(dt: number, time: number) { const was = this.t; this.t = reducedMotion() ? this.rest : (time + this.shift) % this.seconds; this.last = dt ? was : this.t; return this.t; }
   /** Komt dit beeld voorbij tijdstip `at`? Na een pauze telt wat er intussen gebeurd zou zijn niet mee. */
   hits(at: number) { const { t, last } = this; return last <= t ? last < at && at <= t : at > last || at <= t; }
+}
+
+/** Bol lampje met een houten hoedje, voor op een paal of een tak. Gaat 's avonds aan. */
+export function lamp(j: Joiner, lit: Joiner, { x = 0, y = 0, z = 0 }: Fit, r = 0.17) {
+  const at = { x, y, z };
+  lit.turned([[r * 0.6, 0], [r, r * 0.55], [r * 1.02, r * 1.1], [r * 0.7, r * 1.75]], [shade(YELLOW, 0.9), YELLOW, YELLOW, YELLOW], at, 12); j.turned([[r * 0.72, -0.03], [r * 0.72, 0.03]], DARK, at, 10); j.turned([[r * 1.05, r * 1.68], [r * 1.1, r * 1.85], [r * 0.4, r * 2.3], [0, r * 2.35]], [DARK, WOOD, WOOD, WOOD], at, 12);
 }
 
 /** Hangt punten aan botten: om en om [aantal punten, bot]. */
