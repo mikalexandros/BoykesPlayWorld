@@ -1,0 +1,161 @@
+import { FrontSide, Vector3, type MeshToonMaterial } from 'three';
+import { makeRandom } from '../../core/rng';
+import { clay } from '../materials';
+import { Sculpt, TAU, V, tone, type Family, type Paint } from '../sculpt';
+
+/**
+ * Het blad van de archipel. Alle planten komen uit dezelfde speelgoedwerkplaats: dikke bollen en uitgeknipte bladen, koel en diep van
+ * onderen en licht van boven, met een heldere rand ertussen. Zo leest elke plant van veraf, zonder ruis en met weinig driehoeken.
+ */
+export const Y = V(0, 1, 0);
+/** Stammen: warm hout met een koele voet. */
+export const BARK: Family = [0x6d4450, 0xb07a50, 0xe0b07a], PALE: Family = [0x8c6a62, 0xcf9d6c, 0xf5d7a4], DUSKY: Family = [0x46305a, 0x7c5670, 0xc4938f];
+export const PALM: Family = [0x167a5e, 0x3fae49, 0xb2e35e], JUNGLE: Family = [0x0f5d5c, 0x1f8f5f, 0x9fe06a], PINE: Family = [0x1f5a58, 0x4a8c4a, 0xb4cc58], MINT: Family = [0x147477, 0x35ad82, 0xb4eea2], MEADOW: Family = [0x1f8060, 0x5dbd52, 0xc8ee7c];
+
+/** Richting op de kompasroos met een hellingshoek. */
+export const aim = (a: number, el: number) => V(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el));
+export const arc = (from: Vector3, mid: Vector3, to: Vector3) => (t: number) => from.clone().multiplyScalar((1 - t) ** 2).addScaledVector(mid, 2 * t * (1 - t)).addScaledVector(to, t * t);
+
+/**
+ * Wind komt in vlagen van west naar oost over het land: alles buigt achter elkaar mee, veert terug en staat dan weer even stil.
+ * `sway` is hoe ver een punt in een volle vlaag meegeeft; pas boven 0,1 is het een bladpunt, en die wappert ook.
+ */
+const WIND = /* glsl */ `{
+  #ifdef USE_INSTANCING
+    vec3 o = wm[3].xyz + mat3(wm)*vec3(position.x, 0., position.z)*.35;
+  #else
+    vec3 o = (wm*vec4(position, 1.)).xyz;
+  #endif
+  float w = uTime*.85 - o.x*.10 - o.z*.045, slow = sin(w)*.6 + sin(w*.41 + 1.7)*.4, gust = smoothstep(-.15, .85, slow);
+  float tip = smoothstep(.1, .3, sway), quick = sin(uTime*5.2 + position.x*2.1 + position.z*2.7 + o.x)*tip;
+  vec3 push = vec3(.90, -.10, .42)*(.12 + gust + .16*sin(w*5.)*gust) + vec3(-.12, .34, .22)*quick*(.10 + .34*gust);
+  transformed += (push*sway)*mat3(wm)/max(dot(wm[0].xyz, wm[0].xyz), 1e-4);
+}`;
+
+/** Bladmateriaal: licht valt door het blad, dus de achterkant wordt nooit donker. */
+function foliage(glow: number, rim: number, cutaway = false): MeshToonMaterial {
+  const m = clay({ glow, rim, cutaway, attributesGLSL: { vertex: 'attribute float sway;', assign: '', fragment: '' } }), base = m.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => {
+    base.call(m, s, r);
+    s.vertexShader = s.vertexShader.replace('vWP = (wm * vec4(transformed,1.)).xyz;', `${WIND} vWP = (wm * vec4(transformed,1.)).xyz;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
+  };
+  m.customProgramCacheKey = () => `flora${glow}${rim}${cutaway}`;
+  return m;
+}
+export const FLORA = foliage(0.1, 0.25);
+/** Voor dichte vormen: tekent alleen de voorkant, en de slagschaduw komt van de achterkant zodat een kroon zichzelf niet vlekt. */
+export const FLORA_SOLID = Object.assign(foliage(0.1, 0.25), { side: FrontSide });
+/** Nachtplanten die van binnenuit licht geven. */
+export const FLORA_GLOW = foliage(0.4, 0.6);
+/** Begroeiing van de grotheuvel, die met het dak mee oplost. */
+export const FLORA_HILL = foliage(0.1, 0.25, true);
+
+/** Fijn van dichtbij, grof voor in de verte: zelfde omtrek en kleuren, een fractie van de driehoeken. */
+export type Detail = 0 | 1;
+
+/** Assenkruis met `axis` als bovenkant. */
+export function basis(axis: Vector3): [Vector3, Vector3, Vector3] {
+  const y = axis.clone().normalize(), x = Math.abs(y.y) > 0.9 ? V(1, 0, 0) : V(0, 1, 0);
+  x.addScaledVector(y, -x.dot(y)).normalize();
+  return [x, y, x.clone().cross(y)];
+}
+
+/** Bolkap rond `axis`, met verspringende rijen zodat ook een grove bol rond oogt. `edge` golft de onderrand. */
+export function dome(g: Sculpt, c: Vector3, axis: Vector3, r: number, paint: Paint, k: { n?: number; m?: number; wrap?: number; edge?: (a: number) => number; heart?: Vector3; soft?: number; sway?: number; flat?: number; tuck?: (p: Vector3) => void } = {}) {
+  const { n = 4, m = 9, wrap = 1.95, edge, heart, soft = 0.3, sway = 0, flat = 1, tuck } = k, [x, y, z] = basis(axis); let last = -1;
+  for (let i = 0; i <= n; i++) {
+    let first = -1;
+    for (let j = 0; j < (i ? m : 1); j++) {
+      const a = (j + (edge ? 0 : (i % 2) * 0.5)) / m * TAU, f = i / n * wrap * (edge && i === n ? edge(a) : 1);
+      const d = y.clone().multiplyScalar(Math.cos(f) * flat).addScaledVector(x, Math.sin(f) * Math.cos(a)).addScaledVector(z, Math.sin(f) * Math.sin(a)), p = c.clone().addScaledVector(d, r);
+      const nr = y.clone().multiplyScalar(Math.cos(f) / flat).addScaledVector(x, Math.sin(f) * Math.cos(a)).addScaledVector(z, Math.sin(f) * Math.sin(a)).normalize();
+      if (heart) nr.lerp(p.clone().sub(heart).normalize(), soft).normalize();
+      tuck?.(p);
+      const v = g.vertex(p, nr, paint(i / n, p), sway * (1.4 - 0.4 * i / n)); if (first < 0) first = v;
+    }
+    if (i === 1) for (let j = 0; j < m; j++) g.triangle(last, first + j, first + (j + 1) % m);
+    else if (i && edge) g.strip(last, first, m, true);
+    else if (i) for (let j = 0; j < m; j++) {
+      const q = (j + 1) % m, up = i % 2;
+      g.triangle(last + j, first + j, up ? last + q : first + q); g.triangle(up ? first + j : last + j, first + q, last + q);
+    }
+    last = first;
+  }
+}
+
+/** Kransen van bollen: hoek vanaf de top, aantal, en straal ten opzichte van de kroon. */
+export type Rows = readonly (readonly [tilt: number, count: number, size: number])[];
+const ROUND: Rows = [[0, 1, 0.62], [0.98, 5, 0.55], [1.62, 6, 0.48], [2.15, 4, 0.42]], AFAR: Rows = [[0, 1, 0.66], [1.05, 4, 0.6], [1.75, 5, 0.52]];
+export type Pad = readonly [center: Vector3, radii: readonly [number, number, number]];
+
+export interface CrownOptions {
+  q?: Detail; seed?: number; rows?: Rows;
+  /** Laagste en hoogste punt van de hele plant: daarover loopt de kleur van diep naar licht. */
+  span?: [lo: number, hi: number];
+  /** Middelpunt waar het licht vandaan lijkt te stralen, zodat alle bollen samen één kroon zijn. */
+  heart?: Vector3;
+  /** Lichte bladkap over de bovenste bollen: tot welke hoek vanaf de top, en hoeveel golven in de rand. */
+  cap?: number; waves?: number;
+  /** Andere kronen van dezelfde boom: bollen die daarin verdwijnen, slaan we over. */
+  beside?: readonly Pad[];
+  sway?: number;
+}
+
+/** Kroon van dikke bladbollen, met over de bovenste een lichte kap met golvende rand. */
+export function crown(g: Sculpt, [c, [rx, ry, rz]]: Pad, look: Family, k: CrownOptions = {}) {
+  const { q = 1, seed = 1, rows = q ? ROUND : AFAR, span: [lo, hi] = [c.y - ry, c.y + ry], heart = c, cap = 1.3, waves = 4, beside = [], sway = 0.1 } = k, r = makeRandom(seed * 97 + 5), mean = (rx + ry + rz) / 3, lit = (y: number) => (y - lo) / (hi - lo);
+  const balls: { p: Vector3; d: Vector3; up: Vector3; rad: number; wrap: number; hue: number; w0: number; w1: number }[] = [];
+  for (const [tilt, count, size] of rows) {
+    const turn = r() * TAU;
+    for (let j = 0; j < count; j++) {
+      const a = turn + (j + (r() - 0.5) * 0.3) / count * TAU, th = tilt + (r() - 0.5) * 0.16, s = size * (0.86 + r() * 0.3), d = V(Math.sin(th) * Math.cos(a), Math.cos(th), Math.sin(th) * Math.sin(a)), inner = 1 - s * 0.72, rad = s * mean;
+      const p = V(c.x + d.x * rx * inner, c.y + d.y * ry * inner, c.z + d.z * rz * inner), ball = { p, d, rad, up: d.clone().multiplyScalar(0.6).add(Y).normalize(), wrap: tilt > cap ? 0 : 1.16 - tilt * 0.3, hue: (r() - 0.5) * 0.07, w0: r() * TAU, w1: r() * TAU };
+      if (!beside.some(([o, [u, v, w]]) => o !== c && ((p.x + d.x * rad - o.x) / u) ** 2 + ((p.y + d.y * rad - o.y) / v) ** 2 + ((p.z + d.z * rad - o.z) / w) ** 2 < 0.8)) balls.push(ball);
+    }
+  }
+  const to = V(0, 0, 0);
+  for (const ball of balls) {
+    const { p, d, up, rad, wrap, hue, w0, w1 } = ball;
+    const deep: Paint = (f, at) => tone(look, 0.05 + lit(at.y) * 0.4 + Math.max(0, at.y - p.y) / rad * 0.16 - (f > 0.74 ? 0.12 : 0) + hue), light: Paint = (f, at) => tone(look, 0.56 + lit(at.y) * 0.34 + (1 - f) * 0.08 + hue);
+    // Een donker randje dat net boven de kap van een buurbol zou uitsteken, duikt eronder: geen losse vlekjes in het licht
+    const tuck = (at: Vector3) => { for (const b of balls) if (b !== ball && b.wrap && to.copy(at).sub(b.p).lengthSq() < (b.rad * 1.22) ** 2 && to.normalize().dot(b.up) > Math.cos(b.wrap * 0.8)) at.copy(b.p).addScaledVector(to, b.rad * 0.9); };
+    dome(g, p, d.clone().add(V(0, 0.25, 0)), rad, deep, { n: q ? 4 : 2, m: q ? Math.round(7 + rad * 3.5) : 6, wrap: q ? 1.8 : 1.6, heart, sway, tuck: q ? tuck : undefined });
+    if (!wrap) continue;
+    if (q) dome(g, p, up, rad * 1.05, light, { n: 2, m: waves * 6, wrap, edge: (b) => 1 + 0.15 * Math.sin(b * waves + w0) + 0.08 * Math.sin(b * 2 + w1), heart, sway: sway * 1.1 });
+    else dome(g, p, up, rad * 1.13, light, { n: 1, m: 6, wrap: wrap * 0.88, edge: (b) => 1 + 0.12 * Math.sin(b * 3 + w0), heart, sway });
+  }
+}
+
+export interface FrondOptions {
+  q?: Detail;
+  /** Vingers per kant, breedte ten opzichte van de lengte, en hoe ver de vingers naar de punt wijzen. */
+  fingers?: number; width?: number; rake?: number;
+  /** Doorhangen van het blad (negatief) en van de twee helften naast de nerf. */
+  bend?: number; fold?: number;
+  sway?: number; heart?: Vector3;
+  /** Lichter jong blad. */
+  young?: number;
+}
+
+/** Geveerd blad als een dikke uitgeknipte vorm: brede vingers met inkepingen, twee helften als een dakje over de nerf. */
+export function frond(g: Sculpt, o: Vector3, a: number, el: number, len: number, look: Family, k: FrondOptions = {}) {
+  const { q = 1, fingers = 6, width = 0.2, rake = 1.1, bend = -1.7, fold = 0.75, sway = 0.3, heart = o.clone().addScaledVector(Y, -1.4), young = 0 } = k;
+  const d = aim(a, el), u = aim(a, el + Math.PI / 2), side = d.clone().cross(u), n = q ? fingers : 3, give = (t: number) => 0.09 + sway * t * t;
+  const at = (t: number) => o.clone().addScaledVector(d, len * Math.sin(bend * t) / bend).addScaledVector(u, len * (1 - Math.cos(bend * t)) / bend);
+  const half = (t: number) => len * width * (0.45 + 0.55 * Math.sin(Math.PI * Math.min(1, 0.1 + t * 0.95))) * (1 - 0.35 * t);
+  for (const s of [-1, 1]) {
+    const out = side.clone().multiplyScalar(s); let spine = -1, notch = -1;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, p = at(t), f = at(Math.min(1, t + 0.02)).sub(at(Math.max(0, t - 0.02))).normalize(), up = side.clone().cross(f), nr = up.clone().addScaledVector(out, fold * 0.8).normalize(), lit = 0.16 + t * 0.3 + young;
+      const soft = (at2: Vector3) => nr.clone().lerp(at2.clone().sub(heart).normalize(), 0.35).normalize(), w = half(t), dip = p.clone().addScaledVector(out, w * 0.42).addScaledVector(up, -w * 0.42 * fold);
+      const a1 = g.vertex(p, soft(p), tone(look, lit + 0.1), give(t)), b1 = i === n ? a1 : g.vertex(dip, soft(dip), tone(look, lit), give(t));
+      if (spine >= 0) {
+        // Vinger: van de vorige inkeping schuin naar voren en terug naar deze
+        const tf = (i - 0.5) / n, wf = half(tf), e = at(Math.min(1, tf + rake * wf / len)), tip = e.addScaledVector(out, wf).addScaledVector(up, -wf * fold), c1 = g.vertex(tip, soft(tip), tone(look, lit + 0.32), give(t) + 0.04);
+        g.triangle(spine, notch, a1); g.triangle(notch, b1, a1); g.triangle(notch, c1, b1);
+      }
+      spine = a1; notch = b1;
+    }
+  }
+}
