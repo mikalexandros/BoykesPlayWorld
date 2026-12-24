@@ -38,6 +38,7 @@ export const newPose = (): Pose => new Float32Array(KNOBS);
 /** Van deze knoppen neemt een gebaar het over; bij de rest telt het op bij wat het lijf al deed. */
 const OVERRULE = new Set<number>([P.upL, P.foreL, P.longL, P.upR, P.foreR, P.longR, P.shutL, P.shutR, P.arc, P.gape, P.smile]);
 const ARMS: [number, number][] = [[P.upL, P.upR], [P.foreL, P.foreR], [P.longL, P.longR]];
+const FRONTS = [[P.upL, P.foreL], [P.upR, P.foreR]] as const;
 const PAIRS: [number, number][] = [...ARMS, [P.stepL, P.stepR], [P.liftL, P.liftR], [P.toeL, P.toeR], [P.shutL, P.shutR]];
 const FLIPPED = new Set<number>([P.x, P.roll, P.twist, P.spin, P.turn, P.tilt, P.gazeX, P.sway, P.swing]);
 
@@ -85,4 +86,6 @@ export function play(p: Pose, c: Clip, t: number, mirror: boolean, free: boolean
     p[k] += rule ? (v - p[k]) * w : v * weight;
   }
 }
+/** Klappen en trommelen gebeurt voor de borst; wie korte armen of grote handen heeft, doet dat `k` lager, anders zie je zijn gezicht niet. */
+export function lower(p: Pose, k: number) { for (const [up, fore] of FRONTS) p[up] -= k * ease(p[fore] * 2 - 2) * ease((p[up] - 1.1) * 2.5) * ease((2.3 - p[up]) * 2); }
 export function mix(a: Pose, b: Pose, w: number) { for (let i = 0; i < KNOBS; i++) a[i] += (b[i] - a[i]) * w; }

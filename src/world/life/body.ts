@@ -19,6 +19,7 @@ interface ClayOptions {
   weld?: number;
   /** Verfijning: punten rondom en ringen in de lengte. */
   m?: number; n?: number;
+  /** Licht van zichzelf, in de schemer dubbel zo sterk; onder nul alleen in de schemer. */
   glow?: number;
   /** Beweegt los van zijn buren: verborgen vlakken moeten dan blijven. */
   loose?: boolean;
@@ -51,7 +52,7 @@ const BEHIND = new Vector3(0, 0, -1);
  */
 export class Body {
   private lumps: Lump[] = [];
-  /** `fine` = 1 voor dichtbij; kleiner boetseert hetzelfde model met minder punten, voor in de verte. Laat daar gerust weg wat dan kleiner is dan een pixel. */
+  /** `fine` = 1 voor dichtbij; kleiner boetseert hetzelfde model met minder punten, voor in de verte. Wat uit `model` komt laat je dan zelf eenvoudiger. */
   constructor(readonly fine = 1) {}
   private less(n: number, least: number) { return Math.max(Math.min(n, least), Math.round(n * this.fine)); }
 
@@ -142,7 +143,7 @@ export class Body {
     this.skin(BONE.mouth, tongue, 2, 10, disc, { open: 1, from: BEHIND, morph: 4 });
   }
 
-  /** Los model uit `part()` of `Sculpt`, bijvoorbeeld een huisje op een rug. */
+  /** Los model uit `part()` of `Sculpt`, bijvoorbeeld een huisje op een rug. Een `glow` onder nul brandt alleen in de schemer, zoals een raam. */
   model(bone: number, g: BufferGeometry, glow = 0) {
     const { position, normal, color } = g.attributes, read = (a: typeof position) => Array.from({ length: a.count }, (_, i) => new Vector3(a.getX(i), a.getY(i), a.getZ(i))), c = new Color(), own: Hold = [bone, bone, 1];
     const pos = read(position);

@@ -1,12 +1,12 @@
 import { CatmullRomCurve3, Vector3 } from 'three';
 import { clamp, lerp, smoothstep } from '../../../core/noise';
 import { BONE, type P3 } from '../body';
-import { along, clip, ease, P, type Pose } from '../pose';
+import { along, clip, ease, lower, P, type Pose } from '../pose';
 import { ROOT, type Kind } from '../rig';
 
 const { body, head, armL, armR, legL, legR, extraA: helmet, extraB: hill } = BONE;
 const FUR = 1, PINK = 2, SHELL = 3, BELLY = 4, LENS = 0xf4fbff, BRASS = 0xffc64a, LAMP = 0xffeeb0, STEEL = 0x55608f, CLAW = 0xfff2dc, EARTH = 0xa06b48, CLOD = 0x83533a, INK = 0x141a33;
-const NECK: P3 = [0, 0.46, 0], CROWN: P3 = [0, 0.87, -0.02], GROUND: P3 = [0, 0, 0], WAIST: P3 = [0, 0.5, 0], BEAM: P3 = [0, 0.95, 1.55];
+const NECK: P3 = [0, 0.46, 0], CROWN: P3 = [0, 0.87, -0.02], GROUND: P3 = [0, 0, 0], WAIST: P3 = [0, 0.5, 0], BULB: P3 = [0, 0.99, 0.42];
 /** Zijn vel van onder naar boven: straal en hoogte. */
 const PELT = [[0, 0.05], [0.27, 0.06], [0.395, 0.18], [0.405, 0.34], [0.36, 0.52], [0.325, 0.68], [0.27, 0.83], [0.14, 0.91], [0, 0.93]] as const;
 const LINE = new CatmullRomCurve3(PELT.map(([r, y]) => new Vector3(r, y, 0)));
@@ -21,7 +21,7 @@ export const mol: Kind = {
   looks: [[0x7a5468, 0xffb3a1, 0xffc61a, 0xb98a8c], [0x596799, 0xffb8a8, 0xff8a1f, 0x99a6cf], [0x9a6646, 0xffc0a8, 0xef3e36, 0xd9a878], [0x5f4a80, 0xffb3a1, 0x2fb457, 0x9f8cc0]],
   eye: { on: head, at: EYE, r: 0.1, yaw: 0, pitch: 0.04, w: 0.038, h: 0.054, roam: 0.45 },
   mouth: { on: head, at: [0, 0.53, 0.2], r: 0.235, pitch: -0.12, w: 0.074, roam: 0.12 },
-  arm: { at: [0.33, 0.47, 0.06], hang: 0.5, hand: [0.53, 0.17, 0.15] },
+  arm: { at: [0.33, 0.47, 0.06], hang: 0.5, hand: [0.55, 0.18, 0.16] },
   foot: { ...FOOT, lift: 0.06, seconds: 0.17, reach: 0.1, roll: 0.16, bob: 0.03 }, gait: 'stap', burrow: true,
   seat: 0.06, deep: 0.46, shade: 0.52,
   hat: { on: head, at: [0, 0.89, -0.01], tilt: -0.1, size: 0.34, hides: helmet }, front: [0, 0.34, 0.44],
@@ -46,10 +46,10 @@ export const mol: Kind = {
     b.limb(helmet, STEEL, [[0, 0.975, 0.16, 0.12], [0, 0.985, 0.32, 0.12]], { n: 1, m: 10, cap: 1 }); b.ball(helmet, LAMP, [0, 0.99, 0.39], [0.1, 0.1, 0.055], { m: 10, n: 6, glow: 0.95 });
     for (const s of [1, -1] as const) {
       const [arm, leg] = s > 0 ? [armL, legL] : [armR, legR];
-      b.limb(arm, FUR, [[s * 0.3, 0.51, 0.04, 0.095], [s * 0.42, 0.38, 0.08, 0.095], [s * 0.48, 0.28, 0.11, 0.09]], { n: 2, m: 8, cap: 1, weld: 0.05 });
-      // Graafhand: een brede schep, met vier klauwen die net uit elkaar staan.
-      b.ball(arm, PINK, [s * 0.53, 0.185, 0.14], [0.175, 0.16, 0.088], { m: 11, n: 7, weld: 0.03 });
-      if (b.fine === 1) for (const x of [-0.118, -0.041, 0.041, 0.118]) b.limb(arm, CLAW, [[s * (0.53 + x * 0.95), 0.1 + Math.abs(x) * 0.35, 0.175, 0.05], [s * (0.53 + x * 1.45), 0.02 + Math.abs(x) * 0.45, 0.235, 0.03]], { n: 1, m: 6, cap: 1 });
+      b.limb(arm, FUR, [[s * 0.3, 0.52, 0.04, 0.095], [s * 0.42, 0.4, 0.08, 0.1], [s * 0.49, 0.31, 0.11, 0.105]], { n: 2, m: 8, cap: 1, weld: 0.05 });
+      // Graafhand: een brede schep, met drie dikke klauwen die net uit elkaar staan.
+      b.ball(arm, PINK, [s * 0.55, 0.205, 0.14], [0.2, 0.18, 0.105], { m: 12, n: 7, weld: 0.03 });
+      if (b.fine === 1) for (const x of [-0.115, 0, 0.115]) b.limb(arm, CLAW, [[s * (0.55 + x), 0.1 + Math.abs(x) * 0.3, 0.165, 0.062], [s * (0.55 + x * 1.4), 0.02 + Math.abs(x) * 0.4, 0.22, 0.04]], { n: 1, m: 7, cap: 1 });
       b.ball(leg, PINK, [s * FOOT.x, 0.055, 0.11], [0.115, 0.06, 0.165], { m: 9, n: 4 });
       b.ball(head, LENS, [s * EYE[0], EYE[1], 0.325], [0.105, 0.105, 0.085], { m: 12, n: 5 });
       b.skin(head, BRASS, b.fine === 1 ? 13 : 8, 4, (t, a, v) => { const k = t * Math.PI * 2, q = 0.108 + Math.cos(a) * 0.021; v.set(s * EYE[0] + Math.cos(k) * q, EYE[1] + Math.sin(k) * q, 0.355 + Math.sin(a) * 0.028 - Math.max(0, Math.cos(k)) * 0.035); }, { open: 2, loose: true });
@@ -63,8 +63,9 @@ export const mol: Kind = {
 
   pose(r, p, m) {
     const { dig } = r, bath = m.act === 'sit' && !m.perch ? ease(-p[P.y] / 0.06) : 0;
-    // De handen zijn groot: ze hangen wijd, en wat hij voor zijn borst doet, doet hij lager, anders zie je zijn gezicht niet meer.
-    for (const [up, fore] of [[P.upL, P.foreL], [P.upR, P.foreR]] as const) p[up] = 0.24 + p[up] * 0.9 - 0.42 * smoothstep(1, 1.5, p[fore]) * smoothstep(2.3, 1.8, p[up]) * smoothstep(1.1, 1.5, p[up]);
+    // De handen zijn groot: ze hangen wijd, juichen doet hij in een V, en wat hij voor zijn borst doet, doet hij lager. Anders zie je zijn gezicht niet meer.
+    lower(p, 0.42); for (const up of [P.upL, P.upR]) p[up] = 0.24 + p[up] * 0.9 - Math.max(0, p[up] - 1.7) * 0.62;
+    if (m.act === 'sleep') p[P.nod] *= 0.4;
     let mound = bath, wide = 1;
     if (dig) [mound, wide] = dig < 1 ? dive(p, dig) : rise(p, dig - 1);
     else if (bath) { p[P.y] -= bath * 0.17; p[P.liftL] = p[P.liftR] = -0.6; p[P.lean] *= 0.5; if (m.hold === 'geen') { p[P.upL] = p[P.upR] = lerp(p[P.upL], 1.0, bath * smoothstep(1.2, 0.8, p[P.upL])); p[P.foreL] = p[P.foreR] = lerp(p[P.foreL], 0.75, bath); } }
@@ -73,7 +74,7 @@ export const mol: Kind = {
     r.arm(armL, body, 1, p[P.upL], p[P.foreL], p[P.longL]); r.arm(armR, body, -1, p[P.upR], p[P.foreR], p[P.longR]);
     r.joint(helmet, head, CROWN, p[P.fear] * 0.34 - p[P.joy] * 0.2 + p[P.tuft] * 0.15, 0, p[P.sway] * 0.4, 0, Math.max(0, p[P.joy]) * 0.08 - Math.max(0, p[P.fear]) * 0.12, Math.max(0, p[P.fear]) * 0.05);
     r.joint(hill, ROOT, GROUND, 0, 0, 0, 0, 0, 0, mound && wide, mound, mound && wide);
-    if (!dig) r.shine(head, BEAM, 1.35);
+    if (!dig) r.shine(head, BULB, 1.35, 0.8);
   },
 };
 
