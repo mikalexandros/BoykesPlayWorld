@@ -57,8 +57,8 @@ const BEAT = 0.66, FLIP = 0.34, PUFFS = 7;
 export class Dice extends Group {
   /** Wordt aangeroepen op het moment dat de worp zichtbaar tot stilstand komt. */
   onSettle: () => void = () => {};
-  /** De steen raakt de grond; `force` is 0-1. */
-  onBounce: (force: number) => void = () => {};
+  /** De steen klapt ergens tegenaan: zacht op de maat tijdens het wachten, hard op de grond. `force` is 0-1. */
+  onKnock: (force: number) => void = () => {};
   private body = new Group(); private cube: Mesh; private dust = new SoftSprites(PUFFS);
   private mode: 'hang' | 'fall' | 'leave' = 'hang'; private clock = 0; private flips = 0;
   private base = new Vector3(); private bob = new Spring(210, 11);
@@ -106,7 +106,7 @@ export class Dice extends Group {
     const way = pair ? new Vector3(side * 0.42, 0, 0.91) : new Vector3(0.91, 0, 0.42), axis = UP.clone().cross(way), flat = turned(UP, -Math.atan2(way.z, way.x)).multiply(between(NORMAL[value], UP)), loose = cube.quaternion.clone().multiply(flat.clone().invert());
     const kick = Math.sqrt(2 * GRAVITY * (pair && side > 0 ? 0.75 : 0.5)), air = (kick + Math.sqrt(kick * kick + 2 * GRAVITY * (high - prop(KNOCK)))) / GRAVITY, total = air + PRESS + HOP + TIP + ROCK;
     let hits = 0;
-    const land = (n: number, force: number) => { if (hits >= n) return; hits = n; this.onBounce(force); if (force > 0.5) { this.puff = 0; this.mark.set(at.x, floor + 0.12, at.z); } };
+    const land = (n: number, force: number) => { if (hits >= n) return; hits = n; this.onKnock(force); if (force > 0.5) { this.puff = 0; this.mark.set(at.x, floor + 0.12, at.z); } };
     /** `a` = hoek, `far` = afgelegde weg, `y` = hoogte van het midden, `k` = hoe plat hij gedrukt is, `spin` = wat er nog over is van de losse draai. */
     const put = (a: number, far: number, y: number, k: number, back: number, spin = STILL) => { cube.quaternion.setFromAxisAngle(axis, a).multiply(spin).multiply(flat); at.set(from.x + way.x * far, floor + y, from.z + way.z * far - (pair ? 0.3 * back : 0)); this.squash(k); };
     return tl.tween(total, (t) => {
@@ -157,7 +157,7 @@ export class Dice extends Group {
     const { bob, cube, q } = this, mate = this.mate(); bob.step(dt); this.position.copy(this.base); this.position.y += bob.x;
     if (!reducedMotion()) this.clock += dt;
     const since = this.clock - 0.45 - (mate && mate.base.x < this.base.x ? BEAT / 2 : 0), beats = Math.floor(since / BEAT), axis = () => (this.flips % 2 ? UP : RIGHT);
-    if (beats > Math.floor((since - dt) / BEAT) && beats >= 0) { bob.v += 1.6; if (beats) { this.face.premultiply(q.setFromAxisAngle(axis(), HALF)).normalize(); this.flips++; } }
+    if (beats > Math.floor((since - dt) / BEAT) && beats >= 0) { bob.v += 1.6; this.onKnock(0.2); if (beats) { this.face.premultiply(q.setFromAxisAngle(axis(), HALF)).normalize(); this.flips++; } }
     cube.quaternion.copy(this.aim()).multiply(TILT);
     if (beats >= 0) cube.quaternion.multiply(q.setFromAxisAngle(axis(), HALF * ease.back(clamp((since - beats * BEAT) / FLIP))));
     cube.quaternion.multiply(this.face); this.squash(clamp(-bob.v * 0.012, -0.12, 0.2));
