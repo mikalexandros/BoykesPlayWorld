@@ -23,7 +23,7 @@ const foam = [[41, 51, 4.2], [42.5, 43.5, 4.8], [48, 36.5, 5.4], [56, 31.5, 5.8]
 export const golf: Meta = {
   id: 'golf', title: 'Golfspringen', tagline: 'De zee doet mee',
   goal: 'Spring over elke golf. Wie als laatste droog staat, wint.',
-  how: ['Op je knop druk je om te springen. Eén sprong per golf is genoeg.', 'Spring vlak voordat de golf bij je is, niet te vroeg.', 'De golven komen steeds sneller. Eén keer raak en je ligt eruit.'],
+  how: ['Druk op je knop om te springen. Eén sprong per golf is genoeg.', 'Spring vlak voordat de golf bij je is, niet te vroeg.', 'De golven komen steeds sneller. Eén keer raak en je ligt eruit.'],
   modes: { ffa: 'De laatste die droog blijft, wint.', duel: 'Eén tegen één: wie het eerst nat wordt, verliest.' },
   controls: { stick: 'none', a: 'Spring' }, unit: ['golf', 'golven'], logo: ['Golf', 'springen'],
   colors: ['#0b5563', '#14b3b4', '#c6f5ea'],

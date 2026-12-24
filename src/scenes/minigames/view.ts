@@ -16,11 +16,11 @@ import type { Crowd, Shots } from './stage';
  * seinen, aftellen, omroeper, uitslag) zit in `minigames/flow.ts`; de klokken en alles wat online heen en weer gaat in `scenes/MiniScene.ts`.
  *
  * VERLOOP
- *  constructor(stage)  Achter de dichte iris. Bouw het decor in `group`, zet iedereen op zijn plek, nodig publiek uit. Daarna één keer `update(0)`.
+ *  constructor(stage)  Achter de dichte iris. Bouw het decor in `group`, zet iedereen op zijn plek, nodig publiek uit. Daarna volgt één `update` met dt 0.
  *  arrive()            De iris gaat open en links (op een staand scherm onderaan) staat de uitleg: dit is de aankomst, 3 tot 6 seconden film.
  *                      Drukt iedereen op Start, dan gaat de rest van je script zes keer zo snel en vliegt de camera naar de speelstand. Het aftellen
  *                      wacht nooit op je. Geeft `shot.path` of `shot.fly` `false`, stop dan. Zonder `arrive` zwaait de camera één keer over het toneel.
- *  update(dt, time)    Elk beeld, van begin tot eind. `dt` is beeldtijd (zie TIJD), dus 0 komt niet voor.
+ *  update(dt, time)    Elk beeld, van begin tot eind. `dt` is beeldtijd (zie TIJD); bij stilstand wordt `update` overgeslagen.
  *  cue(c)              Er gebeurde iets in de regels, in het beeld waarin het gebeurde. Het geluid ervan is al gespeeld.
  *  finish(winners)     De uitslag is bekend: jouw slotscène. Gezichten, snippers en gejuich staan dan al klaar; na 1,7 s schuift de uitslag ernaast.
  *  dispose()           Ruim op wat je zelf maakte. Personages, publiek, licht, camera en geluid ruimt de speler op.
@@ -31,8 +31,9 @@ import type { Crowd, Shots } from './stage';
  *  gaan na afloop terug naar hoe het op het bord was. Onderweg veranderen mag met `world.light.to(...)`.
  *
  * CAMERA
- *  `pose()` is de speelstand. Hij wordt elk beeld gevraagd, dus bewaar hem en reken alleen opnieuw als het scherm verandert. Pas alles wat een
- *  speler moet zien met `frame(...)` in `room()`: het deel van het scherm tussen de standen bovenaan en de knoppen onderaan.
+ *  `pose()` is de speelstand. Hij wordt elk beeld gevraagd: bewaar hem, en reken opnieuw zodra `room()` een ander object geeft. `room()` is het deel van
+ *  het scherm dat vrij is: eerst naast de uitleg, daarna tussen de standen bovenaan en de knoppen onderaan. Pas daar met `frame(...)` alles in wat een
+ *  speler moet zien; dan staat iedereen bij de uitleg al goed in beeld en rijdt de camera bij het aftellen vanzelf naar voren.
  *  `shot.path` / `shot.fly` / `shot.cut`  aankomst. `shot.home()` terug naar de speelstand. `shot.close(seats)` dichtbij: alleen als niemand meer hoeft
  *  te kijken. `shot.winner(seats)` slotbeeld naast de uitslag. `shot.shake` en `shot.kick` voor een klap; bij 'minder beweging' doen die niets.
  *

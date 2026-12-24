@@ -18,7 +18,7 @@ import { pillow } from '../shapes';
 import { SHAPE, SoftSprites } from '../Particles';
 import { colorRing, damp, foam, islet, model, once, release, splash, Wildlife } from './lagoon';
 import { frame } from './stage';
-import { ARENA, type MiniStage, type MiniView } from './view';
+import { ARENA, type MiniStage, type MiniView, type Room } from './view';
 
 /** Hoogte van het zand aan de voet, en hoever de voeten onder de top blijven zolang iemand nog klimt. */
 const SAND = 0.46, REACH = 2.25;
@@ -108,7 +108,7 @@ interface Climber {
 /** Een klimpalm per speler. Schudt de palm, dan zie je dat aan stam, noten, strepen en een stekelig uitroepteken. */
 export class PalmView implements MiniView {
   readonly group = new Group(); readonly light = 'goud';
-  private cam: Pose = { pos: new Vector3(), look: new Vector3() }; private points: V3[]; private framed = 0;
+  private cam: Pose = { pos: new Vector3(), look: new Vector3() }; private points: V3[]; private framed: Room | null = null;
   private climbers: Climber[]; private stars: SoftSprites; private wildlife: Wildlife; private H: number;
   private was: Palm['danger'] = 'none'; private badge: number; private winners: readonly number[] | null = null; private at = new Vector3(); private turn = new Quaternion();
 
@@ -121,6 +121,7 @@ export class PalmView implements MiniView {
     this.points = [[-edge, 0, 0.5], [edge, 0, 0.5], [0, -0.35, 1.5], [0, SAND + this.H + 1.1, 0]];
     this.group.position.copy(ARENA);
     this.climbers = actors.map((a, i) => this.plant(a, (i - (n - 1) / 2) * gap, i));
+    s.crowd.row([-edge, 0, -4.6], [edge, 0, -5.4], n + 2, ['pinguin', 'kokko', 'krab'], { act: 'swim' });
     this.group.add(foam(this.climbers.map((c): [number, number, number, number] => [c.x, 0, 1.38, 0.55])));
     this.stars = new SoftSprites(n * 4); this.group.add(this.stars);
     this.wildlife = new Wildlife(edge + 1, this.H * 0.8, fx); this.group.add(this.wildlife);
@@ -142,8 +143,8 @@ export class PalmView implements MiniView {
   }
 
   pose() {
-    const key = innerWidth * 1e4 + innerHeight;
-    if (key !== this.framed) { this.framed = key; frame(this.s.engine.camera, this.points, 0.13, this.s.room(), this.cam); }
+    const room = this.s.room();
+    if (room !== this.framed) { this.framed = room; frame(this.s.engine.camera, this.points, 0.13, room, this.cam); }
     return this.cam;
   }
 
@@ -234,7 +235,7 @@ export class PalmView implements MiniView {
   cue({ kind, seat }: MiniCue) {
     const c = this.climbers[seat], a = this.s.actors[seat];
     if (kind === 'climb') { c.hand = -c.hand; c.pull = 1; a.bump(1.6); }
-    if (kind === 'bonk') void this.bonk(c, a, seat);
+    if (kind === 'bonk') { this.s.crowd.react('gasp', a.position); void this.bonk(c, a, seat); }
     if (kind === 'top') void this.summit(c, a);
   }
 

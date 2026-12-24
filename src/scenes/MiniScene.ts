@@ -6,7 +6,7 @@ import { createMini } from '../game/minigames';
 import type { MiniCue, MiniGame } from '../game/minigames/base';
 import type { MiniId } from '../game/minigames/list';
 import { CATALOG } from '../minigames/catalog';
-import { Flow, type RunOptions } from '../minigames/flow';
+import { beside, Flow, type RunOptions } from '../minigames/flow';
 import { Thumbs } from '../minigames/thumbs';
 import type { LiveMessage } from '../net/link';
 import { shared } from '../world/materials';
@@ -37,7 +37,7 @@ export class MiniScene extends Flow<MiniId> {
   protected override readonly cut = 'De rest is al klaar!';
   private game: MiniGame; private view!: MiniView; private stage!: Stage; private group = new Group();
   private skill: number[]; private heard: number[]; private finals: boolean[];
-  private sent = 0; private wait = 0; private closed = false;
+  private sent = 0; private wait = 0; private closed = false; private space: Room & { key: string } = { key: '', top: 0, right: 0, bottom: 0, left: 0 };
   /** Licht en camera van voor de minigame. */
   private before: (() => void) | null = null;
 
@@ -76,10 +76,11 @@ export class MiniScene extends Flow<MiniId> {
     this.view.update(0, engine.time); this.stage.shot.home(0);
   }
 
-  /** Wat er vrij is tussen de standen bovenaan en de knoppen onderaan. */
+  /** Wat er vrij is: naast de uitleg, en daarna tussen de standen bovenaan en de knoppen onderaan. */
   private room(): Room {
-    const h = innerHeight, tall = innerWidth / h < 1.15, { root } = this.pads;
-    return { top: tall ? h * 0.17 : Math.min(84, h * 0.2), bottom: root.childElementCount ? Math.min(h * 0.4, h - root.getBoundingClientRect().top + 6) : h * 0.05, left: 0, right: 0 };
+    const h = innerHeight, tall = innerWidth / h < 1.15, early = this.phase === 'intro', key = `${innerWidth} ${h} ${early}`, { root } = this.pads;
+    if (key !== this.space.key) this.space = { key, ...(early ? beside() : { top: tall ? h * 0.17 : Math.min(84, h * 0.2), bottom: root.childElementCount ? Math.min(h * 0.4, h - root.getBoundingClientRect().top + 6) : h * 0.05, left: 0, right: 0 }) };
+    return this.space;
   }
 
   protected override arrive() {
@@ -91,7 +92,7 @@ export class MiniScene extends Flow<MiniId> {
     const { pos, look } = this.view.pose(), from = pos.clone().sub(look), at = (turn: number, far: number, up: number) => from.clone().applyAxisAngle(UP, turn).multiplyScalar(far).add(look).setY(pos.y * up + 1.5);
     await this.stage.shot.path(4.2, { cut: true, pos: [at(-0.85, 0.62, 0.55), at(-0.5, 0.95, 1.1), at(-0.16, 1.1, 1.15), pos.clone()], look: [look.clone().lerp(ARENA, 0.4), look.clone(), look.clone(), look.clone()] });
   }
-  protected override begin() { this.stage.hurry(); this.stage.shot.home(); }
+  protected override begin() { this.stage.hurry(); this.stage.shot.home(0.9); }
 
   protected sound(what: keyof typeof CALL) { audio.play(CALL[what]); }
   protected result() { return this.game.result(); }
