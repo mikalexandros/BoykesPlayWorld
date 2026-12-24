@@ -46,6 +46,8 @@ export class Wheel extends Group {
   private leaf = new Spring(1300, 13); private sway = new Spring(230, 9); private nod = new Spring(260, 9); private star = new Spring(420, 19);
   /** Zolang de binnenkomst het rad vasthoudt, veert het nog niet. */
   private held = false; private power = 0; private chase = 0; private age = 0; private won = -1; private stamped = false; private cranking = false;
+  /** Hoe lang het rad al niets doet, voor het zetje dat het zichzelf geeft. */
+  private wait = 0;
   /** Zoveel beelden staat het rad onzichtbaar klein in beeld, zodat de shaders klaarstaan vóór de eerste beurt. */
   private warm = 3;
 
@@ -83,7 +85,7 @@ export class Wheel extends Group {
   async appear(tl: Timeline) {
     if (this.visible && !this.warm && this.mode === 'idle') return; // hij hangt er al
     const calm = reducedMotion(); let landed = false;
-    this.warm = 0; this.mode = 'idle'; this.clearPrize(); this.age = this.power = 0; this.sway.rest(); this.nod.rest(); this.leaf.rest(); this.visible = true; this.body.scale.setScalar(1);
+    this.warm = 0; this.mode = 'idle'; this.clearPrize(); this.age = this.power = 0; this.sway.rest(); this.nod.rest(); this.leaf.rest(); this.visible = true; this.body.scale.setScalar(calm ? 0.001 : 1);
     if (calm) { await tl.tween(0.2, (t) => this.body.scale.setScalar(Math.max(0.001, t)), ease.out); return; }
     this.held = true; this.sway.x = this.body.rotation.z = -this.away; this.rotor.speed = 9;
     await tl.tween(0.5, (t) => {
@@ -95,7 +97,7 @@ export class Wheel extends Group {
 
   /** Schuift de gouden slinger op de naaf. De eerstvolgende `spin` wordt ermee gedraaid en stopt precies midden in het vak. */
   async crank(tl: Timeline) {
-    const { arm } = this, calm = reducedMotion(), rest = -0.75 - this.disc.rotation.z; this.cranking = arm.visible = true; this.wait = 0;
+    const { arm } = this, calm = reducedMotion(), rest = -0.75 - this.disc.rotation.z; this.cranking = arm.visible = true; arm.scale.setScalar(0.01); this.wait = 0;
     // Van dichtbij de camera schroevend naar de naaf, met de arm klaar om naar beneden te halen; daar klikt hij vast
     await tl.tween(calm ? 0.25 : 0.55, (t) => { const u = (1 - t) ** 2; arm.position.set(-0.9 * u, -0.7 * u, 0.15 + 2.6 * u); arm.rotation.set(-0.5 * u, 0.7 * u, rest + (calm ? 0 : 5 * (1 - t))); arm.scale.setScalar(0.76 * Math.min(1, t * 3 + 0.01)); }, ease.linear);
     this.nod.v = calm ? 0 : -1.6; this.onTick(1);
@@ -149,7 +151,6 @@ export class Wheel extends Group {
     this.shine(dt, time);
   }
 
-  private wait = 0;
   /** In rust geeft het rad zichzelf af en toe een zetje: even terug, en dan één vak verder. */
   private invite(dt: number) {
     const before = this.wait; this.wait += dt;
