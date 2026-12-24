@@ -1,8 +1,8 @@
 import { Vector3 } from 'three';
-import { clamp } from '../../core/noise';
+import { clamp, smoothstep } from '../../core/noise';
 import { BONE, BONES, type Body, type P3 } from './body';
 import type { Moment } from './acts';
-import { ease, P, type Pose } from './pose';
+import { P, type Pose } from './pose';
 import type { G } from './gestures';
 
 /** Waar ogen of mond zitten: op bol `at` met straal `r` aan bot `on`, `yaw` en `pitch` vanuit recht vooruit; `roam` = hoe ver ze over de bol schuiven. */
@@ -174,7 +174,7 @@ export class Rig {
   reach(side: 1 | -1, to: number, at: P3) {
     const { b } = this, { at: [x, y, z], hand } = this.kind.arm, arm = side > 0 ? BONE.armL : BONE.armR, o = arm * 12;
     this.point(FROM, arm, side * x, y, z); this.point(HAND, arm, side * hand[0], hand[1], hand[2]).sub(FROM); this.point(GOAL, to, ...at).sub(FROM);
-    const far = GOAL.length() / HAND.length(), hold = ease(HAND.normalize().dot(GOAL.normalize()) * 2), s = 1 + (clamp(far, 0.7, 1.4) - 1) * hold, w = 1 / Math.sqrt(s);
+    const far = GOAL.length() / HAND.length(), hold = smoothstep(0, 0.5, HAND.normalize().dot(GOAL.normalize())), s = 1 + (clamp(far, 0.7, 1.4) - 1) * hold, w = 1 / Math.sqrt(s);
     GOAL.lerp(HAND, 1 - hold).normalize(); AXIS.crossVectors(HAND, GOAL); const bend = 1 / (1 + HAND.dot(GOAL));
     for (let i = o; i < o + 3; i++) {
       COLUMN.set(b[i], b[i + 4], b[i + 8]); HAND.crossVectors(AXIS, COLUMN); COLUMN.add(HAND).addScaledVector(HAND.crossVectors(AXIS, HAND), bend);
