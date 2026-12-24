@@ -31,6 +31,10 @@ const NEWS: Record<Happening, readonly [weight: number, seconds: number]> = { pa
 const PARTY: readonly Gesture[] = ['juich', 'juich', 'klap', 'wip'], WILD = [0.05, 0.7] as const;
 /** Wat iemand nog doet als er minder beweging gewenst is: niets waarbij hij van de grond komt. */
 const EASY: readonly Gesture[] = ['zwaai', 'knik'];
+/** Hoelang een graver over wegduiken en bovenkomen doet. */
+const DIVE = 0.85, RISE = 1.05;
+/** Waar het licht van een lantaarn vandaan komt, gerekend vanaf de hand. */
+const FLAME = [0, 0.2, 0.3] as const;
 
 /** Een voet staat vast op de grond en zet pas een stap als het lijf te ver weg is. Zo schuift er nooit een. */
 class Foot {
@@ -49,7 +53,7 @@ class Foot {
 
 /** Eén bewoner: onthoudt waar hij mee bezig is, kijkt om zich heen en beweegt daar natuurlijk naartoe. */
 export class Dweller implements Resident {
-  readonly position: Vector3; yaw: number; visible = true; watch: Vector3 | null = null; hat: Hat; hold: Hold;
+  readonly position: Vector3; yaw: number; watch: Vector3 | null = null; hat: Hat; hold: Hold;
   readonly row = new Float32Array(STRIDE);
   /** Waar hij echt staat, ook op een rijdende wagon; ballonnetjes en blikken volgen dit punt. */
   readonly world = new Vector3(); private turned = 0; private slopeAt = 1e9;
@@ -58,7 +62,7 @@ export class Dweller implements Resident {
   /** Wie er samen danst, deelt dit nummer. */
   troop = 0;
 
-  private doing: Act; private readonly flat: boolean; private readonly busy: boolean; private readonly seed = Math.random() * 100; private readonly tempo = between(0.9, 1.1);
+  private doing: Act; private readonly flat: boolean; private readonly busy: boolean; private readonly seed = Math.random() * 100; private readonly tempo: number;
   private t = Math.random() * 100; private aim: number; private lastX = 0; private lastZ = 0; private lastBeat = 0;
   private readonly now = newPose(); private readonly was = newPose(); private blend = 0;
   // Gebaren
@@ -66,6 +70,8 @@ export class Dweller implements Resident {
   // Kijken
   private headYaw = 0; private headYawV = 0; private headNod = 0; private headNodV = 0; private eyeX = 0; private eyeY = 0; private glance: Dweller | null = null; private glanceYaw = 0; private glanceNod = 0; private glanceFor = between(0, 3);
   private blinkIn = between(0.5, 4); private blink = 0; private twice = false;
+  // Wat zijn soort zelf onthoudt, en waar een graver is: 0 = boven, 1 = weg, daartussen op weg erheen (tot 1) of terug (tot 2)
+  private readonly mem = new Float32Array(12); private shown = true; private dig = 0;
   // Veer en sprong
   private q = 0; private qv = 0; private crouch = 0; private leap = 0; private air = 0; private vy = 0; private grounded = 1;
   // Voeten
@@ -79,13 +85,18 @@ export class Dweller implements Resident {
   constructor(readonly species: Species, readonly kind: Kind, o: ResidentOptions, ground: (x: number, z: number) => number, private readonly bye: (d: Dweller) => void) {
     const at = o.at; this.on = o.on ?? null; this.flat = !!o.on || at instanceof Vector3 || at.length === 3;
     this.position = at instanceof Vector3 ? at.clone() : at.length === 3 ? new Vector3(at[0], at[1], at[2]) : new Vector3(at[0], ground(at[0], at[1]), at[1]);
-    this.homeX = this.goalX = this.position.x; this.homeZ = this.goalZ = this.position.z; this.yaw = this.aim = o.yaw ?? 0; this.scale = o.scale ?? 1; this.doing = o.act ?? 'idle'; this.hat = o.hat ?? 'geen'; this.hold = o.hold ?? 'geen'; this.busy = o.busy ?? false; this.pace = o.pace ?? between(0.75, 1.05); this.loop = o.loop ?? false;
+    this.homeX = this.goalX = this.position.x; this.homeZ = this.goalZ = this.position.z; this.yaw = this.aim = o.yaw ?? 0; this.scale = o.scale ?? 1; this.doing = o.act ?? 'idle'; this.hat = o.hat ?? 'geen'; this.hold = o.hold ?? 'geen'; this.busy = o.busy ?? false; this.pace = o.pace ?? between(0.75, 1.05) * (kind.pace ?? 1); this.tempo = between(0.9, 1.1) * (kind.tempo ?? 1); this.loop = o.loop ?? false;
     this.path = o.path && o.path.length > 1 ? o.path : []; this.measure(); this.dye(o.look ?? 0); this.world.copy(this.position); this.lastX = this.position.x; this.lastZ = this.position.z; this.plant(ground);
   }
 
   get act() { return this.doing; }
   set act(a: Act) { if (a === this.doing) return; this.doing = a; this.cut(); this.clip = this.next = null; this.rest = between(0.2, 1.4); }
   get tall() { return this.kind.tall * this.scale; }
+  get visible() { return this.shown; }
+  /** Wie graaft duikt eerst weg, behalve als niemand het ziet; de rest is er meteen wel of niet. */
+  set visible(on: boolean) { this.shown = on; if (!this.kind.burrow || (!on && !this.seen)) this.dig = on ? 0 : 1; }
+  /** Is er iets van hem te zien? */
+  get there() { return this.dig !== 1; }
   remove() { if (!this.gone) { this.gone = true; this.leave(); this.bye(this); } }
   emote(kind: Emote, seconds = 1.4) { emotes.show(kind, this.world, this.tall + 0.28, seconds); }
   hop(height = 0.3) { if (this.crouch <= 0 && this.air <= 0) { this.crouch = 0.09; this.leap = height; } }
@@ -106,12 +117,15 @@ export class Dweller implements Resident {
     const { position: p } = this; this.t += dt * this.tempo; this.debt += dt;
     if (this.newsIn > 0) { this.newsIn -= dt; if (this.newsIn <= 0 && this.news && this.seen) this.answer(this.news, stage); }
     else if (this.news) { this.newsFor -= dt; if (this.newsFor <= 0 && !this.clip) { this.news = null; this.rest = between(0.6, 2); this.cut(); } }
+    if (this.dig % 1 || (this.dig === 1) === this.shown) this.burrow(dt);
     if (this.doing === 'walk' && !stage.calm) this.stroll(dt); else this.speed = 0;
     if (!this.flat && (p.x !== this.lastX || p.z !== this.lastZ)) p.y = stage.ground(p.x, p.z);
     if (!this.seen) { this.lastX = p.x; this.lastZ = p.z; return; }
     this.gesture(dt, stage); this.look(dt, stage, crowd); this.bounce(dt, stage); this.step(dt, stage);
     this.blend = Math.max(0, this.blend - dt / 0.22);
   }
+  /** Maakt elke duik af voordat hij aan de volgende begint. */
+  private burrow(dt: number) { const { dig } = this, next = dig + dt / (dig < 1 ? DIVE : RISE); this.dig = dig < 1 && next >= 1 ? 1 : next >= 2 ? 0 : next; }
   /** Komt net in beeld: niemand zag hem aankomen, dus hij staat er gewoon. */
   enter(stage: Stage) {
     this.aim = this.yaw; this.plant(stage.ground); this.clip = this.next = null; this.air = this.vy = this.crouch = this.q = this.qv = this.blend = this.headYaw = this.headNod = this.headYawV = this.headNodV = 0; this.grounded = this.debt = 1; this.lastBeat = Math.floor(stage.beat); this.seen = true;
@@ -137,7 +151,7 @@ export class Dweller implements Resident {
     }
   }
   private perform(g: Gesture, own = false) {
-    this.cut(); this.clip = G[g]; this.clipT = 0; this.last = g;
+    this.cut(); this.clip = this.kind.own?.[g] ?? G[g]; this.clipT = 0; this.last = g;
     // Met iets in de hand doet de andere arm het gebaar, behalve als het gebaar over dat ding gaat.
     this.mirror = !own && (this.hold !== 'geen' || Math.random() < 0.5);
   }
@@ -262,7 +276,7 @@ export class Dweller implements Resident {
     let rest = 0, stiff = 260;
     if (this.crouch > 0) { this.crouch -= dt; rest = -0.2; stiff = 620; if (this.crouch <= 0) { this.vy = Math.sqrt(2 * GRAVITY * this.leap); this.air = 1e-4; this.qv = 1.6; } }
     else if (this.air > 0) {
-      this.vy -= GRAVITY * dt; this.air += this.vy * dt; rest = Math.min(0.12, Math.abs(this.vy) * 0.028);
+      this.vy = Math.max(this.vy - GRAVITY * dt, -(this.kind.glide ?? 99)); this.air += this.vy * dt; rest = Math.min(0.12, Math.abs(this.vy) * 0.028);
       if (this.air <= 0) { this.air = 0; this.qv = -0.55 + this.vy * 0.62; this.vy = 0; this.grounded = 1; this.plant(stage.ground); }
     }
     this.qv += ((rest - this.q) * stiff - this.qv * 15) * dt; this.q = clamp(this.q + this.qv * dt, -0.34, 0.3);
@@ -277,7 +291,7 @@ export class Dweller implements Resident {
   private plant(ground: (x: number, z: number) => number) { if (this.kind.foot) for (const f of this.feet) { this.home(f, SPOT); f.put(SPOT.x, this.flat ? this.position.y : ground(SPOT.x, SPOT.z), SPOT.z, this.aim); } }
   private step(dt: number, stage: Stage) {
     const { position: p, scale: s } = this, h = this.kind.foot, vx = dt ? (p.x - this.lastX) / dt : 0, vz = dt ? (p.z - this.lastZ) / dt : 0, v = Math.hypot(vx, vz), jump = v * dt > 1.5;
-    this.lastX = p.x; this.lastZ = p.z; this.going += (clamp(v / Math.max(0.5, this.pace * 0.8)) - this.going) * Math.min(1, dt * 9);
+    this.lastX = p.x; this.lastZ = p.z; this.going += (clamp(v / Math.max(0.5 * (this.kind.pace ?? 1), this.pace * 0.8)) - this.going) * Math.min(1, dt * 9);
     if (!h) return;
     if (jump || this.air > 0) { this.plant(stage.ground); return; }
     if (this.doing !== 'walk' || this.kind.gait !== 'wip') this.still = v > 0.06 ? 0 : this.still + dt;
@@ -303,7 +317,7 @@ export class Dweller implements Resident {
   /** Rekent de houding van dit moment uit en schrijft hem in `row`. */
   pose(rig: Rig, stage: Stage) {
     const { kind, now, position: at, scale: s, row, aim, hold } = this, ware = hold === 'geen' ? null : HOLDS[hold], act = ACTS[this.mode], { foot } = kind, m = MOMENT;
-    m.t = this.t; m.beat = stage.beat + (this.seed % 1 - 0.5) * 0.05; m.seed = this.seed; m.troop = this.troop; m.stride = this.stride; m.going = this.going; m.hold = hold; m.carry = ware; m.low = kind.seat; m.deep = kind.deep; m.upright = !!kind.upright;
+    m.t = this.t; m.beat = stage.beat + (this.seed % 1 - 0.5) * 0.05; m.seed = this.seed; m.troop = this.troop; m.stride = this.stride; m.going = this.going; m.act = this.mode; m.perch = this.flat && this.doing === 'sit'; m.air = this.air; m.fall = this.air > 0 ? Math.max(0, -this.vy) : 0; m.hold = hold; m.carry = ware; m.low = kind.seat; m.deep = kind.deep; m.upright = !!kind.upright;
     now.fill(0); (stage.calm && act.planted ? ACTS.idle : act).pose(now, m);
     if (this.clip) play(now, this.clip, this.clipT, this.mirror, !ware?.both || !this.mirror);
     if (this.blend > 0) mix(now, this.was, ease(this.blend));
@@ -320,27 +334,29 @@ export class Dweller implements Resident {
     }
     p[P.turn] += this.headYaw; p[P.nod] += this.headNod; p[P.gazeX] = clamp(p[P.gazeX] + this.eyeX, -1, 1); p[P.gazeY] = clamp(p[P.gazeY] + this.eyeY, -1, 1);
     p[P.squash] = clamp(p[P.squash] + this.q, -0.36, 0.32); p[P.tuft] += this.qv * 0.09;
-    const shut = this.blink > 0 ? Math.sin(Math.PI * this.blink / BLINK) ** 0.5 : 0, arc = shut > p[P.shutL] ? p[P.arc] * p[P.shutL] : p[P.arc];
+    const shut = this.blink > 0 ? Math.sin(Math.PI * this.blink / BLINK) ** 0.5 : 0;
+    rig.dt = this.debt; rig.mem = this.mem; rig.dig = this.dig; rig.pool.r = 0;
 
-    const y = at.y + this.air, spin = aim + p[P.spin]; rig.kind = kind; rig.root(at.x, y, at.z, spin, s); kind.pose(rig, p);
+    const y = at.y + this.air, spin = aim + p[P.spin]; rig.kind = kind; rig.root(at.x, y, at.z, spin, s); kind.pose(rig, p, m);
     if (foot) {
-      const g = this.grounded, c = Math.cos(spin) * s, n = Math.sin(spin) * s, cs = Math.cos(p[P.spin]), sn = Math.sin(p[P.spin]);
+      const g = this.dig ? 0 : this.grounded, c = Math.cos(spin) * s, n = Math.sin(spin) * s, cs = Math.cos(p[P.spin]), sn = Math.sin(p[P.spin]);
       for (const f of this.feet) {
         const left = f.side > 0, step = p[left ? P.stepL : P.stepR], lift = p[left ? P.liftL : P.liftR] * s, dx = f.x - at.x, dz = f.z - at.z, x = f.side * foot.x + p[P.x] * 0.8, z = foot.z + step;
         rig.foot(left ? BONE.legL : BONE.legR, f.side, at.x + lerp(x * c + z * n, dx * cs + dz * sn + step * n, g), lerp(y, f.y, g) + lift, at.z + lerp(z * c - x * n, dz * cs - dx * sn + step * c, g), lerp(spin, f.yaw + p[P.spin], g), p[left ? P.toeL : P.toeR] + f.toe * g, s);
       }
     }
     rig.face(p); rig.hat(this.hat !== 'geen' && HATS[this.hat].closed);
-    if (ware) { rig.hand(BONE.handR, -1, ware.grip, p, s); if (ware.both) rig.hand(BONE.handL, 1, ware.grip, p, s); if (ware.front) rig.front(ware.front === 'mond', p); }
+    if (ware) { rig.hand(BONE.handR, -1, ware.grip, p, s); if (ware.both) rig.hand(BONE.handL, 1, ware.grip, p, s); if (ware.front) rig.front(ware.front === 'mond', p); if (ware.shine) rig.shine(BONE.handR, FLAME, ware.shine); }
 
     if (!this.flat && Math.abs(at.x + at.z * 1.3 - this.slopeAt) > 0.1) this.incline(stage.ground);
     const { b } = rig, n = BONES * 12, on = this.on?.matrixWorld.elements, o = ROOT * 12;
     if (on) for (let i = 0; i < n; i += 12) for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) row[i + r * 4 + c] = on[r] * b[i + c] + on[r + 4] * b[i + 4 + c] + on[r + 8] * b[i + 8 + c] + (c === 3 ? on[r + 12] : 0);
     else for (let i = 0; i < n; i++) row[i] = b[i];
-    row[ROW.lids] = Math.max(p[P.shutL], shut); row[ROW.lids + 1] = Math.max(p[P.shutR], shut); row[ROW.lids + 2] = arc; row[ROW.lips] = p[P.gape]; row[ROW.lips + 1] = p[P.smile]; row[ROW.lips + 2] = kind.eye.w / (kind.eye.r * 0.84); row[ROW.lips + 3] = kind.eye.h ** 2 / (kind.eye.r * kind.eye.w * 0.84);
+    row[ROW.lids] = Math.max(p[P.shutL], shut); row[ROW.lids + 1] = Math.max(p[P.shutR], shut); row[ROW.lids + 2] = shut > p[P.shutL] ? p[P.arc] * p[P.shutL] : p[P.arc]; row[ROW.lips] = p[P.gape]; row[ROW.lips + 1] = p[P.smile]; row[ROW.lips + 2] = kind.eye.w / (kind.eye.r * 0.84); row[ROW.lips + 3] = kind.eye.h ** 2 / (kind.eye.r * kind.eye.w * 0.84);
     row[ROW.spot] = at.x + b[o] * p[P.x] + b[o + 2] * p[P.z]; row[ROW.spot + 1] = at.y; row[ROW.spot + 2] = at.z + b[o + 8] * p[P.x] + b[o + 10] * p[P.z];
     // Op een bankje, een rand of een voertuig zou de vlek ernaast in de lucht hangen.
-    row[ROW.spot + 3] = on || this.doing === 'swim' || (this.flat && this.doing === 'sit') ? 0 : kind.shade * s * (1 - 0.45 * clamp(this.air / 0.5));
+    row[ROW.spot + 3] = on || this.doing === 'swim' || (this.flat && this.doing === 'sit') ? 0 : kind.shade * s * (1 - 0.45 * clamp(this.air / 0.5)) * (this.dig ? clamp(Math.abs(this.dig - 1) * 5) : 1);
+    const { pool: [px, pz, pr] } = ROW; row[px] = rig.pool.x; row[pz] = rig.pool.z; row[pr] = on ? 0 : rig.pool.r;
     this.debt = 0;
   }
   /** Legt de schaduwvlek op de helling waar hij staat. */
@@ -355,4 +371,4 @@ export class Dweller implements Resident {
   }
 }
 const SPOT = { x: 0, z: 0 }, KEEP = newPose(), BLINK = 0.15;
-const MOMENT: Moment = { t: 0, beat: 0, seed: 0, troop: 0, stride: 0, going: 0, hold: 'geen', carry: null, low: 0, deep: 0, upright: false };
+const MOMENT: Moment = { t: 0, beat: 0, seed: 0, troop: 0, stride: 0, going: 0, act: 'idle', perch: false, air: 0, fall: 0, hold: 'geen', carry: null, low: 0, deep: 0, upright: false };

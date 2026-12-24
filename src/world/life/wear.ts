@@ -10,7 +10,7 @@ import { shelve, type Closet } from './skin';
  * Hoeden staan op bot `hat`, in eenheden van de hoofdstraal. Spullen zitten in de hand (y = omhoog, z = naar voren, of
  * bij grip `mee`: y = dwars op de arm, z = verlengde van de arm), op de buik of voor de mond. Vak 5 krijgt een kleur per bewoner.
  */
-export interface Ware extends Carry { grip: Grip; front?: 'buik' | 'mond'; build(b: Body): void }
+export interface Ware extends Carry { grip: Grip; front?: 'buik' | 'mond'; /** Geeft in de schemer zo ver licht op de grond. */ shine?: number; build(b: Body): void }
 
 const { hat, handL, handR, front } = BONE, OWN = 5, X = new Vector3(1, 0, 0), IN = new Vector3(0, 0, 0.44);
 const WOOD = 0xc98a52, DARKWOOD = 0x8f5a37, STRAW = 0xf4cf74, PAPER = 0xfff6e0, WHITE = 0xffffff, RED = 0xef3e36, YELLOW = 0xffc61a, GOLD = 0xffc040, NAVY = 0x27407e, INK = 0x1d2b53;
@@ -70,7 +70,7 @@ export const HOLDS: Record<Exclude<Hold, 'geen'>, Ware> = {
     // Wimpel die in de wind bolt; van twee kanten dik genoeg om een schaduw te geven.
     b.skin(handR, OWN, 7, 8, (t, a, v) => { const h = 0.17 * (1 - t * 0.94), x = -0.02 - t * 0.56; v.set(x, 0.53 + Math.sin(a) * h - t * 0.05, Math.sin(t * 5.2) * 0.055 + Math.cos(a) * 0.016); }, { open: 0, paint: (t) => (t > 0.24 && t < 0.52 ? PAPER : OWN) });
   } },
-  lantaarn: { grip: 'recht', up: 1.35, fore: 1.0, build(b) {
+  lantaarn: { grip: 'recht', up: 1.35, fore: 1.0, shine: 1.7, build(b) {
     b.limb(handR, DARKWOOD, [[0, -0.12, -0.05, 0.026], [0, 0.2, 0.05, 0.026], [0, 0.42, 0.2, 0.022], [0, 0.42, 0.3, 0.02]], { n: 6, m: 7, cap: 1 });
     const ribs = (t: number) => (t < 0.1 || t > 0.9 ? 0xb5302a : Math.floor(t * 12) % 3 === 1 ? 0xffa02e : 0xffc84a);
     b.ball(handR, YELLOW, [0, 0.2, 0.3], [0.16, 0.175, 0.16], { n: 12, m: 12, glow: 0.62, paint: ribs }); b.ball(handR, 0xb5302a, [0, 0.375, 0.3], [0.07, 0.035, 0.07], { n: 4, m: 8 }); b.limb(handR, 0xb5302a, [[0, 0.03, 0.3, 0.03], [0, -0.07, 0.3, 0.018]], { n: 1, m: 6, cap: 1 });
