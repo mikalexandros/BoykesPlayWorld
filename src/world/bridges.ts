@@ -4,7 +4,6 @@ import { merge, part } from './geo';
 import type { PathSample, SpanStyle, WorldMap } from './islandMap';
 import { clay, MAT } from './materials';
 import { PAL } from './palette';
-import { lights } from './tiles';
 
 interface Look { boards: number[]; beam: [number, number]; post: [number, number]; cord: number; caps: number[]; bloom: number[] }
 /** Drie sferen: rozig drijfhout met parels, abrikozen touwbrug met glazen lampjes, mintgroen boompad met bloesemranken. */
@@ -137,9 +136,6 @@ export function buildBridges(world: WorldMap, heightAt: (x: number, z: number) =
   group.add(rails, poles);
   for (const m of [deck, rails, poles]) m.castShadow = m.receiveShadow = true;
   many(blossom(), MAT.solid, blooms); many(part(new SphereGeometry(1, 11, 8), 0xc8b0dc, 0xffffff), MAT.jewel, glass);
-  // Warme gloed rond alles wat gekleurd glas is; parels blijven parels
-  const lit = glass.filter((k) => k.c !== PAL.pearl), at = new Vector3();
-  group.add(lights(lit.flatMap((k) => at.setFromMatrixPosition(k.m).toArray()), lit.flatMap((k) => c.setHex(k.c).toArray()), false));
   return group;
 }
 
