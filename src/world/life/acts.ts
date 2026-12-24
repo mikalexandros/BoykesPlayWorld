@@ -15,6 +15,10 @@ export interface Moment {
   seed: number; troop: number;
   /** Zijn pas: +1 = linkervoet voor, −1 = rechtervoet voor; en hoe hard hij loopt (0 = staat stil). */
   stride: number; going: number;
+  /** Waar hij mee bezig is, en of hij op iets zit (tak, paal, bankje): wat hangt mag dan onder zijn voeten door. */
+  act: Act; perch: boolean;
+  /** Hoe hoog hij boven de grond is, en hoe hard hij daalt (0 = niet). */
+  air: number; fall: number;
   hold: Hold; carry: Carry | null;
   /** Hoe ver het lijf moet zakken om op de grond te zitten, en om te drijven. */
   low: number; deep: number;

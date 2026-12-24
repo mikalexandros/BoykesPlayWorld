@@ -1,6 +1,7 @@
 import { BONE, BONES, type Body, type P3 } from './body';
 import type { Moment } from './acts';
 import { P, type Pose } from './pose';
+import type { G } from './gestures';
 
 /** Waar ogen of mond zitten: op bol `at` met straal `r` aan bot `on`, `yaw` en `pitch` vanuit recht vooruit; `roam` = hoe ver ze over de bol schuiven. */
 export interface Feature { on: number; at: P3; r: number; yaw: number; pitch: number; w: number; h: number; roam: number }
@@ -19,12 +20,20 @@ export interface Kind {
   foot: { x: number; z: number; lift: number; seconds: number; reach: number; roll: number; bob: number } | null;
   /** Hoe hij vooruitkomt: stap voor stap, zijwaarts met het gezicht naar de camera, of in sprongetjes. Glijden als `foot` ontbreekt. */
   gait: 'stap' | 'zij' | 'wip';
+  /** Hoe snel hij leeft en loopt vergeleken met de rest (1 = gewoon). Een slak doet alles in slow motion. */
+  tempo?: number; pace?: number;
+  /** Zakt na een sprong nooit harder dan dit: een blad als parachute, een paar vleugels. */
+  glide?: number;
+  /** Gebaren die hij op zijn eigen manier doet; de rest doet hij zoals iedereen. */
+  own?: Partial<typeof G>;
   /** Hoe ver het lijf zakt om op de grond te zitten, en om te drijven; straal van de schaduwvlek. */
   seat: number; deep: number; shade: number;
   /** Slaapt staand in plaats van zittend. */
   upright?: boolean;
   /** Waar een hoed staat (en welke botten daaronder verdwijnen als hij de kruin bedekt), en waar iets op de buik hangt. */
   hat: { on: number; at: P3; tilt: number; size: number; hides?: number | readonly number[] }; front: P3;
+  /** Waar een trompet aan de mond komt; alleen nodig bij een lange snavel of snuit. */
+  blow?: P3;
   build(b: Body): void;
   /** Zet een houding om in botten. `r.stand(p)` doet het gewone werk voor iemand met een hoofd, twee armen en twee voeten. `m` heeft de klok en de maat. */
   pose(r: Rig, p: Pose, m: Moment): void;
@@ -135,9 +144,9 @@ export class Rig {
   }
   /** Iets op de buik, of voor de mond: dan schuin opzij, zodat je een trompet ook van voren herkent en de ogen vrij blijven. */
   front(mouth: boolean, p: Pose) {
-    const { front, mouth: m, eye } = this.kind;
+    const { front, mouth: m, eye, blow } = this.kind;
     SHOULDER[0] = 0; SHOULDER[1] = 0; SHOULDER[2] = 0;
-    if (mouth) { const f = m ?? eye; this.joint(BONE.front, f.on, SHOULDER, p[P.dip] + 0.05, 0.95, 0, 0, f.at[1] + Math.sin(m ? f.pitch : f.pitch - 0.45) * f.r, f.at[2] + Math.cos(f.pitch) * f.r); }
+    if (mouth) { const f = m ?? eye; this.joint(BONE.front, f.on, SHOULDER, p[P.dip] + 0.05, 0.95, 0, 0, blow ? blow[1] : f.at[1] + Math.sin(m ? f.pitch : f.pitch - 0.45) * f.r, blow ? blow[2] : f.at[2] + Math.cos(f.pitch) * f.r); }
     else this.joint(BONE.front, BONE.body, SHOULDER, p[P.dip], 0, 0, front[0], front[1], front[2]);
   }
 }
