@@ -1,4 +1,4 @@
-import type { Object3D, Vector3 } from 'three';
+import { Vector3, type Object3D } from 'three';
 import { audio } from '../../core/audio';
 import { clamp } from '../../core/noise';
 import { reducedMotion } from '../../core/settings';
@@ -20,7 +20,7 @@ const VOICE: Record<Species, number> = { kokko: 0, krab: 1, pinguin: 2, zeehond:
  */
 export class Keeper {
   readonly who: Resident;
-  private mood: 'klus' | 'klant' | 'blij' | 'dag' = 'klus'; private since = 0; private time = 0; private readonly voice: number; private readonly day: number;
+  private mood: 'klus' | 'klant' | 'blij' | 'dag' = 'klus'; private since = 0; private time = 0; private readonly voice: number; private readonly day: number; private readonly guest = new Vector3();
 
   constructor(kit: Kit, species: Species, on: Object3D, private readonly chores: readonly Chore[], private readonly pace = 1) {
     const [{ x, z = LANE, yaw = 0, act, hold }] = chores; this.voice = VOICE[species]; this.day = chores.reduce((n, c) => n + c.for, 0);
@@ -32,7 +32,7 @@ export class Keeper {
 
   /** Er staat iemand voor de toonbank; `at` is waar die staat. */
   greet(at: Vector3) {
-    const asleep = this.who.act === 'sleep'; this.feel('klant'); this.who.watch = at; this.who.hold = 'geen'; this.who.act = 'wave';
+    const asleep = this.who.act === 'sleep'; this.feel('klant'); this.who.watch = this.guest.copy(at).setY(at.y + 1.3); this.who.hold = 'geen'; this.who.act = 'wave';
     this.hop(asleep ? 0.42 : 0.2); if (asleep) this.who.emote('uitroep', 0.8); audio.play('chirp', this.voice);
   }
   /** Verkocht! */

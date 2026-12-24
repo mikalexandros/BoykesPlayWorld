@@ -11,8 +11,8 @@ import type { Chore } from './keeper';
  * zeven banen luifel, een naambord, warm licht en een draaiende gem. Al het andere is per winkel anders.
  * Maten in het stelsel van de winkel: y = 0 is de grond waar de klant staat, en +z wijst naar de klant.
  */
-/** Bovenkant van de trede met de waar, van het werkblad erachter, en van de vloer waar de winkelier op loopt. */
-export const STEP = 0.72, TOP = 1.06, FLOOR = 0.6;
+/** Bovenkant van de trede met de waar, van het werkblad erachter, en van de vloer waar de winkelier op loopt: hij kijkt net over zijn waar heen. */
+export const STEP = 0.72, TOP = 1.06, FLOOR = 0.86;
 /** Breedte van de toonbank, en waar de vier schoteltjes staan. */
 export const WIDE = 4.5, PLACES = [-1.65, -0.55, 0.55, 1.65] as const, DISH = { y: STEP + 0.05, z: 1.12 } as const;
 
@@ -53,7 +53,7 @@ export class Bench {
 
   /** Zet alles in elkaar. */
   build(): { body: Mesh; light: Mesh; text: Mesh } {
-    const body = new Mesh(this.j.build(), MAT.prop), light = new Mesh(this.lit.build(), MAT.lamp); body.castShadow = body.receiveShadow = light.receiveShadow = true;
+    const body = new Mesh(this.j.build(), MAT.prop), light = new Mesh(this.lit.build(), MAT.glow); body.castShadow = body.receiveShadow = light.receiveShadow = true;
     // Opschriften in rijen op het vel, de hoogste eerst
     const px = (v: number) => Math.round(v * FINE); let x = 0, y = 0, row = 0;
     const notes = [...this.notes].sort((a, b) => b.h - a.h).map((n) => {
@@ -68,7 +68,7 @@ export class Bench {
 }
 
 /** Schoteltje met een gekleurd kussentje. Ook als er niets op ligt, zie je dat er iets hoort te liggen. */
-const dish = (j: Joiner, f: Fit, hex: number) => j.turned([[0.3, 0], [0.4, 0.015], [0.44, 0.06], [0.43, 0.09], [0.37, 0.09], [0.34, 0.05], [0.2, 0.06], [0, 0.065]], [WHITE, WHITE, WHITE, WHITE, WHITE, hex, hex, shade(hex, 0.92)], f, 20);
+const dish = (j: Joiner, f: Fit, hex: number) => j.turned([[0.28, 0], [0.38, 0.015], [0.42, 0.06], [0.41, 0.09], [0.36, 0.09], [0.33, 0.05], [0.2, 0.06], [0, 0.065]], [WHITE, WHITE, WHITE, WHITE, WHITE, hex, hex, shade(hex, 0.92)], f, 20);
 
 export interface CounterLook { /** Kleur van de schoteltjes en het stootbord. */ hex: number; wood?: number; /** Planken aan de voorkant; `null` laat de voorkant open voor iets eigens. */ front?: number | null }
 /** De toonbank: vooraan de trede waar de waar op ligt, erachter het werkblad. In elke winkel op dezelfde hoogte. */
@@ -83,11 +83,13 @@ export function counter(j: Joiner, { hex, wood = WOOD, front = shade(wood, 0.9) 
   for (const x of PLACES) dish(j, { x, y: STEP, z: DISH.z }, hex);
 }
 
+/** Achterrand van de luifel. Hij is ondiep: de waar ligt in het licht, en vanaf het pad zie je de winkelier eronder staan. */
+export const EAVE = { y: 3.74, z: -0.3 } as const;
 /** Zeven banen luifel boven de toonbank. De voorrand hangt overal even hoog. */
-export const canopy = (j: Joiner, hex: number, w = 4.7) => awning(j, { y: 4.02, z: -0.35 }, w, 1.72, hex, WHITE, 7, 0.4);
+export const canopy = (j: Joiner, hex: number, w = 4.7) => awning(j, EAVE, w, 1.3, hex, WHITE, 7, 0.4);
 
 /** Warme binnenkant achter de winkelier: een wand van liggende planken en een vloer. */
-export function inside({ lit }: Bench, { w = 4.3, z = -1.45, hex = 0xf0a95c, top = 3.95 }: { w?: number; z?: number; hex?: number; top?: number } = {}) {
+export function inside({ lit }: Bench, { w = 4.3, z = -1.45, hex = 0xf0a95c, top = 3.7 }: { w?: number; z?: number; hex?: number; top?: number } = {}) {
   const n = 6, s = (top - FLOOR) / n;
   for (let i = 0; i < n; i++) lit.block(w, s - 0.03, 0.12, shade(hex, [1, 0.93, 1.05][i % 3]), { y: FLOOR + (i + 0.5) * s, z }, 0.03);
   lit.block(w, 0.14, -z + 0.05, shade(hex, 0.86), { y: FLOOR - 0.07, z: z / 2 }, 0.03);
