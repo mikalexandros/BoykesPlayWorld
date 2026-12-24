@@ -37,8 +37,10 @@ export class Wheel extends Group {
   onTick: (force: number) => void = () => {};
   private body = new Group(); private disc = new Group(); private prize: Mesh; private arm: Mesh;
   private camera: PerspectiveCamera | null = null; private lens = 0;
+  /** Zo ver moet het rad omzwaaien om buiten beeld te zijn. */
+  private away = 1.25;
   private mode: 'idle' | 'spin' | 'rest' = 'idle';
-  private rotor = new Rotor(); private last = 0;
+  private rotor = new Rotor(); private last = 0; private pushed = 0;
   /** Vak dat nu onder de klepel zit: een pin telt pas als hij losschiet. */
   private gate = 0; private quiet = 0;
   private leaf = new Spring(1300, 13); private sway = new Spring(230, 9); private nod = new Spring(260, 9); private star = new Spring(420, 19);
@@ -65,7 +67,7 @@ export class Wheel extends Group {
     const tall = a < 1.15, [s, far, y] = tall ? [Math.min(0.4 * a, 0.2), 0, -0.035] : innerHeight <= 520 ? [Math.min(0.29, 0.17 * a), 0.8, -0.08] : innerHeight <= 660 ? [Math.min(0.27, 0.17 * a), 0.62, -0.03] : [Math.min(0.3, 0.17 * a), 0.62, 0.01];
     // Staand hangt het in het midden. Opzij vertekent het beeld: hoe verder naar rechts, hoe breder de hoepel, en die moet er net helemaal op.
     const x = tall ? 0 : Math.min(far, a / 2 - 0.4, (a / 2 - 0.022 - 1.2 * s) / (1 + 0.33 * s));
-    this.position.set(x * h, y * h, -d); this.scale.setScalar(s * h);
+    this.away = tall ? 1.5 : 1.25; this.position.set(x * h, y * h, -d); this.scale.setScalar(s * h);
     // Naar de camera gekeerd, op een kleine draai na waardoor je de dikte ziet
     this.rotation.set(Math.atan(y * h / d) - 0.05, -Math.atan(x * h / d) * 0.8, 0);
   }
@@ -83,10 +85,10 @@ export class Wheel extends Group {
     const calm = reducedMotion(); let landed = false;
     this.warm = 0; this.mode = 'idle'; this.clearPrize(); this.age = this.power = 0; this.sway.rest(); this.nod.rest(); this.leaf.rest(); this.visible = true; this.body.scale.setScalar(1);
     if (calm) { await tl.tween(0.2, (t) => this.body.scale.setScalar(Math.max(0.001, t)), ease.out); return; }
-    this.held = true; this.sway.x = this.body.rotation.z = -1.25; this.rotor.speed = 9;
+    this.held = true; this.sway.x = this.body.rotation.z = -this.away; this.rotor.speed = 9;
     await tl.tween(0.5, (t) => {
       const u = Math.min(1, t / 0.68);
-      if (u < 1) this.sway.x = -1.25 * (1 - u ** 1.2);
+      if (u < 1) this.sway.x = -this.away * (1 - u ** 1.2);
       else if (!landed) { landed = true; this.held = false; this.sway.x = 0; this.sway.v = 1.9; this.nod.v = -1.1; this.onTick(1); }
     }, ease.linear);
   }
@@ -122,7 +124,7 @@ export class Wheel extends Group {
   /** Buigt even door en zwaait dan het beeld uit. */
   async hide(tl: Timeline) {
     const calm = reducedMotion(), from = this.sway.x; this.held = true;
-    await tl.tween(calm ? 0.2 : 0.26, (t) => { if (calm) this.body.scale.setScalar(Math.max(0.001, 1 - t)); else this.sway.x = from + 0.075 * Math.sin(Math.min(1, t * 2.4) * Math.PI) - 1.3 * t ** 2.6; }, ease.linear);
+    await tl.tween(calm ? 0.2 : 0.26, (t) => { if (calm) this.body.scale.setScalar(Math.max(0.001, 1 - t)); else this.sway.x = from + 0.075 * Math.sin(Math.min(1, t * 2.4) * Math.PI) - this.away * t ** 2.6; }, ease.linear);
     this.held = this.visible = false; this.mode = 'idle'; this.sway.rest(); this.clearPrize();
   }
 
@@ -135,6 +137,8 @@ export class Wheel extends Group {
     if (this.mode === 'spin') rotor.speed = (rotor.at - this.last) / dt; else rotor.step(dt);
     this.flick(dt);
     this.last = rotor.at; this.disc.rotation.z = live.turn.value = -rotor.at * SLOT; live.bend.value = leaf.x;
+    // De paal vangt de vaart van de schijf op: hij helt tegen elke zet en elke pin in
+    const push = clamp(rotor.speed, -20, 20); sway.v += (push - this.pushed) * 0.07; this.pushed = push;
     if (!this.held) sway.step(dt);
     nod.step(dt);
     // In volle vaart keert het rad zich iets af, zodat je de dikte van de hoepel ziet
@@ -171,7 +175,6 @@ export class Wheel extends Group {
   private snap(way: number) {
     // Losgeschoten: het blad slaat met al zijn spanning door naar de andere kant
     const speed = Math.abs(this.rotor.speed); this.chase += way; this.leaf.v = -36 * this.leaf.x;
-    if (this.mode === 'spin' && speed < 9) this.sway.v -= way * 0.2;
     // Op topsnelheid komen de pinnen sneller voorbij dan het oor ze uit elkaar houdt.
     if (this.quiet > 0 || (this.mode !== 'spin' && this.age > 1.2)) return;
     this.quiet = 0.042; this.onTick(this.mode === 'spin' ? clamp(0.35 + speed / 34) : 0.25);
