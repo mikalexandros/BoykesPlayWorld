@@ -335,7 +335,7 @@ export class Dweller implements Resident {
     p[P.turn] += this.headYaw; p[P.nod] += this.headNod; p[P.gazeX] = clamp(p[P.gazeX] + this.eyeX, -1, 1); p[P.gazeY] = clamp(p[P.gazeY] + this.eyeY, -1, 1);
     p[P.squash] = clamp(p[P.squash] + this.q, -0.36, 0.32); p[P.tuft] += this.qv * 0.09;
     const shut = this.blink > 0 ? Math.sin(Math.PI * this.blink / BLINK) ** 0.5 : 0;
-    rig.dt = this.debt; rig.mem = this.mem; rig.dig = this.dig; rig.lamp[3] = 0;
+    rig.dt = this.debt; rig.mem = this.mem; rig.calm = stage.calm; rig.dig = this.dig; rig.lamp[3] = 0;
 
     const y = at.y + this.air, spin = aim + p[P.spin]; rig.kind = kind; rig.root(at.x, y, at.z, spin, s); kind.pose(rig, p, m);
     if (foot) {

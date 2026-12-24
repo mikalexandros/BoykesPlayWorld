@@ -45,7 +45,8 @@ export const vonk: Kind = {
     }, { open: 1, from: new Vector3(0, 0.4, 0), glow: BLAZE / 2 });
     // Van onderen zit hij nog in zijn korst: een kom gestold gesteente met een kartelrand.
     b.skin(body, COAL, 4, 18, (t, a, v) => { const i = Math.round(t * 4), [q, y] = [[0.33, 0.255], [0.395, 0.255], [0.38, 0.17], [0.27, 0.09], [0, 0.085]][i]; v.set(Math.cos(a) * q, y + (i < 2 ? Math.cos(a * 9) * 0.045 : 0), Math.sin(a) * q); }, { open: 1, loose: true });
-    const rise = (p: Vector3): readonly [number, number, number] => [tip, flame, smoothstep(0.84, 1.16, p.y)], tongue = { glow: BLAZE, cap: [1, 1] as const };
+    // De grote tong staat met zijn voet vast op zijn hoofd; de rest kan erin wegzakken.
+    const rise = (p: Vector3): readonly [number, number, number] => (p.y < 0.9 ? [flame, head, smoothstep(0.78, 0.9, p.y)] : [tip, flame, smoothstep(0.9, 1.16, p.y)]), tongue = { glow: BLAZE, cap: [1, 1] as const, loose: true };
     b.limb(flame, HOT, [[0, 0.66, -0.02, 0.215], [0.03, 0.86, -0.04, 0.17], [-0.035, 1.05, -0.07, 0.095], [0.055, 1.25, -0.1, 0.018]], { ...tongue, hold: rise, n: 6, m: 11, weld: 0.07, glow: EMBER });
     b.limb(flame, RED, [[0, 0.62, -0.15, 0.17], [-0.03, 0.85, -0.19, 0.14], [0.035, 1.1, -0.2, 0.016]], { ...tongue, n: 4, m: 9 });
     b.limb(flame, GOLD, [[0, 0.72, 0.13, 0.1], [-0.035, 0.86, 0.13, 0.095], [0.03, 1.07, 0.05, 0.014]], { ...tongue, n: 4, m: 9 }); b.limb(flame, CORE, [[-0.005, 0.72, 0.2, 0.05], [-0.025, 0.81, 0.205, 0.052], [0.01, 0.94, 0.16, 0.01]], { ...tongue, n: 3, m: 8, glow: BLAZE * 2 });
@@ -60,15 +61,15 @@ export const vonk: Kind = {
   },
 
   pose(r, p, m) {
-    const { t, seed } = m, joy = Math.max(0, p[P.joy]), fear = Math.max(0, p[P.fear]), wet = p[P.wet], sad = Math.max(0, -p[P.smile]), doze = m.act === 'sleep' ? clamp(p[P.shutL]) : 0;
+    const { t, seed } = m, live = r.calm ? 0 : 1, joy = Math.max(0, p[P.joy]), fear = Math.max(0, p[P.fear]), wet = p[P.wet], sad = Math.max(0, -p[P.smile]), doze = m.act === 'sleep' ? clamp(p[P.shutL]) : 0;
     // Knettert: op onverwachte momenten springt er iets over, en dan veert hij zelf even mee.
-    const beat = t / 2.3 + seed, i = Math.floor(beat), k = (beat - i) * 2.3 - chance(i) * 1.8, pop = k > 0 && k < 0.3 ? Math.sin(Math.PI * k / 0.3) * (1 - wet) * (1 - doze) : 0;
+    const beat = t / 2.3 + seed, i = Math.floor(beat), k = (beat - i) * 2.3 - chance(i) * 1.8, pop = k > 0 && k < 0.3 ? Math.sin(Math.PI * k / 0.3) * (1 - wet) * (1 - doze) * live : 0;
     lower(p, 0.36); p[P.squash] += pop * 0.1; p[P.y] += pop * 0.035 * (1 - m.going); p[P.upL] = 0.32 + p[P.upL] * 0.88 + pop * 0.4; p[P.upR] = 0.32 + p[P.upR] * 0.88 + pop * 0.4;
     r.stand(p, NECK);
-    // Vuur flakkert zonder patroon. Loopt hij, dan waait het naar achteren; wordt het klein, dan blijft er bovenop een waakvlammetje staan.
-    const big = Math.max(0.36, r.spring(0, clamp(1 + joy * 0.36 + pop * 0.36 - fear * 0.45 - sad * 0.55 - wet * 0.6 - doze * (0.4 - 0.1 * Math.sin(t * 1.3)), 0.42, 1.5), 260, 13)), wide = Math.min(1, big) * 0.8 + 0.2, lick = drift(t, 0.12, seed, 1), wave = drift(t, 0.21, seed + 3, 1), back = m.going * 0.5 - p[P.tuft] * 0.8;
-    r.joint(flame, head, WICK, -back - p[P.nod] * 0.5, 0, p[P.sway] + wave * 0.09 - p[P.tilt] * 0.6, 0, Math.max(0, 1 - big) * 0.14, 0, wide - lick * 0.03, big * (1 + lick * 0.08), wide);
-    r.joint(tip, flame, TOP, -back * 0.9, 0, p[P.sway] * 1.4 + lick * 0.16 - wave * 0.12, 0, 0, 0, 1 - lick * 0.06, 1 + wave * 0.14, 1);
+    // Vuur flakkert zonder patroon. Loopt hij, dan waait het naar achteren; wordt het klein, dan zakt alles in hem weg behalve het puntje: een waakvlammetje.
+    const big = Math.max(0.3, r.spring(0, clamp(1 + joy * 0.36 + pop * 0.36 - fear * 0.45 - sad * 0.6 - wet * 0.65 - doze * 0.62, 0.34, 1.5), 260, 13)), wide = Math.min(1, big) * 0.8 + 0.2, lick = drift(t, 0.12, seed, 1) * live, wave = drift(t, 0.21, seed + 3, 1) * live, back = m.going * 0.5 - p[P.tuft] * 0.8;
+    r.joint(flame, head, WICK, -back - p[P.nod] * 0.5, 0, p[P.sway] + wave * 0.09 - p[P.tilt] * 0.6, 0, Math.min(0, big - 1) * 0.08, 0, wide - lick * 0.03, big * (1 + lick * 0.08), wide);
+    r.joint(tip, flame, TOP, -back * 0.9, 0, p[P.sway] * 1.4 + lick * 0.16 - wave * 0.12, 0, 0, 0, Math.max(1, 1.15 / wide) - lick * 0.06, Math.max(1, 1.1 / big) * (1 + wave * 0.14 + doze * 0.16 * Math.sin(t * 1.3)), Math.max(1, 1.15 / wide));
     r.shine(flame, TOP, 0.55 + 0.85 * big + lick * 0.05);
   },
 };

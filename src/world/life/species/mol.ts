@@ -55,8 +55,8 @@ export const mol: Kind = {
       b.skin(head, BRASS, b.fine === 1 ? 13 : 8, 4, (t, a, v) => { const k = t * Math.PI * 2, q = 0.108 + Math.cos(a) * 0.021; v.set(s * EYE[0] + Math.cos(k) * q, EYE[1] + Math.sin(k) * q, 0.355 + Math.sin(a) * 0.028 - Math.max(0, Math.cos(k)) * 0.035); }, { open: 2, loose: true });
     }
     // Molshoop met kluiten; ligt op nul tot hij graaft.
-    const heap = [[0.66, -0.03], [0.6, 0.07], [0.47, 0.17], [0.3, 0.235], [0.13, 0.255], [0, 0.25]];
-    b.skin(hill, EARTH, 5, 13, (t, a, v) => { const [q, y] = heap[Math.round(t * 5)], k = 1 + Math.sin(a * 4 + t * 3) * 0.06; v.set(Math.cos(a) * q * k, y * (1 + Math.sin(a * 3 + 1) * 0.12), Math.sin(a) * q * k); }, { open: 1, loose: true });
+    const heap = [[0.68, -0.03], [0.62, 0.08], [0.49, 0.2], [0.49, 0.2], [0.38, 0.16], [0, 0.14]];
+    b.skin(hill, EARTH, 5, 13, (t, a, v) => { const [q, y] = heap[Math.round(t * 5)], k = 1 + Math.sin(a * 4 + q * 3) * 0.06; v.set(Math.cos(a) * q * k, y * (1 + Math.sin(a * 3 + 1) * 0.12), Math.sin(a) * q * k); }, { open: 1, loose: true, paint: (t) => (t > 0.5 ? CLOD : EARTH) });
     if (b.fine === 1) for (let i = 0; i < 5; i++) { const a = i * 2.4, q = 0.42 + (i % 3) * 0.13; b.ball(hill, CLOD, [Math.cos(a) * q, 0.2 - (q - 0.42) * 0.55, Math.sin(a) * q], 0.05 + (i % 2) * 0.02, { m: 5, n: 4, loose: true }); }
     b.eyes(INK); b.mouth(0x3a1830, 0xf4715f);
   },
@@ -65,7 +65,8 @@ export const mol: Kind = {
     const { dig } = r, bath = m.act === 'sit' && !m.perch ? ease(-p[P.y] / 0.06) : 0;
     // De handen zijn groot: ze hangen wijd, juichen doet hij in een V, en wat hij voor zijn borst doet, doet hij lager. Anders zie je zijn gezicht niet meer.
     lower(p, 0.42); for (const up of [P.upL, P.upR]) p[up] = 0.24 + p[up] * 0.9 - Math.max(0, p[up] - 1.7) * 0.62;
-    if (m.act === 'sleep') p[P.nod] *= 0.4;
+    // Kin omhoog, anders kijkt de spelcamera tegen de rand van zijn helm.
+    p[P.nod] = m.act === 'sleep' ? p[P.nod] * 0.4 : p[P.nod] - 0.1;
     let mound = bath, wide = 1;
     if (dig) [mound, wide] = dig < 1 ? dive(p, dig) : rise(p, dig - 1);
     else if (bath) { p[P.y] -= bath * 0.17; p[P.liftL] = p[P.liftR] = -0.6; p[P.lean] *= 0.5; if (m.hold === 'geen') { p[P.upL] = p[P.upR] = lerp(p[P.upL], 1.0, bath * smoothstep(1.2, 0.8, p[P.upL])); p[P.foreL] = p[P.foreR] = lerp(p[P.foreL], 0.75, bath); } }

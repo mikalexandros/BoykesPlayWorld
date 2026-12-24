@@ -58,7 +58,7 @@ export const schaap: Kind = {
   pose(r, p, m) {
     const { mem } = r, joy = Math.max(0, p[P.joy]), fear = Math.max(0, p[P.fear]), wet = p[P.wet], doze = m.act === 'sleep' ? clamp(p[P.shutL]) : 0, down = clamp(-p[P.y] / SEAT) * (1 - wet);
     // Zakt als een ballon, raakt net niets, en veert weer op. Onderweg gaat het sneller en hoger.
-    mem[2] += r.dt * lerp(0.37, 0.95, m.going) * (r.dt < 0.5 ? 1 : 0); const rise = Math.abs(Math.sin(Math.PI * mem[2])) ** 0.8, free = (1 - down) * (1 - wet);
+    if (r.dt < 0.5 && !r.calm) mem[2] += r.dt * lerp(0.33 + m.seed % 0.08, 0.95, m.going); const rise = Math.abs(Math.sin(Math.PI * (mem[2] + m.seed))) ** 0.8, free = (1 - down) * (1 - wet);
     p[P.y] += FLOAT * (1 - wet) - 0.03 + rise * (BOUNCE + 0.06 * m.going) * free; p[P.squash] += (rise - 0.62) * 0.07 * free; p[P.lean] += (rise - 0.5) * 0.12 * m.going;
     r.body(p);
     // Wol zit aan een veer: schrik, een sprong of een klap laat hem natrillen.

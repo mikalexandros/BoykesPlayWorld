@@ -132,7 +132,7 @@ export class Body {
   /** De ogen van de hele familie: inktzwarte, bolle ovalen met één glimlicht. Plek en maat komen van het bot. */
   eyes(ink: number) {
     for (const bone of [BONE.eyeL, BONE.eyeR]) {
-      this.skin(bone, ink, 3, 12, (t, a, v) => { const f = (1 - t) * 1.75; v.set(Math.sin(f) * Math.cos(a), Math.sin(f) * Math.sin(a), Math.cos(f)); }, { open: 1, from: BEHIND, morph: 1 });
+      this.skin(bone, ink, 3, 18, (t, a, v) => { const f = (1 - t) * 1.75; v.set(Math.sin(f) * Math.cos(a), Math.sin(f) * Math.sin(a), Math.cos(f)); }, { open: 1, from: BEHIND, morph: 1 });
       this.skin(bone, 0xffffff, 2, 8, (t, a, v) => { const s = (1 - t) * 0.31; v.set(-0.27 + Math.cos(a) * s, 0.4 + Math.sin(a) * s * 0.8, 0); v.z = Math.sqrt(1 - v.x * v.x - v.y * v.y) + 0.03 + 0.05 * t; }, { open: 1, from: BEHIND, morph: 2, glow: 0.55 });
     }
   }

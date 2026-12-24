@@ -5,7 +5,7 @@ import { along, clip, P } from '../pose';
 import { ROOT, type Kind } from '../rig';
 
 const { body, head, armL, armR, legL: finL, legR: finR, extraA: tail, extraB: ball } = BONE;
-const COAT = 1, PALE = 2, DARK = 3, OWN = 5, WHITE = 0xfff6e0, INK = 0x141a33;
+const COAT = 1, PALE = 2, DARK = 3, TOY = 4, WHITE = 0xfff6e0, INK = 0x141a33;
 /** Van staartpunt tot kruin: hoogte, diepte en dikte. Hij ligt als een banaan, met zijn buik op het laagste punt. */
 const SPINE = [[0.5, -0.8, 0.055], [0.33, -0.69, 0.12], [0.24, -0.47, 0.2], [0.25, -0.27, 0.255], [0.296, -0.08, 0.296], [0.423, 0.07, 0.3], [0.605, 0.14, 0.248], [0.79, 0.175, 0.268]] as const, WIDE = 1.12;
 const LINE = new CatmullRomCurve3(SPINE.map(([y, z]) => new Vector3(0, y, z))), D = new Vector3();
@@ -25,7 +25,7 @@ const PLOP = 0.46, GRAVITY = 15, DOWN = 0.72;
  */
 export const zeehond: Kind = {
   tall: 1.1,
-  looks: [[0x6f8fb8, 0xfff3e0, 0x35426f, 0], [0x9197ab, 0xfff1dc, 0x3f4268, 0], [0x5a9aa6, 0xfff3e0, 0x26506b, 0], [0xb0948a, 0xfff0dc, 0x5a4352, 0]],
+  looks: [[0x6f8fb8, 0xfff3e0, 0x35426f, 0xef3e36], [0x9197ab, 0xfff1dc, 0x3f4268, 0xffb91a], [0x5a9aa6, 0xfff3e0, 0x26506b, 0xff7a2a], [0xb0948a, 0xfff0dc, 0x5a4352, 0x17a8b8]],
   eye: { on: head, at: HEAD, r: 0.278, yaw: 0.68, pitch: 0.2, w: 0.068, h: 0.098, roam: 0.32 },
   mouth: { on: head, at: [0, 0.73, 0.345], r: 0.17, pitch: -0.3, w: 0.07, roam: 0.2 },
   arm: { at: [0.27, 0.42, 0.12], hang: 0.75, hand: [0.51, 0.13, 0.17] },
@@ -60,7 +60,7 @@ export const zeehond: Kind = {
     }
     // Strandbal van zes parten, om en om gekleurd en wit; elk part is een waaier van pool tot pool.
     const c = Math.cos(0.55), n = Math.sin(0.55);
-    for (let k = 0; k < 6; k++) b.skin(ball, k % 2 ? WHITE : OWN, 2, 8, (t, a, v) => {
+    for (let k = 0; k < 6; k++) b.skin(ball, k % 2 ? WHITE : TOY, 2, 8, (t, a, v) => {
       const lat = Math.PI * Math.min(1, a / 4.72), lon = (k + t) * Math.PI / 3, q = a > 5 ? 0 : BIG, x = Math.sin(lat) * Math.cos(lon) * q, y = Math.cos(lat) * q; v.set(BALL[0] + x * c - y * n, BALL[1] + x * n + y * c, BALL[2] + Math.sin(lat) * Math.sin(lon) * q);
     }, { open: 2, from: new Vector3(...BALL), loose: true });
     b.eyes(INK); b.mouth(0x4a2c45, 0xf4715f);

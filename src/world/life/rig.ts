@@ -53,6 +53,8 @@ export class Rig {
   kind!: Kind;
   /** Van wie nu aan de beurt is: seconden sinds zijn vorige houding (1 = komt net in beeld), en twaalf getallen waarin zijn soort bijhoudt wat valt, rolt of naveert. */
   dt = 0; mem!: Float32Array;
+  /** Er is om minder beweging gevraagd: wat uit zichzelf blijft bewegen, zoals een vlam of een zwevende wolk, houdt zich dan stil. */
+  calm = false;
   /** Hij graaft (alleen met `burrow`): 0 = boven, tot 1 duikt hij weg, tot 2 komt hij op. */
   dig = 0;
   /** Zijn licht, zie `shine`: plek op het bot, straal (0 = geen), bot, en hoe ver vooruit het schijnt. */
