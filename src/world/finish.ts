@@ -7,12 +7,12 @@ import { MAT } from './materials';
 import { GILDED, goldenCoconut } from './models/gate';
 import { Fireworks, type Sky } from './models/light';
 import { Search, spots } from './places/top/beams';
+import { bench, raise } from './places/top/bench';
 import { Crowd } from './places/top/crowd';
 import { Drum } from './places/top/drum';
-import { BEAM, flames, gate, kettle, letters, PLINTH, plinth, podium, stand, TOP, TOWER, type Bench, type Tribune } from './places/top/theater';
+import { BEAM, flames, gate, kettle, letters, PLINTH, plinth, podium, stand, TOP, TOWER, type Tribune } from './places/top/theater';
 import { BLUE, GREEN, ORANGE, RED, TEAL, VIOLET, WHITE, YELLOW } from './props';
 import { V } from './sculpt';
-import { Joiner } from './stationKit';
 
 /** Plek voor een held bij het podium, en waar hij naar kijkt (0 = naar de spelcamera). */
 export interface Spot { readonly at: Vector3; readonly yaw: number }
@@ -38,11 +38,10 @@ export class Finish {
   private readonly sky = new Fireworks(); private readonly search: Search; private show = -1;
 
   constructor(private readonly kit: Kit) {
-    const end = kit.map.positions[kit.map.board.finish], o = this.origin = V(end.x, end.y, end.z - 6.6), b: Bench = { j: new Joiner(), gold: new Joiner(), lit: new Joiner() }, p = this.place = kit.place(o.x, o.z, 13, { y: o.y + 5 });
+    const end = kit.map.positions[kit.map.board.finish], o = this.origin = V(end.x, end.y, end.z - 6.6), b = bench(), p = this.place = kit.place(o.x, o.z, 13, { y: o.y + 5 });
     const at = (x: number, y: number, z: number) => V(x, y, z).add(o), ground = (x: number, z: number) => at(x, 0, z).setY(kit.terrain.height(o.x + x, o.z + z)), drum = ground(-5.1, 5);
     podium(b); plinth(b); gate(b); for (const t of STANDS) stand(b, t); kettle(b, drum.clone().sub(o));
-    const word = letters('FINISH', 1.62, WHITE).rotateX(-0.06).translate(0, 8.93, TOWER.z + 1.02);
-    for (const [geo, mat] of [[b.j.build(), MAT.prop], [b.gold.build(), MAT.gold], [b.lit.build(), MAT.lamp], [word, MAT.prop]] as const) { const m = new Mesh(geo, mat); m.position.copy(o); m.castShadow = mat !== MAT.lamp && geo !== word; m.receiveShadow = true; p.add(m); }
+    raise(p, b, o); const word = new Mesh(letters('FINISH', 1.62, WHITE), MAT.prop); word.position.copy(at(0, 8.93, TOWER.z + 1.02)); word.rotation.x = -0.06; p.add(word);
     this.fire = new Mesh(flames(), MAT.lamp); this.fire.position.copy(at(0, TOWER.y + 0.2, 0)); p.add(this.fire);
     const aim = at(0, PLINTH.y + 0.4, PLINTH.z - 0.8); this.beams = spots([-1, 1].map((s) => [at(s * BEAM.x, BEAM.y, BEAM.z), aim] as const)); p.add(this.beams);
 

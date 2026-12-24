@@ -5,10 +5,8 @@ import { merge } from '../../geo';
 import { BLUE, CREAM, DARK, lampions, ORANGE, PLANK, pole, RED, shade, WHITE, WOOD, YELLOW } from '../../props';
 import { V } from '../../sculpt';
 import { disc, Joiner, rounded, type Fit } from '../../stationKit';
+import type { Bench } from './bench';
 import fontData from './letters.json';
-
-/** De werkbank voor het theater: verf en hout, goud, en alles wat 's avonds licht geeft. */
-export interface Bench { j: Joiner; gold: Joiner; lit: Joiner }
 
 /** Hoogte van het podium boven de finish. */
 export const TOP = 1.36;

@@ -3,6 +3,7 @@ import { clamp } from '../../../core/noise';
 import { reducedMotion } from '../../../core/settings';
 import type { Kit } from '../../kit';
 import type { Act, Hat, Hold, Resident, Species } from '../../life';
+import { ease } from './bench';
 import { ROWS, STEP, type Tribune } from './theater';
 
 /** Eén bezoeker. `path` loopt van achter de tribune rij voor rij omlaag naar zijn plek; `t` is hoe ver hij daarop is. */
@@ -12,7 +13,6 @@ const CAST: readonly Species[] = ['kokko', 'zaadje', 'kokko', 'pinguin', 'krab',
 const WILD: readonly Act[] = ['cheer', 'dance', 'cheer', 'clap', 'wave'], HATS: readonly Hat[] = ['geen', 'feestmuts', 'geen', 'geen', 'strohoed', 'geen', 'bloem'], HOLDS: readonly Hold[] = ['geen', 'geen', 'vlag', 'geen', 'geen', 'ijsje', 'geen', 'geen', 'ballon'];
 /** Seconden per sprong naar beneden, de vaart van een wave, en hoe lang iemand daarin blijft staan. */
 const HOP = 0.36, WAVE = 10, STAND = 0.8, ACROSS = 7;
-const ease = (t: number) => t * t * (3 - 2 * t);
 
 /** Het publiek: stroomt binnen, gaat zitten, doet af en toe een wave, en staat aan het eind op de banken. */
 export class Crowd {

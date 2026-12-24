@@ -1,4 +1,7 @@
 import type { Kit } from '../kit';
+import { buildSpring } from './top/spring';
 
-/** Kokosberg: warme bron, feestkramen, vuurwerkploeg en de vulkaanglijbaan. */
-export function buildTop(_kit: Kit) {}
+/** De Kokosberg: onderweg naar de finish is iedereen bezig met het feest van vanavond. */
+export function buildTop(kit: Kit) {
+  buildSpring(kit);
+}
