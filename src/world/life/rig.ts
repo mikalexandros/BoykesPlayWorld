@@ -1,5 +1,7 @@
 import { BONE, BONES, type Body, type P3 } from './body';
+import type { Moment } from './acts';
 import { P, type Pose } from './pose';
+import type { G } from './gestures';
 
 /** Waar ogen of mond zitten: op bol `at` met straal `r` aan bot `on`, `yaw` en `pitch` vanuit recht vooruit; `roam` = hoe ver ze over de bol schuiven. */
 export interface Feature { on: number; at: P3; r: number; yaw: number; pitch: number; w: number; h: number; roam: number }
@@ -18,15 +20,25 @@ export interface Kind {
   foot: { x: number; z: number; lift: number; seconds: number; reach: number; roll: number; bob: number } | null;
   /** Hoe hij vooruitkomt: stap voor stap, zijwaarts met het gezicht naar de camera, of in sprongetjes. Glijden als `foot` ontbreekt. */
   gait: 'stap' | 'zij' | 'wip';
+  /** Hoe snel hij leeft en loopt vergeleken met de rest (1 = gewoon). Een slak doet alles in slow motion. */
+  tempo?: number; pace?: number;
+  /** Zakt na een sprong nooit harder dan dit: een blad als parachute, een paar vleugels. */
+  glide?: number;
+  /** Gebaren die hij op zijn eigen manier doet; de rest doet hij zoals iedereen. */
+  own?: Partial<typeof G>;
   /** Hoe ver het lijf zakt om op de grond te zitten, en om te drijven; straal van de schaduwvlek. */
   seat: number; deep: number; shade: number;
   /** Slaapt staand in plaats van zittend. */
   upright?: boolean;
-  /** Waar een hoed staat (en welk bot daaronder verdwijnt als hij de kruin bedekt), en waar iets op de buik hangt. */
-  hat: { on: number; at: P3; tilt: number; size: number; hides?: number }; front: P3;
+  /** Verdwijnt en verschijnt via de grond als iemand `visible` omzet; `pose` speelt het op `r.dig`. */
+  burrow?: boolean;
+  /** Waar een hoed staat (en welke botten daaronder verdwijnen als hij de kruin bedekt), en waar iets op de buik hangt. */
+  hat: { on: number; at: P3; tilt: number; size: number; hides?: number | readonly number[] }; front: P3;
+  /** Waar een trompet aan de mond komt; alleen nodig bij een lange snavel of snuit. */
+  blow?: P3;
   build(b: Body): void;
-  /** Zet een houding om in botten. `r.stand(p)` doet het gewone werk voor iemand met een hoofd, twee armen en twee voeten. */
-  pose(r: Rig, p: Pose): void;
+  /** Zet een houding om in botten. `r.stand(p)` doet het gewone werk voor iemand met een hoofd, twee armen en twee voeten. `m` heeft de klok en de maat. */
+  pose(r: Rig, p: Pose, m: Moment): void;
 }
 
 export const ROOT = BONES;
@@ -37,6 +49,12 @@ export type Grip = 'recht' | 'mee';
 export class Rig {
   readonly b = new Float64Array((BONES + 1) * 12);
   kind!: Kind;
+  /** Van wie nu aan de beurt is: seconden sinds zijn vorige houding (1 = komt net in beeld), en acht getallen waarin zijn soort bijhoudt wat valt, rolt of naveert. */
+  dt = 0; mem!: Float32Array;
+  /** Hij graaft (alleen met `burrow`): 0 = boven, tot 1 duikt hij weg, tot 2 komt hij op. */
+  dig = 0;
+  /** Plas licht op de grond zodra het schemert: midden en straal, 0 = geen. */
+  readonly pool = { x: 0, z: 0, r: 0 };
 
   /** Zet de bewoner neer: alles hangt aan dit punt. */
   root(x: number, y: number, z: number, yaw: number, s: number) {
@@ -84,6 +102,19 @@ export class Rig {
     b[o + 3] = x - b[o] * rx - b[o + 1] * ry - b[o + 2] * rz; b[o + 7] = y + ry * s - b[o + 5] * ry - b[o + 6] * rz; b[o + 11] = z - b[o + 8] * rx - b[o + 9] * ry - b[o + 10] * rz;
   }
 
+  /** Los in de wereld, dus niet aan het lijf: punt `at` van het model komt op (x, y, z), en rolt daar `roll` omheen. */
+  loose(out: number, at: P3, x: number, y: number, z: number, roll: number, s: number) {
+    const { b } = this, o = out * 12, c = Math.cos(roll) * s, n = Math.sin(roll) * s;
+    b[o] = s; b[o + 1] = b[o + 2] = b[o + 4] = b[o + 8] = 0; b[o + 5] = b[o + 10] = c; b[o + 6] = -n; b[o + 9] = n;
+    b[o + 3] = x - s * at[0]; b[o + 7] = y - c * at[1] + n * at[2]; b[o + 11] = z - n * at[1] - c * at[2];
+  }
+
+  /** Waar punt `at` van een bot nu is. */
+  where(bone: number, at: P3, row: 0 | 1 | 2) { const { b } = this, o = bone * 12 + row * 4; return b[o] * at[0] + b[o + 1] * at[1] + b[o + 2] * at[2] + b[o + 3]; }
+
+  /** Wie licht geeft: er valt een warme plas op de grond onder punt `at` van een bot, zo ver als `radius`. */
+  shine(bone: number, at: P3, radius: number) { const { pool } = this; pool.x = this.where(bone, at, 0); pool.z = this.where(bone, at, 2); pool.r = radius; }
+
   /** Gewone bouw: hoofd op `neck`, twee armen aan de romp. De voeten zet het systeem zelf neer. */
   stand(p: Pose, neck: P3) {
     this.body(p);
@@ -107,8 +138,14 @@ export class Rig {
 
   hat(covers: boolean) {
     const { on, at, tilt, size, hides } = this.kind.hat;
-    if (covers && hides !== undefined) for (let i = hides * 12; i < hides * 12 + 12; i += 4) { const { b } = this; b[i + 3] = b[on * 12 + i % 12] * at[0] + b[on * 12 + i % 12 + 1] * at[1] + b[on * 12 + i % 12 + 2] * at[2] + b[on * 12 + i % 12 + 3]; b[i] = b[i + 1] = b[i + 2] = 0; }
+    if (covers && hides !== undefined) if (typeof hides === 'number') this.tuck(hides, on, at); else for (const bone of hides) this.tuck(bone, on, at);
     SHOULDER[0] = 0; SHOULDER[1] = 0; SHOULDER[2] = 0; this.joint(BONE.hat, on, SHOULDER, tilt, 0, 0, at[0], at[1], at[2], size, size, size);
+  }
+
+  /** Laat een bot verdwijnen in punt `at` van bot `on`. */
+  private tuck(bone: number, on: number, at: P3) {
+    const { b } = this, o = bone * 12, q = on * 12;
+    for (let i = 0; i < 12; i += 4) { b[o + i + 3] = b[q + i] * at[0] + b[q + i + 1] * at[1] + b[q + i + 2] * at[2] + b[q + i + 3]; b[o + i] = b[o + i + 1] = b[o + i + 2] = 0; }
   }
 
   /** Hand die iets vasthoudt. Rechtop volgt het de romp, met `dip` en `swing`; `mee` steekt het haaks uit de vuist. */
@@ -128,9 +165,9 @@ export class Rig {
   }
   /** Iets op de buik, of voor de mond: dan schuin opzij, zodat je een trompet ook van voren herkent en de ogen vrij blijven. */
   front(mouth: boolean, p: Pose) {
-    const { front, mouth: m, eye } = this.kind;
+    const { front, mouth: m, eye, blow } = this.kind;
     SHOULDER[0] = 0; SHOULDER[1] = 0; SHOULDER[2] = 0;
-    if (mouth) { const f = m ?? eye; this.joint(BONE.front, f.on, SHOULDER, p[P.dip] + 0.05, 0.95, 0, 0, f.at[1] + Math.sin(m ? f.pitch : f.pitch - 0.45) * f.r, f.at[2] + Math.cos(f.pitch) * f.r); }
+    if (mouth) { const f = m ?? eye; this.joint(BONE.front, f.on, SHOULDER, p[P.dip] + 0.05, 0.95, 0, 0, blow ? blow[1] : f.at[1] + Math.sin(m ? f.pitch : f.pitch - 0.45) * f.r, blow ? blow[2] : f.at[2] + Math.cos(f.pitch) * f.r); }
     else this.joint(BONE.front, BONE.body, SHOULDER, p[P.dip], 0, 0, front[0], front[1], front[2]);
   }
 }

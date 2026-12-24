@@ -1,47 +1,70 @@
-import { BoxGeometry, Group, Mesh, Vector3, type Object3D } from 'three';
+import { Group, Vector3, type Object3D } from 'three';
+import type { Pose } from '../../core/camera';
+import { clamp, lerp } from '../../core/noise';
 import type { ItemId } from '../../game/items';
-import { goods } from '../goods';
-import { part } from '../geo';
 import type { ShopDef } from '../islandMap';
 import type { Kit } from '../kit';
 import type { Resident } from '../life';
-import { MAT } from '../materials';
-import { PAL } from '../palette';
+import { Bench, STEP, type Builder } from './front';
+import { Keeper } from './keeper';
+import { schaar } from './schaar';
+import { Signs } from './signs';
+import { Wares } from './wares';
 
-/** Eén winkeltje: het gebouw, wie er achter de toonbank staat en wat erop ligt. */
+const BUILD: Record<string, Builder> = { schaar };
+
+/** Waar de klant staat ten opzichte van de winkel: rechts naast de toonbank, zodat hij nooit voor de waar staat. */
+const DOOR = [2.95, 0, 1.2] as const;
+/** Wat er in de breedte in beeld moet: van het linkerschoteltje tot en met de klant. */
+const LEFT = -2.35, RIGHT = 3.75;
+/** Vanaf deze afstand is er niets meer te horen. */
+const EARSHOT = 21;
+
+/** Winkeltje langs het pad. Eén gebouw, één winkelier en vier plekken op de toonbank. */
 export class Shop {
   readonly group = new Group();
   readonly keeper: Resident;
-  /** Waar de klant voor de toonbank staat. */
-  readonly door: Vector3;
-  private shelf = new Map<ItemId, Object3D>();
+  /** Waar de klant staat, en hoe hij naar de toonbank kijkt. */
+  readonly door: Vector3; readonly face = -2.15;
+  /** Boven het dak: hier draait de gem. */
+  readonly sign: Object3D;
+  private readonly boss: Keeper; private readonly wares: Wares; private readonly base: Vector3;
+  private readonly pose: Pose = { pos: new Vector3(), look: new Vector3(), fov: 28 };
 
   constructor(readonly def: ShopDef, kit: Kit) {
-    const [x, y, z] = def.at, { group } = this;
-    group.position.set(x, y, z); group.rotation.y = def.yaw ?? 0;
-    const hut = new Mesh(part(new BoxGeometry(3.2, 2.2, 1.6), PAL.coral[0], PAL.coral[2], { p: [0, 1.7, -0.9] }), MAT.glaze), desk = new Mesh(part(new BoxGeometry(3.6, 1, 0.8), PAL.wood[0], PAL.wood[2], { p: [0, 0.5, 0.2] }), MAT.glaze);
-    for (const m of [hut, desk]) { m.castShadow = m.receiveShadow = true; group.add(m); }
-    kit.scene.add(group);
-    this.keeper = kit.life.add(def.keeper, { at: [x, y, z - 0.3], act: 'idle', yaw: def.yaw ?? 0 });
-    this.door = new Vector3(x, y, z + 1.5);
+    const [x, y, z] = def.at, place = kit.place(x, z, 5.5, { y: y + 2.5 }), root = this.group; root.position.set(x, y, z); root.rotation.y = def.yaw ?? 0;
+    const bench = new Bench(kit, place, root), { chores, parts = [], run } = (BUILD[def.id] ?? schaar)(bench), { body, light, text } = bench.build();
+    root.add(body, ...parts, this.sign = bench.gem); place.add(root); 
+    root.updateWorldMatrix(true, false); this.base = root.position.clone(); this.door = root.localToWorld(new Vector3(...DOOR));
+    this.boss = new Keeper(kit, def.keeper, root, chores); this.keeper = this.boss.who; this.wares = new Wares(root); place.add(this.wares.group);
+    // Van ver, en op de kaart, telt alleen de vorm.
+    for (const m of [light, text, this.wares.labels]) root.add(place.detail(m, 60));
+    // Hoe ver de camera weg is, weet alleen het tekenen zelf.
+    const eye = new Vector3(); let near = false; body.onBeforeRender = (_gl, _scene, camera) => { near = eye.setFromMatrixPosition(camera.matrixWorld).distanceTo(this.base) < EARSHOT; };
+    place.animate((dt, time) => { run?.(time, near); this.boss.update(dt, time); this.wares.update(dt, time); });
   }
 
-  /** Waar de camera staat om over de schouder van de klant op de toonbank te kijken. `fit` maakt ruimte op smalle schermen. */
-  view(fit: number) { const { x, y, z } = this.group.position; return { pos: new Vector3(x, y + 3.2 * fit, z + 8.5 * fit), look: new Vector3(x, y + 1.3, z) }; }
+  /** Midden van elk schoteltje in de wereld, van links naar rechts: daar horen de prijskaartjes onder. */
+  spots(): Vector3[] { return [0, 1, 2, 3].map((i) => this.wares.spot(i)); }
 
-  /** Legt de koopwaar op de toonbank. */
-  show(stock: readonly ItemId[]) {
-    this.clear();
-    stock.forEach((id, i) => { const m = goods(id); m.position.set((i - (stock.length - 1) / 2) * 0.85, 1.4, 0.3); this.group.add(m); this.shelf.set(id, m); });
+  /**
+   * De toonbank van dichtbij: vier voorwerpen op een rij, de winkelier erboven en de klant rechts. De trede ligt net boven de onderste
+   * 45% van het beeld, want daar komen de kaartjes. Op een smal scherm gaat de camera verder weg en past de hele winkel erboven.
+   */
+  view(fit: number): Pose {
+    const tall = (fit - 1) / 0.75, wide = innerWidth / innerHeight, high = Math.max(4.2, (RIGHT - LEFT) / wide), half = high * wide / 2, fov = lerp(28, 40, tall), pitch = lerp(0.34, 0.47, tall), far = high / 2 / Math.tan(fov * Math.PI / 360), { pos, look } = this.pose;
+    look.set(clamp(0, RIGHT - half, Math.max(RIGHT - half, LEFT + half)), STEP + high * 0.052, 1.3).add(this.base); pos.set(-Math.sin(0.06) * far, Math.sin(pitch) * far, Math.cos(pitch) * far).add(look); this.pose.fov = fov;
+    return this.pose;
   }
-  /** Haalt één ding van de toonbank; geeft het model, in wereldmaat, om naar de koper te laten vliegen. */
-  take(id: ItemId): Object3D | null {
-    const m = this.shelf.get(id); if (!m) return null;
-    this.shelf.delete(id); m.getWorldPosition(m.position); m.removeFromParent();
-    return m;
-  }
-  clear() { this.shelf.forEach((m) => m.removeFromParent()); this.shelf.clear(); }
+
+  /** Legt de waar één voor één op de toonbank, en begroet de klant. */
+  show(stock: readonly ItemId[]) { this.boss.greet(this.door); this.wares.show(stock); }
+  take(id: ItemId): Object3D | null { const ware = this.wares.take(id); if (ware) this.boss.sold(); return ware; }
+  clear() { this.boss.wave(); this.wares.clear(); }
 }
 
-/** Alle winkels van de archipel, op id. */
-export const buildShops = (kit: Kit) => new Map(kit.map.def.shops.map((def) => [def.id, new Shop(def, kit)]));
+export function buildShops(kit: Kit) {
+  const shops = kit.map.def.shops.map((def) => new Shop(def, kit));
+  new Signs(kit, shops.map((s) => ({ at: s.sign, pace: s.def.id === 'spoed' ? 0.03 : 0.09 })));
+  return new Map(shops.map((s) => [s.def.id, s]));
+}
