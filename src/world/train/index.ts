@@ -11,7 +11,7 @@ import { RED, YELLOW } from '../props';
 import { DECK } from '../station';
 import { Car, closedCoach, crank, FLOOR, FUNNEL, LID, locomotive, luggageVan, NEST, openCoach, SEATS, SHEET, WHISTLE, type Gear } from './cars';
 import { buildHalts, START_DECK } from './halts';
-import { Line, RAIL } from './line';
+import { Line, pace, RAIL } from './line';
 import { buildTrack, heave, ride } from './track';
 import { assemble, frame, Plates, Works } from './works';
 
@@ -134,8 +134,7 @@ export class Train {
     if (this.rest > 0) { this.rest -= dt; if (this.rest <= 0) this.whistle(); return; }
     // Op Boykes stapt er tijdens een race niemand in: daar tuft hij langzaam langs
     const left = line.wrap(this.stops[this.next] - this.nose), { distance, lagoon: [from, to] } = this, slow = distance > from && distance < to || this.next === 'station' && left < 30, stop = this.next === 'start';
-    const want = Math.min(slow ? STROLL : CRUISE, stop ? Math.sqrt(2 * BRAKE * left) + 0.02 : 99);
-    const speed = clamp(want, this.speed - BRAKE * 1.3 * dt, this.speed + PULL * dt), was = this.nose; this.nose += Math.min(speed * dt, stop ? left : 99);
+    const speed = pace(this.speed, stop ? left : 999, slow ? STROLL : CRUISE, PULL, BRAKE, dt), was = this.nose; this.nose += Math.min(speed * dt, stop ? left : 99);
     if (stop && left < 0.04) { this.rest = 7; this.toured = true; this.next = 'station'; } else if (!stop && left < speed * dt * 2) this.next = 'start';
     // Vlak voor de touwbrug: kijk uit, daar loopt iemand
     const gate = line.wrap(this.bridge - 13 - was); if (gate > 0 && gate <= this.nose - was) this.whistle();
