@@ -1,6 +1,6 @@
 # boykesPlayWorld
 
-Kleurrijke 3D-partygame in de browser. Vier spelers racen over de Kokosarchipel naar de gouden kokosnoot, met negen minigames onderweg.
+Kleurrijke 3D-partygame in de browser. Vanavond is het Kokosfeest: vier spelers racen over de Kokosarchipel naar de gouden kokosnoot, met negen minigames en negen winkeltjes onderweg.
 
 Spelen: https://mikalexandros.github.io/BoykesPlayWorld/ (elke wijziging op `main` gaat automatisch live)
 
@@ -13,11 +13,13 @@ npm run build    # statische build in dist/
 
 ## Wat zit erin
 
-- 3D-hoofdmenu in de echte spelwereld: Play, Online, Characters, Settings.
-- Eén kaart: 72 vakjes op het hoofdpad, 4 splitsingen met samen 30 extra vakjes, 6 gebieden.
+- Hoofdmenu op een station in de echte spelwereld: Play, Online, Minigames, Characters en Settings. Bij het vertrek rijden de spelers met de Zeetrein naar de start.
+- Eén kaart: 72 vakjes op het hoofdpad, 4 splitsingen met samen 30 extra vakjes, 6 gebieden. Tijdens de race wordt het langzaam avond.
+- Overal bewoners: krabben, pinguïns, schapen, slakken en meer, elk met iets te doen. Ze kijken op als je langskomt.
 - Race voor vier: elke plek is een speler (om de beurt op één apparaat, of online) of een bot. Wie als eerste het laatste vakje haalt, wint. Exact uitkomen hoeft niet.
 - Een rad met negen even grote vakken, dus elk vak heeft 1/9 kans: 1 t/m 5 vooruit, achteruit (één dobbelsteen), dubbel gooien (twee dobbelstenen vooruit), een duel en een ieder-voor-zich.
-- Negen minigames: vijf grote en vier korte strandspellen. Ze beginnen op het rad of op een minigamevakje, zie hieronder. Oefenen kan los van de race: Play, dan Minigames oefenen.
+- Negen minigames: vijf grote en vier korte strandspellen. Ze beginnen op het rad of op een minigamevakje, zie hieronder. Oefenen kan los van de race: kies Minigames in het hoofdmenu.
+- Gems verdienen en uitgeven: negen winkeltjes verkopen krachten voor jezelf en streken voor een ander, zie [Gems en winkels](#gems-en-winkels).
 - Online kamers voor maximaal vier apparaten, rechtstreeks verbonden (P2P) met een code of link.
 - Vier personages: Ember, Dollie, Buzz en Sprout. Lopen en rennen komen uit de modellen; springen, juichen en balen staan in `poses.ts`. De wereld, de muziek en alle geluiden worden in code gemaakt.
 
@@ -34,14 +36,39 @@ npm run build    # statische build in dist/
 Elke grote minigame kan in vijf vormen: iedereen tegen iedereen, 1 tegen 1, 2 tegen 2, 1 tegen 3 en samenwerken. De vier strandspellen (Golfspringen, Palmklimmen, Parelmikken en Kokosvangen) spelen met één knop.
 
 - **Minigamevakjes:** tien per race, elke keer ergens anders, verspreid over het hele bord. Wie erop landt start een grote minigame in een gelote vorm. Daarna beweegt iedereen die meedeed: plaats 1 gaat 3 stappen vooruit, plaats 2 twee, plaats 3 één, en plaats 4 één terug. Bij 2 tegen 2 en 1 tegen 3 gaat het winnende team voor. Bij samenwerken gaat iedereen 3 vooruit of 1 terug.
-- **Rad:** bij een duel of een ieder-voor-zich loot het rad een van alle negen. De uitslag telt alleen voor wie draaide: die mag na winst een schatschelp openen voor extra stappen. Wint een ander, dan gebeurt er niets.
+- **Rad:** bij een duel of een ieder-voor-zich loot het rad een van alle negen. Alleen wie draaide kan er stappen mee winnen: die mag na winst een schatschelp openen. Gems zijn er voor iedereen die meedeed.
 - De games wisselen elkaar zo veel mogelijk af; dezelfde komt nooit twee keer achter elkaar.
+
+## Gems en winkels
+
+Iedereen begint met 5 gems. Je verdient ze zo:
+
+| Waarmee | Gems voor plaats 1, 2, 3 en 4 |
+| --- | --- |
+| Ieder-voor-zich op het rad | 10, 6, 3, 1 |
+| Duel op het rad | 8, 3 |
+| Minigamevakje | 6, 4, 2, 1 (en stappen) |
+| Over een vakje met een gem lopen | 1 |
+
+Voor elke winkel liggen twee vakjes. Eindigt je zet daar, dan ga je naar binnen. Er liggen vier dingen op de toonbank: twee krachten en twee streken, waaronder altijd de eigen specialiteit. Kun je niets betalen, dan geeft de winkelier je 3 gems. In je tas passen drie voorwerpen. Je gebruikt er hoogstens één per beurt, voordat je draait. Een toverslinger komt in plaats van het rad.
+
+| Voorwerp | Prijs | Wat het doet | Specialiteit van |
+| --- | --- | --- | --- |
+| Toverslinger | 8 | Kies zelf hoe ver je gaat: 1 tot en met 5. | Toekan Toko |
+| Kokosraket | 18 | Vlieg 5 vakjes vooruit, over alles heen. | Het Gat in de Markt |
+| Zeepbel | 10 | Houdt één keer een streek tegen. | De Natte Neus |
+| Duelhandschoen | 12 | Daag iemand uit. Win je, dan open je een schatschelp. | Heet van de Naald |
+| Plakkaramel | 5 | Wie erin loopt, blijft plakken en geeft jou 5 gems. | Haast & Spoed |
+| Knijpkrab | 7 | Jaagt een ander 5 vakjes terug. | De Gouden Schaar |
+| Donderwolk | 9 | Een ander slaat de volgende beurt over, nooit twee keer achter elkaar. | Wol & Wind |
+| Brutale meeuw | 9 | Pikt iets uit de tas van een ander, of hoogstens 8 gems. | Boot & Buit |
+| Wisselwind | 25 | Ruil van plek met de speler net voor je. Alleen hier te koop. | Luchtkasteel |
 
 ## Opbouw
 
 | Map | Inhoud |
 | --- | --- |
-| `src/game` | Bord, rad, spelregels en bots. `minigame-rules.ts` bepaalt vorm, uitslag en stappen; `minigames` bevat de strandspellen. Geen 3D of DOM. |
+| `src/game` | Bord, rad, spelregels en bots. `items.ts` bevat de voorwerpen en alle bedragen, `awards.ts` de prijzen na de finish. `minigame-rules.ts` bepaalt vorm, uitslag en stappen; `minigames` bevat de strandspellen. Geen 3D of DOM. |
 | `src/minigames` | De vijf grote minigames, elk in een eigen map met `sim.ts` (regels en bots, zonder beeld), `view.ts` (3D), `meta.ts` (tekst en kleuren), muziek en `style.css`. Daarnaast wat ze delen: het verloop (`run.ts`), schermen, bediening, geluid en online spelen (`net.ts`). |
 | `src/net` | `Link` (wie bestuurt wat), online kamers en de P2P-verbinding. |
 | `src/world` | Kaartdata (`islandMap.ts`), terrein, water, begroeiing, bruggen, landmarks. |
