@@ -1,4 +1,6 @@
-import { Color, Mesh, Object3D, type Group, type Matrix4, type Vector3 } from 'three';
+import { Color, Mesh, Object3D, Vector3, type BufferGeometry, type Group, type Matrix4 } from 'three';
+import { merge } from '../geo';
+import { TOY } from '../goods/toy';
 import type { Kit, Place } from '../kit';
 import { clay, MAT } from '../materials';
 import { awning, board, enamel, shade, WHITE, WOOD } from '../props';
@@ -18,8 +20,8 @@ export const WIDE = 4.5, PLACES = [-1.65, -0.55, 0.55, 1.65] as const, DISH = { 
 
 /** Wat er van een winkel gebouwd is, naast hout, licht en letters. */
 export interface Works {
-  /** Wat de winkelier doet als er niemand is. */
-  chores: readonly Chore[];
+  /** Wat de winkelier doet als er niemand is, en hoe vlot hij daarbij loopt. */
+  chores: readonly Chore[]; pace?: number;
   /** Losse delen die bewegen; elk kost een tekenopdracht. */
   parts?: readonly Mesh[];
   /** Beweging, uitgerekend uit de tijd. `near`: dichtbij genoeg om te horen. */
@@ -39,6 +41,8 @@ export class Bench {
   readonly lit = new Joiner();
   /** De gem boven het dak: zet hem op zijn plek. */
   readonly gem = new Object3D();
+  /** Waar de winkel staat als hij stilstaat. Alleen een winkel die deint, wijkt daarvan af. */
+  readonly home = new Vector3();
   private readonly notes: { draw: Label['draw']; w: number; h: number; at: Matrix4 }[] = [];
   constructor(readonly kit: Kit, readonly place: Place, /** Staat op de plek van de winkel; hier hangt alles aan wat meebeweegt. */ readonly root: Group) {}
 
@@ -53,6 +57,7 @@ export class Bench {
 
   /** Zet alles in elkaar. */
   build(): { body: Mesh; light: Mesh; text: Mesh } {
+    this.home.copy(this.root.position);
     const body = new Mesh(this.j.build(), MAT.prop), light = new Mesh(this.lit.build(), MAT.glow); body.castShadow = body.receiveShadow = light.receiveShadow = true;
     // Opschriften in rijen op het vel, de hoogste eerst
     const px = (v: number) => Math.round(v * FINE); let x = 0, y = 0, row = 0;
@@ -92,6 +97,7 @@ export const canopy = (j: Joiner, hex: number, w = 4.7) => awning(j, EAVE, w, 1.
 export function inside({ lit }: Bench, { w = 4.3, z = -1.45, hex = 0xf0a95c, top = 3.7 }: { w?: number; z?: number; hex?: number; top?: number } = {}) {
   const n = 6, s = (top - FLOOR) / n;
   for (let i = 0; i < n; i++) lit.block(w, s - 0.03, 0.12, shade(hex, [1, 0.93, 1.05][i % 3]), { y: FLOOR + (i + 0.5) * s, z }, 0.03);
+  lit.block(w - 0.1, top - FLOOR - 0.1, 0.06, shade(hex, 0.62), { y: (top + FLOOR) / 2, z: z - 0.05 }, 0.02);
   lit.block(w, 0.14, -z + 0.05, shade(hex, 0.86), { y: FLOOR - 0.07, z: z / 2 }, 0.03);
 }
 
@@ -134,6 +140,22 @@ export function skin(j: Joiner, [u0, u1]: readonly [number, number], [v0, v1]: r
     ids.push(j.vertex(at(u, v), n.multiplyScalar(side / (n.length() || 1)), c, sway));
   }
   for (let k = 0; k < nv; k++) for (let i = 0; i < nu; i++) { const a = k * (nu + 1) + i, b = a + nu + 1; j.triangle(ids[a], ids[a + 1], ids[b]); j.triangle(ids[a + 1], ids[b + 1], ids[b]); }
+}
+
+/** Kristal met scherpe vlakken: een zeskante staaf met een punt. */
+export function crystal(j: Joiner, f: Fit, r: number, h: number, hex: number) {
+  j.at(f, () => {
+    const at = (i: number, k: number, y: number) => V(Math.sin(i / 6 * TAU) * r * k, y * h, Math.cos(i / 6 * TAU) * r * k);
+    for (let i = 0; i < 6; i++) for (const [p, k] of [[[at(i, 0.72, 0), at(i + 1, 0.72, 0), at(i + 1, 1, 0.68), at(i, 1, 0.68)], 1], [[at(i, 1, 0.68), at(i + 1, 1, 0.68), at(i, 0, 1)], 1.12]] as const) {
+      const n = p[1].clone().sub(p[0]).cross(p[2].clone().sub(p[0])).normalize(), c = new Color(shade(hex, k * [1, 0.86, 1.1][i % 3])), ids = p.map((q) => j.vertex(q, n, c)); for (let q = 2; q < ids.length; q++) j.triangle(ids[0], ids[q - 1], ids[q]);
+    }
+  });
+}
+
+/** Een voorwerp van de speelgoedmaker als één model, om de winkel mee op te tuigen. */
+export function toyMesh(model: Object3D): Mesh {
+  model.updateMatrixWorld(true); const all: BufferGeometry[] = []; model.traverse((o) => { if (o instanceof Mesh) all.push((o.geometry as BufferGeometry).clone().applyMatrix4(o.matrixWorld)); });
+  const mesh = new Mesh(merge(all), TOY); mesh.castShadow = true; return mesh;
 }
 
 /** Ronde band om de y-as, voor hoepels en ringen. */

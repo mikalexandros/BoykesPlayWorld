@@ -82,7 +82,7 @@ export class Wares {
   spot(i: number, to = new Vector3()): Vector3 { return this.root.localToWorld(to.set(PLACES[i], DISH.y, DISH.z)); }
 
   show(stock: readonly ItemId[]) {
-    this.empty(); this.since = this.time - (reducedMotion() ? 9 : 0);
+    this.empty(); this.since = NaN;
     this.list = stock.map((id, i) => {
       const inner = goods(id), model = new Group(), [turn, lean, lift = 0] = STAND[id] ?? [0, 0]; inner.rotation.set(lean, turn, 0, 'YXZ'); inner.scale.setScalar(SIZE);
       // De waar rust met zijn echte onderkant op het schoteltje, hoe hij ook gedraaid staat.
@@ -103,7 +103,8 @@ export class Wares {
   private empty() { for (const w of this.list) if (w.state !== 'weg') w.model.removeFromParent(); this.list = []; }
 
   update(dt: number, time: number) {
-    this.time = time; const now = time - this.since, calm = reducedMotion(), turn = Math.floor(now / SHOW); let busy = false;
+    // De klok van deze uitstalling begint pas als hij in beeld is.
+    const calm = reducedMotion(); this.time = time; if (Number.isNaN(this.since)) this.since = time - (calm ? 9 : 0); const now = time - this.since, turn = Math.floor(now / SHOW); let busy = false;
     for (const w of this.list) {
       if (w.state === 'weg') continue; const t = now - w.at, { model } = w; this.spot(w.i, A);
       if (w.state === 'terug') { const k = clamp(t / 0.26); if (k < 1) busy = true; this.fly(model, 1 - k); model.visible = k < 1; continue; }
