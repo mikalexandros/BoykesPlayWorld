@@ -1,40 +1,17 @@
 import { Color, DoubleSide, Group, Mesh, PlaneGeometry, ShaderMaterial, Vector3, type BufferGeometry, type PerspectiveCamera } from 'three';
-import type { Actor } from '../../characters/Actor';
-import type { Engine, Pose } from '../../core/Engine';
-import { ease, type Timeline } from '../../core/tween';
+import { ease } from '../../core/tween';
 import { merge } from '../../world/geo';
 import { GLSL_NOISE, shared } from '../../world/materials';
 import { blend, put, PORCELAIN, smooth, tube, type V3 } from '../../world/models/craft';
 import { PAL } from '../../world/palette';
 
-/** Gedeeld gereedschap van Parelmikken en Kokosvangen: kadrering, schuimranden, punten in deeg en de slotscène. */
+/** Gedeeld gereedschap van Parelmikken en Kokosvangen: kleuren, schuimranden en punten in deeg. */
 export type Hues = readonly [deep: number, full: number, light: number];
 
 /** Kleurfamilie rond de hoofdkleur van een personage; diep neigt naar pruim, licht naar parel. */
 export function hues(color: string): Hues {
   const c = new Color(color), mix = (to: number, t: number) => c.clone().lerp(new Color(to), t).getHex();
   return [mix(PAL.plum, 0.32), mix(PAL.pearl, 0.1), mix(PAL.pearl, 0.6)];
-}
-
-/** Randen van het scherm (in pixels) waar niets belangrijks mag staan. */
-interface Insets { top: number; bottom: number; left?: number; right?: number }
-/** Vrij gebied tussen de standen bovenaan en de knoppen onderaan. */
-export const playArea = (): Insets => ({ top: Math.min(84, innerHeight * 0.18), bottom: Math.min(innerWidth < innerHeight ? 158 : 128, innerHeight * 0.28), left: 6, right: 6 });
-
-/** Dichtstbijzijnde camera met vaste hoek die alle punten binnen het vrije gebied houdt, op elk schermformaat. */
-export function frame(camera: PerspectiveCamera, points: readonly Vector3[], pitch: number, { top, bottom, left = 0, right = 0 }: Insets): Pose {
-  const tv = Math.tan(camera.fov * Math.PI / 360), th = tv * camera.aspect, s = Math.sin(pitch), c = Math.cos(pitch);
-  const T = tv * (1 - 2 * top / innerHeight), B = tv * (1 - 2 * bottom / innerHeight), L = th * (1 - 2 * left / innerWidth), R = th * (1 - 2 * right / innerWidth);
-  let r = -1e9, l = 1e9, t = -1e9, b = 1e9;
-  // u = rechts, v = omhoog, w = van de camera af
-  for (const p of points) {
-    const v = p.y * c - p.z * s, w = -p.y * s - p.z * c;
-    r = Math.max(r, p.x - R * w); l = Math.min(l, p.x + L * w); t = Math.max(t, v - T * w); b = Math.min(b, v + B * w);
-  }
-  const d = Math.max((r - l) / (L + R), (t - b) / (T + B)), x = (r - R * d + l + L * d) / 2, v = (t - T * d + b + B * d) / 2;
-  const at = (w: number) => new Vector3(x, v * c - w * s, -v * s - w * c);
-  let mid = 0; for (const p of points) mid += (-p.y * s - p.z * c) / points.length;
-  return { pos: at(-d), look: at(mid) };
 }
 
 const foamMaterial = () => new ShaderMaterial({
@@ -115,24 +92,5 @@ export class Pops extends Group {
       p.mesh.quaternion.copy(camera.quaternion); p.mesh.rotateZ(Math.sin(t * 9) * 0.1 * (1 - t));
       p.mesh.scale.setScalar(Math.max(0.01, p.size * ease.back(Math.min(1, t * 4)) * (1 - ease.inOut(Math.max(0, (t - 0.72) / 0.28)))));
     }
-  }
-}
-
-/** Slotscène: zodra de uitslag de winnaar laat juichen, komt de camera dichtbij, naast of onder de uitslagkaart. */
-export class Finale {
-  private shown = false;
-  constructor(private engine: Engine, private actors: readonly Actor[], private tl: Timeline) {}
-  /** Alleen aanroepen als het spel klaar is. */
-  update() {
-    if (this.shown) return;
-    const w = this.actors.find((a) => a.mood === 'cheer');
-    if (!w) return;
-    this.shown = true;
-    const box = (h: number, { x, y, z } = w.position) => [-1.25, 1.25].flatMap((s) => [new Vector3(x + s, y - 0.25, z), new Vector3(x + s, y + h, z)]);
-    void this.engine.fly(1.1, () => {
-      const card = 260, wide = innerWidth > innerHeight;
-      return wide ? frame(this.engine.camera, box(3.5), 0.12, { top: innerHeight * 0.14, bottom: innerHeight * 0.06, left: 12, right: innerWidth / 2 + Math.min(card, innerWidth * 0.3) })
-        : frame(this.engine.camera, box(2.9), 0.16, { top: innerHeight / 2 + 150, bottom: 14 });
-    }, 0, this.tl);
   }
 }

@@ -1,13 +1,13 @@
 import { characterById } from '../characters/roster';
 import { audio } from '../core/audio';
 import { changeSettings, settings } from '../core/settings';
-import type { GameId, Mode } from '../game/minigame-rules';
+import type { AnyGame, Mode } from '../game/minigame-rules';
 import { backButton, button, h, icon, panel, svg } from '../ui/dom';
 import type { Portraits, Screen } from '../ui/screens';
 import { CATALOG, MODE_NAME, TEAMS } from './catalog';
-import { emblem } from './ui';
+import { emblem } from './parts';
 
-let game: GameId = 'color-crash', mode: Mode = 'ffa';
+let game: AnyGame = 'color-crash', mode: Mode = 'ffa';
 
 /** Speelvorm in pionnen: wie bij elkaar hoort heeft dezelfde kleur en staat bij elkaar. */
 const [sun, moon] = TEAMS.teams!.map((t) => t.color), [solo, trio] = TEAMS.onevsthree!.map((t) => t.color), own = ['#e2402f', '#2f8fe0', '#f5a81c', '#5aa637'];
@@ -19,14 +19,14 @@ function pawns(m: Mode) {
 }
 
 /** Kies een minigame, een speelvorm en wie er meedoen, om los te spelen. */
-export function practiceScreen(go: (s: Screen) => void, portraits: Portraits, start: (game: GameId, mode: Mode) => void) {
+export function practiceScreen(go: (s: Screen) => void, portraits: Portraits, start: (game: AnyGame, mode: Mode) => void) {
   const goal = h('strong', {}), rule = h('span', {});
   const games = Object.values(CATALOG).map((m) => h('button', { type: 'button', class: 'mg-pick', 'data-id': m.id, style: `--g0:${m.colors[0]};--g1:${m.colors[1]};--g2:${m.colors[2]}`,
     onpointerenter: () => audio.play('hover'), onclick: () => { game = m.id; audio.play('letter', games.findIndex((b) => b.dataset.id === m.id)); draw(); } }, emblem(m), h('strong', {}, m.title), h('span', {}, m.tagline)));
   const modes = (Object.keys(MODE_NAME) as Mode[]).map((m) => h('button', { type: 'button', class: 'mg-way', 'data-mode': m, onclick: () => { mode = m; audio.play('click'); draw(); } }, pawns(m), h('span', {}, MODE_NAME[m])));
   const draw = () => {
     games.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === game))); modes.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
-    goal.textContent = CATALOG[game].goal; rule.textContent = CATALOG[game].modes[mode];
+    goal.textContent = CATALOG[game].goal; rule.textContent = CATALOG[game].modes[mode] ?? '';
   };
   draw();
   const seats = settings.characters.map((id, i) => {

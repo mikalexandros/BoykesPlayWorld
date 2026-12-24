@@ -13,15 +13,15 @@ import { BAG, gemCount, GIFT, itemInfo, LOOT, ROCKET, START_GEMS, type ItemId } 
 import { Match, type Command, type GameEvent } from '../game/match';
 import { isBig, type GameId, type MiniResult, type MinigameSetup, type Outcome, type Prize } from '../game/minigame-rules';
 import { simulateMini } from '../game/minigames';
-import { miniInfo, type MiniId } from '../game/minigames/list';
 import { TREASURE, WHEEL } from '../game/wheel';
 import { CATALOG, preloadGames } from '../minigames/catalog';
-import { MinigameRun, simulate } from '../minigames/run';
+import type { Flow } from '../minigames/flow';
+import { openGame } from '../minigames/open';
+import { simulate } from '../minigames/run';
 import { rulesOf, type Link } from '../net/link';
 import { Hud, type Contender, type RouteOption } from '../ui/hud';
 import type { Portraits } from '../ui/screens';
 import type { GoodsIcons } from '../world/goods';
-import { wipe } from '../ui/wipe';
 import { merge, part } from '../world/geo';
 import { gloss, MAT, shared } from '../world/materials';
 import { PAL } from '../world/palette';
@@ -30,7 +30,7 @@ import type { World } from '../world/World';
 import { Dice } from './Dice';
 import { ItemShow } from './ItemShow';
 import { MinigameTiles } from './MinigameTiles';
-import { MiniScene } from './MiniScene';
+import type { MiniScene } from './MiniScene';
 import { Particles, SHAPE, SoftSprites } from './Particles';
 import { awardLine, standings, steps } from './story';
 import { Wheel } from './Wheel';
@@ -76,7 +76,7 @@ export class MatchScene {
   private actors: Actor[];
   private group = new Group();
   private dice = [new Dice(), new Dice()]; private wheel = new Wheel();
-  private spots: MinigameTiles; private mini: MiniScene | null = null; private big: MinigameRun | null = null; private rounds = 0;
+  private spots: MinigameTiles; /** De minigame die nu bezig is; `mini` is dezelfde zolang die in de wereld zelf speelt. */ private big: Flow | null = null; private mini: MiniScene | null = null; private rounds = 0;
   private fx = new Particles();
   private arrows: Group[]; private auras: SoftSprites; private ground = 0; private glow = 0;
   private overview = false; private pan = new Vector3(-6, 0, -14); /** Hoogte van de kaartcamera; 1 laat het hele eiland zien. */ private span = 1; private drag: { x: number; y: number } | null = null;
@@ -505,58 +505,32 @@ export class MatchScene {
     await tl.wait(0.35);
   }
 
-  /** Minigame in een eigen decor. De host stelt de uitslag vast; iedereen speelt hem daarna af. */
+  /** Minigame: loting, spel en uitslag. De host stelt de uitslag vast; iedereen speelt hem daarna af. */
   private async playMini(setup: MinigameSetup) {
-    const { link, tl } = this, { crowd } = link, { game, players, mode } = setup, player = this.match.state.current, key = `mini-${++this.rounds}`;
-    const report = (result: MiniResult) => { if (link.host) link.send({ type: 'result', player, result }); }, name = isBig(game) ? CATALOG[game].title : miniInfo(game).name;
+    const { link, tl, engine } = this, { crowd } = link, { game, players, mode } = setup, player = this.match.state.current, key = `mini-${++this.rounds}`;
+    const report = (result: MiniResult) => { if (link.host) link.send({ type: 'result', player, result }); };
     // Alle apparaten moeten hier hetzelfde kiezen, dus telt wie er was toen dit spel werd vastgelegd.
-    if (!players.some((p) => crowd[p]) && (!isBig(game) || crowd.some(Boolean))) {
-      // Alleen bots: niemand hoeft te wachten op een spel waar niemand aan meedoet. In een race met alleen bots valt er bij de grote games wel iets te kijken.
-      this.hud.say(`${mode === 'duel' ? `${this.name(players[0])} tegen ${this.name(players[1])}` : 'Ieder voor zich'}: ${name}`, '#c59bf5', 2200);
+    if (crowd.some(Boolean) && !players.some((p) => crowd[p])) {
+      // Niemand hoeft te wachten op een spel waar geen mens aan meedoet. In een race met alleen bots valt er juist iets te kijken.
+      this.hud.say(`${mode === 'duel' ? `${this.name(players[0])} tegen ${this.name(players[1])}` : 'Ieder voor zich'}: ${CATALOG[game].title}`, '#c59bf5', 2200);
       const [result] = await Promise.all([isBig(game) ? simulate(setup as MinigameSetup<GameId>).catch((e: unknown) => { console.error(e); return lot(setup); }) : simulateMini(game, players.length, setup.seed, Math.random), tl.wait(1.9)]);
       if (!this.alive) return;
       report(result);
       this.settled = (outcome) => this.announce(setup, outcome);
       return;
     }
-    if (isBig(game)) return this.playBig(setup as MinigameSetup<GameId>, key, report);
-    this.hud.say(name, '#c59bf5', 1200); await tl.wait(0.8);
     if (this.overview) this.toggleMap();
-    const reveal = await wipe('golf');
-    if (!this.alive) return reveal();
-    audio.scene('mini'); this.daylight();
-    const mini = this.mini = new MiniScene(this.engine, this.world, link, setup as MinigameSetup<MiniId>, key, this.portraits, this.icons);
-    this.group.visible = false; this.hud.root.classList.add('away'); this.hud.root.after(mini.hud.root);
-    reveal();
-    const result = await mini.run();
-    if (!this.alive || !result) return;
-    report(result);
-    this.settled = async (outcome) => {
-      await mini.showResult(outcome);
-      if (!this.alive) return;
-      const back = await wipe('golf');
-      if (this.alive) this.endMini();
-      back();
-    };
-  }
-  private settled: ((outcome: Outcome) => Promise<void>) | null = null;
-  /** Vertelt op het bord wie er won, als de minigame hier niet te zien was. Ging het om stappen, dan vertellen die genoeg. */
-  private async announce({ mode, prize }: MinigameSetup, { placings: [first], winner }: Outcome) {
-    if (prize === 'steps') return;
-    this.hud.say(`${winner === null ? 'Gelijkspel' : `${this.name(first.player)} wint${mode === 'duel' ? ' het duel' : ''}`}: ${gemCount(first.gems)}!`, this.actors[first.player].def.color, 2200, true);
-    await this.tl.wait(1.2);
-  }
-
-  /** Een van de vijf grote games: die vervangt het hele beeld en heeft eigen schermen, muziek en bediening. */
-  private async playBig(setup: MinigameSetup<GameId>, key: string, report: (result: MiniResult) => void) {
-    const { link, engine } = this, { root } = this.hud;
-    if (this.overview) this.toggleMap();
-    // Online loopt de race door achter 'Race verlaten?'. De game heeft een eigen pauzeknop, dus sluit dat venster.
+    // Online loopt de race door achter 'Race verlaten?'. De minigame heeft een eigen pauzeknop, dus sluit dat venster.
     this.hud.dismiss?.();
-    root.setAttribute('inert', ''); root.classList.add('mg-below');
-    const players = this.actors.map((a, i) => ({ def: a.def, name: this.name(i), human: link.human(i), local: link.human(i) && link.owns(i) }));
-    const run = this.big = new MinigameRun({ engine, setup, players, portraits: this.portraits, mount: root.parentElement!, link, key, leave: () => this.exit(false) });
-    const back = () => { root.removeAttribute('inert'); root.classList.remove('mg-below'); engine.snap(this.pose()); engine.follow(this.pose, 3); };
+    const { root } = this.hud, below = (on: boolean) => { root.toggleAttribute('inert', on); root.classList.toggle('mg-below', on); };
+    below(true);
+    const back = () => { below(false); this.surroundings(Infinity); engine.snap(this.pose()); engine.follow(this.pose, 3); };
+    const run = this.big = openGame({
+      engine, world: this.world, setup, link, key, portraits: this.portraits, mount: root.parentElement!, leave: () => this.exit(false),
+      players: this.actors.map((a, i) => ({ def: a.def, name: this.name(i), human: link.human(i), local: link.human(i) && link.owns(i) })),
+      gems: { icon: this.icons.gem, purses: this.purses.map((p) => p.gems) },
+      stage: (mini) => { this.mini = mini; this.group.visible = !mini; },
+    });
     try {
       const result = await run.play();
       if (!this.alive) return;
@@ -574,12 +548,19 @@ export class MatchScene {
       if (link.host) {
         // Het lot beslist; online wacht niemand op dit apparaat.
         report(lot(setup));
-        this.settled = async (outcome) => { this.hud.say('Deze minigame laadt niet: het lot beslist', '#c59bf5', 2600, true); await this.tl.wait(2.2); await this.announce(setup, outcome); };
+        this.settled = async (outcome) => { this.hud.say('Deze minigame laadt niet: het lot beslist', '#c59bf5', 2600, true); await tl.wait(2.2); await this.announce(setup, outcome); };
       } else {
         this.hud.waiting('Deze minigame laadt hier niet. De anderen spelen nog');
         this.settled = (outcome) => this.announce(setup, outcome);
       }
     }
+  }
+  private settled: ((outcome: Outcome) => Promise<void>) | null = null;
+  /** Vertelt op het bord wie er won, als de minigame hier niet te zien was. Ging het om stappen, dan vertellen die genoeg. */
+  private async announce({ mode, prize }: MinigameSetup, { placings: [first], winner }: Outcome) {
+    if (prize === 'steps') return;
+    this.hud.say(`${winner === null ? 'Gelijkspel' : `${this.name(first.player)} wint${mode === 'duel' ? ' het duel' : ''}`}: ${gemCount(first.gems)}!`, this.actors[first.player].def.color, 2200, true);
+    await this.tl.wait(1.2);
   }
 
   /** Stappen die een minigame oplevert: om de beurt op volgorde van plaats, of met zijn allen tegelijk na samenwerken. */
@@ -654,11 +635,6 @@ export class MatchScene {
       this.reach(player, to, active); this.pluck(player, to, gems[i] ?? 0);
     }
     this.goals[player] = null; a.mood = good ? 'cheer' : 'sad';
-  }
-
-  private endMini() {
-    this.mini?.dispose(); this.mini = null; this.group.visible = true; this.hud.root.classList.remove('away');
-    audio.scene('board'); this.surroundings(Infinity); this.engine.snap(this.pose()); this.engine.follow(this.pose, 3);
   }
 
   private async celebrate(winner: number) {
