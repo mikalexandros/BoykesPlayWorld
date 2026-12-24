@@ -120,10 +120,9 @@ export function crown(g: Sculpt, [c, [rx, ry, rz]]: Pad, look: Family, k: CrownO
     const deep: Paint = (f, at) => tone(look, 0.05 + lit(at.y) * 0.4 + Math.max(0, at.y - p.y) / rad * 0.16 - (f > 0.74 ? 0.12 : 0) + hue), light: Paint = (f, at) => tone(look, 0.56 + lit(at.y) * 0.34 + (1 - f) * 0.08 + hue);
     // Een donker randje dat net boven de kap van een buurbol zou uitsteken, duikt eronder: geen losse vlekjes in het licht
     const tuck = (at: Vector3) => { for (const b of balls) if (b !== ball && b.wrap && to.copy(at).sub(b.p).lengthSq() < (b.rad * 1.22) ** 2 && to.normalize().dot(b.up) > Math.cos(b.wrap * 0.8)) at.copy(b.p).addScaledVector(to, b.rad * 0.9); };
-    dome(g, p, d.clone().add(V(0, 0.25, 0)), rad, deep, { n: q ? 4 : 2, m: q ? Math.round(7 + rad * 3.5) : 6, wrap: q ? 1.8 : 1.6, heart, sway, tuck: q ? tuck : undefined });
+    dome(g, p, d.clone().add(V(0, 0.25, 0)), rad, deep, { n: q ? 4 : 3, m: q ? Math.round(7 + rad * 3.5) : 8, wrap: 1.8, heart, sway, tuck });
     if (!wrap) continue;
-    if (q) dome(g, p, up, rad * 1.05, light, { n: 2, m: waves * 6, wrap, edge: (b) => 1 + 0.15 * Math.sin(b * waves + w0) + 0.08 * Math.sin(b * 2 + w1), heart, sway: sway * 1.1 });
-    else dome(g, p, up, rad * 1.13, light, { n: 1, m: 6, wrap: wrap * 0.88, edge: (b) => 1 + 0.12 * Math.sin(b * 3 + w0), heart, sway });
+    dome(g, p, up, rad * (q ? 1.05 : 1.07), light, { n: 2, m: q ? waves * 6 : 12, wrap, edge: (b) => 1 + 0.15 * Math.sin(b * (q ? waves : 3) + w0) + 0.08 * Math.sin(b * 2 + w1), heart, sway: sway * 1.1 });
   }
 }
 
@@ -138,24 +137,34 @@ export interface FrondOptions {
   young?: number;
 }
 
-/** Geveerd blad als een dikke uitgeknipte vorm: brede vingers met inkepingen, twee helften als een dakje over de nerf. */
+/** Geveerd blad als een dikke uitgeknipte vorm: brede vingers met inkepingen, twee helften als een dakje over een lichte nerf. */
 export function frond(g: Sculpt, o: Vector3, a: number, el: number, len: number, look: Family, k: FrondOptions = {}) {
   const { q = 1, fingers = 6, width = 0.2, rake = 1.1, bend = -1.7, fold = 0.75, sway = 0.3, heart = o.clone().addScaledVector(Y, -1.4), young = 0 } = k;
   const d = aim(a, el), u = aim(a, el + Math.PI / 2), side = d.clone().cross(u), n = q ? fingers : 3, give = (t: number) => 0.09 + sway * t * t;
   const at = (t: number) => o.clone().addScaledVector(d, len * Math.sin(bend * t) / bend).addScaledVector(u, len * (1 - Math.cos(bend * t)) / bend);
-  const half = (t: number) => len * width * (0.45 + 0.55 * Math.sin(Math.PI * Math.min(1, 0.1 + t * 0.95))) * (1 - 0.35 * t);
+  const along = (t: number) => at(Math.min(1, t + 0.02)).sub(at(Math.max(0, t - 0.02))).normalize();
+  const half = (t: number) => len * width * (0.5 + 0.5 * Math.sin(Math.PI * Math.min(1, 0.08 + t * 0.95))) * (1 - 0.3 * t);
   for (const s of [-1, 1]) {
     const out = side.clone().multiplyScalar(s); let spine = -1, notch = -1;
     for (let i = 0; i <= n; i++) {
-      const t = i / n, p = at(t), f = at(Math.min(1, t + 0.02)).sub(at(Math.max(0, t - 0.02))).normalize(), up = side.clone().cross(f), nr = up.clone().addScaledVector(out, fold * 0.8).normalize(), lit = 0.16 + t * 0.3 + young;
-      const soft = (at2: Vector3) => nr.clone().lerp(at2.clone().sub(heart).normalize(), 0.35).normalize(), w = half(t), dip = p.clone().addScaledVector(out, w * 0.42).addScaledVector(up, -w * 0.42 * fold);
-      const a1 = g.vertex(p, soft(p), tone(look, lit + 0.1), give(t)), b1 = i === n ? a1 : g.vertex(dip, soft(dip), tone(look, lit), give(t));
+      const t = i / n, p = at(t), up = side.clone().cross(along(t)), nr = up.clone().addScaledVector(out, fold * 0.8).normalize(), lit = 0.2 + t * 0.26 + young;
+      const soft = (v: Vector3) => nr.clone().lerp(v.clone().sub(heart).normalize(), 0.35).normalize(), w = half(t), dip = p.clone().addScaledVector(out, w * 0.5).addScaledVector(up, -w * 0.5 * fold);
+      const a1 = g.vertex(p, soft(p), tone(look, lit), give(t)), b1 = i === n ? a1 : g.vertex(dip, soft(dip), tone(look, lit + 0.06), give(t));
       if (spine >= 0) {
-        // Vinger: van de vorige inkeping schuin naar voren en terug naar deze
-        const tf = (i - 0.5) / n, wf = half(tf), e = at(Math.min(1, tf + rake * wf / len)), tip = e.addScaledVector(out, wf).addScaledVector(up, -wf * fold), c1 = g.vertex(tip, soft(tip), tone(look, lit + 0.32), give(t) + 0.04);
-        g.triangle(spine, notch, a1); g.triangle(notch, b1, a1); g.triangle(notch, c1, b1);
+        // Vinger: van de vorige inkeping schuin naar voren, met een stompe punt, en terug naar deze
+        const tf = (i - 0.5) / n, wf = half(tf), tip = (lead: number, wide: number) => { const v = at(Math.min(1, tf + lead * wf / len)).addScaledVector(out, wf * wide).addScaledVector(up, -wf * wide * fold); return g.vertex(v, soft(v), tone(look, lit + 0.34), give(t) + 0.04); };
+        const c1 = tip(rake * 0.72, 0.98), c2 = q ? tip(rake * 1.12, 0.92) : c1;
+        g.triangle(spine, notch, a1); g.triangle(notch, b1, a1); g.triangle(notch, c1, c2); g.triangle(notch, c2, b1);
       }
       spine = a1; notch = b1;
     }
+  }
+  if (!q) return;
+  let last = -1;
+  for (let i = 0; i <= 5; i++) {
+    const t = i / 5 * 0.92, p = at(t), up = side.clone().cross(along(t)), w = 0.012 * len * (1.25 - t), c = tone(look, 0.9), first = g.vertex(p.clone().addScaledVector(side, -w).addScaledVector(up, 0.012 * len), up, c, give(t));
+    g.vertex(p.clone().addScaledVector(side, w).addScaledVector(up, 0.012 * len), up, c, give(t));
+    if (last >= 0) g.strip(last, first, 2);
+    last = first;
   }
 }

@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { makeRandom } from '../../core/rng';
 import { PAL } from '../palette';
 import { Sculpt, TAU, V, tone, type Family } from '../sculpt';
-import { JUNGLE, MEADOW, Y, aim, arc, crown, dome, frond, type Detail, type Pad } from './leaf';
+import { JUNGLE, MEADOW, Y, aim, arc, dome, frond, type Detail } from './leaf';
 
 /** Alles onder de bomen: struiken, bladplanten, gras, bloemen en paddenstoelen. Steeds één duidelijke vorm in een of twee kleuren. */
 
@@ -54,23 +54,40 @@ export function fern(seed: number, look: Family = JUNGLE, q: Detail = 1) {
   return g.build();
 }
 
-/** Agave: een roos van dikke, spitse bladen. */
-export function agave(seed: number, look: Family = [0x1f6f72, 0x55b08a, 0xd6f0a8], q: Detail = 1) {
+/** Agave: een roos van dikke, spitse goten met een lichte zoom. */
+export function agave(seed: number, look: Family = [0x14706a, 0x36a383, 0xd8f39a], q: Detail = 1) {
   const g = new Sculpt(), r = makeRandom(seed * 7 + 9);
-  for (const [n, el, len] of q ? [[7, 0.32, 0.95], [5, 0.78, 0.86], [3, 1.22, 0.7]] as const : [[6, 0.45, 0.95], [3, 1.1, 0.75]] as const) for (let i = 0; i < n; i++) {
-    const a = (i + el + r() * 0.2) / n * TAU;
-    g.blade(V(0, 0.02, 0), aim(a, el), aim(a, el + Math.PI / 2), len * (0.92 + r() * 0.16), 0.15, (t) => tone(look, 0.12 + el * 0.18 + t * 0.55), { n: q ? 4 : 2, bend: 0.45, cup: 0.6, round: 0.42, taper: 0.1, sway: (_, t) => 0.05 * t });
+  for (const [n, el, len] of q ? [[7, 0.3, 0.98], [5, 0.74, 0.9], [3, 1.18, 0.74]] as const : [[6, 0.45, 0.95], [3, 1.1, 0.75]] as const) for (let i = 0; i < n; i++) {
+    const a = (i + el * 1.7 + r() * 0.2) / n * TAU, L = len * (0.92 + r() * 0.16), d = aim(a, el), u = aim(a, el + Math.PI / 2), side = d.clone().cross(u); let last = -1;
+    for (let j = 0; j <= 4; j++) {
+      const t = j / 4, w = L * 0.17 * (1 - t) ** 0.55 * (0.7 + 0.6 * Math.sin(t * 2.2)), p = d.clone().multiplyScalar(L * t).addScaledVector(u, L * 0.16 * t * t), ink = 0.1 + el * 0.2 + t * 0.32, sway = 0.05 * t;
+      const rim = (s: number) => p.clone().addScaledVector(side, s * w).addScaledVector(u, w * 0.55), nr = (s: number) => u.clone().addScaledVector(side, -s * 0.7).addScaledVector(d, -0.3).normalize();
+      const first = g.vertex(rim(-1), nr(-1), tone(look, 0.9), sway); g.vertex(rim(-0.72).lerp(p, 0.1), nr(-1), tone(look, 0.9), sway); g.vertex(rim(-0.72).lerp(p, 0.1), nr(-1), tone(look, ink), sway); g.vertex(p, u, tone(look, ink + 0.06), sway);
+      g.vertex(rim(0.72).lerp(p, 0.1), nr(1), tone(look, ink), sway); g.vertex(rim(0.72).lerp(p, 0.1), nr(1), tone(look, 0.9), sway); g.vertex(rim(1), nr(1), tone(look, 0.9), sway);
+      if (last >= 0) g.strip(last, first, 7);
+      last = first;
+    }
   }
   return g.build();
 }
 
-/** Ronde struik van drie bollen; met `petal` bloeit hij in één kleur. */
-export function bush(look: Family, seed: number, petal?: Family, q: Detail = 1) {
-  const g = new Sculpt(), r = makeRandom(seed * 5 + 8), side = seed % 2 ? 1 : -1, pads: Pad[] = [[V(0, 0.42, 0), [0.82, 0.66, 0.78]], [V(side * 0.86, 0.26, 0.18), [0.5, 0.42, 0.5]], [V(side * -0.72, 0.22, 0.34), [0.42, 0.34, 0.42]]], span: [number, number] = [-0.25, 1.1];
-  for (const [i, pad] of pads.entries()) crown(g, pad, look, { q, seed: seed + i * 3, span, heart: V(0, 0, 0), beside: pads, sway: 0.05, waves: 3, rows: q ? (i ? [[0, 1, 0.8], [1.2, 4, 0.6]] : [[0, 1, 0.7], [1.1, 5, 0.56]]) : [[0.1, 1, 1]] });
-  if (petal && q) for (const [i, [a, th]] of ([[1.5, 0.75], [0.5, 1.05], [2.6, 1.1], [3.9, 0.55], [5.2, 0.9]] as const).entries()) {
-    const d = V(Math.cos(a) * Math.sin(th), Math.cos(th), Math.sin(a) * Math.sin(th)), o = V(d.x * 0.92, 0.42 + d.y * 0.76, d.z * 0.88);
-    daisy(g, o, d.clone().add(V(0, 0.25, 0.25)), 0.2 + (i % 2 ? 0 : 0.05), petal, PAL.gold, 5, r() * TAU, 0.09);
+/** Opbouw van een struik: [x, y, z, straal] van groot naar klein. Een kussen, een lage haag en een hoge bol met een kind. */
+const HEAPS = {
+  kussen: [[0, 0.42, -0.06, 0.74], [0.84, 0.24, 0.1, 0.5], [-0.68, 0.2, 0.24, 0.42], [0.3, 0.1, 0.62, 0.34]],
+  haag: [[-0.28, 0.24, 0, 0.58], [0.6, 0.18, 0.06, 0.5], [-1.06, 0.14, 0.1, 0.42], [1.26, 0.08, 0.16, 0.32]],
+  bol: [[0, 0.6, 0, 0.7], [0.62, 0.18, 0.28, 0.4]],
+} as const;
+/** Ronde struik met een lichte kap over elke bal; met `petal` bloeit hij in één kleur. */
+export function bush(look: Family, seed: number, { petal, heap = 'kussen', q = 1 }: { petal?: Family; heap?: keyof typeof HEAPS; q?: Detail } = {}) {
+  const g = new Sculpt(), r = makeRandom(seed * 5 + 8), side = seed % 2 ? 1 : -1, balls = HEAPS[heap].map(([x, y, z, R]) => [x * side, y, z, R] as const), high = balls[0][1] + balls[0][3];
+  for (const [i, [x, y, z, R]] of balls.entries()) {
+    const c = V(x, y, z), up = V(x * 0.3, 1, z * 0.3 + 0.12), w0 = r() * TAU, w1 = r() * TAU, sway = 0.03 + 0.02 * R, lit = (p: Vector3) => Math.max(0, p.y) / high;
+    dome(g, c, up, R, (f, p) => tone(look, 0.02 + lit(p) * 0.42 - (f > 0.7 ? 0.08 : 0)), { n: q ? 5 : 2, m: q ? 18 - i * 2 : 8, wrap: 1.95, sway });
+    dome(g, c, up, R * (q ? 1.05 : 1.08), (f, p) => tone(look, 0.6 + lit(p) * 0.3 + (1 - f) * 0.06), { n: q ? 3 : 2, m: q ? 30 : 10, wrap: 0.98, edge: (a) => 1 + (q ? 0.13 : 0.06) * Math.sin(a * 5 + w0) + 0.09 * Math.sin(a * 2 + w1), sway });
+  }
+  if (petal && q) for (const [i, x, y, z] of [[0, 0.3, 0.72, 0.8], [0, -0.42, 0.95, 0.42], [1, 0.25, 0.5, 0.82], [2, -0.2, 0.62, 0.75], [0, 0.55, 0.95, -0.2]] as const) if (balls[i]) {
+    const [bx, by, bz, R] = balls[i], d = V(x * side, y, z).normalize();
+    daisy(g, V(bx, by, bz).addScaledVector(d, R * 1.06), d.addScaledVector(Y, 0.2), i ? 0.17 : 0.22, petal, PAL.gold, 5, r() * TAU, 0.08);
   }
   return g.build();
 }
@@ -87,15 +104,14 @@ function daisy(g: Sculpt, o: Vector3, axis: Vector3, r: number, petal: Family, h
 }
 
 /** Hibiscus: bloeiende struik. De eerste twee kleuren zijn hart en rand van de bloem. */
-export const hibiscus = (petal: number, tip: number, seed: number, leafs: Family = MEADOW) => bush(leafs, seed, [tip, petal, 0xffffff]);
+export const hibiscus = (petal: number, tip: number, seed: number, leafs: Family = MEADOW) => bush(leafs, seed, { petal: [tip, petal, 0xffffff] });
 
-/** Graspol: een handvol dikke, omgebogen sprieten met lichte punten. */
-export function grassTuft(seed: number, look: Family = MEADOW, k: { n?: number; tall?: number; lean?: number } = {}) {
-  const { n = 7, tall = 0.62, lean = 0.55 } = k, g = new Sculpt(), r = makeRandom(seed * 3 + 1);
-  for (let i = 0; i < n; i++) {
-    const a = (i + r() * 0.6) / n * TAU, el = Math.PI / 2 - lean * (i ? 0.6 + r() * 0.6 : 0.1), d = aim(a, el), h = tall * (i ? 0.7 + r() * 0.35 : 1.12);
-    // Bovenkant naar binnen, zodat de spriet naar buiten omkrult
-    g.blade(V(Math.cos(a) * 0.07, -0.03, Math.sin(a) * 0.07), d, aim(a, el + Math.PI / 2), h, 0.075, (t) => tone(look, 0.1 + t * 0.85), { n: 3, bend: -0.9, round: 0.4, taper: -0.5, flat: true, proxy: V(0, -0.5, 0), soft: 0.6, sway: (_, t) => 0.22 * t * t });
+/** Graspol: een bos dikke sprieten met een vouw en lichte punten, met een kleintje ernaast. */
+export function grassTuft(seed: number, look: Family = MEADOW, k: { n?: number; tall?: number; lean?: number; pups?: boolean } = {}) {
+  const { n = 7, tall = 0.74, lean = 0.5, pups = true } = k, g = new Sculpt(), r = makeRandom(seed * 3 + 1);
+  for (const [x, z, s, m] of pups ? [[0, 0, 1, n], [0.42, 0.16, 0.62, 5]] as const : [[0, 0, 1, n]] as const) for (let i = 0; i < m; i++) {
+    const a = (i + r() * 0.5) / (m - 1) * TAU + x * 5, el = Math.PI / 2 - (i ? lean * (0.7 + r() * 0.6) : 0.06), h = tall * s * (i ? 0.62 + r() * 0.36 : 1.12);
+    g.blade(V(x + Math.cos(a) * 0.08 * s, -0.05, z + Math.sin(a) * 0.08 * s), aim(a, el), aim(a, el + Math.PI / 2), h, 0.1 * s + 0.02, (t) => tone(look, 0.12 + t * 0.82), { n: 3, bend: -0.7, cup: 0.5, round: 0.34, taper: -0.9, sway: (_, t) => 0.2 * t * t * s });
   }
   return g.build();
 }
@@ -153,7 +169,7 @@ export function mushroom(cap: number, capTop: number, dots = 0xfff6e0) {
 }
 
 /** Zeegras: lange golvende linten vanaf de bodem. */
-export const seagrass = (seed: number) => grassTuft(seed, [0x0d6f74, 0x1fa88f, 0x8be3b4], { n: 6, tall: 1.05, lean: 0.4 });
+export const seagrass = (seed: number) => grassTuft(seed, [0x0d6f74, 0x1fa88f, 0x8be3b4], { n: 6, tall: 1.05, lean: 0.36 });
 
 /** Hangende rank met bladen om en om; hangt vanaf de oorsprong omlaag. */
 export function vine(length: number, seed: number, flower: Family | null = null) {
