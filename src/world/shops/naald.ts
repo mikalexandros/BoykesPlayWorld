@@ -26,7 +26,7 @@ export function naald(b: Bench): Works {
       const hex = shade([PLUM, 0x7a4e80, 0x9b6a98][(i * 5 + r * 2) % 3], 0.94 + ((i * 7 + r) % 4) * 0.05), e = 0.05, f = 0.012; skin(j, [0, 1], [0, 1], 4, 4, (u, v) => { const p = belly(a0 + e + (a1 - a0 - 2 * e) * u, v0 + f + (v1 - v0 - 2 * f) * v), bulge = (q: number) => Math.max(0, Math.sin(q * Math.PI)) ** 0.35, out = bulge(u) * bulge(v) * 0.2; return p.add(V(Math.sin(mid) * out, out * v0 * 0.9, Math.cos(mid) * out)); }, hex);
     }
   });
-  inside(b, { hex: 0xff9a4a, w: 4.1 }); for (const s of [-1, 1]) j.block(0.42, 3.6, 0.6, shade(PLUM, 0.86), { x: s * 2.3, y: 1.8, z: -0.2 }, 0.12, 1.1);
+  inside(b, { hex: 0xff8a4c, w: 4.1 }); for (const s of [-1, 1]) j.block(0.42, 3.6, 0.6, shade(PLUM, 0.86), { x: s * 2.3, y: 1.8, z: -0.2 }, 0.12, 1.1);
   shelf(lit, { y: 1.78, z: -1.2 }, 3.9, [tin(CRIMSON), jar(LAVA, YELLOW), tin(0x4a4f7a, YELLOW), jar(0xffd84a), tin(CRIMSON), jar(LAVA), tin(YELLOW, CRIMSON)]);
   shelf(lit, { y: 2.52, z: -1.2 }, 3.7, [(o, f) => mitt(o, { ...f, y: 0.7 }, CRIMSON), jar(YELLOW), (o, f) => mitt(o, { ...f, y: 0.7 }, 0x1789e6), tin(LAVA), (o, f) => mitt(o, { ...f, y: 0.7 }, 0x35b45a)]);
   counter(j, { hex: CRIMSON, wood: 0xdca061, front: shade(PLUM, 0.95) }); canopy(lit, CRIMSON); for (const s of [-1, 1]) pole(j, 2.5, { x: s * 2.2, y: STEP, z: 0.8 }, 0.09, WHITE); lamp(b, { x: 2.52, y: 2.86, z: 0.86 }, YELLOW); mitt(j, { x: -2.5, y: 2.9, z: 0.95, ry: 0.2 }, CRIMSON); mitt(j, { x: -2.56, y: 2.84, z: 0.72, ry: 0.5, rz: 0.1 }, CRIMSON);

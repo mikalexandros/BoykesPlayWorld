@@ -1,6 +1,5 @@
-import { Color, Mesh, Object3D, Vector3, type BufferGeometry, type Group, type Matrix4 } from 'three';
+import { Color, Mesh, Object3D, Vector3, type BufferGeometry, type Group, type Material, type Matrix4 } from 'three';
 import { merge } from '../geo';
-import { TOY } from '../goods/toy';
 import type { Kit, Place } from '../kit';
 import { clay, MAT } from '../materials';
 import { awning, board, enamel, shade, WHITE, WOOD } from '../props';
@@ -22,6 +21,8 @@ export const WIDE = 4.5, PLACES = [-1.65, -0.55, 0.55, 1.65] as const, DISH = { 
 export interface Works {
   /** Wat de winkelier doet als er niemand is, en hoe vlot hij daarbij loopt. */
   chores: readonly Chore[]; pace?: number;
+  /** De klant staat op planken van de winkel zelf, niet op de grond. */
+  deck?: boolean;
   /** Losse delen die bewegen; elk kost een tekenopdracht. */
   parts?: readonly Mesh[];
   /** Beweging, uitgerekend uit de tijd. `near`: dichtbij genoeg om te horen. */
@@ -60,9 +61,9 @@ export class Bench {
     this.home.copy(this.root.position);
     const body = new Mesh(this.j.build(), MAT.prop), light = new Mesh(this.lit.build(), MAT.glow); body.castShadow = body.receiveShadow = light.receiveShadow = true;
     // Opschriften in rijen op het vel, de hoogste eerst
-    const px = (v: number) => Math.round(v * FINE); let x = 0, y = 0, row = 0;
+    let x = 0, y = 0, row = 0;
     const notes = [...this.notes].sort((a, b) => b.h - a.h).map((n) => {
-      const w = px(n.w), h = px(n.h); if (x + w > SHEET) { x = 0; y += row + 2; row = 0; }
+      const fine = Math.min(FINE, (SHEET - 2) / n.w), w = Math.round(n.w * fine), h = Math.round(n.h * fine); if (x + w > SHEET) { x = 0; y += row + 2; row = 0; }
       const label: Label = { x, y, w, h, draw: n.draw }; x += w + 2; row = Math.max(row, h); return { ...n, label };
     });
     const print = new Print(SHEET, notes.map((n) => n.label)); for (const n of notes) print.put(n.label, rounded(n.w, n.h, Math.min(n.w, n.h) * 0.14), n.at);
@@ -152,10 +153,10 @@ export function crystal(j: Joiner, f: Fit, r: number, h: number, hex: number) {
   });
 }
 
-/** Een voorwerp van de speelgoedmaker als één model, om de winkel mee op te tuigen. */
-export function toyMesh(model: Object3D): Mesh {
-  model.updateMatrixWorld(true); const all: BufferGeometry[] = []; model.traverse((o) => { if (o instanceof Mesh) all.push((o.geometry as BufferGeometry).clone().applyMatrix4(o.matrixWorld)); });
-  const mesh = new Mesh(merge(all), TOY); mesh.castShadow = true; return mesh;
+/** Een model van de speelgoedmaker, samengevoegd tot één tekenopdracht per materiaal. Voor wat stilstaat of als geheel beweegt. */
+export function packed(model: Object3D): Mesh[] {
+  model.updateMatrixWorld(true); const sorts = new Map<Material, BufferGeometry[]>(); model.traverse((o) => { if (o instanceof Mesh) sorts.set(o.material, [...sorts.get(o.material) ?? [], o.geometry.clone().applyMatrix4(o.matrixWorld)]); });
+  return [...sorts].map(([material, parts]) => { const mesh = new Mesh(merge(parts), material); mesh.castShadow = !material.transparent; return mesh; });
 }
 
 /** Ronde band om de y-as, voor hoepels en ringen. */

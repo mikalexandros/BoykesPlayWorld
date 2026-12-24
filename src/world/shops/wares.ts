@@ -1,4 +1,4 @@
-import { BufferGeometry, CanvasTexture, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedMesh, Object3D, SRGBColorSpace, Vector3 } from 'three';
+import { BufferGeometry, CanvasTexture, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedMesh, Object3D, SRGBColorSpace, Vector3, type Mesh } from 'three';
 import { audio } from '../../core/audio';
 import { clamp } from '../../core/noise';
 import { reducedMotion } from '../../core/settings';
@@ -6,7 +6,7 @@ import { ITEMS, itemInfo, type ItemId } from '../../game/items';
 import { goods } from '../goods';
 import { bounds } from '../goods/toy';
 import { clay } from '../materials';
-import { DISH, PLACES, STEP } from './front';
+import { DISH, packed, PLACES, STEP } from './front';
 
 /** Maat van de waar op de toonbank, en per voorwerp hoe hij staat: draaiing om y, om x, en hoe hoog hij boven zijn schoteltje zweeft. */
 const SIZE = 0.96, STAND: Partial<Record<ItemId, readonly [turn: number, lean: number, lift?: number]>> = { duel: [0.1, -0.2], karamel: [0.35, -0.12], krab: [0.15, -0.1], meeuw: [0.1, -0.15], wolk: [0.1, -0.1, 0.12], wissel: [0, -0.05], raket: [0.1, 0] };
@@ -69,6 +69,10 @@ class Tags {
   }
 }
 
+/** Elk voorwerp wordt één keer samengevoegd: op de toonbank beweegt het als geheel. */
+const STOCK = new Map<ItemId, readonly Mesh[]>();
+const stocked = (id: ItemId) => { let kept = STOCK.get(id); if (!kept) STOCK.set(id, kept = packed(goods(id))); return new Group().add(...kept.map((m) => m.clone())); };
+
 interface Ware { id: ItemId; i: number; model: Group; at: number; /** Ligt er, wordt opgeruimd, of is verkocht. */ state: 'er' | 'terug' | 'weg'; landed: boolean }
 
 /** Wat er deze keer op de toonbank ligt. De waar blijft rechtop staan, ook als de winkel deint. */
@@ -84,7 +88,7 @@ export class Wares {
   show(stock: readonly ItemId[]) {
     this.empty(); this.since = NaN;
     this.list = stock.map((id, i) => {
-      const inner = goods(id), model = new Group(), [turn, lean, lift = 0] = STAND[id] ?? [0, 0]; inner.rotation.set(lean, turn, 0, 'YXZ'); inner.scale.setScalar(SIZE);
+      const inner = stocked(id), model = new Group(), [turn, lean, lift = 0] = STAND[id] ?? [0, 0]; inner.rotation.set(lean, turn, 0, 'YXZ'); inner.scale.setScalar(SIZE);
       // De waar rust met zijn echte onderkant op het schoteltje, hoe hij ook gedraaid staat.
       inner.position.y = lift - bounds(inner).min.y; model.add(inner); model.visible = false; this.group.add(model); return { id, i, model, at: i * BEAT, state: 'er' as const, landed: false };
     });
