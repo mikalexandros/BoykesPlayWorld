@@ -36,7 +36,7 @@ export interface Kind {
   upright?: boolean;
   /** Verdwijnt en verschijnt via de grond als iemand `visible` omzet; `pose` speelt het op `r.dig`. */
   burrow?: boolean;
-  /** Waar een hoed staat (en welk bot daaronder verdwijnt als hij de kruin bedekt), en waar iets op de buik hangt. */
+  /** Waar een hoed staat (en welk bot daaronder verdwijnt als hij de kruin bedekt), en waar iets op de buik hangt. Met `on: BONE.hat` zet de soort hem zelf in `pose`. */
   hat: { on: number; at: P3; tilt: number; size: number; hides?: number }; front: P3;
   /** Waar een trompet aan de mond komt; alleen nodig bij een lange snavel of snuit. */
   blow?: P3;

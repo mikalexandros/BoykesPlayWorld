@@ -5,7 +5,7 @@ import { reducedMotion } from '../../core/settings';
 import { matte, metal, Toy } from '../goods/toy';
 import { pole, RED, sack, shade, WHITE, WOOD, YELLOW } from '../props';
 import { TAU, V } from '../sculpt';
-import { canopy, counter, inside, jar, lamp, parcel, ring, shelf, skin, STEP, tin, type Bench, type Works } from './front';
+import { blocks, canopy, counter, inside, jar, lamp, parcel, ring, shelf, skin, STEP, tin, type Bench, type Thing, type Works } from './front';
 
 const SKY = 0x2fa4f0, WICKER = 0xd9a05b;
 /** De ballon: een platgedrukt kussen van banen, vlak boven de luifel. `a` = 0 is de voorkant, `t` loopt van onder naar boven. */
@@ -21,9 +21,13 @@ function tower(b: Bench, x: number, z: number, h: number, hex: number) {
   });
 }
 
+/** Vliegende vis, in blik. Voor een pinguïn het hoogst haalbare. */
+const flyer = (hex: number): Thing => (j, f) => j.at(f, () => { tin(hex, WHITE, 1.35)(j, {}); for (const s of [-1, 1]) j.blade(V(s * 0.16, 0.28, 0), V(s, 0.8, 0), V(0, 0, 1), 0.3, 0.24, () => new Color(0xffffff), { n: 3, bend: -0.5, round: 0.5, flat: true }); });
+
 /** Kasteel in de lucht: een rieten mand met torens en kantelen onder een gestreepte ballon, vastgeknoopt aan de touwbrug. */
 export function ballon(b: Bench): Works {
-  const { j, lit, root, kit } = b, gores = 14;
+  // Een eind van de touwbrug af, zodat niemand op het pad achter de ballon verdwijnt.
+  const { j, lit, root, kit } = b, gores = 14; root.position.x -= 1.2;
   for (let i = 0; i < gores; i++) { const a = (i - 0.5) / gores * TAU; skin(j, [a, a + TAU / gores], [0.02, 0.985], 3, 14, puff, i % 2 ? 0xfffaf0 : SKY); }
   // Buikband met lussen, en touwen naar de hoeken van de mand
   for (let i = 0; i < 28; i++) { const a = i / 28 * TAU, p = puff(a, 0.42), q = puff(a + TAU / 28, 0.42), m = puff(a + TAU / 56, 0.36); j.tube((t) => (t < 0.5 ? p.clone().lerp(m, t * 2) : m.clone().lerp(q, t * 2 - 1)).add(V(Math.sin(a) * 0.05, 0, Math.cos(a) * 0.05)), () => 0.075, () => new Color(YELLOW), 4, 6); }
@@ -33,11 +37,12 @@ export function ballon(b: Bench): Works {
   const weave = (y: number, k: number, w: number, z: number) => j.tube((t) => V((t - 0.5) * w, y, z + (Math.abs(t - 0.5) > 0.49 ? -0.1 : 0.05 * Math.sin(t * w * 9 + k * Math.PI))), () => 0.085, () => new Color(shade(WICKER, k ? 0.9 : 1.04)), 44, 6);
   for (let i = 0; i < 8; i++) weave(-0.62 + i * 0.155, i % 2, 4.7, 1.36); for (let i = 0; i < 9; i++) j.block(0.1, 1.2, 0.08, shade(WICKER, 0.78), { x: -2.2 + i * 0.55, y: -0.05, z: 1.33 }, 0.03);
   for (const s of [-1, 1]) for (let i = 0; i < 12; i++) j.tube((t) => V(s * 2.34, -0.62 + i * 0.155, 1.34 - t * 3.05), () => 0.085, () => new Color(shade(WICKER, i % 2 ? 0.9 : 1.04)), 6, 6);
-  j.block(4.6, 0.2, 3.1, shade(WICKER, 0.8), { y: -0.68, z: -0.15 }, 0.08); j.block(4.6, 3.2, 0.2, shade(WICKER, 0.86), { y: 0.95, z: -1.66 }, 0.06); inside(b, { hex: 0xf4b469, top: 3.6 });
-  shelf(lit, { y: 1.78, z: -1.2 }, 4, [jar(SKY), tin(YELLOW), jar(0xffffff, RED), parcel(RED, WHITE), jar(0x9bd8ff), tin(RED), jar(YELLOW)]); shelf(lit, { y: 2.5, z: -1.2 }, 4, [parcel(SKY, WHITE, 0.5, 0.34), jar(0xffb0c8), tin(SKY, YELLOW), jar(YELLOW), parcel(YELLOW, RED, 0.46, 0.32)]);
+  j.block(4.6, 0.2, 3.1, shade(WICKER, 0.8), { y: -0.68, z: -0.15 }, 0.08); j.block(4.6, 3.2, 0.2, shade(WICKER, 0.86), { y: 0.95, z: -1.66 }, 0.06); inside(b, { hex: 0xf3d6a4, seam: 0xc99f6c, top: 3.6, wall: blocks(6, 6, [0xffe7bd, 0xf6d8a6, 0xfbdfb0, 0xf0cf9a], 0.5, 0.05) });
+  const arch = (w: number, h: number) => [[w / 2, 0] as const, ...Array.from({ length: 11 }, (_, i) => [Math.cos(i / 10 * Math.PI) * w / 2, h - w / 2 + Math.sin(i / 10 * Math.PI) * w / 2] as const), [-w / 2, 0] as const]; lit.at({ x: -1.36, y: 1.62, z: -1.36 }, () => { lit.slab(arch(1.06, 1.24), 0.1, WHITE, { y: -0.1 }, 0.03); lit.slab(arch(0.82, 1.02), 0.14, 0x63c2fa, {}, 0.01); for (const [x, y, r] of [[-0.12, 0.36, 0.13], [0.06, 0.42, 0.17], [0.22, 0.35, 0.11]]) lit.blob(V(x, y, 0.06), [r, r * 0.8, 0.05], () => new Color(0xffffff), { n: 5, m: 9 }); });
+  shelf(lit, { x: 0.68, y: 1.78, z: -1.2 }, 2.7, [flyer(RED), flyer(SKY), parcel(RED, WHITE, 0.44, 0.34), flyer(YELLOW)]); shelf(lit, { x: 0.68, y: 2.56, z: -1.2 }, 2.7, [parcel(SKY, WHITE, 0.5, 0.34), jar(0x9bd8ff), parcel(YELLOW, RED, 0.46, 0.32)]);
   counter(j, { hex: SKY, wood: 0xe6b06a, front: null }); canopy(lit, SKY);
   for (const s of [-1, 1]) { pole(j, 2.5, { x: s * 2.2, y: STEP, z: 0.8 }, 0.09, WHITE); }
-  tower(b, -2.95, 0.35, 2.2, RED); tower(b, 2.55, -1.75, 2.9, RED); lamp(b, { x: 2.56, y: 2.86, z: 0.86 }, RED);
+  tower(b, -2.95, 0.35, 2.2, RED); tower(b, 2.5, -1.85, 2.3, RED); lamp(b, { x: 2.56, y: 2.86, z: 0.86 }, RED);
   b.sign('Luchtkasteel', { y: 4.12, z: 1.12, rx: -0.2 }, 3, 0.7, RED);
   // De gem zit als een broche voor op de ballon.
   const n = 0.86, seat = puff(0, 0.74); b.gem.position.copy(seat).add(V(0, 0.16, 0.12)); b.gem.rotation.x = n;
@@ -45,8 +50,8 @@ export function ballon(b: Bench): Works {
   // Ballast, waar niemand aan mag komen
   for (const [x, hex, size] of [[-1.12, 0xe8cf9c, 0.66], [0, 0xf0dcae, 0.74], [1.14, 0xe8cf9c, 0.62]]) { sack(j, { x, y: -0.95, z: 1.62 }, hex, size); j.tube((t) => V(x, -0.4 + t * 0.75, 1.62 - t * 0.05), () => 0.035, () => new Color(0xf3dfb4), 2, 5); }
   // Ophaalbrug naar de touwbrug
-  for (let i = 0; i < 7; i++) j.block(0.42, 0.12, 1.5, shade(WOOD, [1.05, 0.95, 1.1][i % 3]), { x: 2.62 + i * 0.44, y: -0.06, z: 1.15, rz: 0.01 * (i % 3 - 1) }, 0.03);
-  for (const z of [0.42, 1.88]) { j.block(3.1, 0.12, 0.12, shade(WOOD, 0.84), { x: 3.95, y: -0.16, z }, 0.03); }
+  for (let i = 0; i < 10; i++) j.block(0.42, 0.12, 1.5, shade(WOOD, [1.05, 0.95, 1.1][i % 3]), { x: 2.62 + i * 0.44, y: -0.06, z: 1.15, rz: 0.01 * (i % 3 - 1) }, 0.03);
+  for (const z of [0.42, 1.88]) { j.block(4.4, 0.12, 0.12, shade(WOOD, 0.84), { x: 4.6, y: -0.16, z }, 0.03); }
   b.note('denk om het\nafstapje', { x: 3.75, y: 0.95, z: 0.36, rz: -0.04 }, 1.1, 0.56, YELLOW); pole(j, 1.2, { x: 3.75, z: 0.3 }, 0.055, WHITE);
 
   // Windmolentje opzij: dat geeft de ballon een zetje.
@@ -54,7 +59,7 @@ export function ballon(b: Bench): Works {
   for (let i = 0; i < 3; i++) fan.at({ r: [0, 0, i / 3 * TAU] }, () => fan.sweep([[0.1, 0, 0], [0.45, 0.04, 0.03], [0.86, 0, 0.08]], (t) => 0.1 + 0.16 * Math.sin(t * 2.6), i ? blue : matte(0xffffff), { n: 6, sides: 9, flat: 0.28 }));
   const prop = fan.mesh(); prop.position.set(-3.05, 3.05, 1.1); let angle = 0, last = 0, windy = false; const vent = new Vector3(); let puffed = 0;
   return {
-    parts: [prop], chores: [
+    parts: [prop], deck: true, chores: [
       { x: 1.2, act: 'work', for: 6 }, { x: -1.3, yaw: Math.PI, act: 'work', for: 5 }, { x: -1.6, act: 'idle', for: 4, say: 'uitroep' }, { x: 0.3, act: 'work', hold: 'bezem', for: 6 }, { x: 0.5, act: 'sleep', for: 10 }, { x: 0.5, act: 'idle', for: 3 },
     ],
     run(time, near) {

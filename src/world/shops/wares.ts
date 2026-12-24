@@ -1,4 +1,4 @@
-import { BufferGeometry, CanvasTexture, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedMesh, Object3D, SRGBColorSpace, Vector3 } from 'three';
+import { BufferGeometry, CanvasTexture, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedMesh, Object3D, SRGBColorSpace, Vector3, type Mesh } from 'three';
 import { audio } from '../../core/audio';
 import { clamp } from '../../core/noise';
 import { reducedMotion } from '../../core/settings';
@@ -6,7 +6,7 @@ import { ITEMS, itemInfo, type ItemId } from '../../game/items';
 import { goods } from '../goods';
 import { bounds } from '../goods/toy';
 import { clay } from '../materials';
-import { DISH, PLACES, STEP } from './front';
+import { DISH, packed, PLACES, STEP } from './front';
 
 /** Maat van de waar op de toonbank, en per voorwerp hoe hij staat: draaiing om y, om x, en hoe hoog hij boven zijn schoteltje zweeft. */
 const SIZE = 0.96, STAND: Partial<Record<ItemId, readonly [turn: number, lean: number, lift?: number]>> = { duel: [0.1, -0.2], karamel: [0.35, -0.12], krab: [0.15, -0.1], meeuw: [0.1, -0.15], wolk: [0.1, -0.1, 0.12], wissel: [0, -0.05], raket: [0.1, 0] };
@@ -69,12 +69,18 @@ class Tags {
   }
 }
 
+/** Elk voorwerp wordt één keer samengevoegd: op de toonbank beweegt het als geheel. */
+const STOCK = new Map<ItemId, readonly Mesh[]>();
+const stocked = (id: ItemId) => { let kept = STOCK.get(id); if (!kept) STOCK.set(id, kept = packed(goods(id))); return new Group().add(...kept.map((m) => m.clone())); };
+
 interface Ware { id: ItemId; i: number; model: Group; at: number; /** Ligt er, wordt opgeruimd, of is verkocht. */ state: 'er' | 'terug' | 'weg'; landed: boolean }
 
 /** Wat er deze keer op de toonbank ligt. De waar blijft rechtop staan, ook als de winkel deint. */
 export class Wares {
   readonly group = new Group();
   private readonly tags = new Tags(); private list: Ware[] = []; private time = 0; private since = 0;
+  /** Het voorwerp dat nu de aandacht vraagt, op de hoogte waar een blik heen gaat. */
+  star: Vector3 | null = null;
   constructor(private readonly root: Object3D) {}
   get labels(): InstancedMesh { return this.tags.mesh; }
 
@@ -84,7 +90,7 @@ export class Wares {
   show(stock: readonly ItemId[]) {
     this.empty(); this.since = NaN;
     this.list = stock.map((id, i) => {
-      const inner = goods(id), model = new Group(), [turn, lean, lift = 0] = STAND[id] ?? [0, 0]; inner.rotation.set(lean, turn, 0, 'YXZ'); inner.scale.setScalar(SIZE);
+      const inner = stocked(id), model = new Group(), [turn, lean, lift = 0] = STAND[id] ?? [0, 0]; inner.rotation.set(lean, turn, 0, 'YXZ'); inner.scale.setScalar(SIZE);
       // De waar rust met zijn echte onderkant op het schoteltje, hoe hij ook gedraaid staat.
       inner.position.y = lift - bounds(inner).min.y; model.add(inner); model.visible = false; this.group.add(model); return { id, i, model, at: i * BEAT, state: 'er' as const, landed: false };
     });
@@ -104,14 +110,14 @@ export class Wares {
 
   update(dt: number, time: number) {
     // De klok van deze uitstalling begint pas als hij in beeld is.
-    const calm = reducedMotion(); this.time = time; if (Number.isNaN(this.since)) this.since = time - (calm ? 9 : 0); const now = time - this.since, turn = Math.floor(now / SHOW); let busy = false;
+    const calm = reducedMotion(); this.time = time; if (Number.isNaN(this.since)) this.since = time - (calm ? 9 : 0); const now = time - this.since, turn = Math.floor(now / SHOW); let busy = false; this.star = null;
     for (const w of this.list) {
       if (w.state === 'weg') continue; const t = now - w.at, { model } = w; this.spot(w.i, A);
       if (w.state === 'terug') { const k = clamp(t / 0.26); if (k < 1) busy = true; this.fly(model, 1 - k); model.visible = k < 1; continue; }
-      busy = true; model.visible = t > 0; if (t < FLIGHT) { this.fly(model, clamp(t / FLIGHT)); continue; }
+      busy = true; model.visible = t > 0; if (t < FLIGHT) { this.fly(model, clamp(t / FLIGHT)); if (t > 0) this.star = LOOK.copy(A).setY(A.y - 0.8); continue; }
       if (!w.landed) { w.landed = true; this.tags.put(w.i, ITEMS.indexOf(itemInfo(w.id)), time); if (!calm) audio.play('pop', w.i / 3); }
       // Neerkomen veert na; daarna laat om de beurt één stuk zich even zien.
-      const land = t - FLIGHT, wave = calm ? 0 : Math.exp(-land * 7) * Math.cos(land * 21) * 0.26, h = calm || turn % 4 !== w.i || turn < 1 ? 0 : hop((now % SHOW) / 0.62);
+      const land = t - FLIGHT, wave = calm ? 0 : Math.exp(-land * 7) * Math.cos(land * 21) * 0.26, mine = !calm && turn > 0 && turn % 4 === w.i, h = mine ? hop((now % SHOW) / 0.62) : 0; if (mine && now % SHOW < 1.3) this.star = LOOK.copy(A).setY(A.y - 0.8);
       model.position.copy(A); model.position.y += Math.max(0, h) * 0.2; model.scale.set(1 + wave * 0.5 - h * 0.04, 1 - wave + h * 0.08, 1 + wave * 0.5 - h * 0.04); model.rotation.set(0, h * 0.35, 0);
     }
     if (!busy && this.list.length) this.empty(); this.tags.update(time, dt);
@@ -124,4 +130,4 @@ export class Wares {
 }
 /** Hupje: inzakken, omhoog, neerkomen. Onder nul is door de knieën. */
 const hop = (k: number) => (k >= 1 ? 0 : k < 0.22 ? -Math.sin(k / 0.22 * Math.PI) * 0.5 : k < 0.78 ? Math.sin((k - 0.22) / 0.56 * Math.PI) : -Math.sin((k - 0.78) / 0.22 * Math.PI) * 0.35);
-const A = new Vector3(), B = new Vector3(), T = new Object3D();
+const A = new Vector3(), B = new Vector3(), LOOK = new Vector3(), T = new Object3D();

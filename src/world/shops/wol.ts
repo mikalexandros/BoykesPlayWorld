@@ -6,7 +6,7 @@ import { MAT } from '../materials';
 import { pole, rope, shade, VIOLET, WHITE, WOOD, YELLOW } from '../props';
 import { V } from '../sculpt';
 import { Joiner, rounded, type Fit } from '../stationKit';
-import { ball, canopy, counter, inside, jar, lamp, shelf, STEP, WIDE, type Bench, type Works } from './front';
+import { ball, blocks, canopy, counter, inside, lamp, shelf, STEP, WIDE, type Bench, type Thing, type Works } from './front';
 
 const PINK = 0xff8fc4, FLUFF = 0xfffaf4, LIME = 0xf6f0ff;
 
@@ -15,6 +15,9 @@ function cloud(j: Joiner, { x = 0, y = 0, z = 0 }: Fit, size: number, hex: numbe
   const high = new Color(shade(hex, 1.04)), low = new Color(shade(hex, 0.84)), paint = (t: number) => high.clone().lerp(low, t * t);
   for (const [dx, dy, r] of [[-0.42, -0.02, 0.27], [-0.12, 0.17, 0.36], [0.24, 0.1, 0.31], [0.48, -0.05, 0.22], [0.04, -0.12, 0.3]]) j.blob(V(x + dx * size, y + dy * size, z + (dx * 3 % 1) * 0.06), [r * size, r * size * 0.92, r * size * 0.8], paint, { n: 6, m: 10, sway });
 }
+
+/** Wolkje voor op de plank. */
+const puff = (hex: number): Thing => (j, f) => cloud(j, { ...f, y: 0.25 }, 0.7, hex);
 
 /** Breiwerk in steekjes: paars, met een zigzag en een rij gems. */
 const knit = (g: CanvasRenderingContext2D, w: number, h: number) => {
@@ -28,10 +31,10 @@ export function wol(b: Bench): Works {
   const { j, lit, root, kit } = b;
   // Huisje: wit pleisterwerk met paars hout; op de rand van het dak ligt een dikke laag wol.
   for (const s of [-1, 1]) { j.block(0.3, 3.7, 1.5, LIME, { x: s * 2.36, y: 1.85, z: -0.85 }, 0.09, 1.05); j.block(0.36, 0.5, 1.56, shade(VIOLET, 0.92), { x: s * 2.36, y: 0.25, z: -0.85 }, 0.07); }
-  j.block(5, 3.7, 0.24, LIME, { y: 1.85, z: -1.62 }, 0.08); inside(b, { hex: 0xf7b671 }); j.block(5.1, 0.2, 1.75, shade(VIOLET, 1.05), { y: 3.84, z: -0.82 }, 0.06);
+  j.block(5, 3.7, 0.24, LIME, { y: 1.85, z: -1.62 }, 0.08); inside(b, { hex: 0xf9c7b0, seam: 0xe58fb0, wall: blocks(6, 5, [0xffa9c4, 0xffe09a, 0xffc3a0, 0xfff1d8, 0xd6b2f4, 0xffd0dc, 0xb4e3b8], 0, 0.06) }); j.block(5.1, 0.2, 1.75, shade(VIOLET, 1.05), { y: 3.84, z: -0.82 }, 0.06);
   for (const [x, y, z, r] of [[0.35, 4, -0.5, 0.34], [2.35, 3.98, -0.35, 0.36], [2.6, 4, -0.95, 0.4], [2.05, 4.08, -1.2, 0.42], [1.1, 4.1, -1.25, 0.44], [0.2, 4.05, -1.3, 0.4], [1.7, 4.12, -0.75, 0.46], [0.95, 4.14, -0.72, 0.44]]) j.blob(V(x, y, z), [r * 1.25, r * 0.8, r], (t) => new Color(FLUFF).lerp(new Color(0xd9d0f2), t * t), { n: 6, m: 12, wob: 0.1, seed: x });
-  shelf(lit, { y: 1.78, z: -1.16 }, 4, [ball(VIOLET, 0.19), ball(PINK, 0.17), jar(0xffffff, VIOLET), ball(0x5ec8e0, 0.19), ball(YELLOW, 0.16), jar(PINK), ball(0x7ed957, 0.18)]);
-  shelf(lit, { y: 2.52, z: -1.16 }, 4, [(o, f) => cloud(o, { ...f, y: 0.24 }, 0.6, 0xd8e4ff), ball(PINK, 0.2), (o, f) => cloud(o, { ...f, y: 0.24 }, 0.56, 0xffd9ec), ball(VIOLET, 0.2), (o, f) => cloud(o, { ...f, y: 0.24 }, 0.6, 0xffffff)]);
+  shelf(lit, { y: 1.78, z: -1.16 }, 4, [ball(VIOLET, 0.24), puff(0xffffff), ball(PINK, 0.2), puff(0x9fc4ff), ball(0x7ed957, 0.24)]);
+  shelf(lit, { x: 0.5, y: 2.56, z: -1.16 }, 3, [ball(PINK, 0.2), ball(VIOLET, 0.17), ball(0x5ec8e0, 0.2), ball(YELLOW, 0.18)]);
   counter(j, { hex: VIOLET, wood: 0xe8b679, front: shade(VIOLET, 0.8) }); for (const s of [-1, 1]) b.draw(knit, WIDE / 2 - 0.02, 0.6, { x: s * WIDE / 4, y: 0.32, z: 1.43 });
   canopy(lit, VIOLET); for (const s of [-1, 1]) pole(j, 2.5, { x: s * 2.2, y: STEP, z: 0.8 }, 0.09, WHITE); lamp(b, { x: 2.52, y: 2.86, z: 0.86 }, PINK);
 
