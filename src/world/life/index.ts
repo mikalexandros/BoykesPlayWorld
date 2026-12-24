@@ -39,7 +39,10 @@ export interface ResidentOptions {
   on?: Object3D;
 }
 
-/** Eén bewoner. Verander `act`, `position` of `yaw` vrij; het lijf beweegt vanzelf mee. */
+/**
+ * Eén bewoner. Verander `act`, `position` of `yaw` vrij; het lijf beweegt vanzelf mee.
+ * Zet je `visible` uit, dan duikt een mol onder de grond; geef hem een andere `position`, zet `visible` weer aan, en hij komt daar boven.
+ */
 export interface Resident {
   readonly species: Species;
   act: Act; readonly position: Vector3; yaw: number; visible: boolean; hat: Hat; hold: Hold;
@@ -112,7 +115,7 @@ export class Life {
     for (const { near, far, who } of this.casts) {
       for (const d of who) {
         d.locate(); const w = d.world; d.px = d.tall / Math.max(0.5, Math.hypot(w.x - e[12], w.y - e[13], w.z - e[14])) * lens; d.close = d.px > (low ? 40 : 26);
-        BALL.center.set(w.x, w.y + d.tall * 0.5, w.z); BALL.radius = d.tall * 0.8 + 0.5; const seen = d.visible && d.px > (low ? 12 : 3) && this.frustum.intersectsSphere(BALL) && onStage(d.on);
+        BALL.center.set(w.x, w.y + d.tall * 0.5, w.z); BALL.radius = d.tall * 0.8 + 0.5; const seen = d.there && d.px > (low ? 12 : 3) && this.frustum.intersectsSphere(BALL) && onStage(d.on);
         if (seen && !d.seen) d.enter(stage); else if (!seen && d.seen) d.leave();
       }
       row = this.pack(near, this.wares!.near, who, true, row); row = this.pack(far, this.wares!.far, who, false, row);
