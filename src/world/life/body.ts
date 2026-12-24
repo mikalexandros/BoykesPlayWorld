@@ -142,7 +142,7 @@ export class Body {
     this.skin(BONE.mouth, tongue, 2, 10, disc, { open: 1, from: BEHIND, morph: 4 });
   }
 
-  /** Los model uit `part()` of `Sculpt`, bijvoorbeeld een huisje op een rug. */
+  /** Los model uit `part()` of `Sculpt`, bijvoorbeeld een huisje op een rug. Een `glow` onder nul brandt alleen in de schemer, zoals een raam. */
   model(bone: number, g: BufferGeometry, glow = 0) {
     const { position, normal, color } = g.attributes, read = (a: typeof position) => Array.from({ length: a.count }, (_, i) => new Vector3(a.getX(i), a.getY(i), a.getZ(i))), c = new Color(), own: Hold = [bone, bone, 1];
     const pos = read(position);

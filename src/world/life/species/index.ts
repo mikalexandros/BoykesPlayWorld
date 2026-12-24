@@ -5,7 +5,10 @@ import { krab } from './krab';
 import { mol } from './mol';
 import { pinguin } from './pinguin';
 import { schaap } from './schaap';
+import { slak } from './slak';
+import { toekan } from './toekan';
 import { vonk } from './vonk';
+import { zaadje } from './zaadje';
 import { zeehond } from './zeehond';
 
 /**
@@ -39,5 +42,5 @@ import { zeehond } from './zeehond';
  */
 export const KINDS: Partial<Record<Species, Kind>> = {
   kokko, krab, pinguin,
-  zeehond, schaap, mol, vonk,
+  zeehond, zaadje, slak, schaap, mol, vonk, toekan,
 };
