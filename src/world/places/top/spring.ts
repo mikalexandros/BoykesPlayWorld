@@ -5,7 +5,7 @@ import { gloss, MAT } from '../../materials';
 import { CREAM, DARK, RED, stool, WHITE, WOOD, YELLOW } from '../../props';
 import { V } from '../../sculpt';
 import { disc, Joiner, rounded } from '../../stationKit';
-import { bench, during, ease, raise } from './bench';
+import { bench, Cycle, during, ease, raise } from './bench';
 import { cloth } from './theater';
 
 /** Warm water: een heldere rand, trage lichtvlekken, en strepen waar het over de rand valt. */
@@ -50,12 +50,10 @@ export function buildSpring(kit: Kit) {
   spill(water, [V(-0.62, 2.84, -1.2), V(-0.7, 2.99, -0.78), V(-0.74, 2.7, -0.56), V(-0.78, 0.76, -0.4)], 0.36);
   spill(water, [V(0.85, 1.69, 0.3), V(0.62, 1.84, 0.56), V(0.42, 1.55, 0.68), V(0.2, 0.76, 0.72)], 0.32);
 
-  // Bord met drie sliertjes stoom, krukje met handdoeken, en een stenen lantaarn
-  j.turned([[0.15, -0.3], [0.13, 1.1], [0, 1.12]], WOOD, { x: 0.75, z: 1.35 }, 10); j.slab(rounded(1.24, 1.06, 0.34), 0.14, WOOD, { x: 0.75, y: 1.5, z: 1.4, rx: -0.08 }, 0.05); j.slab(rounded(1.04, 0.86, 0.26), 0.2, CREAM, { x: 0.75, y: 1.5, z: 1.4, rx: -0.08 }, 0.03);
+  // Bord met drie sliertjes stoom, dat 's avonds zelf de lantaarn is, en een krukje met handdoeken
+  j.turned([[0.15, -0.3], [0.13, 1.1], [0, 1.12]], WOOD, { x: 0.75, z: 1.35 }, 10); j.slab(rounded(1.24, 1.06, 0.34), 0.14, WOOD, { x: 0.75, y: 1.5, z: 1.4, rx: -0.08 }, 0.05); lit.slab(rounded(1.04, 0.86, 0.26), 0.2, CREAM, { x: 0.75, y: 1.5, z: 1.4, rx: -0.08 }, 0.03);
   for (const x of [-0.26, 0, 0.26]) j.tube((t) => V(0.75 + x + 0.055 * Math.sin(t * 6.3), 1.24 + t * (x ? 0.44 : 0.54), 1.53 - t * 0.045), (t) => 0.055 * Math.sin(Math.PI * (0.12 + 0.76 * t)) + 0.012, () => new Color(RED), 10, 7);
   stool(j, { x: -0.55, y: -0.18, z: 1.45 }, WOOD); [WHITE, RED, WHITE].forEach((hex, i) => j.block(0.46 - i * 0.03, 0.12, 0.34, hex, { x: -0.55 + (i - 1) * 0.02, y: 0.35 + i * 0.115, z: 1.45, ry: i * 0.16 - 0.1 }, 0.05));
-  j.at({ x: 3, y: 0.18, z: 0.85 }, () => { j.turned([[0.36, -0.4], [0.34, 0.1], [0.2, 0.2], [0.18, 0.5], [0.36, 0.6], [0.36, 0.7], [0, 0.71]], [0x8a7bb0, 0x9d8bb8, 0x9d8bb8, 0xb3a3cc], {}, 14); for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) j.block(0.09, 0.5, 0.09, 0x9d8bb8, { x: x * 0.25, y: 0.94, z: z * 0.25 }, 0.02); j.turned([[0.54, 1.16], [0.56, 1.24], [0.32, 1.44], [0.1, 1.54], [0, 1.66]], [0x8a7bb0, 0x9d8bb8, 0xb3a3cc], {}, 14); });
-  lit.block(0.46, 0.46, 0.46, 0xffd884, { x: 3, y: 1.12, z: 0.85 }, 0.05);
 
   // Bamboe: twee palen met een as, en een vaste goot die het vult
   const knots = (path: (t: number) => Vector3, r: number, n: number, to: Joiner) => to.tube(path, (t) => r * (1 + 0.2 * Math.max(0, 1 - Math.abs((t * n) % 1 - 0.5) * 14)), (t) => new Color(BAMBOO).multiplyScalar(0.9 + 0.14 * ((t * n | 0) % 2)), n * 7, 10), axle = V(3.05, 3.05, -0.55);
@@ -71,19 +69,18 @@ export function buildSpring(kit: Kit) {
 
   const { life, puffs } = kit, dozer = life.add('kokko', { at: at(1.62, mid.y - 0.3, -0.12), yaw: 0.1, act: 'sleep', look: 0, scale: 0.95 }), guests = [life.add('pinguin', { at: at(-2.35, low.y - 0.5, 0.2), yaw: 0.45, act: 'sit', look: 0 }), life.add('zeehond', { at: at(-0.62, low.y - 0.34, 0.42), yaw: -0.15, act: 'sit', look: 1, scale: 0.92 })];
   life.add('vonk', { at: at(-0.2, top.y + 0.1, -0.86), yaw: 0.15, act: 'sit', look: 0, scale: 0.8 });
-  const crown = at(1.62, mid.y + 0.75, -0.12), steam = [at(-0.6, 3.1, -1.3), at(-1.9, 1, 0.1), at(1.4, 1.95, -0.4)]; let was = 0, puff = 0;
+  const crown = at(1.62, mid.y + 0.75, -0.12), steam = [at(-0.6, 3.1, -1.3), at(-1.9, 1, 0.1), at(1.4, 1.95, -0.4)], clock = new Cycle(ROUND); let puff = 0;
   p.animate((dt, time) => {
-    const t = time % ROUND, calm = reducedMotion(), hit = TIP + 0.42;
+    const t = clock.tick(time), calm = reducedMotion(), hit = TIP + 0.42;
     // Vullen gaat in hapjes, kantelen in één keer, en terug met een tik en twee stuiters
     const fill = Math.floor(during(t, 0, TIP) * 7) + ease(during((t * 7 / TIP) % 1, 0, 0.3)), tip = ease(during(t, TIP, TIP + 0.26)), back = during(t, TIP + 1.05, TIP + 1.4), knock = t > TIP + 1.4 ? Math.exp(-(t - TIP - 1.4) * 5) * Math.abs(Math.sin((t - TIP - 1.4) * 9)) * 0.16 : 0;
     pipe.rotation.z = -0.36 + Math.min(7, fill) * 0.026 + (tip - back * back) * 0.86 - (back ? 0.182 * back : 0) + knock;
     const fall = during(t, TIP + 0.16, hit); blob.visible = fall > 0 && fall < 1; blob.position.copy(crown).add(V(0, 0.9 * (1 - fall * fall), 0)); blob.scale.set(1, 0.8 + fall * 0.7, 1);
-    if (was < hit && t >= hit) { puffs.burst(crown, { count: 8, size: 0.16, speed: 2, up: 1.6, ring: 0.2, life: 0.5, color: 0xbdf5ee }); dozer.act = 'idle'; dozer.emote('uitroep', 1.2); if (!calm) dozer.hop(0.3); }
-    if (was < hit + 0.7 && t >= hit + 0.7) for (const g of guests) g.emote('lach', 1.6);
-    if (t < 0.6 && was > t) dozer.act = 'sleep'; else if (was < hit + 1.8 && t >= hit + 1.8) dozer.act = 'sit';
+    if (clock.at(hit)) { puffs.burst(crown, { count: 8, size: 0.16, speed: 2, up: 1.6, ring: 0.2, life: 0.5, color: 0xbdf5ee }); dozer.act = 'idle'; dozer.emote('uitroep', 1.2); if (!calm) dozer.hop(0.3); }
+    if (clock.at(hit + 0.7)) for (const g of guests) g.emote('lach', 1.6);
+    if (clock.at(0.3)) dozer.act = 'sleep'; if (clock.at(hit + 1.8)) dozer.act = 'sit';
     for (const g of guests) g.watch = t > TIP - 1.6 && t < hit + 1.6 ? crown : null;
     duck.position.copy(o).add(V(-1.68 + Math.cos(time * 0.13) * 0.36, low.y - 0.06 + Math.sin(time * 1.7) * 0.02, 0.62 + Math.sin(time * 0.21) * 0.16)); duck.rotation.set(Math.sin(time * 1.3) * 0.06, time * 0.13 + 1.2, Math.sin(time * 1.7) * 0.06);
     if ((puff -= dt) < 0) { puff = 1.1 + Math.random() * 0.9; const n = Math.random() < 0.6 ? 0 : 1 + Math.floor(Math.random() * 2); puffs.burst(steam[n], { count: n ? 2 : 3, size: 0.32, speed: 0.12, up: 0.6, life: 2.2, ring: 0.2, drag: 0.3 }); }
-    was = t;
   });
 }

@@ -13,7 +13,7 @@ const ROW = [[-1.5, YELLOW], [-0.86, RED], [-0.22, WHITE], [0.42, ORANGE]] as co
 /** Eén ronde: vier keer raak, de grote weigert, met een aanloop valt alles uit, en pas als de mol het opgeeft springt alles aan. */
 const ROUND = 14, FIRST = 1.3, NEXT = 1.05, DUD = 5.6, OUT = 7.3, GIVES_UP = 8.4, DAWN = 10.6, HOME = 12.4;
 const knock = (i: number) => FIRST + i * NEXT;
-const STEPS = [[0, ROW[0][0] - 0.5], ...ROW.flatMap(([x], i) => [[knock(i) - 0.4, x], [knock(i) + 0.15, x]] as const), [DUD - 0.4, BIG], [DUD + 0.2, BIG], [DUD + 0.7, 0.5], [OUT - 0.6, 0.35], [OUT - 0.2, BIG - 0.1], [OUT + 0.35, BIG - 0.1], [GIVES_UP + 0.1, -0.1], [HOME, -0.1], [ROUND, ROW[0][0] - 0.5]] as const;
+const STEPS = [[0, ROW[0][0] - 0.5], ...ROW.flatMap(([x], i) => [[knock(i) - 0.4, x], [knock(i) + 0.15, x]] as const), [DUD - 0.4, BIG], [DUD + 0.2, BIG], [DUD + 0.75, -0.25], [OUT - 0.65, -0.4], [OUT - 0.2, BIG - 0.1], [OUT + 0.35, BIG - 0.1], [GIVES_UP + 0.1, -0.1], [HOME, -0.1], [ROUND, ROW[0][0] - 0.5]] as const;
 
 /** Lampion aan een kort touwtje; de oorsprong is waar hij hangt. */
 function paper() {
@@ -64,7 +64,7 @@ export function buildLanterns(kit: Kit) {
 
     mol.position.x = o.x + x; mol.yaw = t > DUD + 0.6 && t < OUT ? 0.9 : t < GIVES_UP ? 0.15 : t < HOME ? -0.1 : -0.3; mol.watch = t > DUD + 0.2 && t < OUT ? eye.set(BIG, BEAM - 0.4, 1).add(o) : null; mol.act = t > GIVES_UP && t < DAWN ? 'sit' : t >= DAWN && t < HOME ? 'cheer' : 'idle';
     for (let i = 0; i < 4; i++) if (clock.at(knock(i) - 0.24)) mol.hop(0.3);
-    if (clock.at(DUD - 0.24)) mol.hop(0.24); if (clock.at(DUD + 0.45)) mol.emote('vraag', 0.8); if (clock.at(OUT - 0.29)) mol.hop(0.46); if (clock.at(OUT + 0.12)) mol.emote('uitroep', 0.8); if (clock.at(GIVES_UP + 0.15)) mol.emote('druppel', 1.7);
+    if (clock.at(DUD - 0.24)) mol.hop(0.24); if (clock.at(DUD + 0.55)) mol.emote('vraag', 0.75); if (clock.at(OUT - 0.29)) mol.hop(0.46); if (clock.at(OUT + 0.12)) mol.emote('uitroep', 0.8); if (clock.at(GIVES_UP + 0.15)) mol.emote('druppel', 1.7);
     if (clock.at(DAWN)) { mol.hop(0.5); mol.emote('ster', 1.5); puffs.burst(at.set(BIG, BEAM - 1.2, 0.9).add(o), { count: 6, size: 0.17, speed: 2.4, up: 1.6, ring: 0.5, life: 0.5, color: 0xffe28a }); }
     if (clock.at(DAWN + 0.35)) { seed.emote('lach', 1.4); kid.emote('hart', 1.4); } kid.act = t > DAWN + 0.2 && t < HOME ? 'clap' : 'idle';
     for (const w of [kid, seed]) w.watch = t > 0.8 && t < HOME ? mol.position : null;
