@@ -31,6 +31,10 @@ const NEWS: Record<Happening, readonly [weight: number, seconds: number]> = { pa
 const PARTY: readonly Gesture[] = ['juich', 'juich', 'klap', 'wip'], WILD = [0.05, 0.7] as const;
 /** Wat iemand nog doet als er minder beweging gewenst is: niets waarbij hij van de grond komt. */
 const EASY: readonly Gesture[] = ['zwaai', 'knik'];
+/** Hoelang een graver over wegduiken en bovenkomen doet. */
+const DIVE = 0.85, RISE = 1.05;
+/** Waar het licht van een lantaarn vandaan komt, gerekend vanaf de hand. */
+const FLAME = [0, 0.2, 0.3] as const;
 
 /** Een voet staat vast op de grond en zet pas een stap als het lijf te ver weg is. Zo schuift er nooit een. */
 class Foot {
@@ -366,7 +370,5 @@ export class Dweller implements Resident {
     on.updateWorldMatrix(true, false); this.world.applyMatrix4(on.matrixWorld); const e = on.matrixWorld.elements; this.turned = Math.atan2(e[8], e[10]);
   }
 }
-const SPOT = { x: 0, z: 0 }, KEEP = newPose(), BLINK = 0.15, DIVE = 0.85, RISE = 1.05;
-/** Waar het licht van een lantaarn vandaan komt, gerekend vanaf de hand. */
-const FLAME = [0, 0.2, 0.3] as const;
+const SPOT = { x: 0, z: 0 }, KEEP = newPose(), BLINK = 0.15;
 const MOMENT: Moment = { t: 0, beat: 0, seed: 0, troop: 0, stride: 0, going: 0, act: 'idle', perch: false, air: 0, fall: 0, hold: 'geen', carry: null, low: 0, deep: 0, upright: false };

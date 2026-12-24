@@ -51,8 +51,8 @@ const BEHIND = new Vector3(0, 0, -1);
  */
 export class Body {
   private lumps: Lump[] = [];
-  /** `fine` = 1 voor dichtbij; kleiner boetseert hetzelfde model met minder punten, voor in de verte. */
-  constructor(private readonly fine = 1) {}
+  /** `fine` = 1 voor dichtbij; kleiner boetseert hetzelfde model met minder punten, voor in de verte. Laat daar gerust weg wat dan kleiner is dan een pixel. */
+  constructor(readonly fine = 1) {}
   private less(n: number, least: number) { return Math.max(Math.min(n, least), Math.round(n * this.fine)); }
 
   /** Huid van `n` ringen met `points` punten; `at` krijgt de plek in de lengte (0-1) en de hoek rondom. */
@@ -166,7 +166,7 @@ export class Body {
         const k = Math.min(a.weld, best.weld), f = best.dist!;
         g.set(f(q.copy(p).setX(p.x + e)), f(q.copy(p).setY(p.y + e)), f(q.copy(p).setZ(p.z + e))).subScalar(f(p)).normalize();
         nor[i].lerp(g, close / 2).normalize(); pos[i].addScaledVector(nor[i], k * close * close / 4);
-        const [mine] = hold[i], [theirs] = best.hold(p);
+        const mine = boss(hold[i]), theirs = boss(best.hold(p));
         if (mine !== theirs) hold[i] = [mine, theirs, at > 0 ? 1 - close / 2 : close / 2];
       });
       return { ...a, pos, nor, hold, deep };
@@ -189,6 +189,8 @@ export class Body {
   }
 }
 
+/** Het bot dat het zwaarst telt: daaraan groeit een buur vast. */
+const boss = ([a, b, weight]: Hold) => (weight < 0.5 ? b : a);
 const middle = (pos: readonly Vector3[]) => pos.reduce((s, p) => s.addScaledVector(p, 1 / pos.length), new Vector3());
 /** Zachte normalen, gewogen naar oppervlak. */
 function normals(pos: Vector3[], tri: number[]): Vector3[] {
