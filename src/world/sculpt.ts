@@ -40,8 +40,8 @@ export class Sculpt {
 
   triangle(a: number, b: number, c: number) { this.idx.push(a, b, c); }
 
-  /** Verbind twee rijen van `m` punten. */
-  private rows(a: number, b: number, m: number, closed = false) {
+  /** Verbindt twee rijen van `m` punten; gesloten rijen sluiten rondom. */
+  strip(a: number, b: number, m: number, closed = false) {
     for (let j = 0; j < (closed ? m : m - 1); j++) { const k = (j + 1) % m; this.idx.push(a + j, b + j, a + k, a + k, b + j, b + k); }
   }
 
@@ -63,7 +63,7 @@ export class Sculpt {
         const v = this.vertex(p.clone().addScaledVector(q, r), q.clone().addScaledVector(d, -slope).normalize(), c, s);
         if (!j) first = v;
       }
-      if (last >= 0) this.rows(last, first, m, true);
+      if (last >= 0) this.strip(last, first, m, true);
       last = first;
     }
   }
@@ -90,7 +90,7 @@ export class Sculpt {
         const v = this.vertex(p, nrm, paint(1 - f / Math.PI, p), o.sway ?? 0);
         if (!j) first = v;
       }
-      if (last >= 0) this.rows(last, first, m, true);
+      if (last >= 0) this.strip(last, first, m, true);
       last = first;
     }
   }
@@ -112,7 +112,7 @@ export class Sculpt {
         const v = this.vertex(q, nn, k.vein && Math.abs(x) < 0.06 ? k.vein : k.flat || x ? c : c.clone().multiplyScalar(1.08), s);
         if (first < 0) first = v;
       }
-      if (last >= 0) this.rows(last, first, cols.length);
+      if (last >= 0) this.strip(last, first, cols.length);
       last = first;
     }
   }
@@ -137,7 +137,7 @@ export class Sculpt {
         const v = this.vertex(p, out.multiplyScalar(dh / len).addScaledVector(y, -dr / len).normalize(), paint(i / (n - 1), p), sway);
         if (!j) first = v;
       }
-      if (last >= 0) this.rows(last, first, m, true);
+      if (last >= 0) this.strip(last, first, m, true);
       last = first;
     }
   }
