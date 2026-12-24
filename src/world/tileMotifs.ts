@@ -1,4 +1,8 @@
 import { CanvasTexture } from 'three';
+import type { Region } from '../game/board';
+
+/** Eén kleur per gebied, als de lijnen op een metrokaart: buren verschillen altijd in koel en warm. Het beeldmerk erbij heet net als het gebied. */
+export const LINE: Record<Region, number> = { strand: 0x1c9bf0, jungle: 0xff8a1f, kloof: 0x17b8b0, grot: 0xd050d8, eilanden: 0x2b62e0, top: 0xf2527f };
 
 /**
  * Beeldmerken van het bord, dik en vlak als de pictogrammen op een stationsbord. Getekend in tegelmaten: x = oost, y = zuid,
@@ -40,7 +44,7 @@ export const fork = (angles: readonly number[]): Draw => (g) => {
   for (const a of angles) arrow(g, mid + (a - mid) * k, 0, 0.9, 0.26);
 };
 
-export const MOTIFS: Record<'strand' | 'jungle' | 'kloof' | 'grot' | 'eilanden' | 'top' | 'gem' | 'shop' | 'boost3' | 'slip3' | 'slip4' | 'start' | 'finish' | 'mini', Draw> = {
+export const MOTIFS: Record<Region | 'gem' | 'shop' | 'boost3' | 'slip3' | 'slip4' | 'start' | 'finish' | 'mini', Draw> = {
   strand(g) { disc(g, 0, 0, 0.37); around(g, 8, () => solid(g, [[-0.11, -0.55], [0.11, -0.55], [0, -0.78]], 0.11)); },
   // Gatenblad, schuin zoals het van de stengel valt
   jungle(g) {
@@ -78,11 +82,8 @@ export const MOTIFS: Record<'strand' | 'jungle' | 'kloof' | 'grot' | 'eilanden' 
     for (const a of [-1.15, -0.58, 0, 0.58, 1.15]) { g.save(); g.translate(0, -0.3); g.rotate(a); g.beginPath(); g.ellipse(0, -0.3, 0.12, 0.3, 0, 0, TAU); g.fillStyle = WHITE; g.fill(); g.restore(); }
     cut(g, () => disc(g, 0, 0.2, 0.62)); disc(g, 0, 0.2, 0.54); cut(g, () => { disc(g, -0.19, 0.1, 0.09); disc(g, 0.19, 0.1, 0.09); disc(g, 0, 0.36, 0.12); });
   },
-  // Gamepad van voren
-  mini(g) {
-    solid(g, [[-0.44, -0.3], [0.44, -0.3], [0.7, 0.4], [0.52, 0.42], [0.26, 0.14], [-0.26, 0.14], [-0.52, 0.42], [-0.7, 0.4]], 0.26);
-    cut(g, () => { stripe(g, [[-0.5, -0.1], [-0.2, -0.1]], 0.12); stripe(g, [[-0.35, -0.25], [-0.35, 0.05]], 0.12); for (const [x, y] of [[0.35, -0.25], [0.35, 0.05], [0.2, -0.1], [0.5, -0.1]]) disc(g, x, y, 0.08); });
-  },
+  // Ster, want de gamepad zelf hangt er al boven
+  mini(g) { solid(g, Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU, r = i % 2 ? 0.36 : 0.7; return [Math.sin(a) * r, 0.05 - Math.cos(a) * r] as const; }), 0.2); },
 };
 
 /** Legt beeldmerken op één vel. `offset` is de plek van een merk, geteld in vakjes. */
