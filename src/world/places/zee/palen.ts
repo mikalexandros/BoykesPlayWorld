@@ -16,6 +16,6 @@ export function piles(w: Works, foam: Foam, still: Bone) {
       w.turned([[r * 1.12, -2.4], [r, h - 0.62], [r, h - 0.6], [r * 1.04, h - 0.6], [r * 1.04, h - 0.42], [r, h - 0.42], [r, h - 0.4], [r, h - 0.05], [r * 0.86, h], [0, h]], [shade(PILE, 0.72), PILE, PILE, RED, RED, RED, WHITE, WHITE, WHITE], { x: Math.sin(a) * 0.27, z: Math.cos(a) * 0.27, rx: -Math.cos(a) * 0.05, rz: Math.sin(a) * 0.05 }, 12);
     }
     for (const y of [0.42, 0.58]) w.tube((t) => { const a = t * TAU, k = 0.56 + 0.05 * Math.cos(a * 3); return V(Math.sin(a) * k, high * y - 0.12, Math.cos(a) * k); }, () => 0.075, () => rope, 18, 6);
-    const rim = foam.rim(1.3, 1.3); rim.x = x; rim.z = z;
+    const rim = foam.rim(1.3, 1.3); rim.x = x; rim.z = z; rim.wide = 0.07;
   });
 }

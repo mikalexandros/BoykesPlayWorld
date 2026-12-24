@@ -40,7 +40,7 @@ function wing(w: Works, bones: Rig['wings'], x: number, y: number, z: number, s:
 const GULL: Kind = {
   leg: 0.24, speed: 7.5, beat: 15, glide: 1, peck: false,
   build(w) {
-    const r = rig(), WHITE = 0xf3f6fb, GREY = 0x9fb0c9, FEET = 0xff8a1f; r.head.position.set(0, 0.16, 0.2); r.legs.position.set(0, -0.12, -0.02);
+    const r = rig(), WHITE = 0xe9eef6, GREY = 0x9fb0c9, FEET = 0xff8a1f; r.head.position.set(0, 0.16, 0.2); r.legs.position.set(0, -0.12, -0.02);
     w.on(r.body).blob(V(0, 0, 0), [0.235, 0.22, 0.35], flat(WHITE), { n: 9, m: 14 }); w.slab([[-0.09, 0], [0.09, 0], [0.13, 0.26], [-0.13, 0.26]], 0.07, WHITE, { y: 0.03, z: -0.26, rx: -Math.PI / 2 - 0.12 }, 0.025);
     w.on(r.head).blob(V(0, 0.1, 0.03), [0.17, 0.18, 0.17], flat(WHITE), { n: 8, m: 12 }); w.tube((t) => V(0, 0.07 - t * t * 0.035, 0.16 + t * 0.2), (t) => 0.062 * (1 - t * 0.62), flat(0xffa726), 4, 8);
     for (const s of [-1, 1]) { w.blob(V(s * 0.128, 0.13, 0.115), [0.034, 0.044, 0.034], flat(INK), { n: 5, m: 8 }); w.block(0.1, 0.032, 0.05, GREY, { x: s * 0.122, y: 0.18, z: 0.112, rz: s * 0.42, ry: s * 0.7 }, 0.012); }
