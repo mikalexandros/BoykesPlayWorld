@@ -9,7 +9,7 @@ import { Joiner, spot, type Fit } from '../stationKit';
 /** Steen, oude verf, en wat er in al die jaren op zijn hoofd terechtkwam. */
 interface Look { stone: number; paint: number; crown: 'mos' | 'krans' | 'hoed' | 'bloesem' }
 const LOOKS: readonly Look[] = [{ stone: 0xd9c8a6, paint: ORANGE, crown: 'mos' }, { stone: 0xcdc3b4, paint: 0xe0489a, crown: 'krans' }, { stone: 0xd9c8a6, paint: TEAL, crown: 'hoed' }, { stone: 0xb7a8d2, paint: RED, crown: 'bloesem' }];
-const INK = 0x2a2450, MOSS = 0x6fbf3f, WIDE = [1.0, 1.09, 1.1, 1.05, 0.99, 0.96, 0.95, 0.9, 0.74], EYE = { x: 0.43, y: 1.5, z: 0.76 };
+const INK = 0x2a2450, MOSS = 0x6fbf3f, WIDE = [1.0, 1.09, 1.1, 1.05, 0.99, 0.96, 0.95, 0.9, 0.74], EYE = { x: 0.44, y: 1.5, z: 0.69 };
 /** Hoogte van zijn platte kruin, waar iemand op kan slapen. */
 export const CROWN = 2.62;
 
@@ -32,7 +32,7 @@ export function guardian(j: Joiner, lit: Joiner, f: Fit, k: number): Matrix4[] {
       j.block(0.28, 0.86, 0.56, shade(stone, 0.94), { x: s * 1.08, y: 1.42, z: 0.02, rz: s * 0.05 }, 0.09); j.turned([[0.05, -0.05], [0.09, 0], [0.05, 0.05]], YELLOW, { x: s * 1.22, y: 1.02, z: 0.1 }, 8);
       for (const y of [1.1, 0.93]) j.block(0.3, 0.1, 0.08, paint, { x: s * 0.64, y, z: 0.87, rz: -s * 0.14, ry: s * 0.12 }, 0.03);
       lampion(j, lit, { x: s * 1.24, y: 1.0, z: 0.1 }, YELLOW, 0.95, s > 0);
-      lit.blob(V(s * EYE.x, EYE.y, EYE.z), 0.22, tint(0xffe27a), { n: 7, m: 10 }); lit.blob(V(s * EYE.x * 0.94, EYE.y + 0.01, EYE.z + 0.2), [0.085, 0.1, 0.04], tint(INK), { n: 5, m: 8 });
+      lit.blob(V(s * EYE.x, EYE.y, EYE.z), [0.28, 0.21, 0.21], tint(0xffe27a), { n: 7, m: 12 }); lit.blob(V(s * EYE.x * 0.94, EYE.y + 0.01, EYE.z + 0.19), [0.08, 0.11, 0.04], tint(INK), { n: 5, m: 8 });
     }
     // Mos kruipt vanaf de voet omhoog
     for (const [x, y, z, r] of [[-1.0, 0.3, 0.62, 0.34], [-0.62, 0.2, 0.98, 0.26], [1.06, 0.24, 0.5, 0.3], [0.94, 0.3, -0.6, 0.4]]) j.blob(V(x, y, z), [r, r * 0.6, r * 0.8], tint(MOSS), { n: 5, m: 9, wob: 0.12, seed: x });
@@ -57,7 +57,7 @@ const CROWNS: Record<Look['crown'], (j: Joiner) => void> = {
   },
   // Afgewaaide bloesem, en een das die iemand voor hem heeft gebreid
   bloesem(j) {
-    j.blob(V(-0.1, CROWN - 0.05, 0), [0.94, 0.2, 0.8], tint(0xffb3cf), { n: 6, m: 18, wob: 0.12 }); for (const [x, z, r] of [[0.76, 0.5, 0.26], [-0.7, 0.62, 0.22]]) j.blob(V(x, CROWN - 0.16, z), [r, r * 0.9, r * 0.7], tint(0xffc9dc), { n: 5, m: 9 });
+    j.blob(V(0, CROWN - 0.02, 0), [1.06, 0.2, 0.96], tint(0xffb3cf), { n: 6, m: 18, wob: 0.1 }); for (const [x, z, r, hex] of [[0.66, 0.72, 0.27, 0xffc9dc], [-0.28, 0.9, 0.24, 0xffb3cf], [-0.86, 0.5, 0.28, 0xffc9dc], [0.2, 0.92, 0.17, 0xffa3c4]]) j.blob(V(x, CROWN - 0.14, z), [r, r, r * 0.6], tint(hex), { n: 5, m: 9 });
     const at = (a: number) => V(Math.sin(a), 0, Math.cos(a)).multiplyScalar(worn(a) * 1.13); for (let i = 0; i < 24; i++) { const p = at(i / 24 * TAU), q = at((i + 1) / 24 * TAU), m = p.clone().lerp(q, 0.5); j.block(p.distanceTo(q) + 0.05, 0.3, 0.24, i % 4 < 2 ? RED : WHITE, { x: m.x, y: 0.54, z: m.z, ry: -Math.atan2(q.z - p.z, q.x - p.x) }, 0.07); }
     for (let i = 0; i < 4; i++) j.block(0.34, 0.2, 0.16, i % 2 ? WHITE : RED, { x: 0.52 + i * 0.03, y: 0.4 - i * 0.18, z: 1.12, rz: 0.12 }, 0.05);
   },
@@ -65,9 +65,9 @@ const CROWNS: Record<Look['crown'], (j: Joiner) => void> = {
 
 /** De oogleden van alle wachters. Komt er iemand langs, dan gaat het oog aan die kant open, en daarna slaapt hij gewoon verder. */
 export function eyelids(kit: Kit, eyes: readonly Matrix4[]) {
-  const s = new Joiner(), lid = LOOKS.map(({ stone }) => new Color(shade(stone, 0.96)));
-  s.tube((t) => V(0, 0, 0.27 * Math.cos((1 - t) * 1.75)), (t) => 0.27 * Math.sin((1 - t) * 1.75) + 1e-3, tint(0xffffff), 8, 14);
-  s.tube((t) => { const a = (t - 0.5) * 2.1; return V(Math.sin(a) * 0.275, -0.1 - Math.cos(a) * 0.06, Math.cos(a) * 0.262); }, () => 0.028, tint(INK), 10, 5);
+  const s = new Joiner(), lid = LOOKS.map(({ stone }) => new Color(shade(stone, 0.9)));
+  // Halve bol die voorover hangt: zijn top zit onder de wenkbrauw, zijn rand met wimpers onder het oog
+  s.at({ rx: 0.62 }, () => { s.blob(V(0, 0, 0), [0.33, 0.24, 0.24], tint(0xffffff), { n: 6, m: 18, to: 0.5 }); s.tube((t) => { const a = (t - 0.5) * 2.7; return V(Math.sin(a) * 0.335, 0, Math.cos(a) * 0.245); }, () => 0.032, tint(INK), 12, 6); });
   const mesh = new InstancedMesh(s.build(), MAT.solid, eyes.length), at = eyes.map((m) => new Vector3().setFromMatrixPosition(m)), open = eyes.map(() => 0), speed = eyes.map(() => 0), turn = new Matrix4();
   eyes.forEach((m, i) => { mesh.setMatrixAt(i, m); mesh.setColorAt(i, lid[i >> 1]); }); mesh.instanceMatrix.setUsage(DynamicDrawUsage); mesh.receiveShadow = true; mesh.computeBoundingSphere(); kit.scene.add(mesh);
   kit.animate((dt) => {
