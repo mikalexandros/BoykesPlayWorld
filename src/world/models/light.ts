@@ -1,4 +1,4 @@
-import { AdditiveBlending, CircleGeometry, Color, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, NormalBlending, PlaneGeometry, ShaderMaterial, type BufferGeometry, type Scene } from 'three';
+import { AdditiveBlending, CircleGeometry, Color, DoubleSide, Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, NormalBlending, PlaneGeometry, ShaderMaterial, type BufferGeometry, type Scene, type Vector3 } from 'three';
 import { GLSL_NOISE, shared } from '../materials';
 
 const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
@@ -104,4 +104,71 @@ export function craterGlow(R: number): Mesh {
         vec3 c=mix(vec3(1.,.50,.50),vec3(1.,.86,.55),smoothstep(.3,.65,s+.25*(1.-r))); gl_FragColor=vec4(c*1.05,1.); ${OUT} }`,
   }));
   return m;
+}
+
+/** Vormen aan de hemel: een bloem van stralen, een palmboom, en een kokosnoot met drie ogen. */
+export type Sky = 'bloem' | 'palm' | 'kokosnoot';
+const SHAPES: readonly Sky[] = ['bloem', 'palm', 'kokosnoot'], SHOTS = 12, STARS = 176, RISE = 0.95, STAY = 2.6;
+
+/** Elke ster krijgt voor elke vorm een richting of plek, en een getal: het stuk van zijn straal (heel) en zijn kleur (achter de komma). */
+function stars() {
+  const flower: number[] = [], palm: number[] = [], nut: number[] = [], corner: number[] = [], idx: number[] = [], put = (to: number[], v: readonly number[]) => { for (let k = 0; k < 4; k++) to.push(...v); };
+  const ball = (i: number, n: number) => { const y = 1 - (i + 0.5) / n * 2, r = Math.sqrt(1 - y * y), a = i * 2.39996; return [Math.cos(a) * r, y, Math.sin(a) * r]; };
+  const body = [[0.84, 26], [0.6, 19], [0.36, 12], [0.12, 4]].flatMap(([r, n]) => Array.from({ length: n }, (_, i) => [Math.cos(i / n * Math.PI * 2) * r, Math.sin(i / n * Math.PI * 2) * r * 0.96 - 0.25]));
+  for (let i = 0; i < STARS; i++) {
+    const c = i * 4; for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) corner.push(x, y, i); idx.push(c, c + 1, c + 2, c, c + 2, c + 3);
+    if (i < 126) put(flower, [...ball(Math.floor(i / 3), 42), i % 3]); else put(flower, [...ball(Math.floor((i - 126) / 2), 25).map((v) => v * 0.52), i % 2 + 0.5]);
+    const f = Math.floor(i / 16), a = f / 9 * Math.PI * 2 + 0.3, e = 0.5 + (f % 3) * 0.2; put(palm, f < 9 ? [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e), i % 16] : [0, 0, (i - 144) / 31, -1]);
+    if (i < 61) put(nut, [...body[i], 3.1, 0]); else if (i < 64) put(nut, [[-0.3, 0, 2.5, 0.25], [0.3, 0, 2.5, 0.25], [0, -0.42, 3, 0.25]][i - 61]);
+    else if (i < 164) { const l = Math.floor((i - 64) / 20), q = ((i - 64) % 20) / 19, b = (l - 2) * 0.66, w = (i % 2 ? 1 : -1) * Math.sin(q * Math.PI) * 0.09; put(nut, [Math.sin(b) * q + Math.cos(b) * w, 0.55 + Math.cos(b) * q * 0.85 - q * q * Math.abs(b) * 0.5 - Math.sin(b) * w, 2.1 - q, 0.5]); } else put(nut, [0, 0, 0, 0]);
+  }
+  const g = new InstancedBufferGeometry(); g.setIndex(idx); g.setAttribute('position', new Float32BufferAttribute(corner, 3));
+  for (const [name, list] of [['flower', flower], ['palm', palm], ['nut', nut]] as const) g.setAttribute(name, new Float32BufferAttribute(list, 4));
+  return g;
+}
+
+/** Vuurwerk van dikke, platte strepen: elke pijl klimt, knalt open, blijft even hangen en krimpt weg. Alle pijlen samen zijn één tekenopdracht. */
+export class Fireworks extends Mesh<InstancedBufferGeometry, ShaderMaterial> {
+  private next = 0; private last = -99;
+  private readonly data = Object.fromEntries((['iFrom', 'iAt', 'iLook', 'iMain', 'iSide'] as const).map((k) => [k, new InstancedBufferAttribute(new Float32Array(SHOTS * 4).fill(-99), 4)])) as Record<'iFrom' | 'iAt' | 'iLook' | 'iMain' | 'iSide', InstancedBufferAttribute>;
+  constructor() {
+    super(stars(), new ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: { uTime: shared.uTime },
+      vertexShader: /* glsl */ `
+        attribute vec4 flower, palm, nut, iFrom, iAt, iLook, iMain, iSide; varying vec2 vQ; varying vec3 vC; varying float vL, vCore; uniform float uTime;
+        float ease(float t){ t = clamp(t, 0., 1.); return 1.-(1.-t)*(1.-t)*(1.-t); }
+        void main(){
+          float i = position.z, age = uTime - iAt.w, t = age - ${RISE}, r = 0., kind = iLook.x, R = iLook.y; vec3 a = iAt.xyz, b = a; vC = iMain.rgb; vCore = kind > 1.5 && nut.w < .3 ? 0. : .3;
+          // Een straal groeit van binnen naar buiten en dooft daarna ook van binnen naar buiten uit
+          float late = .3*fract(i*.618), head = ease(t*1.5), tail = smoothstep(.25, ${(STAY - 0.5).toFixed(1)}, t + late*.6), fade = 1.-smoothstep(${(STAY - 0.75).toFixed(2)}, ${STAY.toFixed(2)}, t + late);
+          if (age > 0. && t < 0.) { // Klimt steeds langzamer, met een staart van zeven stippen
+            float q = (age - i*.045)/${RISE}, p = max((age - (i+1.)*.045)/${RISE}, 0.); if (i < 7. && q > 0.) { a = mix(iFrom.xyz, iAt.xyz, 1.-(1.-q)*(1.-q)); b = mix(iFrom.xyz, iAt.xyz, 1.-(1.-p)*(1.-p)); r = .46 - .055*i; vC = mix(vec3(1.,.93,.62), vec3(1.,.45,.1), i/6.); }
+          } else if (t >= 0. && t < ${STAY.toFixed(1)}) {
+            if (kind < .5) { float n = fract(flower.w) > .2 ? 2. : 3., k = floor(flower.w), q = head*mix(1., tail, k/n), p = head*mix(1., tail, (k+1.)/n);
+              vec3 fall = vec3(0., .05*R*t*t, 0.); a += flower.xyz*R*q - fall*q; b += flower.xyz*R*p - fall*p; r = (.062 - .015*k)*R*fade; if (n < 2.5) vC = iSide.rgb; }
+            else if (kind < 1.5) {
+              if (palm.w < 0.) { float q = palm.z; a += vec3(.24*q*q, -1.7*q, 0.)*R; b = a + vec3(.02, -.075, 0.)*R; r = (.055 + .035*q)*R*fade; vC = iSide.rgb; }
+              else { float k = palm.w/16., q = head*mix(1., tail, k), p = head*mix(1., tail, k + 1./16.), sag = .12 + .5*min(t, 1.7); a += palm.xyz*R*1.25*q - vec3(0., sag*R*q*q, 0.); b += palm.xyz*R*1.25*p - vec3(0., sag*R*p*p, 0.); r = .1*R*(.35 + .65*sin(3.1416*min(1., .16 + .8*(1.-k))))*fade; } }
+            else { float g = ease(t*2.4)*(1. + .2*sin(min(1., t*1.5)*3.1416)); vec3 x = vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), y = vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
+              a += (x*nut.x + y*nut.y)*R*g - vec3(0., .025*R*t*t, 0.); b = a; r = .056*R*nut.z*fade*min(1., t*8.); vC = nut.w < .1 ? iMain.rgb*mix(.8, 1.15, smoothstep(-1., .6, nut.y - nut.x*.4)) : nut.w < .3 ? vec3(.13,.03,.06) : iSide.rgb; }
+          }
+          if (r <= 0.) { gl_Position = vec4(2., 2., 2., 1.); return; }
+          vec3 p = (viewMatrix*vec4(a,1.)).xyz, q = (viewMatrix*vec4(b,1.)).xyz; vec2 d = p.xy-q.xy; float l = length(d); d = l > 1e-3 ? d/l : vec2(1.,0.); vL = l*.5/r; vQ = vec2(position.x*(vL+1.), position.y);
+          vec3 v = (p+q)*.5; v.xy += (d*vQ.x + vec2(-d.y,d.x)*vQ.y)*r; gl_Position = projectionMatrix*vec4(v,1.); }`,
+      fragmentShader: /* glsl */ `varying vec2 vQ; varying vec3 vC; varying float vL, vCore;
+        void main(){ float d = length(vec2(max(abs(vQ.x)-vL,0.), vQ.y)), w = fwidth(d); if (d > 1.) discard; gl_FragColor = vec4(vC*1.12 + vCore*(1.-smoothstep(.34-w,.34+w,d)), 1.-smoothstep(1.-w*1.5,1.,d)); ${OUT} }`,
+    }));
+    for (const [k, a] of Object.entries(this.data)) this.geometry.setAttribute(k, a);
+    this.geometry.instanceCount = SHOTS; this.frustumCulled = false; this.renderOrder = 4; this.visible = false;
+  }
+  /** Schiet een pijl af die `RISE` seconden later op `to` openbreekt. */
+  launch(from: Vector3, to: Vector3, shape: Sky, size: number, main: number, side: number) {
+    const i = this.next++ % SHOTS, { iFrom, iAt, iLook, iMain, iSide } = this.data, now = shared.uTime.value;
+    iFrom.setXYZW(i, from.x, from.y, from.z, 0); iAt.setXYZW(i, to.x, to.y, to.z, now); iLook.setXYZW(i, SHAPES.indexOf(shape), size, 0, 0);
+    for (const [a, hex] of [[iMain, main], [iSide, side]] as const) { const c = new Color(hex); a.setXYZW(i, c.r, c.g, c.b, 1); }
+    for (const a of Object.values(this.data)) a.needsUpdate = true;
+    this.last = now; this.visible = true;
+  }
+  /** Alleen zolang er iets in de lucht is, wordt er getekend. */
+  update() { if (this.visible && shared.uTime.value - this.last > RISE + STAY) this.visible = false; }
 }
