@@ -20,7 +20,7 @@ const dome = (k: number, d: number) => -SAG * k * k + 0.03 * k * k * Math.cos(d 
  */
 export const zaadje: Kind = {
   tall: 1.04,
-  looks: [[0xd6ee79, 0x2fa04c, 0xb4e86e, 0xffd02b], [0xf0ea8c, 0xf09a2b, 0xffdc7a, 0x1789e6], [0xaee8bb, 0x12908a, 0x9aeed0, 0xef4a3c], [0xe9ea90, 0xc4495c, 0xffbba6, 0x2fb457]],
+  looks: [[0xc9f06c, 0x2fa04c, 0xb4e86e, 0xffd02b], [0xf7f07a, 0xf09a2b, 0xffdc7a, 0x1789e6], [0xaee8bb, 0x12908a, 0x9aeed0, 0xef4a3c], [0xdff07a, 0xc4495c, 0xffbba6, 0x2fb457]],
   eye: { on: head, at: FACE, r: 0.3, yaw: 0.4, pitch: 0.08, w: 0.06, h: 0.092, roam: 0.6 },
   mouth: { on: head, at: FACE, r: 0.317, pitch: -0.27, w: 0.07, roam: 0.45 },
   arm: { at: [0.26, 0.46, 0.04], hang: 0.72, hand: [0.45, 0.27, 0.08] },
