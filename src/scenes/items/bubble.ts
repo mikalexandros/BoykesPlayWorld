@@ -55,8 +55,8 @@ export const bel: Act = async (s, { player }) => {
   await s.tween(0.2, (t) => { bubble.position.lerpVectors(big, bubble.heart(s.p), t); bubble.scale.setScalar(lerp(0.95, SIZE, back(t))); }, inOut);
   bubble.wrap(); s.poof(wand, 0.2);
   // Gewichtloos: even zweven in zijn eigen bel.
-  await a.leap(tl, { height: 0.9, crouch: 0.08, air: 0.95 * s.pace });
+  await a.leap(tl, { height: 0.9, crouch: 0.08, air: 0.8 * s.pace });
   bubble.poke(0.8); a.mood = 'cheer';
-  await s.wait(0.3);
+  await s.wait(0.22);
   a.mood = 'idle';
 };

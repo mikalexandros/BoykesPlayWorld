@@ -1,12 +1,18 @@
 import { Vector3 } from 'three';
 import { audio } from '../../core/audio';
-import { lerp } from '../../core/noise';
-import { inOut, type Act } from './stage';
+import { hill, rush, type Act } from './stage';
 
-/** Toverslinger: de held gooit hem op de naaf van het rad. Daarna doet het rad precies wat hij zegt. */
-export const slinger: Act = async (s, { player, target }) => {
-  const { engine, name, wheel } = s.cast, crank = await s.pull(player, 'slinger', 1.6, `${name(player)} slingert het rad zelf: ${target ?? ''}`), from = crank.position.clone(), to = new Vector3();
-  audio.play('whoosh', 1);
-  await s.tween(0.42, (t) => { wheel.getWorldPosition(to); s.arc(crank.position, from, to, 1.4, inOut(t)); crank.quaternion.slerp(engine.camera.quaternion, t); crank.scale.setScalar(lerp(1.6, 1.2, t)); });
-  audio.play('land'); s.hit(crank.position, 0.6, 2); crank.removeFromParent();
+/** Waar het rad de slinger oppakt, gezien vanaf zijn naaf: linksonder, vlak voor de lens. */
+const HANDOVER = new Vector3(-0.9, -0.7, 2.6);
+
+/** Toverslinger: opwinden, en met een grote zwaai langs de camera naar het rad. Daar klikt hij op de naaf, en de volgende worp is voor hem. */
+export const slinger: Act = async (s, { player }) => {
+  const { cast: { actors, engine: { camera }, name, tl, wheel }, p } = s, a = actors[player], crank = await s.pull(player, 'slinger', 2, `${name(player)} zet de Toverslinger op het rad`), from = crank.position.clone();
+  const arm = crank.getObjectByName('arm')!; audio.play('roll', 0.3); a.mood = 'ready';
+  await s.tween(0.34, (t) => { arm.rotation.z = -t * t * 12.57; crank.rotation.z = Math.sin(t * 40) * 0.06 * t; crank.position.y = from.y - 0.25 * hill(t); });
+  audio.play('whoosh', 1); void a.leap(tl, { height: 0.8, crouch: 0.03, air: 0.36, spin: s.calm ? 0 : 1, yaw: 0 });
+  const flight = s.tween(0.36, (t) => { crank.position.lerpVectors(from, wheel.localToWorld(p.copy(HANDOVER)), rush(t) * 0.6 + t * 0.4); crank.position.y += hill(t) * 0.7; crank.quaternion.slerp(camera.quaternion, t); crank.scale.setScalar(2 - 0.9 * t); });
+  await s.wait(0.24);
+  await Promise.all([flight.then(() => crank.removeFromParent()), wheel.crank(tl)]);
+  a.mood = 'idle';
 };

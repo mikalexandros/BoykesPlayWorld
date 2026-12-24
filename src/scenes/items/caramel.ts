@@ -32,7 +32,7 @@ class Strings extends InstancedMesh {
   }
   pull(body: Vector3) {
     this.from.forEach((from, i) => {
-      const [x, y, z] = Strings.ON[i], long = this.d.copy(this.to.set(body.x + x, body.y + y, body.z + z)).sub(from).length(), thick = 0.13 / Math.sqrt(0.6 + long);
+      const [x, y, z] = Strings.ON[i], long = this.d.copy(this.to.set(body.x + x, body.y + y, body.z + z)).sub(from).length(), thick = 0.24 / Math.sqrt(0.6 + long);
       this.setMatrixAt(i, this.m.compose(from, this.q.setFromUnitVectors(UP, this.d.divideScalar(long || 1)), this.k.set(thick, long, thick)));
     });
     this.instanceMatrix.needsUpdate = true;
@@ -62,8 +62,9 @@ export const karamel: Act = async (s, { player }) => {
 /** Vast: rennen, rekken, en dan trekt de karamel hem terug. */
 export async function stuck(s: Stage, { player, by, tile, gems, blocked }: Event<'stuck'>) {
   const { cast: { actors, name, hud, pay, world } } = s, a = actors[player], home = a.position.clone(), trap = s.traps.get(tile)!, dir = new Vector3(Math.sin(a.rotation.y), 0, Math.cos(a.rotation.y));
-  s.traps.delete(tile); void s.shoot(0.35, player, [a]);
+  s.traps.delete(tile);
   if (blocked) {
+    void s.shoot(0.35, player, [a]);
     // De bel landt in de karamel, schudt zich los en knapt; de plas spat weg.
     const bubble = s.bubbles[player]; hud.say(`De zeepbel redt ${name(player)} van de karamel`, '#7db8ff', 1800); audio.play('splash'); bubble.poke(2);
     await s.wait(0.4);
@@ -74,12 +75,14 @@ export async function stuck(s: Stage, { player, by, tile, gems, blocked }: Event
   hud.say(by === player ? `${name(player)} plakt vast in de eigen karamel` : gems ? `${name(player)} plakt vast! ${gemCount(gems)} voor ${name(by)}.` : `${name(player)} plakt vast!`, '#ffb070', 2600);
   const strings = new Strings(home); s.cast.group.add(strings); strings.pull(home);
   audio.play('splash'); s.drops.splash(home, { count: 8, color: AMBER, size: 0.15, speed: 3, up: 4, ring: 0.5 });
-  const body = a.position, go = (far: number) => { body.copy(home).addScaledVector(dir, far); strings.pull(body); };
+  // Het beeld blijft op de plas staan, zodat je ziet hoe ver hij komt en hoe hard hij terugkomt. Zijn gezicht wijst zo veel mogelijk naar ons.
+  const body = a.position, REACH = 2.5, turn = Math.atan2(dir.x, dir.z); void s.shoot(0.35, player, [{ position: home }, { position: home.clone().addScaledVector(dir, REACH) }]); void a.face(Math.sign(turn) * Math.min(Math.abs(turn), 1.1), 0.25);
+  const go = (far: number) => { body.copy(home).addScaledVector(dir, far); strings.pull(body); };
   a.gait = 'run'; audio.play('slip');
-  await s.tween(0.42, (t) => go(1.75 * out(t)));
-  await s.tween(0.26, (t) => go(1.75 + 0.16 * t + Math.sin(t * 40) * 0.05));
+  await s.tween(0.46, (t) => go((REACH - 0.15) * out(t)));
+  await s.tween(0.3, (t) => go(REACH - 0.15 * (1 - t) + Math.sin(t * 40) * 0.05));
   a.gait = 'none'; a.mood = 'slip'; audio.play('bonk');
-  await s.tween(0.15, (t) => go(1.9 - 2.35 * rush(t)));
+  await s.tween(0.15, (t) => go(REACH - (REACH + 0.45) * rush(t)));
   s.hit(s.p.copy(home).addScaledVector(dir, -0.7).setY(home.y + 1), 1, 2); a.bump(6);
   if (gems) { pay(player, -gems); void s.gems(gems, s.p.copy(home).setY(home.y + 1.6), actors[by]).then(() => pay(by, gems)); }
   await s.tween(0.28, (t) => go(-0.45 * (1 - back(t))));

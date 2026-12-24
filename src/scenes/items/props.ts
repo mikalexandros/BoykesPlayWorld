@@ -37,7 +37,7 @@ export function flag(color: string): Mesh {
 
 /** Karamelsliert van lengte 1 langs +y: dik aan de uiteinden, dun in het midden. Schalen in de lengte rekt hem uit. */
 export const strand = once(() => new Toy().skin(9, 12, (u, v, to) => {
-  const r = 0.3 + 0.7 * Math.abs(v * 2 - 1) ** 1.7; to.set(Math.cos(u * TAU) * r, v, Math.sin(u * TAU) * r);
+  const r = 0.48 + 0.52 * Math.abs(v * 2 - 1) ** 1.7; to.set(Math.cos(u * TAU) * r, v, Math.sin(u * TAU) * r);
 }, AMBER, -1).mesh().geometry);
 
 /** Stripknal voor één klap: een grillige ster van drie lagen, met de punt naar de camera. */

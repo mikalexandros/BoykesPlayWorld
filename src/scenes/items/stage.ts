@@ -141,7 +141,7 @@ export class Stage {
       m.position.set(x - 0.35 * (1 - k), lerp(y + 1.3, top, up), z - 0.75 * (1 - k)); m.scale.setScalar(Math.max(1e-3, size * back(Math.min(1, k * 1.5)))); m.rotation.y = (1 - out(k)) * -5;
     });
     audio.play('catch', 3);
-    if (this.first) await this.wait(0.18);
+    if (this.first) await this.wait(0.14);
     return m;
   }
 

@@ -21,7 +21,7 @@ export const wissel: Act = async (s, { player, target, blocked }) => {
   const mill = await s.pull(player, 'wissel', 1.6, `${name(player)} ruilt van plek met ${name(target!)}`), wheel = mill.getObjectByName('wiel')!, high = mill.position.clone();
   // Blazen: het molentje draait steeds harder, tot de wind eruit slaat.
   me.mood = 'think'; audio.play('whoosh', 0);
-  await s.tween(0.4, (t) => { wheel.rotation.z = -t * t * t * 40; mill.position.set(high.x, high.y - 0.35 * out(t), high.z + 0.5 * out(t)); mill.rotation.z = Math.sin(t * 50) * 0.05 * t; mill.scale.setScalar(1.6 * (1 + 0.12 * t)); });
+  await s.tween(0.34, (t) => { wheel.rotation.z = -t * t * t * 40; mill.position.set(high.x, high.y - 0.35 * out(t), high.z + 0.5 * out(t)); mill.rotation.z = Math.sin(t * 50) * 0.05 * t; mill.scale.setScalar(1.6 * (1 + 0.12 * t)); });
   const mine = gust(s, me); audio.play('boost'); me.mood = 'slip';
   void s.tween(0.3, (t) => { mill.scale.setScalar(Math.max(1e-3, 1.8 * (1 - rush(t)))); wheel.rotation.z -= 0.6; }).then(() => mill.removeFromParent());
   if (blocked) {
@@ -42,7 +42,7 @@ export const wissel: Act = async (s, { player, target, blocked }) => {
     const theirs = gust(s, you), endA = seat(player), endB = seat(target!), clear = both ? 3.6 : 5;
     /** Waar ze elkaar in de lucht tegenkomen: halverwege, of boven het verste vakje als halverwege te ver weg is. */
     const meet = both ? a.clone().lerp(b, 0.5) : b.clone(); meet.y = Math.max(a.y, b.y, s.above(meet.clone()).y) + clear;
-    const whip = both ? 0.45 : 0.62, tour = s.calm ? 0.3 : 0.62, land = 0.42, turns = s.calm ? 0.5 : 1.5, q0 = Math.atan2(0, -side), pm = me.position, pt = you.position, start = new Vector3(), enter = new Vector3();
+    const whip = both ? 0.42 : 0.56, tour = s.calm ? 0.3 : 0.58, land = 0.38, turns = s.calm ? 0.5 : 1.5, q0 = Math.atan2(0, -side), pm = me.position, pt = you.position, start = new Vector3(), enter = new Vector3();
     const orbit = (to: Vector3, k: number, half: number) => { const q = q0 + half + k * turns * Math.PI * 2; return to.set(meet.x + Math.cos(q) * 1.75, meet.y + Math.sin(q * 0.5) * 0.25, meet.z + Math.sin(q) * 1.2); };
     if (!both) void s.wait(0.2).then(() => s.shoot(0.5, target!, [{ position: b, tall: clear + 2.6 }], 11));
     you.mood = 'scared'; you.bump(3); you.emote('uitroep', 0.7);
@@ -61,6 +61,6 @@ export const wissel: Act = async (s, { player, target, blocked }) => {
     mine.end(); theirs.end(); audio.play('land');
     for (const o of [me, you]) { o.rotation.y = 0; o.bump(6); void s.tween(0.36, (t) => { o.jump = t < 1 ? 1 + t : null; }); s.puffs.burst(o.position, { count: 6, size: 0.32, speed: 3.8 }); }
     me.mood = you.mood = 'slip';
-    await s.wait(0.55); me.mood = you.mood = 'idle';
+    await s.wait(0.45); me.mood = you.mood = 'idle';
   };
 };

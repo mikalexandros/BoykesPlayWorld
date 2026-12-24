@@ -17,7 +17,7 @@ export type ItemEvent = Extract<GameEvent, { type: 'used' | 'chased' | 'robbed' 
 
 const ACTS: Record<ItemId, Act> = { slinger, raket, bel, duel, karamel, krab, wolk, meeuw, wissel };
 /** Zoveel vlotter speelt een voorwerp dat deze race al eens te zien was. */
-const AGAIN = 0.72;
+const AGAIN = 0.7;
 
 /** De regisseur van de voorwerpen: kiest bij elk event het filmpje, en bewaart wat blijft hangen: zeepbellen, donderwolken en karamel op het pad. */
 export class ItemShow {

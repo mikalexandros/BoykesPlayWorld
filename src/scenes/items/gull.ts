@@ -24,11 +24,11 @@ export const meeuw: Act = async (s, { player, target, blocked }) => {
   /** De rugzak, waar de meeuw hangt terwijl hij eraan trekt, en waar hij vandaan duikt. */
   const bag = q.clone().add(new Vector3(side * 0.6, 1.35, 0)), grip = bag.clone().add(new Vector3(side * 0.95, 0.75, 0.35)), from = p.clone(), top = grip.clone().add(new Vector3(side * 5.5, 5, -1.5)), face = -side * 1.15;
   if (both) { top.lerp(from, 0.5).setY(Math.max(from.y, grip.y) + 3); await fly(from, top, 0.6, 0.4); }
-  else { void fly(from, from.clone().add(new Vector3(-side * 9, 3.5, 0)), 1, 0.36, rush); await s.wait(0.16); void s.shoot(0.5, target!, [you, { position: grip, tall: 1.6 }]); await s.wait(0.2); }
+  else { void fly(from, from.clone().add(new Vector3(-side * 9, 3.5, 0)), 1, 0.36, rush); await s.wait(0.12); void s.shoot(0.45, target!, [you, { position: grip, tall: 1.6 }]); await s.wait(0.14); }
   wide = 0.35; audio.play('slip');
   if (blocked) {
     const bubble = s.bubbles[target!];
-    await fly(top, q.clone().add(new Vector3(side * 1.75, 2.3, 0.3)), -1, 0.34, rush);
+    await fly(top, q.clone().add(new Vector3(side * 1.75, 2.3, 0.3)), -1, 0.3, rush);
     hud.say(`De zeepbel redt ${name(target!)}!`, '#7db8ff', 1800); audio.play('bonk'); bubble.poke(1.8);
     await s.tween(0.12, (t) => squash(t, 0.25));
     // Een snavel vol sop: proesten, hoofd schudden, en beledigd vertrekken.
@@ -40,34 +40,34 @@ export const meeuw: Act = async (s, { player, target, blocked }) => {
     stop(); gull.removeFromParent(); you.mood = 'idle';
     return;
   }
-  await fly(top, grip, -1.2, 0.36, rush);
+  await fly(top, grip, -1.2, 0.32, rush);
 
   return async (e) => {
     if (e.type !== 'robbed') return;
     // Beet! Trekken, trekken... en dan schiet het los.
     audio.play('punch', 1); you.mood = 'scared'; you.bump(4); you.emote('uitroep', 0.7); flap = 44; wide = 0.7;
     const beet = p.clone();
-    await s.tween(0.36, (t) => { const k = out(t), jerk = Math.sin(t * 38) * 0.12; p.set(beet.x + side * (0.35 * k + jerk), beet.y + 0.35 * k + jerk, beet.z); gull.rotation.set(-0.35, face, side * jerk); you.rotation.z = -side * (0.16 * k + jerk * 0.4); });
+    await s.tween(0.34, (t) => { const k = out(t), jerk = Math.sin(t * 38) * 0.12; p.set(beet.x + side * (0.35 * k + jerk), beet.y + 0.35 * k + jerk, beet.z); gull.rotation.set(-0.35, face, side * jerk); you.rotation.z = -side * (0.16 * k + jerk * 0.4); });
     you.rotation.z = 0; s.hit(bag, 1.2, 4); audio.play('pop', 2); pay(target!, -e.gems, null, e.item);
     hud.say(e.item ? `Gepikt! De ${itemInfo(e.item).name} van ${name(target!)}` : e.gems ? `Gepikt! ${gemCount(e.gems)} van ${name(target!)}` : `Bij ${name(target!)} valt niets te halen`, '#7db8ff', 2200);
     if (e.item) loot = s.prop(e.item, 1.15); else if (e.gems) sack.scale.setScalar(1.7);
     void you.leap(tl, { height: 0.7, crouch: 0.02, air: 0.4, spin: s.calm ? 0 : side, yaw: 0 }).then(() => { you.mood = 'sad'; });
     const loose = p.clone(), laugh = loose.clone().add(new Vector3(side * 0.7, 1.5, 0.2)); flap = 26;
-    await s.tween(0.4, (t) => { p.lerpVectors(loose, laugh, back(Math.min(1, t * 1.6))); gull.rotation.set(-0.15, lerp(face, 0.1, out(t)), Math.sin(t * 38) * 0.16); });
+    await s.tween(0.36, (t) => { p.lerpVectors(loose, laugh, back(Math.min(1, t * 1.6))); gull.rotation.set(-0.15, lerp(face, 0.1, out(t)), Math.sin(t * 38) * 0.16); });
     audio.play('chirp', 9); me.mood = 'ready';
     const goal = me.position.clone().add(new Vector3(-side * 1.2, 3.1, 0.3));
     if (both) await fly(laugh, goal, 1.2, 0.5);
     else {
-      await fly(laugh, laugh.clone().add(new Vector3(side * 9, 4, -1)), 0, 0.22, rush); you.mood = 'idle';
-      void s.shoot(0.45, player, [me, { position: goal, tall: 1 }]); await s.wait(0.16); await fly(goal.clone().add(new Vector3(-side * 8, 4, 0)), goal, -0.8, 0.34, out);
+      await fly(laugh, laugh.clone().add(new Vector3(side * 9, 4, -1)), 0, 0.2, rush); you.mood = 'idle';
+      void s.shoot(0.42, player, [me, { position: goal, tall: 1 }]); await s.wait(0.1); await fly(goal.clone().add(new Vector3(-side * 8, 4, 0)), goal, -0.8, 0.32, out);
     }
     // Alsjeblieft, baas.
     const gift = loot as Object3D | null, drop = p.clone().setY(p.y - 1.25), into = me.position.clone().add(new Vector3(-0.1, 1.5, -0.35)), sky = goal.clone().add(new Vector3(-side * 7, 6, -2)); loot = null;
     void s.tween(0.7, (t) => { p.lerpVectors(goal, sky, rush(t)); gull.rotation.set(-0.4, -side * 1.2, 0); }).then(() => { stop(); gull.removeFromParent(); });
-    if (gift) { await s.tween(0.34, (t) => { s.arc(gift.position, drop, into, 0.7, t); gift.rotation.y = t * 8; gift.scale.setScalar(1.15 * (1 - 0.65 * rush(t))); }); gift.removeFromParent(); }
+    if (gift) { await s.tween(0.3, (t) => { s.arc(gift.position, drop, into, 0.7, t); gift.rotation.y = t * 8; gift.scale.setScalar(1.15 * (1 - 0.65 * rush(t))); }); gift.removeFromParent(); }
     else if (e.gems) { sack.scale.setScalar(1); await s.gems(Math.min(e.gems, 5), drop, me, 0.8); }
     pay(player, e.gems, e.item); you.mood = 'idle';
     if (e.item || e.gems) { audio.play('gold'); me.bump(4); me.mood = 'cheer'; } else me.mood = 'think';
-    await s.wait(0.36); me.mood = 'idle';
+    await s.wait(0.3); me.mood = 'idle';
   };
 };

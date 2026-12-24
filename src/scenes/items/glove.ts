@@ -12,7 +12,7 @@ export const duel: Act = async (s, { player, target }) => {
   // De vinger gaat het rijtje af en blijft bij één speler hangen.
   me.mood = 'ready'; audio.play('roll', 0.3);
   const aim = yaw(me.position, q) - Math.PI / 2;
-  if (s.first) await s.tween(0.36, (t) => { glove.rotation.y = Math.sin(t * 9) * 0.9 * (1 - t); });
+  if (s.first) await s.tween(0.3, (t) => { glove.rotation.y = Math.sin(t * 9) * 0.9 * (1 - t); });
   await s.tween(0.16, (t) => { glove.rotation.y = aim * out(t) * (both ? 1 : 0.6); p.x = high.x + side * 0.5 * out(t); glove.rotation.z = side * 0.2 * out(t); });
   audio.play('whoosh', 1);
   /** Voor zijn voeten, aan de kant van de uitdager. */
@@ -21,8 +21,8 @@ export const duel: Act = async (s, { player, target }) => {
   const fling = (a: Vector3, b: Vector3, height: number, seconds: number) => s.tween(seconds, (t) => { s.arc(p, a, b, height, t); glove.rotation.set(-t * 6.2832 * (s.calm ? 0 : 2) - 1.35 * seg(t, 0.6, 1), 0, 0); });
   if (both) await fling(from, spot, 3, 0.42);
   else {
-    const off = from.clone().add(new Vector3(-side * 9, 3, 0)); void s.tween(0.3, (t) => { p.lerpVectors(from, off, rush(t)); }); await s.wait(0.18);
-    void s.shoot(0.5, target!, [you, { position: spot, tall: 1.5 }]); await s.wait(0.24); await fling(spot.clone().add(new Vector3(side * 8, 5, -1)), spot, 1, 0.36);
+    const off = from.clone().add(new Vector3(-side * 9, 3, 0)); void s.tween(0.26, (t) => { p.lerpVectors(from, off, rush(t)); }); await s.wait(0.16);
+    void s.shoot(0.45, target!, [you, { position: spot, tall: 1.5 }]); await s.wait(0.2); await fling(spot.clone().add(new Vector3(side * 8, 5, -1)), spot, 1, 0.34);
   }
   // Pats, plat op de grond. Dan veert hij overeind en wijst.
   audio.play('bonk'); audio.play('punch', 1); s.hit(s.p.copy(spot).setY(spot.y + 0.2), 1.1, 3); s.puffs.burst(s.p.setY(q.y), { count: 8, size: 0.42, speed: 4.4 }); you.bump(5); you.mood = 'scared'; you.emote('uitroep', 0.8);
@@ -31,6 +31,6 @@ export const duel: Act = async (s, { player, target }) => {
   const point = yaw(p, q) - Math.PI / 2;
   await s.tween(0.3, (t) => { const k = back(t); glove.rotation.set(-1.4 * (1 - k), point * k, 0.25 * k); p.y = q.y + 0.4 + 0.95 * k; });
   you.mood = 'ready'; audio.play('turn');
-  await s.tween(0.42, (t) => { const poke = hill((t * 2) % 1); p.x = spot.x - side * 0.22 * poke; glove.rotation.z = 0.25 + 0.12 * poke; });
+  await s.tween(0.36, (t) => { const poke = hill((t * 2) % 1); p.x = spot.x - side * 0.22 * poke; glove.rotation.z = 0.25 + 0.12 * poke; });
   const at = p.clone(); await s.tween(0.16, (t) => { glove.scale.setScalar(SIZE * (1 - 0.7 * inOut(t))); p.y = at.y + 0.3 * t; }); s.poof(glove);
 };

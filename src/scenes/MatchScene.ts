@@ -424,13 +424,13 @@ export class MatchScene {
     this.counting = null;
     if (!open) { this.hud.say(full ? `${this.name(player)}, je tas zit vol!` : `${this.name(player)} krijgt ${gemCount(GIFT)} cadeau!`, '#ffc94d', 1800); await this.items.wave(player, shop, full ? 0 : GIFT); return; }
     if (this.overview && this.link.owns(player) && this.link.human(player)) this.toggleMap();
-    this.shop = shop; this.sold = false; shop.show(stock); this.hud.say(shop.def.name, '#ffc94d', 1600); audio.play('chest');
+    this.shop = shop; this.sold = false; this.glow = 0; shop.show(stock); this.hud.say(shop.def.name, '#ffc94d', 1600); audio.play('chest');
     await this.items.arrive(player, shop);
   }
   private async exitShop(player: number) {
     const shop = this.shop!; this.shop = null; this.guests.add(player);
     if (!this.sold && this.link.human(player)) this.hud.say('Kijken is gratis. Tot de volgende!', '#ffc94d', 1600);
-    await this.items.leave(player, shop); shop.clear();
+    await this.items.leave(player, shop);
   }
 
   /** Landingsrimpel in de kleur van het gebied. */
@@ -700,14 +700,14 @@ export class MatchScene {
     });
     this.goals.forEach((at, i) => { if (at && !this.overview) this.auras.put(GOAL + i, SHAPE.aura, this.tmp.copy(at).setY(at.y + 0.1), this.spin(time * 0.5), 3 + Math.sin(time * 9) * 0.25, 0.9); else this.auras.hide(GOAL + i); });
     // Zachte krans onder wie aan de beurt is
-    this.glow = lerp(this.glow, this.intro || this.overview || this.shot || this.match.state.phase === 'over' ? 0 : 1, 1 - Math.exp(-dt * 5));
+    this.glow = lerp(this.glow, this.intro || this.overview || this.shot || this.shop || this.match.state.phase === 'over' ? 0 : 1, 1 - Math.exp(-dt * 5));
     const me = this.actors[this.active].position;
     if (this.glow > 0.02) this.auras.put(ACTIVE, SHAPE.aura, this.tmp.set(me.x, this.ground + 0.09, me.z), this.spin(time * 0.3), 2.3 + Math.sin(time * 2.4) * 0.08, this.glow * 0.9); else this.auras.hide(ACTIVE);
 
     this.surroundings(dt); const p = me;
 
     if (this.counting !== null && !this.overview && !this.choosing) {
-      const v = this.tmp.copy(p).setY(p.y + 2.5).project(this.engine.camera);
+      const v = this.tmp.copy(p).setY(p.y + (this.actors[this.active].mood === 'sit' ? 3.3 : 2.5)).project(this.engine.camera);
       this.hud.setCount(this.counting, (v.x * 0.5 + 0.5) * innerWidth, (-v.y * 0.5 + 0.5) * innerHeight);
     } else this.hud.setCount(null);
     this.hud.setMarkers(this.overview ? this.actors.map((a) => { const v = this.tmp.copy(a.position).project(this.engine.camera); return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight }; }) : null, this.active);
