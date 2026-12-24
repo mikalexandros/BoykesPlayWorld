@@ -16,7 +16,8 @@ export class Rim {
   constructor(/** Halve breedte en halve lengte op het water. */ readonly half: [number, number], /** Licht ondiep water eromheen, voor iets dat op de bodem staat. */ readonly shoal: number) {}
 }
 
-const LINE = 'float line(float d, float w){ float a = max(fwidth(d), .004); return smoothstep(-a, a, w-abs(d)); }';
+/** Streep die verdwijnt zodra hij een haar dreigt te worden. */
+const LINE = 'float line(float d, float w){ float a = max(fwidth(d), .004); return smoothstep(-a, a, w-abs(d))*smoothstep(.02, .05, w); }';
 /**
  * Waar iets de zee raakt: een koele schaduw, een ademende kraag, kringen van een plons en een hekgolf.
  * Alles wat drijft, zwemt of vaart deelt deze ene tekenopdracht.
@@ -37,13 +38,13 @@ export class Foam extends InstancedMesh {
           vec2 r = vH.xy; float a = length(vP/r), b = length(vP/(r*r)), d = a*(a-1.)/max(b, .001), ang = atan(vP.x, vP.y);
           float wob = .055*sin(ang*3.+uTime*.9+vS)+.03*sin(ang*7.-uTime*.7+vS*2.);
           float white = line(d-.09-wob, vH.z*(1.+.25*sin(uTime*1.1+vS)));
-          float k = fract(uTime*.16+vS*.37); white = max(white, line(d-.25-.9*k-wob*1.5, .05*sin(k*3.1416))*step(.01, vH.z));
+          float k = fract(uTime*.16+vS*.37); white = max(white, line(d-.25-.7*k-wob*1.5, .065*sin(k*3.1416))*step(.01, vH.z));
           if (vM.y < 1.) white = max(white, max(line(d-3.*vM.y-wob*2., .17*(1.-vM.y)), line(d-1.7*vM.y-wob*2.5, .10*(1.-vM.y))));
           if (vM.x > .01) {
             // Twee lange strepen die achter het schip uit elkaar lopen, met ertussen korte golfjes die achterblijven
             float back = -vP.y+r.y*.35, reach = 2.5+10.*vM.x, gone = 1.-clamp(back/reach, 0., 1.), out_ = abs(vP.x)-r.x*.8-max(back,0.)*.27;
-            float on = step(0., back)*step(back, reach); white = max(white, on*line(out_+.05*sin(back*2.2-uTime*3.), .16*gone*vM.x));
-            float row = back*.62+out_*out_*.2-uTime*.2, f = fract(row)-.5; white = max(white, on*step(out_, -.18)*line(f*1.6, .10*gone*gone*vM.x)*step(.35, fract(floor(row)*.618+vS)));
+            float on = step(0., back)*step(back, reach); white = max(white, on*line(out_+.05*sin(back*2.2-uTime*3.), .26*gone*vM.x));
+            float row = back*.62+out_*out_*.2-uTime*.2, f = fract(row)-.5; white = max(white, on*step(out_, -.18)*line(f*1.6, .16*gone*gone*vM.x)*step(.35, fract(floor(row)*.618+vS)));
           }
           vec4 under = vec4(deep*.6, .34*smoothstep(.55,-.25,d)); if (vH.w > .01) under = mix(under, vec4(shallow, vH.w), smoothstep(3.,.2,d+wob*3.));
           float alpha = max(under.a, white*.95)*vM.z; if (alpha < .01) discard;
