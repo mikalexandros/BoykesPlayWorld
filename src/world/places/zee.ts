@@ -6,8 +6,10 @@ import { MAT } from '../materials';
 import { assemble, frame, Works } from '../train/works';
 import { boats, bottle } from './zee/boten';
 import { dolphins, fish, whale, type Act, type Spot } from './zee/dieren';
+import { piles } from './zee/palen';
 import { buildWheel } from './zee/reuzenrad';
 import { Foam } from './zee/schuim';
+import { buildLighthouse } from './zee/vuurtoren';
 
 const EAST = Math.PI / 2, WEST = -EAST;
 /** Waar er iets boven water kan komen: op plekken die de speler vanaf het pad ziet, ver genoeg van land, spoor en bootjes. */
@@ -19,10 +21,10 @@ const SPOTS: Record<'whale' | 'dolphins' | 'fish', readonly Spot[]> = {
 
 /** Op zee: het parasolrad, zeilbootjes, walvis en dolfijnen, en post in een fles. */
 export function buildZee(kit: Kit) {
-  const foam = new Foam(28), bones: Bone[] = [], w = new Works(bones), sea = new Group(), animal = () => { const b = new Bone(); sea.add(b); return b; };
-  buildWheel(kit, foam);
+  const foam = new Foam(36), bones: Bone[] = [], w = new Works(bones), sea = new Group(), animal = () => { const b = new Bone(); sea.add(b); return b; };
+  buildWheel(kit, foam); buildLighthouse(kit, foam);
   const acts: Record<keyof typeof SPOTS, Act> = { whale: whale(kit, w, foam, animal()), dolphins: dolphins(kit, w, foam, animal()), fish: fish(kit, w, foam, animal()) };
-  sea.add(...boats(kit, w, foam), bottle(kit, w, foam, -9.4, 49.4, 0.7), bottle(kit, w, foam, -53.5, 3.4, 2.2));
+  piles(w, foam, animal()); sea.add(...boats(kit, w, foam), bottle(kit, w, foam, -9.4, 49.4, 0.7), bottle(kit, w, foam, -53.5, 3.4, 2.2));
   kit.scene.add(foam, sea, assemble(w.build(), MAT.solid, frame(bones)));
 
   // Nooit twee dingen tegelijk, en na elk optreden rust. Een vis kan altijd, de walvis is zeldzaam.

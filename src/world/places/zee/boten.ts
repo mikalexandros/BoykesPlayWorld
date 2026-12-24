@@ -26,7 +26,7 @@ interface Trip { knots: Knots; hull: number; cloth: number; band: number; crew: 
 /** Drie bootjes met elk een eigen reden om te varen: vissen op het westen, de post naar de vuurtoren, en een rondje om de eilandjes. */
 const TRIPS: readonly Trip[] = [
   { knots: [[-65, -14], [-64, -24], [-66, -40], [-63, -56], [-57, -72], [-45, -84], [-36, -98], [-46, -112], [-66, -110], [-82, -92], [-90, -66], [-88, -38], [-81, -19]], hull: RED, cloth: WHITE, band: RED, crew: [['kokko', 1, 'pet', -1.1], ['krab', 0, 'geen', 0.7]], calls: [[-64, -26, 14], [-60, -66, 9]], fishing: true },
-  { knots: [[-14, 71], [0, 66.5], [12, 67], [28, 68], [44, 72], [60, 74], [70, 82], [56, 90], [30, 89], [6, 85], [-10, 80]], hull: BLUE, cloth: YELLOW, band: WHITE, crew: [['pinguin', 1, 'conducteur', -1.1]], calls: [[10, 67, 12]], cargo: true },
+  { knots: [[-14, 71], [0, 66.5], [12, 67], [28, 68], [44, 72], [60, 74], [70, 82], [56, 90], [30, 89], [6, 85], [-10, 80]], hull: BLUE, cloth: YELLOW, band: WHITE, crew: [['pinguin', 1, 'conducteur', -1.1]], calls: [[8.6, 66.8, 12]], cargo: true },
   { knots: [[58, 34], [64, 32.5], [72, 27], [79, 28], [80, 38], [74, 42], [65, 40], [58.5, 38]], hull: TEAL, cloth: WHITE, band: TEAL, crew: [['zeehond', 1, 'strohoed', -1]], calls: [[62, 33, 8]] },
 ];
 
