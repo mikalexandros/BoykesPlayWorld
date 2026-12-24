@@ -39,7 +39,7 @@ export const pinguin: Kind = {
     b.ball(jaw, ORANGE, [0, 0.79, 0.325], [0.076, 0.034, 0.105], { m: 9, n: 4, shape: (p) => { p.x *= 1 - Math.max(0, p.z) * 3.6; } });
     for (const s of [1, -1] as const) {
       const [arm, leg, brow] = s > 0 ? [armL, legL, browL] : [armR, legR, browR];
-      b.limb(arm, COAT, [[s * 0.3, 0.62, 0.01, 0.075], [s * 0.41, 0.47, 0.03, 0.1], [s * 0.5, 0.31, 0.05, 0.088], [s * 0.545, 0.2, 0.06, 0.045]], { flat: 0.42, up: [s, 0.35, 0], n: 5, m: 8, cap: 1, weld: 0.055 });
+      b.limb(arm, COAT, [[s * 0.3, 0.62, 0.01, 0.075], [s * 0.41, 0.47, 0.03, 0.1], [s * 0.5, 0.31, 0.05, 0.088], [s * 0.545, 0.2, 0.06, 0.045]], { flat: 0.42, up: [s, 0.35, 0], n: 5, m: 8, cap: [2, 1], loose: true });
       b.ball(leg, ORANGE, [s * 0.16, 0.05, 0.1], [0.115, 0.052, 0.16], { m: 9, n: 4, weld: 0.03 }); for (const t of [-1, 0, 1]) b.ball(leg, ORANGE, [s * 0.16 + t * 0.078, 0.042, 0.235 - Math.abs(t) * 0.025], [0.046, 0.04, 0.07], { m: 6, n: 4, weld: 0.03 });
       // Borstels: hangen naar buiten af, zodat hij van bovenaf vriendelijk blijft kijken en niet boos.
       b.limb(brow, BROW, [[s * 0.055, 1.05, 0.27, 0.034], [s * 0.15, 1.075, 0.24, 0.05], [s * 0.26, 1.03, 0.2, 0.05], [s * 0.35, 0.93, 0.16, 0.022]], { flat: 0.8, n: 5, m: 7, cap: 1 });

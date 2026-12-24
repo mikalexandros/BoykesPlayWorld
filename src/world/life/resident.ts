@@ -346,7 +346,7 @@ export class Dweller implements Resident {
       }
     }
     rig.face(p); rig.hat(this.hat !== 'geen' && HATS[this.hat].closed);
-    if (ware) { rig.hand(BONE.handR, -1, ware.grip, p, s); if (ware.both) rig.hand(BONE.handL, 1, ware.grip, p, s); if (ware.front) rig.front(ware.front === 'mond', p); if (ware.shine) rig.shine(BONE.handR, FLAME, ware.shine); }
+    if (ware) { rig.hand(BONE.handR, -1, ware.grip, p, s); if (ware.both) rig.hand(BONE.handL, 1, ware.grip, p, s); if (ware.front) rig.front(ware.front === 'mond', p); if (ware.grab) for (const side of [1, -1] as const) rig.reach(side, BONE.front, ware.grab[side > 0 ? 0 : 1]); if (ware.shine) rig.shine(BONE.handR, FLAME, ware.shine); }
 
     if (!this.flat && Math.abs(at.x + at.z * 1.3 - this.slopeAt) > 0.1) this.incline(stage.ground);
     const { b } = rig, n = BONES * 12, on = this.on?.matrixWorld.elements, o = ROOT * 12;

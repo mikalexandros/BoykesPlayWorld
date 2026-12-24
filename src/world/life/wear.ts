@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import type { Hat, Hold } from './index';
 import type { Carry } from './acts';
 import type { Grip } from './rig';
-import { Body, BONE } from './body';
+import { Body, BONE, type P3 } from './body';
 import { shelve, type Closet } from './skin';
 
 /**
@@ -10,7 +10,7 @@ import { shelve, type Closet } from './skin';
  * Hoeden staan op bot `hat`, in eenheden van de hoofdstraal. Spullen zitten in de hand (y = omhoog, z = naar voren, of
  * bij grip `mee`: y = dwars op de arm, z = verlengde van de arm), op de buik of voor de mond. Vak 5 krijgt een kleur per bewoner.
  */
-export interface Ware extends Carry { grip: Grip; front?: 'buik' | 'mond'; /** Geeft in de schemer zo ver licht op de grond. */ shine?: number; build(b: Body): void }
+export interface Ware extends Carry { grip: Grip; front?: 'buik' | 'mond'; /** Waar de linker- en de rechterhand hem beetpakken als hij voor de mond of op de buik zit. */ grab?: readonly [left: P3, right: P3]; /** Geeft in de schemer zo ver licht op de grond. */ shine?: number; build(b: Body): void }
 
 const { hat, handL, handR, front } = BONE, OWN = 5, X = new Vector3(1, 0, 0), IN = new Vector3(0, 0, 0.44);
 const WOOD = 0xc98a52, DARKWOOD = 0x8f5a37, STRAW = 0xf4cf74, PAPER = 0xfff6e0, WHITE = 0xffffff, RED = 0xef3e36, YELLOW = 0xffc61a, GOLD = 0xffc040, NAVY = 0x27407e, INK = 0x1d2b53;
@@ -96,7 +96,7 @@ export const HOLDS: Record<Exclude<Hold, 'geen'>, Ware> = {
     b.skin(front, OWN, 9, 16, (t, a, v) => { const [r, y] = [[0, -0.12], [0.18, -0.12], [0.195, -0.07], [0.175, -0.06], [0.17, 0], [0.175, 0.06], [0.195, 0.07], [0.195, 0.12], [0.17, 0.125], [0, 0.115]][Math.round(t * 9)]; v.set(Math.cos(a) * r, y, Math.sin(a) * r).applyAxisAngle(X, 0.22); v.y -= 0.12; v.z += 0.12; }, { paint: rim });
     for (const h of [handL, handR]) { b.limb(h, WOOD, [[0, 0.01, -0.03, 0.018], [0, -0.03, 0.19, 0.016]], { n: 1, m: 6, cap: 1 }); b.ball(h, PAPER, [0, -0.032, 0.21], 0.036, { n: 5, m: 7 }); }
   } },
-  trompet: { grip: 'recht', front: 'mond', up: 1.62, fore: 1.55, both: true, build(b) {
+  trompet: { grip: 'recht', front: 'mond', grab: [[0.03, -0.17, 0.25], [-0.06, -0.16, 0.05]], up: 1.62, fore: 1.55, both: true, build(b) {
     b.limb(front, GOLD, [[0, 0, 0, 0.035], [0, 0, 0.07, 0.022], [0, 0, 0.3, 0.026]], { n: 3, m: 8, cap: 1 });
     b.skin(front, GOLD, 6, 14, (t, a, v) => { const r = [0.026, 0.034, 0.055, 0.1, 0.145, 0.135, 0][Math.round(t * 6)], z = [0.29, 0.36, 0.42, 0.46, 0.485, 0.475, 0.4][Math.round(t * 6)]; v.set(Math.cos(a) * r, Math.sin(a) * r, z); }, { open: 1, from: IN, paint: (t) => (t > 0.76 ? 0xb06a1c : GOLD) });
     b.limb(front, GOLD, [[0, -0.01, 0.12, 0.018], [0, -0.1, 0.13, 0.018], [0, -0.1, 0.26, 0.018], [0, -0.01, 0.27, 0.018]], { n: 7, m: 6 });

@@ -1,6 +1,8 @@
+import { Vector3 } from 'three';
+import { clamp } from '../../core/noise';
 import { BONE, BONES, type Body, type P3 } from './body';
 import type { Moment } from './acts';
-import { P, type Pose } from './pose';
+import { ease, P, type Pose } from './pose';
 import type { G } from './gestures';
 
 /** Waar ogen of mond zitten: op bol `at` met straal `r` aan bot `on`, `yaw` en `pitch` vanuit recht vooruit; `roam` = hoe ver ze over de bol schuiven. */
@@ -168,6 +170,20 @@ export class Rig {
     }
     for (let r = 0; r < 12; r += 4) b[o + r + 3] = b[arm + r] * x + b[arm + r + 1] * y + b[arm + r + 2] * z + b[arm + r + 3];
   }
+  /** Brengt de hand van een arm naar punt `at` van bot `to`: de arm draait om zijn schouder en rekt wat mee. Is hij net heel ergens anders (zwaaien), dan laat hij los. */
+  reach(side: 1 | -1, to: number, at: P3) {
+    const { b } = this, { at: [x, y, z], hand } = this.kind.arm, arm = side > 0 ? BONE.armL : BONE.armR, o = arm * 12;
+    this.point(FROM, arm, side * x, y, z); this.point(HAND, arm, side * hand[0], hand[1], hand[2]).sub(FROM); this.point(GOAL, to, ...at).sub(FROM);
+    const far = GOAL.length() / HAND.length(), hold = ease(HAND.normalize().dot(GOAL.normalize()) * 2), s = 1 + (clamp(far, 0.7, 1.4) - 1) * hold, w = 1 / Math.sqrt(s);
+    GOAL.lerp(HAND, 1 - hold).normalize(); AXIS.crossVectors(HAND, GOAL); const bend = 1 / (1 + HAND.dot(GOAL));
+    for (let i = o; i < o + 3; i++) {
+      COLUMN.set(b[i], b[i + 4], b[i + 8]); HAND.crossVectors(AXIS, COLUMN); COLUMN.add(HAND).addScaledVector(HAND.crossVectors(AXIS, HAND), bend);
+      COLUMN.multiplyScalar(w).addScaledVector(GOAL, COLUMN.dot(GOAL) * (s / w - 1)); b[i] = COLUMN.x; b[i + 4] = COLUMN.y; b[i + 8] = COLUMN.z;
+    }
+    for (let r = 0; r < 3; r++) { const q = o + r * 4; b[q + 3] = FROM.getComponent(r) - b[q] * side * x - b[q + 1] * y - b[q + 2] * z; }
+  }
+  private point(out: Vector3, bone: number, x: number, y: number, z: number) { const { b } = this, o = bone * 12; return out.set(b[o] * x + b[o + 1] * y + b[o + 2] * z + b[o + 3], b[o + 4] * x + b[o + 5] * y + b[o + 6] * z + b[o + 7], b[o + 8] * x + b[o + 9] * y + b[o + 10] * z + b[o + 11]); }
+
   /** Iets op de buik, of voor de mond: dan schuin opzij, zodat je een trompet ook van voren herkent en de ogen vrij blijven. */
   front(mouth: boolean, p: Pose) {
     const { front, mouth: m, eye } = this.kind;
@@ -176,4 +192,5 @@ export class Rig {
     else this.joint(BONE.front, BONE.body, SHOULDER, p[P.dip], 0, 0, front[0], front[1], front[2]);
   }
 }
+const FROM = new Vector3(), HAND = new Vector3(), GOAL = new Vector3(), AXIS = new Vector3(), COLUMN = new Vector3();
 const GROUND: P3 = [0, 0, 0], SHOULDER: [number, number, number] = [0, 0, 0], SIDES = [1, -1] as const;
