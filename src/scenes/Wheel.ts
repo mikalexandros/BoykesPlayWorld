@@ -62,9 +62,9 @@ export class Wheel extends Group {
     this.camera = camera; this.lens = camera.fov;
     const d = 8, h = 2 * d * Math.tan(camera.fov * Math.PI / 360), a = camera.aspect;
     // Maten als deel van de schermhoogte. De knoppen rechtsboven hebben een vaste maat: op lage schermen wordt het rad kleiner en schuift het eronder.
-    const [s, far, y] = a < 1.15 ? [Math.min(0.4 * a, 0.2), 0, -0.035] : innerHeight <= 520 ? [Math.min(0.29, 0.17 * a), 0.8, -0.08] : innerHeight <= 660 ? [Math.min(0.27, 0.17 * a), 0.62, -0.03] : [Math.min(0.3, 0.17 * a), 0.62, 0.01];
-    // Opzij van het midden vertekent het beeld: hoe verder naar rechts, hoe breder de hoepel, en die moet er net helemaal op
-    const x = Math.min(far, a / 2 - 0.4, (a / 2 - 0.022 - 1.2 * s) / (1 + 0.33 * s));
+    const tall = a < 1.15, [s, far, y] = tall ? [Math.min(0.4 * a, 0.2), 0, -0.035] : innerHeight <= 520 ? [Math.min(0.29, 0.17 * a), 0.8, -0.08] : innerHeight <= 660 ? [Math.min(0.27, 0.17 * a), 0.62, -0.03] : [Math.min(0.3, 0.17 * a), 0.62, 0.01];
+    // Staand hangt het in het midden. Opzij vertekent het beeld: hoe verder naar rechts, hoe breder de hoepel, en die moet er net helemaal op.
+    const x = tall ? 0 : Math.min(far, a / 2 - 0.4, (a / 2 - 0.022 - 1.2 * s) / (1 + 0.33 * s));
     this.position.set(x * h, y * h, -d); this.scale.setScalar(s * h);
     // Naar de camera gekeerd, op een kleine draai na waardoor je de dikte ziet
     this.rotation.set(Math.atan(y * h / d) - 0.05, -Math.atan(x * h / d) * 0.8, 0);
