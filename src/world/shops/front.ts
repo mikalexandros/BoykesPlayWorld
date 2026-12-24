@@ -1,4 +1,5 @@
-import { Color, Mesh, Object3D, type Group, type Matrix4, type Vector3 } from 'three';
+import { Color, Mesh, Object3D, Vector3, type BufferGeometry, type Group, type Material, type Matrix4 } from 'three';
+import { merge } from '../geo';
 import type { Kit, Place } from '../kit';
 import { clay, MAT } from '../materials';
 import { awning, board, enamel, shade, WHITE, WOOD } from '../props';
@@ -11,15 +12,17 @@ import type { Chore } from './keeper';
  * zeven banen luifel, een naambord, warm licht en een draaiende gem. Al het andere is per winkel anders.
  * Maten in het stelsel van de winkel: y = 0 is de grond waar de klant staat, en +z wijst naar de klant.
  */
-/** Bovenkant van de trede met de waar, van het werkblad erachter, en van de vloer waar de winkelier op loopt. */
-export const STEP = 0.72, TOP = 1.06, FLOOR = 0.6;
+/** Bovenkant van de trede met de waar, van het werkblad erachter, en van de vloer waar de winkelier op loopt: hij kijkt net over zijn waar heen. */
+export const STEP = 0.72, TOP = 1.06, FLOOR = 0.86;
 /** Breedte van de toonbank, en waar de vier schoteltjes staan. */
 export const WIDE = 4.5, PLACES = [-1.65, -0.55, 0.55, 1.65] as const, DISH = { y: STEP + 0.05, z: 1.12 } as const;
 
 /** Wat er van een winkel gebouwd is, naast hout, licht en letters. */
 export interface Works {
-  /** Wat de winkelier doet als er niemand is. */
-  chores: readonly Chore[];
+  /** Wat de winkelier doet als er niemand is, en hoe vlot hij daarbij loopt. */
+  chores: readonly Chore[]; pace?: number;
+  /** De klant staat op planken van de winkel zelf, niet op de grond. */
+  deck?: boolean;
   /** Losse delen die bewegen; elk kost een tekenopdracht. */
   parts?: readonly Mesh[];
   /** Beweging, uitgerekend uit de tijd. `near`: dichtbij genoeg om te horen. */
@@ -39,6 +42,8 @@ export class Bench {
   readonly lit = new Joiner();
   /** De gem boven het dak: zet hem op zijn plek. */
   readonly gem = new Object3D();
+  /** Waar de winkel staat als hij stilstaat. Alleen een winkel die deint, wijkt daarvan af. */
+  readonly home = new Vector3();
   private readonly notes: { draw: Label['draw']; w: number; h: number; at: Matrix4 }[] = [];
   constructor(readonly kit: Kit, readonly place: Place, /** Staat op de plek van de winkel; hier hangt alles aan wat meebeweegt. */ readonly root: Group) {}
 
@@ -53,11 +58,12 @@ export class Bench {
 
   /** Zet alles in elkaar. */
   build(): { body: Mesh; light: Mesh; text: Mesh } {
-    const body = new Mesh(this.j.build(), MAT.prop), light = new Mesh(this.lit.build(), MAT.lamp); body.castShadow = body.receiveShadow = light.receiveShadow = true;
+    this.home.copy(this.root.position);
+    const body = new Mesh(this.j.build(), MAT.prop), light = new Mesh(this.lit.build(), MAT.glow); body.castShadow = body.receiveShadow = light.receiveShadow = true;
     // Opschriften in rijen op het vel, de hoogste eerst
-    const px = (v: number) => Math.round(v * FINE); let x = 0, y = 0, row = 0;
+    let x = 0, y = 0, row = 0;
     const notes = [...this.notes].sort((a, b) => b.h - a.h).map((n) => {
-      const w = px(n.w), h = px(n.h); if (x + w > SHEET) { x = 0; y += row + 2; row = 0; }
+      const fine = Math.min(FINE, (SHEET - 2) / n.w), w = Math.round(n.w * fine), h = Math.round(n.h * fine); if (x + w > SHEET) { x = 0; y += row + 2; row = 0; }
       const label: Label = { x, y, w, h, draw: n.draw }; x += w + 2; row = Math.max(row, h); return { ...n, label };
     });
     const print = new Print(SHEET, notes.map((n) => n.label)); for (const n of notes) print.put(n.label, rounded(n.w, n.h, Math.min(n.w, n.h) * 0.14), n.at);
@@ -68,7 +74,7 @@ export class Bench {
 }
 
 /** Schoteltje met een gekleurd kussentje. Ook als er niets op ligt, zie je dat er iets hoort te liggen. */
-const dish = (j: Joiner, f: Fit, hex: number) => j.turned([[0.3, 0], [0.4, 0.015], [0.44, 0.06], [0.43, 0.09], [0.37, 0.09], [0.34, 0.05], [0.2, 0.06], [0, 0.065]], [WHITE, WHITE, WHITE, WHITE, WHITE, hex, hex, shade(hex, 0.92)], f, 20);
+const dish = (j: Joiner, f: Fit, hex: number) => j.turned([[0.28, 0], [0.38, 0.015], [0.42, 0.06], [0.41, 0.09], [0.36, 0.09], [0.33, 0.05], [0.2, 0.06], [0, 0.065]], [WHITE, WHITE, WHITE, WHITE, WHITE, hex, hex, shade(hex, 0.92)], f, 20);
 
 export interface CounterLook { /** Kleur van de schoteltjes en het stootbord. */ hex: number; wood?: number; /** Planken aan de voorkant; `null` laat de voorkant open voor iets eigens. */ front?: number | null }
 /** De toonbank: vooraan de trede waar de waar op ligt, erachter het werkblad. In elke winkel op dezelfde hoogte. */
@@ -83,13 +89,16 @@ export function counter(j: Joiner, { hex, wood = WOOD, front = shade(wood, 0.9) 
   for (const x of PLACES) dish(j, { x, y: STEP, z: DISH.z }, hex);
 }
 
+/** Achterrand van de luifel. Hij is ondiep: de waar ligt in het licht, en vanaf het pad zie je de winkelier eronder staan. */
+export const EAVE = { y: 3.74, z: -0.3 } as const;
 /** Zeven banen luifel boven de toonbank. De voorrand hangt overal even hoog. */
-export const canopy = (j: Joiner, hex: number, w = 4.7) => awning(j, { y: 4.02, z: -0.35 }, w, 1.72, hex, WHITE, 7, 0.4);
+export const canopy = (j: Joiner, hex: number, w = 4.7) => awning(j, EAVE, w, 1.3, hex, WHITE, 7, 0.4);
 
 /** Warme binnenkant achter de winkelier: een wand van liggende planken en een vloer. */
-export function inside({ lit }: Bench, { w = 4.3, z = -1.45, hex = 0xf0a95c, top = 3.95 }: { w?: number; z?: number; hex?: number; top?: number } = {}) {
+export function inside({ lit }: Bench, { w = 4.3, z = -1.45, hex = 0xf0a95c, top = 3.7 }: { w?: number; z?: number; hex?: number; top?: number } = {}) {
   const n = 6, s = (top - FLOOR) / n;
   for (let i = 0; i < n; i++) lit.block(w, s - 0.03, 0.12, shade(hex, [1, 0.93, 1.05][i % 3]), { y: FLOOR + (i + 0.5) * s, z }, 0.03);
+  lit.block(w - 0.1, top - FLOOR - 0.1, 0.06, shade(hex, 0.62), { y: (top + FLOOR) / 2, z: z - 0.05 }, 0.02);
   lit.block(w, 0.14, -z + 0.05, shade(hex, 0.86), { y: FLOOR - 0.07, z: z / 2 }, 0.03);
 }
 
@@ -132,6 +141,22 @@ export function skin(j: Joiner, [u0, u1]: readonly [number, number], [v0, v1]: r
     ids.push(j.vertex(at(u, v), n.multiplyScalar(side / (n.length() || 1)), c, sway));
   }
   for (let k = 0; k < nv; k++) for (let i = 0; i < nu; i++) { const a = k * (nu + 1) + i, b = a + nu + 1; j.triangle(ids[a], ids[a + 1], ids[b]); j.triangle(ids[a + 1], ids[b + 1], ids[b]); }
+}
+
+/** Kristal met scherpe vlakken: een zeskante staaf met een punt. */
+export function crystal(j: Joiner, f: Fit, r: number, h: number, hex: number) {
+  j.at(f, () => {
+    const at = (i: number, k: number, y: number) => V(Math.sin(i / 6 * TAU) * r * k, y * h, Math.cos(i / 6 * TAU) * r * k);
+    for (let i = 0; i < 6; i++) for (const [p, k] of [[[at(i, 0.72, 0), at(i + 1, 0.72, 0), at(i + 1, 1, 0.68), at(i, 1, 0.68)], 1], [[at(i, 1, 0.68), at(i + 1, 1, 0.68), at(i, 0, 1)], 1.12]] as const) {
+      const n = p[1].clone().sub(p[0]).cross(p[2].clone().sub(p[0])).normalize(), c = new Color(shade(hex, k * [1, 0.86, 1.1][i % 3])), ids = p.map((q) => j.vertex(q, n, c)); for (let q = 2; q < ids.length; q++) j.triangle(ids[0], ids[q - 1], ids[q]);
+    }
+  });
+}
+
+/** Een model van de speelgoedmaker, samengevoegd tot één tekenopdracht per materiaal. Voor wat stilstaat of als geheel beweegt. */
+export function packed(model: Object3D): Mesh[] {
+  model.updateMatrixWorld(true); const sorts = new Map<Material, BufferGeometry[]>(); model.traverse((o) => { if (o instanceof Mesh) sorts.set(o.material, [...sorts.get(o.material) ?? [], o.geometry.clone().applyMatrix4(o.matrixWorld)]); });
+  return [...sorts].map(([material, parts]) => { const mesh = new Mesh(merge(parts), material); mesh.castShadow = !material.transparent; return mesh; });
 }
 
 /** Ronde band om de y-as, voor hoepels en ringen. */

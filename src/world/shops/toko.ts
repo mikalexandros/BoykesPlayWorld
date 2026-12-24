@@ -1,0 +1,74 @@
+import { Color, Vector3 } from 'three';
+import { audio } from '../../core/audio';
+import { clamp } from '../../core/noise';
+import { reducedMotion } from '../../core/settings';
+import { Toy, matte } from '../goods/toy';
+import { bowl, lampions, ORANGE, RED, shade, stool, WOOD, YELLOW } from '../props';
+import { TAU, V } from '../sculpt';
+import { disc } from '../stationKit';
+import { ball, canopy, counter, EAVE, FLOOR, jar, shelf, skin, STEP, type Bench, type Works } from './front';
+
+const BARK = 0x8f5a34, HIGH = 4.5;
+/** Omtrek van de stam: dikke plooien, en onderaan lopen ze uit in wortels. `a` = 0 is de voorkant. */
+const girth = (a: number, y: number) => 2.62 + 0.13 * Math.cos(a * 9) + 0.75 * Math.exp(-y * 1.9) * (0.45 + 0.55 * Math.cos(a * 5 + 0.6)) - 0.1 * y;
+const stump = (k = 1) => (a: number, y: number) => V(Math.sin(a) * girth(a, y) * k * 1.06, y, Math.cos(a) * girth(a, y) * k * 0.86 - 0.62);
+/** De holte is de hele voorkant tussen deze hoeken. */
+const MOUTH = 1.02;
+
+/** Holle boomstronk met een dak van bananenblad. De gem ligt als een ei in een nest, en het personeel komt door een gat hoog in de stam. */
+export function toko(b: Bench): Works {
+  const { j, lit } = b, leaf = [[0x178a48, 0x33c368], [0x12793f, 0x27ad58], [0x2aa052, 0x6edb82]].map(([a, c]) => { const from = new Color(a), to = new Color(c); return (t: number) => from.clone().lerp(to, t); }), nerve = new Color(0x9be58f);
+  const edge = (a: number) => HIGH + 0.24 * Math.sin(a * 3 + 1) + 0.16 * Math.sin(a * 7);
+  for (let i = 0; i < 18; i++) { const w = (TAU - MOUTH * 2) / 18, a = MOUTH + i * w; skin(j, [a, a + w + 0.004], [0, 1], 3, 9, (q, t) => stump()(q, t * edge(q)), shade(BARK, [1, 0.9, 1.08][i % 3])); }
+  for (let i = 0; i < 9; i++) { const w = (TAU - MOUTH * 2) / 9, a = MOUTH + i * w; skin(lit, [a, a + w - 0.02], [0.1, 0.96], 3, 5, (q, t) => stump(0.88)(q, t * HIGH), shade(0xf3ab58, [1, 0.93, 1.06][i % 3]), -1); }
+  // Dikke lip van gegroeide bast rond de holte
+  for (const s of [-1, 1]) j.tube((t) => { const p = stump(0.97)(s * MOUTH, t * 3.72); return p.setZ(p.z - 0.25 * t * t); }, (t, a) => 0.3 + 0.16 * (1 - t) ** 3 + 0.03 * Math.sin(a * 3 + t * 9), (t) => new Color(shade(BARK, 1.05 + 0.12 * Math.sin(t * 17))), 14, 9);
+  lit.block(4.3, 0.14, 1.9, 0xc98544, { y: FLOOR - 0.07, z: -0.95 });
+  shelf(lit, { y: 1.78, z: -1.5 }, 3.7, [ball(ORANGE), jar(0xffd84a), ball(RED, 0.14), jar(0x7ed957), ball(0xffd84a), jar(0xff7ab0)]);
+  shelf(lit, { y: 2.5, z: -1.5 }, 3.5, [jar(0x5ec8e0), ball(0x9b6be0, 0.15), jar(ORANGE), ball(0x7ed957, 0.15), jar(RED)]);
+
+  counter(j, { hex: ORANGE, wood: 0xdb9c58, front: null });
+  // De voorkant van de toonbank is een liggende stam met schors.
+  j.at({ y: 0.36, z: 1.06, rz: Math.PI / 2 }, () => { j.turned([[0, -2.3], [0.3, -2.3], [0.36, -2.26], [0.37, 2.26], [0.3, 2.3], [0, 2.3]], [0xf2c88a, 0xf2c88a, BARK, BARK, 0xf2c88a, 0xf2c88a], {}, 14); });
+  j.block(4.4, 0.62, 0.7, shade(BARK, 0.8), { y: 0.32, z: 0.6 }, 0.1);
+  canopy(lit, ORANGE);
+  // Boven de luifel is de stam nog heel; daar hangt het bord, en daar zit de personeelsingang op toekanhoogte.
+  for (let i = 0; i < 7; i++) skin(j, [-2.25 + i * 0.643, -2.25 + (i + 1) * 0.643 + 0.004], [0, 1], 3, 4, (x, t) => V(x, 3.66 + t * (edge(x * 0.4) - 3.66), -0.2 + 0.12 * Math.cos(x * 0.7) + 0.07 * Math.cos(x * 9.7)), shade(BARK, [1, 0.9, 1.08][i % 3]));
+  for (const s of [-1, 1]) j.tube((t) => V(s * (2.2 + 0.05 * Math.sin(t * 8)), STEP + t * 2.55, 0.82), () => 0.085, () => new Color(shade(WOOD, 0.94)), 8, 7);
+  j.tube((t) => V(-3.1 + t * 6.2, EAVE.y + 0.06 + 0.07 * Math.sin(t * 9), 0.02), (t) => 0.13 + 0.03 * Math.sin(t * 23), () => new Color(shade(BARK, 1.14)), 16, 8);
+  lampions(j, lit, V(-3, 3.72, 0.1), V(-2.85, 2.9, 1), { n: 1, sag: 0, colors: [YELLOW] }); lampions(j, lit, V(3, 3.72, 0.1), V(2.8, 2.9, 1), { n: 1, sag: 0, colors: [YELLOW] });
+  b.sign('Toekan Toko', { x: 0.5, y: 4.26, z: 0.1, rx: -0.1, rz: 0.015 }, 2.7, 0.7, 0x23a455);
+  const door = { x: -1.5, y: 4.3, z: 0.02, rx: -0.06 }; j.at(door, () => { j.slab(disc(0.42, 20), 0.18, shade(WOOD, 1.1), {}, 0.05); j.slab(disc(0.31, 18), 0.2, 0x3f2317, {}, 0.01); });
+
+  // Dak: twee kransen grote bladeren, scheef en ongelijk, en bovenop het nest.
+  for (let i = 0; i < 17; i++) {
+    const low = i < 10, n = low ? 10 : 7, a = (i % 10) / n * TAU + (low ? 0.31 : 0.1), front = Math.cos(a) > 0.5; if (low && front) continue;
+    const long = (low ? 3 : front ? 1.45 : 2.1) + 0.25 * Math.sin(i * 3.1), d = V(Math.sin(a), low ? 0.18 : 0.42, Math.cos(a) * 0.85);
+    j.blade(V(d.x * 0.5, low ? 4.66 : 4.92, d.z * 0.5 - 0.7), d, V(0, 1, 0), long, low ? 1.75 : 1.5, leaf[(i * 2) % 3], { n: 6, bend: low ? -0.8 : -0.95, cup: 0.3, round: 0.55, taper: 0.3, sway: 0.04, vein: nerve });
+  }
+  for (let i = 0; i < 3; i++) { const c = new Color([0xb98549, 0xd6a565, 0xa5713a][i]); j.tube((t) => V(Math.cos(t * TAU + i) * (0.62 + 0.05 * i), 5.02 + i * 0.13 + 0.05 * Math.sin(t * TAU * 3 + i * 2), Math.sin(t * TAU + i) * (0.6 + 0.05 * i) - 0.6), () => 0.11, () => c, 20, 7); }
+  j.turned([[0, 0], [0.55, 0.04], [0.6, 0.1]], 0x8a5c30, { y: 5, z: -0.6 }, 14); b.gem.position.set(0, 5.2, -0.6);
+  b.note('hier kloppen', { x: -1.5, y: 3.98, z: 0.16, rz: 0.05, rx: -0.1 }, 0.94, 0.26, 0xffe9bd);
+
+  // Fruit tussen de wortels, en paddenstoelen
+  bowl(j, { x: -3.3, y: 0, z: 1.15 }, 0.52, 0x2f8f5a); for (let i = 0; i < 6; i++) j.blob(V(-3.3 + Math.sin(i * 2.4) * 0.26, 0.42 + (i % 2) * 0.16, 1.15 + Math.cos(i * 2.4) * 0.26), 0.2, () => new Color([ORANGE, 0xffd84a, 0xff6a3c][i % 3]), { n: 6, m: 10 });
+  stool(j, { x: -4.05, z: 0.55 }, RED, 0.5);
+  for (const [x, z, r] of [[2.95, -0.35, 0.34], [3.35, -0.75, 0.24], [2.62, -0.05, 0.18]]) { j.turned([[r * 0.42, 0], [r * 0.34, r * 1.3], [0, r * 1.4]], 0xfff1d4, { x, z }, 9); j.blob(V(x, r * 1.25, z), [r, r * 0.66, r], () => new Color(0xe8389a), { n: 5, m: 12, to: 0.56 }); }
+
+  // De houten koekoek van de zaak is natuurlijk een toekan.
+  const bird = new Toy(); const ink = matte(0x232a4a), sun = matte(0xffc61a), bill = matte(0xff8a1f), cream = matte(0xfff6e2);
+  bird.sweep([[0, 0, -0.5], [0, 0, 0]], 0.05, matte(0xc9985c), { n: 2, sides: 7 }).ball([0.2, 0.22, 0.22], ink, 14, 9).at({ p: [0, -0.04, 0.09] }, () => bird.ball([0.15, 0.14, 0.15], sun, 12, 7)).sweep([[0, 0.05, 0.14], [0, 0.07, 0.36], [0, -0.03, 0.55]], (t) => 0.12 - 0.07 * t, bill, { n: 6, sides: 9, flat: 1.15 });
+  for (const s of [-1, 1]) bird.at({ p: [s * 0.14, 0.09, 0.13] }, () => bird.ball(0.06, cream, 9, 6).at({ p: [s * 0.025, 0, 0.03] }, () => bird.ball(0.036, ink, 8, 5)));
+  const cuckoo = bird.mesh(), home = new Vector3(door.x, door.y, door.z), out = new Vector3(0, 0, 1); let last = 0;
+  return {
+    parts: [cuckoo], chores: [
+      { x: 1.3, act: 'work', for: 6 }, { x: -1.2, yaw: Math.PI, act: 'work', for: 5 }, { x: 0.2, act: 'dance', for: 5 }, { x: -0.4, act: 'sleep', for: 11 }, { x: 1.4, yaw: Math.PI, act: 'work', for: 5 }, { x: 0, act: 'idle', for: 4 },
+    ],
+    run(time, near) {
+      // Drie keer roepen, dan weer een poos binnen blijven.
+      const t = reducedMotion() ? 0.4 : time % 11, n = Math.floor(t / 0.8), k = t < 2.4 ? t % 0.8 : 9, far = k < 0.12 ? k / 0.12 : k < 0.5 ? 1 + 0.12 * Math.exp(-(k - 0.12) * 9) * Math.cos((k - 0.12) * 34) : clamp(1 - (k - 0.5) / 0.16);
+      cuckoo.position.copy(home).addScaledVector(out, -0.32 + far * 0.62); cuckoo.rotation.x = far > 0.9 ? Math.sin(k * 26) * 0.1 : 0;
+      const call = t < 2.4 ? n + 1 : 0; if (call !== last) { last = call; if (call && near) audio.play('chirp', 9); }
+    },
+  };
+}

@@ -1,4 +1,4 @@
-import type { Object3D, Vector3 } from 'three';
+import { Vector3, type Object3D } from 'three';
 import { audio } from '../../core/audio';
 import { clamp } from '../../core/noise';
 import { reducedMotion } from '../../core/settings';
@@ -20,7 +20,7 @@ const VOICE: Record<Species, number> = { kokko: 0, krab: 1, pinguin: 2, zeehond:
  */
 export class Keeper {
   readonly who: Resident;
-  private mood: 'klus' | 'klant' | 'blij' | 'dag' = 'klus'; private since = 0; private time = 0; private readonly voice: number; private readonly day: number;
+  private mood: 'klus' | 'klant' | 'blij' | 'dag' = 'klus'; private since = 0; private time = 0; private dug = -9; private readonly voice: number; private readonly day: number; private readonly guest = new Vector3();
 
   constructor(kit: Kit, species: Species, on: Object3D, private readonly chores: readonly Chore[], private readonly pace = 1) {
     const [{ x, z = LANE, yaw = 0, act, hold }] = chores; this.voice = VOICE[species]; this.day = chores.reduce((n, c) => n + c.for, 0);
@@ -32,7 +32,7 @@ export class Keeper {
 
   /** Er staat iemand voor de toonbank; `at` is waar die staat. */
   greet(at: Vector3) {
-    const asleep = this.who.act === 'sleep'; this.feel('klant'); this.who.watch = at; this.who.hold = 'geen'; this.who.act = 'wave';
+    const asleep = this.who.act === 'sleep'; this.feel('klant'); this.who.watch = this.guest.copy(at).setY(at.y + 1.3); this.who.hold = 'geen'; this.who.act = 'wave';
     this.hop(asleep ? 0.42 : 0.2); if (asleep) this.who.emote('uitroep', 0.8); audio.play('chirp', this.voice);
   }
   /** Verkocht! */
@@ -54,11 +54,18 @@ export class Keeper {
 
   /** Eén stap richting (x, z); waar als hij er al is. */
   private go(dt: number, x: number, z: number, up: number, yaw: number): boolean {
+    if (this.who.species === 'mol' && this.tunnel(x, z, up, yaw)) return false;
     const { position: p } = this.who, dx = x - p.x, dz = z - p.z, far = Math.hypot(dx, dz), k = far > 1e-3 ? Math.min(1, dt * PACE * this.pace / far) : 1, y = FLOOR + up, there = far < 0.06;
     if (there && Math.abs(y - p.y) > 0.3) this.hop(0.24);
     p.x += dx * k; p.z += dz * k; if (there) p.y += clamp(y - p.y, -dt * 2.4, dt * 2.4);
     // Kleine stukjes schuifelt hij opzij; voor een echt eind draait hij zich om.
     this.who.yaw = far > 0.5 ? Math.atan2(dx, dz) : yaw;
     return there;
+  }
+  /** Naar een andere verdieping gaat een mol onder de grond door: wegduiken, en ergens anders weer boven. Waar zolang dat duurt. */
+  private tunnel(x: number, z: number, up: number, yaw: number): boolean {
+    const { who } = this, t = this.time - this.dug, other = Math.abs(FLOOR + up - who.position.y) > 0.4;
+    if (who.visible && other) { who.visible = false; this.dug = this.time; } else if (!who.visible && t > 0.95) { who.position.set(x, FLOOR + up, z); who.yaw = yaw; who.visible = true; }
+    return !who.visible || t < 2.1;
   }
 }
