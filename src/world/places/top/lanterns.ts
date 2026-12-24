@@ -5,7 +5,7 @@ import { MAT } from '../../materials';
 import { crate, CREAM, deck, IRON, ORANGE, PLANK, pole, RED, shade, WHITE, WOOD, YELLOW } from '../../props';
 import { V } from '../../sculpt';
 import { disc, Joiner, type Fit } from '../../stationKit';
-import { bench, Cycle, raise, sign, track, wobble } from './bench';
+import { bench, Cycle, nook, raise, sign, track, wobble } from './bench';
 import { palm } from './theater';
 
 /** De vier gewone lampionnen: plek langs de balk en kleur. Daarnaast hangt de grote. */
@@ -38,7 +38,7 @@ function star(j: Joiner, f: Fit, r: number) {
 
 /** De lampionnenkraam: een mol loopt over de toonbank en kopt elke lampion aan. De grootste laat zich niet kennen. */
 export function buildLanterns(kit: Kit) {
-  const o = V(-28.7, 6.45, -45.2), p = kit.place(o.x, o.z, 4.5, { y: 8 }), b = bench(), { j, gold } = b;
+  const o = V(-28.7, 6.45, -45.2), p = kit.place(o.x, o.z, 4.5, { y: 8 }), set = nook(p), b = bench(), { j, gold } = b;
   deck(j, { y: 0.3, z: -0.1 }, 3.9, 1.9, 1.3); j.block(3.7, 0.14, 0.62, shade(WOOD, 1.1), { y: 0.86, z: 0.6 }, 0.05); j.block(3.6, 0.86, 0.12, RED, { y: 0.4, z: 0.74 }, 0.04);
   for (const s of [-1, 1]) for (const z of [0.55, -0.85]) { pole(j, BEAM + (z > 0 ? 0.3 : 0.75), { x: s * 1.92, z }, 0.13, WHITE); if (z > 0) gold.blob(V(s * 1.92, BEAM + 0.42, z), 0.2, () => new Color(0xffc431), { n: 7, m: 12 }); }
   j.block(4, 0.2, 0.2, shade(RED, 0.92), { y: BEAM, z: 0.55 }, 0.05);
@@ -48,9 +48,9 @@ export function buildLanterns(kit: Kit) {
     for (const [x, z, r, a] of [[-1.3, 0.12, 0.44, 0.25], [0.12, -0.26, 0.3, -0.3], [1.32, 0.14, 0.38, 0.5]]) star(j, { x, y: 0.09, z, rx: -Math.PI / 2, rz: a }, r);
   });
   for (let i = 0; i < 9; i++) j.block(0.44, BEAM - 0.75, 0.12, shade(NIGHT, i % 2 ? 0.8 : 0.9), { x: (i - 4) * 0.425, y: BEAM / 2, z: -0.8 + (i % 2) * 0.05 }, 0.05);
-  crate(j, { x: -1.35, y: -0.12, z: 1.62, ry: 0.2 }, { w: 0.95, h: 0.62, d: 0.72, hex: PLANK }); raise(p, b, o, true); sign(p, o, 'LAMPIONNEN', 2.7, 0.46, { y: 0.53, z: 0.81 }, '#ef4a3c');
+  crate(j, { x: -1.35, y: -0.12, z: 1.62, ry: 0.2 }, { w: 0.95, h: 0.62, d: 0.72, hex: PLANK }); raise(set, b, o); sign(set, 'LAMPIONNEN', 2.7, 0.46, { y: 0.53, z: 0.81 }, '#ef4a3c', o);
 
-  const small = p.detail(new InstancedMesh(paper(), MAT.glow, ROW.length), 70), big = p.detail(new InstancedMesh(face(), MAT.glow, 1), 70); small.position.copy(o); big.position.copy(o); big.castShadow = true;
+  const small = new InstancedMesh(paper(), MAT.glow, ROW.length), big = new InstancedMesh(face(), MAT.glow, 1); for (const mesh of [small, big]) { mesh.position.copy(o); mesh.castShadow = true; set.add(mesh); }
   const { life, puffs } = kit, floor = 0.93, mol = life.add('mol', { at: V(ROW[0][0], floor, 0.62).add(o), hat: 'helm', look: 1, scale: 0.92, busy: true }), kid = life.add('kokko', { at: V(1.75, 0.2, 1.75).add(o), yaw: -0.5, look: 2, scale: 0.85 }), seed = life.add('zaadje', { at: V(-1.35, 0.5, 1.62).add(o), yaw: 0.45, act: 'sit', look: 2, scale: 0.95 });
   const clock = new Cycle(ROUND, 3), m = new Matrix4(), q = new Quaternion(), axis = V(0, 0, 1), one = V(1, 1, 1), at = V(0, 0, 0), tint = new Color(), dim = new Color(0x6f5f9c), eye = new Vector3();
   /** Hoe hard een lampion brandt: 0 = uit, 1 = aan, en even feller op het moment dat hij aanspringt. */

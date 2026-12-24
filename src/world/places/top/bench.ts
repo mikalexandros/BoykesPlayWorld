@@ -1,4 +1,4 @@
-import { Mesh, type BufferGeometry, type Material, type Vector3 } from 'three';
+import { Group, Mesh, type BufferGeometry, type Material, type Object3D, type Vector3 } from 'three';
 import type { Place } from '../../kit';
 import { clay, MAT } from '../../materials';
 import { enamel } from '../../props';
@@ -8,24 +8,21 @@ import { Joiner, Print, rounded, spot, type Fit } from '../../stationKit';
 export interface Bench { readonly j: Joiner; readonly gold: Joiner; readonly lit: Joiner }
 export const bench = (): Bench => ({ j: new Joiner(), gold: new Joiner(), lit: new Joiner() });
 
-/** Zo dichtbij moet de camera zijn voor een klein tafereel; op de kaart blijft het weg. */
-export const NEAR = 70;
-/** Los model met schaduw. `near`: alleen van dichtbij te zien. */
-export function part(place: Place, geo: BufferGeometry, mat: Material = MAT.prop, near = false) {
-  const m = new Mesh(geo, mat); m.castShadow = m.receiveShadow = true; if (near) place.detail(m, NEAR); else place.add(m);
-  return m;
-}
-/** Zet wat er op de werkbank ligt als geheel op zijn plek; `at` is de oorsprong waar vanaf is gemeten. */
-export function raise(place: Place, b: Bench, at: Vector3, near = false) {
+/** Alles van een klein tafereel bij elkaar: op de kaart en van ver weg blijft het als geheel weg. */
+export const nook = (place: Place) => place.detail(new Group(), 70);
+/** Los model met schaduw, op een tafereel of op iets dat beweegt. */
+export function part(on: Object3D, geo: BufferGeometry, mat: Material = MAT.prop) { const m = new Mesh(geo, mat); m.castShadow = m.receiveShadow = true; on.add(m); return m; }
+/** Zet wat er op de werkbank ligt als geheel neer; `at` is de oorsprong waar vanaf is gemeten. */
+export function raise(on: Object3D, b: Bench, at?: Vector3) {
   for (const [joiner, mat] of [[b.j, MAT.prop], [b.gold, MAT.gold], [b.lit, MAT.lamp]] as const) {
     const geo = joiner.build(); if (!geo.attributes.position.count) continue;
-    const m = part(place, geo, mat, near); m.position.copy(at); m.castShadow = joiner !== b.lit;
+    const m = part(on, geo, mat); if (at) m.position.copy(at); m.castShadow = joiner !== b.lit;
   }
 }
 /** Emaille opschrift op een bord dat er al hangt; `f` is het midden van de voorkant, gemeten vanaf `at`. */
-export function sign(place: Place, at: Vector3, text: string, w: number, h: number, f: Fit, bg: string, fg?: string) {
-  const label = { x: 0, y: 0, w: 512, h: Math.round(512 * h / w), draw: enamel(text, bg, fg) }, print = new Print(512, [label]), ink = clay({ textured: true, rim: 0.2 }); ink.map = print.texture;
-  print.put(label, rounded(w, h, Math.min(w, h) * 0.16), spot(f)); const m = place.detail(new Mesh(print.build(), ink), NEAR); m.position.copy(at);
+export function sign(on: Object3D, text: string, w: number, h: number, f: Fit, bg: string, at?: Vector3) {
+  const label = { x: 0, y: 0, w: 512, h: Math.round(512 * h / w), draw: enamel(text, bg) }, print = new Print(512, [label]), ink = clay({ textured: true, rim: 0.2 }); ink.map = print.texture;
+  print.put(label, rounded(w, h, Math.min(w, h) * 0.16), spot(f)); const m = part(on, print.build(), ink); m.castShadow = false; if (at) m.position.copy(at);
 }
 
 /** Zachte overgang; en een stukje van een cyclus: 0 vóór `from`, 1 na `to`. */

@@ -1,11 +1,10 @@
 import { Color, type Vector3 } from 'three';
 import { reducedMotion } from '../../../core/settings';
 import type { Kit } from '../../kit';
-import { MAT } from '../../materials';
 import { CREAM, deck, lampion, pole, RED, shade, TEAL, WHITE, YELLOW } from '../../props';
 import { V } from '../../sculpt';
 import { Joiner } from '../../stationKit';
-import { bench, Cycle, during, ease, part, raise, sign, track } from './bench';
+import { bench, Cycle, during, ease, nook, part, raise, sign, track } from './bench';
 
 /** De ketel, en hoe het schaap en zijn klanten eromheen staan. */
 const POT = { x: -0.42, z: 0.55 };
@@ -31,7 +30,7 @@ const strand = (j: Joiner, at: Vector3, r: number, a: number, b: number, low: nu
 
 /** De suikerspinkraam: onder een reusachtige suikerspin draait een schaap suikerspinnen die sprekend op hemzelf lijken. */
 export function buildFloss(kit: Kit) {
-  const o = V(-14.25, 9.5, -42.75), p = kit.place(o.x, o.z, 4.5, { y: 11 }), b = bench(), { j, gold, lit } = b;
+  const o = V(-14.25, 9.5, -42.75), p = kit.place(o.x, o.z, 4.5, { y: 11 }), set = nook(p), b = bench(), { j, gold, lit } = b;
   deck(j, {}, 3.5, 2.5, 3.4);
   // De reuzensuikerspin in zijn houder: uithangbord en dak tegelijk
   const top = V(-0.35, 0.12, -0.72); gold.turned([[0.62, 0], [0.62, 0.14], [0.4, 0.24], [0.34, 0.62], [0.46, 0.74], [0.46, 0.84], [0.3, 0.86]], GOLD, { x: top.x, z: top.z }, 24); cone(j, top, 2.3, 0.66);
@@ -40,13 +39,13 @@ export function buildFloss(kit: Kit) {
   j.block(1.66, 0.62, 0.86, TEAL, { x: POT.x, y: 0.31, z: POT.z }, 0.07); j.block(1.82, 0.13, 1.02, CREAM, { x: POT.x, y: 0.66, z: POT.z }, 0.05);
   gold.turned([[0.32, 0.7], [0.56, 0.78], [0.7, 0.98], [0.78, 1.04], [0.78, 1.1], [0.7, 1.11], [0.56, 0.95], [0.22, 0.88], [0, 0.88]], [GOLD, GOLD, GOLD, 0xffdc74, 0xffdc74, shade(GOLD, 0.7)], { x: POT.x, z: POT.z }, 32);
   for (const [x, h, first] of [[1.6, 2.5, YELLOW], [-1.62, 2.1, RED]] as const) { const z = -1.05, s = Math.sign(x); pole(j, h, { x, z }, 0.1, WHITE); j.block(0.5, 0.1, 0.1, WHITE, { x: x - s * 0.2, y: h - 0.14, z }, 0.03); lampion(j, lit, { x: x - s * 0.38, y: h - 0.16, z }, first, 1.05); }
-  raise(p, b, o, true); sign(p, o, 'SUIKERSPIN', 1.52, 0.42, { x: POT.x, y: 0.32, z: POT.z + 0.44 }, '#17b8b0');
+  raise(set, b, o); sign(set, 'SUIKERSPIN', 1.52, 0.42, { x: POT.x, y: 0.32, z: POT.z + 0.44 }, '#17b8b0', o);
 
   const mouth = V(POT.x, 0.97, POT.z).add(o), web = new Joiner(), pale = new Color(MIST), blue = new Color(SKY);
   web.tube((t) => V(Math.cos(t * Math.PI * 2) * 0.47, 0, Math.sin(t * Math.PI * 2) * 0.47), (t) => 0.115 + 0.05 * Math.sin(t * Math.PI * 10), (t) => blue.clone().lerp(pale, 0.5 + 0.5 * Math.sin(t * Math.PI * 10 + 1)), 40, 8); web.blob(V(0, 0, 0), [0.15, 0.13, 0.15], () => new Color(RED), { n: 5, m: 10 });
-  const swirl = part(p, web.build(), MAT.prop, true); swirl.position.copy(mouth); swirl.castShadow = false;
+  const swirl = part(set, web.build()); swirl.position.copy(mouth); swirl.castShadow = false;
   const puff = new Joiner(); puff.turned([[0.02, -0.5], [0.13, 0.08], [0, 0.1]], [CREAM, TEAL, CREAM], {}, 12); for (const [x, y, z, r] of [[0, 0.36, 0, 0.36], [-0.29, 0.26, 0.05, 0.2], [0.29, 0.28, 0.05, 0.21], [0.02, 0.24, 0.27, 0.2], [0.14, 0.64, 0, 0.22], [-0.15, 0.62, 0.03, 0.19]] as const) fluff(puff, V(x, y, z), r, SKY, MIST, 0.8);
-  const floss = part(p, puff.build(), MAT.prop, true), { life, puffs } = kit;
+  const floss = part(set, puff.build()), { life, puffs } = kit;
   const cook = life.add('schaap', { at: V(1.06, 0.02, 0.5).add(o), yaw: -0.3, hat: 'koksmuts', look: 2, scale: 0.98, busy: true }), kid = life.add('kokko', { at: V(-1.52, 0.02, 0.86).add(o), yaw: 0.4, look: 1, scale: 0.86 }), next = life.add('zaadje', { at: [o.x + LINE.x, o.z + LINE.z], yaw: -0.4, look: 3, scale: 0.92 });
   const hand = V(-1.28, 0.62, 1.22).add(o), clock = new Cycle(ROUND, 6.5), at = V(0, 0, 0), cheek = V(1.42, 0.7, 0.66).add(o); let steam = 0;
   p.animate((dt, time) => {
