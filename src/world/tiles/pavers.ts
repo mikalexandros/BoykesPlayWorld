@@ -3,7 +3,7 @@ import { reducedMotion } from '../../core/settings';
 import type { Kit } from '../kit';
 import { clay } from '../materials';
 import { LINE } from '../tiles';
-import { GROW } from './button';
+import { DECK, GROW } from './button';
 
 /** Pijlpunt met ronde hoeken, plat op de grond en wijzend naar -z. */
 function arrowhead(): BufferGeometry {
@@ -36,7 +36,7 @@ export function buildPavers(kit: Kit, edge: readonly number[]) {
     const a = positions[t.id], b = positions[n], dir = b.clone().sub(a), far = dir.length(), room = far - edge[t.id] - edge[n]; if (room < 0.45) continue;
     dir.divideScalar(far);
     const p = a.clone().addScaledVector(dir, edge[t.id] + room / 2), { s } = kit.terrain.nearest(p.x, p.z)!, side = new Vector3(0, 1, 0).cross(dir).normalize(), size = Math.min(1, room / 0.85);
-    p.y = s.style === 'ground' ? kit.terrain.height(p.x, p.z) : s.y - 0.05;
+    p.y = s.style === 'ground' ? kit.terrain.height(p.x, p.z) : s.y + DECK;
     rows.push({ m: new Matrix4().makeBasis(side.clone().multiplyScalar(-size), dir.clone().cross(side).multiplyScalar(size), dir.clone().multiplyScalar(-size)).setPosition(p), tone: new Color(LINE[board.tiles[n].region]), at: step.get(t.id)! });
   }
   const g = arrowhead(), still = { value: 0 };

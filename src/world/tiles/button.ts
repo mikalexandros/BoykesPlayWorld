@@ -5,6 +5,8 @@ import { SPAN, type motifAtlas } from '../tileMotifs';
 
 /** Zo ver steekt de rand van een gewoon vakje; een groter vakje schaalt mee. */
 export const EDGE = 1.5;
+/** Waar een brugdek ligt ten opzichte van het pad: net genoeg eronder om de rand van een vakje erop te laten rusten. */
+export const DECK = -0.05;
 /** Randen die iets vertellen: gestreept als een luifel, geblokt als een finishvlag, of blokken in de kleuren van de minigames. */
 export const RIM = { plain: 0, awning: 1, flag: 2, arcade: 3 } as const;
 

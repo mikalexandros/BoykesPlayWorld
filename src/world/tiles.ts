@@ -3,7 +3,7 @@ import { makeRandom } from '../core/rng';
 import type { Region, Tile } from '../game/board';
 import type { Kit } from './kit';
 import { fork, MOTIFS, motifAtlas } from './tileMotifs';
-import { buttonMaterial, buttonShape, EDGE, GROW, RIM } from './tiles/button';
+import { buttonMaterial, buttonShape, DECK, EDGE, GROW, RIM } from './tiles/button';
 import { buildPavers } from './tiles/pavers';
 
 /** Eén kleur per gebied, als de lijnen op een metrokaart: buren verschillen altijd in koel en warm. */
@@ -17,8 +17,8 @@ const SPECIAL: Record<Exclude<Tile['kind'], 'normal'>, Look> = {
   finish: { tone: 0xffc61a, motif: 'finish', rim: RIM.flag, size: 1.5 },
   split: { tone: 0x6a4bd8, motif: 'split', size: 1.12, sides: 4, edge: 4.2, turn: Math.PI / 4, fit: 0.9, grow: 0.3 },
   shop: { tone: 0xffc61a, motif: 'shop', rim: RIM.awning, sides: 4, edge: 7, turn: 0, fit: 0.94, grow: 0.22 },
-  boost: { tone: 0x2fb457, motif: 'boost3', size: 1.08, sides: 3, edge: 2.1, turn: FORWARD + Math.PI / 3, fit: 0.78, grow: 0.36 },
-  slip: { tone: 0xef3e36, motif: 'slip3', size: 1.08, sides: 3, edge: 2.1, turn: FORWARD, fit: 0.78, grow: 0.36 },
+  boost: { tone: 0x2fb457, motif: 'boost3', size: 1.08, sides: 3, edge: 2.1, turn: FORWARD + Math.PI / 3, fit: 0.75, grow: 0.36 },
+  slip: { tone: 0xef3e36, motif: 'slip3', size: 1.08, sides: 3, edge: 2.1, turn: FORWARD, fit: 0.75, grow: 0.36 },
 };
 const ARCADE: Look = { tone: 0x1d2b53, motif: 'mini', rim: RIM.arcade, grow: 0.36 };
 
@@ -120,7 +120,7 @@ function shadows(kit: Kit, deck: (t: Tile) => boolean) {
     const p = kit.map.positions[t.id], { size = 1, grow = 0 } = lookOf(t), flat = deck(t), first = pos.length / 3;
     for (let j = 0; j < n; j++) for (const [r, a] of flat ? [[1.3, 0.4], [1.5, 0.36], [1.64, 0]] : [[1.3, 0.44], [1.58, 0.3], [1.95, 0]]) {
       const w = j / n * Math.PI * 2, x = p.x + Math.cos(w) * r * size, z = p.z + Math.sin(w) * r * size;
-      pos.push(x, flat ? p.y - 0.045 : kit.terrain.height(x, z) + 0.02, z); col.push(tone.r, tone.g, tone.b, a); mid.push(p.x, p.z, grow);
+      pos.push(x, flat ? p.y + DECK + 0.005 : kit.terrain.height(x, z) + 0.02, z); col.push(tone.r, tone.g, tone.b, a); mid.push(p.x, p.z, grow);
     }
     for (let j = 0; j < n; j++) for (const k of [0, 1]) { const v = first + j * 3 + k, w = first + (j + 1) % n * 3 + k; idx.push(v, w, v + 1, w, w + 1, v + 1); }
   }
