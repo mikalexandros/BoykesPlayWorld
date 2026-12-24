@@ -22,7 +22,7 @@ function tower(b: Bench, x: number, z: number, h: number, hex: number) {
 }
 
 /** Vliegende vis, in blik. Voor een pinguïn het hoogst haalbare. */
-const flyer = (hex: number): Thing => (j, f) => j.at(f, () => { tin(hex, WHITE, 1.15)(j, {}); for (const s of [-1, 1]) j.blade(V(s * 0.14, 0.24, 0), V(s, 0.62, 0), V(0, 0, 1), 0.3, 0.2, () => new Color(0xffffff), { n: 3, bend: -0.5, round: 0.5, flat: true }); });
+const flyer = (hex: number): Thing => (j, f) => j.at(f, () => { tin(hex, WHITE, 1.35)(j, {}); for (const s of [-1, 1]) j.blade(V(s * 0.16, 0.28, 0), V(s, 0.8, 0), V(0, 0, 1), 0.3, 0.24, () => new Color(0xffffff), { n: 3, bend: -0.5, round: 0.5, flat: true }); });
 
 /** Kasteel in de lucht: een rieten mand met torens en kantelen onder een gestreepte ballon, vastgeknoopt aan de touwbrug. */
 export function ballon(b: Bench): Works {
@@ -38,8 +38,8 @@ export function ballon(b: Bench): Works {
   for (let i = 0; i < 8; i++) weave(-0.62 + i * 0.155, i % 2, 4.7, 1.36); for (let i = 0; i < 9; i++) j.block(0.1, 1.2, 0.08, shade(WICKER, 0.78), { x: -2.2 + i * 0.55, y: -0.05, z: 1.33 }, 0.03);
   for (const s of [-1, 1]) for (let i = 0; i < 12; i++) j.tube((t) => V(s * 2.34, -0.62 + i * 0.155, 1.34 - t * 3.05), () => 0.085, () => new Color(shade(WICKER, i % 2 ? 0.9 : 1.04)), 6, 6);
   j.block(4.6, 0.2, 3.1, shade(WICKER, 0.8), { y: -0.68, z: -0.15 }, 0.08); j.block(4.6, 3.2, 0.2, shade(WICKER, 0.86), { y: 0.95, z: -1.66 }, 0.06); inside(b, { hex: 0xf3d6a4, seam: 0xc99f6c, top: 3.6, wall: blocks(6, 6, [0xffe7bd, 0xf6d8a6, 0xfbdfb0, 0xf0cf9a], 0.5, 0.05) });
-  const arch = (w: number, h: number) => [[w / 2, 0] as const, ...Array.from({ length: 11 }, (_, i) => [Math.cos(i / 10 * Math.PI) * w / 2, h - w / 2 + Math.sin(i / 10 * Math.PI) * w / 2] as const), [-w / 2, 0] as const]; lit.at({ x: 1.32, y: 2.18, z: -1.36 }, () => { lit.slab(arch(1.06, 1.24), 0.1, WHITE, { y: -0.1 }, 0.03); lit.slab(arch(0.82, 1.02), 0.14, 0x63c2fa, {}, 0.01); for (const [x, y, r] of [[-0.12, 0.36, 0.13], [0.06, 0.42, 0.17], [0.22, 0.35, 0.11]]) lit.blob(V(x, y, 0.06), [r, r * 0.8, 0.05], () => new Color(0xffffff), { n: 5, m: 9 }); });
-  shelf(lit, { y: 1.78, z: -1.2 }, 4, [flyer(RED), flyer(SKY), jar(YELLOW), parcel(RED, WHITE), flyer(YELLOW), jar(0xffb0c8)]); shelf(lit, { x: -0.7, y: 2.56, z: -1.2 }, 2.5, [parcel(SKY, WHITE, 0.5, 0.34), jar(0x9bd8ff), parcel(YELLOW, RED, 0.46, 0.32)]);
+  const arch = (w: number, h: number) => [[w / 2, 0] as const, ...Array.from({ length: 11 }, (_, i) => [Math.cos(i / 10 * Math.PI) * w / 2, h - w / 2 + Math.sin(i / 10 * Math.PI) * w / 2] as const), [-w / 2, 0] as const]; lit.at({ x: -1.36, y: 1.62, z: -1.36 }, () => { lit.slab(arch(1.06, 1.24), 0.1, WHITE, { y: -0.1 }, 0.03); lit.slab(arch(0.82, 1.02), 0.14, 0x63c2fa, {}, 0.01); for (const [x, y, r] of [[-0.12, 0.36, 0.13], [0.06, 0.42, 0.17], [0.22, 0.35, 0.11]]) lit.blob(V(x, y, 0.06), [r, r * 0.8, 0.05], () => new Color(0xffffff), { n: 5, m: 9 }); });
+  shelf(lit, { x: 0.68, y: 1.78, z: -1.2 }, 2.7, [flyer(RED), flyer(SKY), parcel(RED, WHITE, 0.44, 0.34), flyer(YELLOW)]); shelf(lit, { x: 0.68, y: 2.56, z: -1.2 }, 2.7, [parcel(SKY, WHITE, 0.5, 0.34), jar(0x9bd8ff), parcel(YELLOW, RED, 0.46, 0.32)]);
   counter(j, { hex: SKY, wood: 0xe6b06a, front: null }); canopy(lit, SKY);
   for (const s of [-1, 1]) { pole(j, 2.5, { x: s * 2.2, y: STEP, z: 0.8 }, 0.09, WHITE); }
   tower(b, -2.95, 0.35, 2.2, RED); tower(b, 2.5, -1.85, 2.3, RED); lamp(b, { x: 2.56, y: 2.86, z: 0.86 }, RED);

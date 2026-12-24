@@ -28,6 +28,9 @@ function nut(j: Joiner, f: Fit, r: number, hair: 'woest' | 'kuif' | 'hanenkam' |
   });
 }
 
+/** Klant van de kapper, op de plank: zo kan het ook. */
+const model = (hair: Parameters<typeof nut>[3], r = 0.27): Thing => (j, f) => nut(j, f, r, hair);
+
 /** Kappersrol: wit met een rode en een blauwe slinger eromheen. */
 function barber(j: Joiner, f: Fit, h: number) {
   j.at(f, () => {
@@ -48,7 +51,7 @@ export function schaar(b: Bench): Works {
   // Het voordek sluit de boot boven de luifel.
   for (let i = 0; i < 7; i++) skin(j, [-1 + i * 2 / 7, -1 + (i + 1) * 2 / 7 - 0.02], [0.64, 0.97], 1, 8, (u, t) => V(u * half(t) * 0.96, t * HIGH, rim(t) - 0.03), shade(WOOD, [1.06, 0.97, 1.1, 0.95, 1.04][i % 5]));
   // Roeibankjes als planken, vol kokosnoten met een nieuw kapsel.
-  shelf(lit, { y: 1.78, z: -1.2 }, 4.3, [...(['kuif', 'hanenkam'] as const).map((h): Thing => (o, f) => nut(o, f, 0.22, h)), jar(0x5ec8e0), jar(YELLOW, WHITE, 1.2), ...(['bloempot', 'woest', 'hanenkam'] as const).map((h): Thing => (o, f) => nut(o, f, 0.2, h))]);
+  shelf(lit, { y: 1.78, z: -1.2 }, 4.3, [model('hanenkam'), model('kuif', 0.24), jar(YELLOW, WHITE, 1.3), model('bloempot'), model('woest', 0.24)]);
   shelf(lit, { y: 2.56, z: -1.2 }, 4.1, [tin(RED), jar(0xff9a6b), tin(BLUE), jar(TEAL), jar(0xff7ab0), tin(YELLOW)]);
   counter(j, { hex: RED, front: TEAL }); canopy(lit, RED);
   for (const s of [-1, 1]) { pole(j, 2.5, { x: s * 2.2, y: STEP, z: 0.8 }, 0.09, WHITE); lamp(b, { x: s * 2.52, y: 2.86, z: 0.86 }, TEAL); }

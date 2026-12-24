@@ -6,7 +6,7 @@ import { MAT } from '../materials';
 import { pole, rope, shade, VIOLET, WHITE, WOOD, YELLOW } from '../props';
 import { V } from '../sculpt';
 import { Joiner, rounded, type Fit } from '../stationKit';
-import { ball, blocks, canopy, counter, inside, jar, lamp, shelf, STEP, WIDE, type Bench, type Thing, type Works } from './front';
+import { ball, blocks, canopy, counter, inside, lamp, shelf, STEP, WIDE, type Bench, type Thing, type Works } from './front';
 
 const PINK = 0xff8fc4, FLUFF = 0xfffaf4, LIME = 0xf6f0ff;
 
@@ -17,7 +17,7 @@ function cloud(j: Joiner, { x = 0, y = 0, z = 0 }: Fit, size: number, hex: numbe
 }
 
 /** Wolkje voor op de plank. */
-const puff = (hex: number): Thing => (j, f) => cloud(j, { ...f, y: 0.22 }, 0.58, hex);
+const puff = (hex: number): Thing => (j, f) => cloud(j, { ...f, y: 0.25 }, 0.7, hex);
 
 /** Breiwerk in steekjes: paars, met een zigzag en een rij gems. */
 const knit = (g: CanvasRenderingContext2D, w: number, h: number) => {
@@ -31,9 +31,9 @@ export function wol(b: Bench): Works {
   const { j, lit, root, kit } = b;
   // Huisje: wit pleisterwerk met paars hout; op de rand van het dak ligt een dikke laag wol.
   for (const s of [-1, 1]) { j.block(0.3, 3.7, 1.5, LIME, { x: s * 2.36, y: 1.85, z: -0.85 }, 0.09, 1.05); j.block(0.36, 0.5, 1.56, shade(VIOLET, 0.92), { x: s * 2.36, y: 0.25, z: -0.85 }, 0.07); }
-  j.block(5, 3.7, 0.24, LIME, { y: 1.85, z: -1.62 }, 0.08); inside(b, { hex: 0xf9c7b0, seam: 0xa98ae0, wall: blocks(7, 5, [0xffd0e4, 0xdccdfb, 0xfff0dc, 0xc3e4ff, 0xffe7a6, 0xffb9d6], 0, 0.11) }); j.block(5.1, 0.2, 1.75, shade(VIOLET, 1.05), { y: 3.84, z: -0.82 }, 0.06);
+  j.block(5, 3.7, 0.24, LIME, { y: 1.85, z: -1.62 }, 0.08); inside(b, { hex: 0xf9c7b0, seam: 0xe58fb0, wall: blocks(6, 5, [0xffa9c4, 0xffe09a, 0xffc3a0, 0xfff1d8, 0xd6b2f4, 0xffd0dc, 0xb4e3b8], 0, 0.06) }); j.block(5.1, 0.2, 1.75, shade(VIOLET, 1.05), { y: 3.84, z: -0.82 }, 0.06);
   for (const [x, y, z, r] of [[0.35, 4, -0.5, 0.34], [2.35, 3.98, -0.35, 0.36], [2.6, 4, -0.95, 0.4], [2.05, 4.08, -1.2, 0.42], [1.1, 4.1, -1.25, 0.44], [0.2, 4.05, -1.3, 0.4], [1.7, 4.12, -0.75, 0.46], [0.95, 4.14, -0.72, 0.44]]) j.blob(V(x, y, z), [r * 1.25, r * 0.8, r], (t) => new Color(FLUFF).lerp(new Color(0xd9d0f2), t * t), { n: 6, m: 12, wob: 0.1, seed: x });
-  shelf(lit, { y: 1.78, z: -1.16 }, 4, [ball(VIOLET, 0.21), puff(0xffffff), ball(PINK, 0.17), jar(0xffffff, VIOLET), ball(YELLOW, 0.16), puff(0x9fc4ff), ball(0x7ed957, 0.2)]);
+  shelf(lit, { y: 1.78, z: -1.16 }, 4, [ball(VIOLET, 0.24), puff(0xffffff), ball(PINK, 0.2), puff(0x9fc4ff), ball(0x7ed957, 0.24)]);
   shelf(lit, { x: 0.5, y: 2.56, z: -1.16 }, 3, [ball(PINK, 0.2), ball(VIOLET, 0.17), ball(0x5ec8e0, 0.2), ball(YELLOW, 0.18)]);
   counter(j, { hex: VIOLET, wood: 0xe8b679, front: shade(VIOLET, 0.8) }); for (const s of [-1, 1]) b.draw(knit, WIDE / 2 - 0.02, 0.6, { x: s * WIDE / 4, y: 0.32, z: 1.43 });
   canopy(lit, VIOLET); for (const s of [-1, 1]) pole(j, 2.5, { x: s * 2.2, y: STEP, z: 0.8 }, 0.09, WHITE); lamp(b, { x: 2.52, y: 2.86, z: 0.86 }, PINK);
@@ -52,7 +52,7 @@ export function wol(b: Bench): Works {
   b.sign('Wol & Wind', { x: 1.1, y: 4.3, z: 0.06, rx: -0.14, rz: -0.012 }, 2.5, 0.72, VIOLET); b.gem.position.set(1.5, 4.72, -0.7);
 
   // Waslijn achter de klant langs: één wolk is nog nat.
-  const a = V(2.5, 3.5, -0.2), z = V(5.5, 3.3, 0.35); pole(j, 3.4, { x: z.x, z: z.z, rz: -0.05 }, 0.09, WHITE); const line = rope(j, a, z, 0.35, 0.03);
+  const a = V(2.5, 3.5, -0.2), z = V(5.5, 3.3, 0.35); pole(j, 3.4, { x: z.x, z: z.z, rz: -0.05 }, 0.1, VIOLET); j.blob(V(z.x + 0.17, 3.46, z.z), 0.16, () => new Color(YELLOW), { n: 5, m: 9 }); const line = rope(j, a, z, 0.35, 0.03);
   for (const [t, hex, size] of [[0.24, 0xffffff, 0.86], [0.52, PINK, 0.8], [0.8, 0xa9bbea, 0.92]]) { const p = line(t); cloud(j, { x: p.x, y: p.y - 0.34 * size, z: p.z }, size, hex, 0.05); for (const s of [-1, 1]) j.block(0.05, 0.16, 0.07, YELLOW, { x: p.x + s * 0.2, y: p.y - 0.02, z: p.z }, 0.015); }
   const wet = line(0.8); b.note('nog nat', { x: 4.7, y: 0.72, z: 0.55, rz: 0.06 }, 0.86, 0.4, 0xffffff); j.block(0.08, 0.8, 0.06, WOOD, { x: 4.7, y: 0.3, z: 0.49 }, 0.02);
   // Wolken aan een touwtje, en een bol wol waar je u tegen zegt

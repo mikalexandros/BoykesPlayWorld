@@ -30,11 +30,11 @@ export function boot(b: Bench): Works {
   // Kajuit
   inside(b, { hex: 0x9ad6c6 }); for (const s of [-1, 1]) j.block(0.14, 3.2, 1.3, shade(DARK, 1.35), { x: s * 2.22, y: 2.15, z: -0.86 }, 0.04, 1);
   j.block(4.9, 0.17, 1.75, shade(WOOD, 1.04), { y: 3.88, z: -0.78 }, 0.05);
-  shelf(lit, { y: 1.78, z: -1.16 }, 4.1, [maps, cup, jar(0x5ec8e0), parcel(0xff7a4d, WHITE), coins, jar(0xff9ab8), cup]);
-  shelf(lit, { x: -0.75, y: 2.52, z: -1.16 }, 2.6, [parcel(0x7ed957, WHITE, 0.5, 0.36), tin(0x1789e6), parcel(GOUD, 0xef4a3c, 0.46, 0.3)]);
+  shelf(lit, { x: -0.72, y: 1.78, z: -1.16 }, 2.7, [maps, cup, coins, parcel(0xff7a4d, WHITE, 0.46, 0.34)]);
+  shelf(lit, { x: -0.72, y: 2.52, z: -1.16 }, 2.7, [parcel(0x7ed957, WHITE, 0.5, 0.36), jar(0x5ec8e0), tin(0x1789e6), parcel(GOUD, 0xef4a3c, 0.46, 0.3)]);
   // Door de patrijspoort kijkt een vis wat het allemaal kost.
-  const port = { x: 1.34, y: 2.72, z: -1.37 }; lit.slab(disc(0.44, 22), 0.07, 0x55c4f0, port, 0.01); ring(lit, 0.46, 0.08, GOUD, { ...port, rx: Math.PI / 2 });
-  lit.at({ ...port, z: -1.33, rz: 0.12 }, () => { const orange = () => new Color(0xff8a3c); lit.blob(V(-0.05, 0, 0), [0.24, 0.19, 0.06], orange, { n: 7, m: 12 }); for (const s of [-1, 1]) lit.blob(V(0.24, s * 0.09, 0), [0.11, 0.08, 0.03], orange, { n: 4, m: 7 }); lit.blob(V(-0.13, 0.05, 0.05), 0.075, () => new Color(WHITE), { n: 5, m: 8 }); lit.blob(V(-0.14, 0.05, 0.11), 0.038, () => new Color(0x1d2b53), { n: 4, m: 7 }); });
+  const port = { x: 1.36, y: 2.2, z: -1.37 }; lit.slab(disc(0.54, 24), 0.07, 0x35b2ea, port, 0.01); ring(lit, 0.56, 0.09, GOUD, { ...port, rx: Math.PI / 2 });
+  lit.at({ ...port, z: -1.33, rz: 0.12 }, () => { const orange = () => new Color(0xff8a3c); lit.blob(V(-0.06, 0, 0), [0.31, 0.25, 0.07], orange, { n: 7, m: 12 }); for (const s of [-1, 1]) lit.blob(V(0.32, s * 0.12, 0), [0.14, 0.11, 0.03], orange, { n: 4, m: 7 }); lit.blob(V(-0.15, 0.06, 0.05), 0.1, () => new Color(WHITE), { n: 5, m: 9 }); lit.blob(V(-0.16, 0.05, 0.13), 0.052, () => new Color(0x1d2b53), { n: 4, m: 7 }); });
   counter(j, { hex: YELLOW, front: null }); canopy(lit, YELLOW);
   for (const s of [-1, 1]) pole(j, 2.5, { x: s * 2.2, y: 0.72, z: 0.8 }, 0.09, WHITE); lamp(b, { x: 2.52, y: 2.86, z: 0.86 }, 0x1789e6);
   b.sign('Boot & Buit', { x: -0.35, y: 4.26, z: 0.02, rx: -0.16 }, 2.7, 0.7, 0x1789e6);
@@ -47,7 +47,7 @@ export function boot(b: Bench): Works {
   }); b.gem.position.set(1.55, 4.86, -0.78);
 
   // Mast met een loggerzeil boven de boeg; erop de vlag van de zaak.
-  pole(j, 5.5, { x: -1.75, y: 0.8, z: -1.12, rz: 0.03 }, 0.13, shade(WOOD, 0.95));
+  pole(j, 5.5, { x: -1.75, y: 0.8, z: -1.74, rz: 0.03 }, 0.13, shade(WOOD, 0.95));
   const sail: readonly Vector3[] = [V(-4.55, 3.5, -0.42), V(-2.0, 3.98, -0.5), V(-1.5, 6.2, -0.5), V(-4.0, 5.35, -0.42)], cloth = (u: number, v: number) => sail[0].clone().lerp(sail[1], u).lerp(sail[3].clone().lerp(sail[2], u), v).add(V(0, 0, 0.42 * Math.sin(u * Math.PI) * Math.sin(v * Math.PI)));
   for (let i = 0; i < 4; i++) skin(j, [i / 4, (i + 1) / 4 - 0.006], [0, 1], 3, 8, cloth, [0xfff6e2, 0xffeccb][i % 2]);
   for (const [p, q, r] of [[sail[0], sail[1], 0.07], [sail[3], sail[2], 0.09]] as const) j.tube((t) => p.clone().lerp(q, t * 1.12 - 0.06).add(V(0, 0, -0.06)), () => r, () => new Color(shade(WOOD, 0.9)), 3, 8);
