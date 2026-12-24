@@ -1,7 +1,9 @@
 import { Vector3 } from 'three';
+import { clamp } from '../../core/noise';
 
+export type Knots = readonly (readonly [x: number, z: number])[];
 /** Stuurpunten van de lijn, in rijrichting: perron Boykes, START, om de baai heen, door de lagune, onder de touwbrug door en buitenom terug. */
-const KNOTS: readonly (readonly [x: number, z: number])[] = [
+const KNOTS: Knots = [
   [-8, 57], [-16, 57], [-24, 57], [-32, 57], [-39.5, 57], [-46, 53.8], [-55, 51.6], [-66, 50.2], [-78, 45], [-83, 33], [-80.5, 20], [-70, 12.4], [-56, 12.2], [-40, 15.2], [-26, 17.6], [-13, 18.6], [-1, 17], [9, 13.4], [20, 11.2],
   [30, 9.8], [36, 8.2], [43.3, 5.2], [49.8, 7], [55.8, 11], [63.5, 11.3], [72, 10.8], [80, 13], [86, 20.5], [87, 30], [84, 46], [74, 57.5], [60, 62], [45, 59], [33, 52.5], [20, 48.8], [7.4, 49], [-1.6, 54.6],
 ];
@@ -11,16 +13,16 @@ const FINE = 40, STEP = 0.25;
 export const RAIL = 0.5, DIP = 0.11;
 
 /**
- * De gesloten lijn, gemeten in afstand vanaf het oostelijke eind van het perron. Een B-spline loopt niet precies door zijn stuurpunten,
+ * Een gesloten route, gemeten in afstand vanaf het eerste stuurpunt. Een B-spline loopt niet precies door zijn stuurpunten,
  * maar elke bocht begint en eindigt vloeiend: een trein schokt er nergens op.
  */
-export class Line {
+export class Route {
   readonly length: number;
   private readonly way: Float32Array;
-  constructor() {
-    const n = KNOTS.length, raw: [number, number][] = [];
+  constructor(knots: Knots) {
+    const n = knots.length, raw: [number, number][] = [];
     for (let i = 0; i < n; i++) for (let k = 0; k < FINE; k++) {
-      const t = k / FINE, w = [(1 - t) ** 3, 3 * t ** 3 - 6 * t * t + 4, -3 * t ** 3 + 3 * t * t + 3 * t + 1, t ** 3], p = [0, 1].map((a) => w.reduce((sum, v, j) => sum + v * KNOTS[(i + j - 1 + n) % n][a], 0) / 6);
+      const t = k / FINE, w = [(1 - t) ** 3, 3 * t ** 3 - 6 * t * t + 4, -3 * t ** 3 + 3 * t * t + 3 * t + 1, t ** 3], p = [0, 1].map((a) => w.reduce((sum, v, j) => sum + v * knots[(i + j - 1 + n) % n][a], 0) / 6);
       raw.push([p[0], p[1]]);
     }
     raw.push(raw[0]);
@@ -49,3 +51,10 @@ export class Line {
   }
 }
 const A = new Vector3(), B = new Vector3();
+
+/** De lijn van de Zeetrein. */
+export class Line extends Route { constructor() { super(KNOTS); } }
+
+/** Vaart van iets dat over `left` eenheden stil wil staan: trekt rustig op, houdt `max` aan en remt op tijd. */
+export const pace = (speed: number, left: number, max: number, pull: number, brake: number, dt: number) =>
+  clamp(Math.min(max, Math.sqrt(2 * brake * Math.max(0, left)) + 0.02), speed - brake * 1.3 * dt, speed + pull * dt);

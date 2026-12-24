@@ -1,4 +1,4 @@
-import { DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, PlaneGeometry, ShaderMaterial } from 'three';
+import { DynamicDrawUsage, Frustum, InstancedBufferAttribute, InstancedMesh, Matrix4, PlaneGeometry, ShaderMaterial, Sphere, Vector3 } from 'three';
 import { day } from '../../daylight';
 import { shared } from '../../materials';
 
@@ -24,6 +24,8 @@ const LINE = 'float line(float d, float w){ float a = max(fwidth(d), .004); retu
 export class Foam extends InstancedMesh {
   private readonly rims: Rim[] = []; private readonly m = new Matrix4();
   private readonly hull: InstancedBufferAttribute; private readonly mood: InstancedBufferAttribute;
+  /** Waar de camera bij het vorige beeld stond, en wat hij zag. Het water is altijd in beeld, dus dit klopt voor elke camera. */
+  readonly eye = new Vector3(0, 99, 0); private readonly view = new Frustum(); private readonly ball = new Sphere();
   constructor(max: number) {
     super(new PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new ShaderMaterial({
       transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, uniforms: { uTime: shared.uTime, foam: day.foam, deep: day.deep, shallow: day.shallow },
@@ -52,7 +54,12 @@ export class Foam extends InstancedMesh {
     const attribute = () => { const a = new InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(DynamicDrawUsage); return a; };
     this.geometry.setAttribute('hull', this.hull = attribute()); this.geometry.setAttribute('mood', this.mood = attribute());
     this.instanceMatrix.setUsage(DynamicDrawUsage); this.count = 0; this.renderOrder = 2; this.frustumCulled = false;
+    this.onBeforeRender = (_gl, _scene, camera) => { this.eye.setFromMatrixPosition(camera.matrixWorld); this.view.setFromProjectionMatrix(this.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); };
   }
+  /** Ziet iemand deze plek op het water, van niet te ver weg? */
+  sees(x: number, z: number, r: number, far = 80) { this.ball.center.set(x, 0, z); this.ball.radius = r; return this.eye.distanceTo(this.ball.center) < far && this.view.intersectsSphere(this.ball); }
+  /** Dichtbij genoeg om te horen. */
+  near(p: Vector3) { return this.eye.distanceTo(p) < 36; }
   rim(width: number, length: number, shoal = 0): Rim { const r = new Rim([width / 2, length / 2], shoal); this.rims.push(r); this.count = this.rims.length; return r; }
   update() {
     const { rims, hull, mood, m } = this;
