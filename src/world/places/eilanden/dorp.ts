@@ -11,15 +11,15 @@ import { wet } from './wet';
 /** Hoogte van de vlonders boven zee. */
 const DECK = 1.15;
 
-/** Huis op zijn eigen vlonder, met palen en schoren in het water. Geeft de plek van de rook terug, in de wereld. */
+/** Huis op zijn eigen vlonder, met palen en schoren in het water. Geeft de plek van de rook en van de lantaarn terug, in de wereld. */
 function onStilts(j: Joiner, lit: Joiner, [x, z, ry]: readonly [number, number, number], look: Cottage) {
-  const { w = 2.2, d = 1.9 } = look, W = w + 0.7, D = d + 1.3, f: Fit = { x, y: DECK, z, ry }; let smoke: Fit = {};
+  const { w = 2.2, d = 1.9 } = look, W = w + 0.7, D = d + 1.3, f: Fit = { x, y: DECK, z, ry }; let spots: Fit[] = [];
   j.at(f, () => {
     const n = Math.round(W / 0.46); for (let i = 0; i < n; i++) j.block(W / n - 0.045, 0.14, D + (i * 5 % 3) * 0.07, shade(0xf4d09c, [1, 0.95, 1.03, 0.98][i * 3 % 4]), { x: (i + 0.5) * W / n - W / 2, y: -0.07, z: 0.25 }, 0.035);
     for (const s of [-1, 1]) { j.block(W, 0.22, 0.2, shade(WOOD, 0.8), { y: -0.25, z: 0.25 + s * (D / 2 - 0.3) }, 0.04); j.block(0.14, 0.14, 1.5, BEAM, { x: s * (W / 2 - 0.18), y: -0.66, z: 0.25, rx: s * 0.62 }, 0.03); for (const t of [-1, 1]) stilt(j, { x: s * (W / 2 - 0.2), y: -DECK, z: 0.25 + t * (D / 2 - 0.3) }, DECK - 0.1); }
-    lit.at(f, () => { smoke = cottage(j, lit, {}, look); });
+    lit.at(f, () => { const { smoke, lamp } = cottage(j, lit, {}, look); spots = [smoke, { ...lamp, y: lamp.y! - 0.1, z: lamp.z! + 0.15 }]; });
   });
-  const c = Math.cos(ry), n = Math.sin(ry); return V(x + smoke.x! * c + smoke.z! * n, DECK + smoke.y!, z - smoke.x! * n + smoke.z! * c);
+  const c = Math.cos(ry), n = Math.sin(ry); return spots.map((p) => V(x + p.x! * c + p.z! * n, DECK + p.y!, z - p.x! * n + p.z! * c));
 }
 
 /** De enorme onderbroek: een lap die aan zijn band hangt, met koralen stippen. Boven = y 0; de shader laat hem bollen in de wind. */
@@ -40,7 +40,7 @@ function smalls(j: Joiner, line: (t: number) => { x: number; y: number; z: numbe
 /** Vissersdorp op palen in de luwte van de baai, met aan de waslijn een onderbroek waarvan niemand toegeeft dat hij van hem is. */
 export function buildDorp(kit: Kit) {
   const p = kit.place(-41.4, -18.4, 6.4, { y: 1.5 }), j = new Joiner(), lit = new Joiner(), cloth = new Joiner(), HOUSES = { low: [-44.5, -17.2, 0.3], tall: [-41.6, -20.9, 0.04], side: [-38.4, -19.0, -0.34] } as const;
-  const smoke = [
+  const homes = [
     onStilts(j, lit, HOUSES.tall, { w: 2.3, d: 2, h: 3.2, peak: 1.5, side: 1, door: YELLOW, upstairs: true }),
     onStilts(j, lit, HOUSES.low, { w: 2.1, d: 1.8, h: 1.6, door: CORAL, buoy: 1, chimney: false }),
     onStilts(j, lit, HOUSES.side, { w: 2.2, d: 1.8, h: 1.75, walls: COBALT, roof: WHITE, trim: WHITE, door: YELLOW, side: 1 }),
@@ -52,13 +52,14 @@ export function buildDorp(kit: Kit) {
   smalls(cloth, line, ry);
   barrel(j, { x: -40.3, y: DECK, z: -19.35 }, { r: 0.36, h: 0.8, hex: COBALT, hoop: WHITE }); bowl(j, { x: -43.0, y: DECK, z: -17.55 }, 0.5, CORAL, 0xf2fbff);
   // Lantaarns langs de loopplank naar het eiland
-  for (const [x, z] of [[-39.7, -14.5], [-41.6, -14.9]]) { stilt(j, { x, z }, 0.6, 0.15); pole(j, DECK + 1.25, { x, z }, 0.11); lampion(cloth, lit, { x, y: DECK + 1.27, z: z + 0.02 }, YELLOW, 0.85); }
+  const lamps = homes.map(([, lamp]) => lamp);
+  for (const [x, z] of [[-39.7, -14.5], [-41.6, -14.9]]) { stilt(j, { x, z }, 0.6, 0.15); pole(j, DECK + 1.25, { x, z }, 0.11); lampion(cloth, lit, { x, y: DECK + 1.27, z: z + 0.02 }, YELLOW, 0.85); lamps.push(V(x, DECK + 0.85, z)); }
 
-  const wood = new Mesh(j.build(), wet(kit.terrain)); wood.castShadow = wood.receiveShadow = true;
+  const wood = new Mesh(j.build(), wet(kit.terrain, { lamps })); wood.castShadow = wood.receiveShadow = true;
   p.add(wood, new Mesh(lit.build(), MAT.lamp)); p.detail(new Mesh(cloth.build(), MAT.prop), 60);
   const gust = { value: 0 }, wind = clay({ attributesGLSL: { vertex: 'uniform float uGust;', fragment: '', assign: `{ float h = max(0.,-transformed.y), k = max(abs(uGust), .02)*sign(uGust+1e-4), a = k*h, r = sin(h*4.4-uTime*9.+transformed.x*1.4)*h*(.012+.075*abs(uGust));
     // De lap krult als een boog: hij wordt nooit langer of korter.
-    transformed.z += (1.-cos(a))/k+r*cos(a); transformed.y = min(transformed.y, 0.)*sin(a)/max(a, 1e-4)*step(1e-5,h)+r*sin(a)+max(transformed.y,0.); transformed.x *= 1.+abs(uGust)*.05*h; vNormal = normalize(normalMatrix*vec3(0.,sin(a),cos(a))); }` } });
+    transformed.z += (1.-cos(a))/k+r*cos(a); transformed.y = max(transformed.y, 0.)-h*(abs(a) < 1e-3 ? 1. : sin(a)/a)+r*sin(a); transformed.x *= 1.+abs(uGust)*.05*h; vNormal = normalize(normalMatrix*vec3(0.,sin(a),cos(a))); }` } });
   const bind = wind.onBeforeCompile; wind.onBeforeCompile = (s, r) => { bind.call(wind, s, r); s.uniforms.uGust = gust; };
   const trunks = p.detail(new Mesh(pants(), wind), 70), mid = line(0.5); trunks.position.set(mid.x, mid.y - 0.02, mid.z); trunks.rotation.y = ry; trunks.castShadow = trunks.receiveShadow = true;
 
@@ -73,6 +74,6 @@ export function buildDorp(kit: Kit) {
     const t = own.tick(time); wood.castShadow = !kit.wide;
     gust.value = along([[0, 0], [3.6, 0], [4.1, -0.2], [4.7, 1.25], [5.2, 0.95], [5.8, 1.15], [6.5, -0.16], [7.0, 0.12], [7.6, 0], [8.2, 0]], t) + Math.sin(time * 1.3) * 0.07;
     const n = Math.floor(time / 0.7); if (n === puffed || !dt) return; puffed = n;
-    smoke.forEach((at, i) => { if (i !== 1 && (n + i * 6) % 13 < 3) kit.puffs.burst(at, { count: 1, size: 0.4, speed: 0.15, up: 1.3, life: 1.9, ring: 0.03, drag: 0.4 }); });
+    homes.forEach(([at], i) => { if (i !== 1 && (n + i * 6) % 13 < 3) kit.puffs.burst(at, { count: 1, size: 0.4, speed: 0.15, up: 1.3, life: 1.9, ring: 0.03, drag: 0.4 }); });
   });
 }

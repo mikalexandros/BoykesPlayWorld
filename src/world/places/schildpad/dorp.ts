@@ -1,8 +1,8 @@
-import { Color, type BufferGeometry, type Vector3 } from 'three';
+import { Color, ConeGeometry, Float32BufferAttribute, type BufferGeometry, type Vector3 } from 'three';
 import { merge } from '../../geo';
 import { BEAM, deck, IRON, lampions, PLANK, pole, rope, shade, WHITE, WOOD, YELLOW, RED } from '../../props';
 import { TAU, V } from '../../sculpt';
-import { disc, Joiner, rounded, type Fit } from '../../stationKit';
+import { disc, Joiner, rounded, spot, type Fit } from '../../stationKit';
 import { CHALK, CHALK_LOW, COBALT, CORAL, cottage, MINT, palmlet, SHORE } from '../eilanden/huis';
 import { Shaper, type Skin } from '../eilanden/shaper';
 import { shell } from './lijf';
@@ -37,7 +37,16 @@ function tower(j: Joiner, lit: Joiner, f: Fit) {
 }
 const IVORY = new Color(WHITE);
 
-export interface Village { stone: BufferGeometry; light: BufferGeometry; helm: BufferGeometry; /** Waar de rook uitkomt, waar het stuurwiel zit, en waar je kunt staan. */ smoke: Vector3; wheel: Vector3; jetty: Vector3 }
+/** Bundel van de vuurtoren: een dikke kegel licht naar voren en een korte naar achteren, bij de lamp fel en aan het eind op. */
+export function beam(): BufferGeometry {
+  const cone = (long: number, turn: number) => {
+    const g = new ConeGeometry(long * 0.15, long, 24, 6, true).translate(0, -long / 2, 0).rotateX(-Math.PI / 2 + turn), at = g.getAttribute('position');
+    return g.setAttribute('color', new Float32BufferAttribute(Array.from({ length: at.count }, (_, i) => { const k = 1 - Math.hypot(at.getX(i), at.getY(i), at.getZ(i)) / Math.hypot(long, long * 0.15), l = k * k; return [l, l * 0.8, l * 0.42]; }).flat(), 3));
+  };
+  return merge([cone(9, 0.05), cone(3.4, Math.PI - 0.05)]);
+}
+
+export interface Village { /** Waar het 's avonds licht is; de eerste is de lamp van de vuurtoren. */ lamps: Vector3[]; stone: BufferGeometry; light: BufferGeometry; helm: BufferGeometry; /** Waar de rook uitkomt, waar het stuurwiel zit, en waar je kunt staan. */ smoke: Vector3; wheel: Vector3; jetty: Vector3 }
 export function village(): Village {
   const land = new Shaper(), j = new Joiner(), lit = new Joiner(), up = (x: number, z: number, lift = 0): Fit => ({ x: x / MINI, y: (back(x, z) + lift) / MINI, z: z / MINI });
   // Haar rug is een eilandje: een strandje rondom, dan gras, en een pad van platte stenen
@@ -51,10 +60,10 @@ export function village(): Village {
     j.block(w + 0.34, top - low, d + 0.34, CHALK_LOW, { x: x / MINI, y: (top + low) / 2, z: z / MINI, ry }, 0.08);
     return { x: x / MINI, y: top - 0.04, z: z / MINI, ry };
   };
-  const smoke = cottage(j, lit, seat(1.42, 0.5, 0.95, 2.3, 2), { w: 2.3, d: 2, h: 1.7, buoy: 1 }), at = up(1.42, 0.5);
-  cottage(j, lit, seat(-1.36, 0.86, -0.7, 1.9, 1.7), { w: 1.9, d: 1.7, h: 1.4, door: YELLOW, side: 1, chimney: false });
-  cottage(j, lit, seat(-1.4, -1.0, -2.0, 1.9, 1.7), { w: 1.9, d: 1.7, h: 2, chimney: false, buoy: -1 });
-  cottage(j, lit, seat(1.28, -1.55, 2.35, 1.8, 1.6), { w: 1.8, d: 1.6, h: 1.35, roof: CORAL, door: COBALT, side: 1, chimney: false });
+  const homes = ([
+    [1.42, 0.5, 0.95, { w: 2.3, d: 2, h: 1.7, buoy: 1 }], [-1.36, 0.86, -0.7, { w: 1.9, d: 1.7, h: 1.4, door: YELLOW, side: 1, chimney: false }],
+    [-1.4, -1.0, -2.0, { w: 1.9, d: 1.7, h: 2, chimney: false, buoy: -1 }], [1.28, -1.55, 2.35, { w: 1.8, d: 1.6, h: 1.35, roof: CORAL, door: COBALT, side: 1, chimney: false }],
+  ] as const).map(([x, z, ry, look]) => { const f = seat(x, z, ry, look.w, look.d), { smoke, lamp } = cottage(j, lit, f, look); return [smoke, lamp].map((p) => V(p.x!, p.y!, p.z!).applyMatrix4(spot(f)).multiplyScalar(MINI)); });
   // De vuurtoren op zijn rots, met een trapje
   const rock = up(0.12, -0.72); j.turned([[1.75, -0.3], [1.66, 0.3], [1.42, 0.62], [1.1, 0.72], [0, 0.74]], [CHALK_LOW, CHALK_LOW, CHALK, CHALK, CHALK], { ...rock, ry: 0.3 }, 9);
   for (let i = 0; i < 3; i++) j.block(0.9 - i * 0.08, 0.26, 0.4, CHALK, { x: rock.x, y: rock.y! + 0.1 + i * 0.23, z: rock.z! + 1.9 - i * 0.3 }, 0.06);
@@ -74,7 +83,7 @@ export function village(): Village {
   const helm = new Joiner(); helm.tube((t) => V(Math.cos(t * TAU) * 0.26, Math.sin(t * TAU) * 0.26, 0), () => 0.034, () => OAK, 22, 7); helm.slab(disc(0.07, 12), 0.1, YELLOW, {}, 0.02);
   for (let i = 0; i < 4; i++) helm.block(0.8, 0.042, 0.04, WOOD, { rz: i * Math.PI / 4 }, 0.012);
 
-  const small = j.build().scale(MINI, MINI, MINI);
-  return { stone: merge([land.build(), small]), light: lit.build().scale(MINI, MINI, MINI), helm: helm.build(), wheel, jetty: V(0, 1.0, -4.95), smoke: V(smoke.x!, smoke.y!, smoke.z!).applyAxisAngle(V(0, 1, 0), 0.95).add(V(at.x!, at.y!, at.z!)).multiplyScalar(MINI) };
+  const beacon = V(rock.x!, rock.y! + 0.68 + 3.04, rock.z!).multiplyScalar(MINI), small = j.build().scale(MINI, MINI, MINI);
+  return { lamps: [beacon, ...homes.map(([, lamp]) => lamp), V(-0.3, back(-0.3, 1.1) + 0.9, 1.1)], stone: merge([land.build(), small]), light: lit.build().scale(MINI, MINI, MINI), helm: helm.build(), wheel, jetty: V(0, 1.0, -4.95), smoke: homes[0][0] };
 }
 const OAK = new Color(WOOD);

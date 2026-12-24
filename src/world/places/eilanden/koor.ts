@@ -23,7 +23,7 @@ export function buildKoor(kit: Kit) {
   islet(j, x - 0.1, z - 1.0, 1.95, 1.7, 1); islet(j, x - 1.85, z + 0.4, 1.2, 1.1, 2.6); islet(j, x + 1.95, z + 0.45, 1.3, 1.2, 4.2); islet(j, x + 0.05, z + 1.4, 1.15, 0.7, 5.5); islet(j, x + 1.65, z + 3.4, 1.3, 0.95, 7.1);
   const a = V(x - 1.65, 4.5, z - 1.5), b = V(x + 1.65, 4.35, z - 1.6);
   for (const q of [a, b]) pole(j, q.y - 1.5, { x: q.x, y: 1.5, z: q.z }, 0.09);
-  const rock = new Mesh(j.build(), wet(kit.terrain)); rock.castShadow = rock.receiveShadow = true; p.add(rock);
+  const rock = new Mesh(j.build(), wet(kit.terrain, { lamps: [0.15, 0.5, 0.85].map((t) => a.clone().lerp(b, t).add(V(0, -1.4, 0.6))) })); rock.castShadow = rock.receiveShadow = true; p.add(rock);
   const string = new Joiner(); lampions(string, lit, a, b, { sag: 0.55, n: 4 }); p.detail(new Mesh(string.build(), MAT.prop), 60); p.detail(new Mesh(lit.build(), MAT.lamp), 60);
 
   const seals = ([[-0.8, -1.15, 1.73, 0.3, 1.45, 0], [0.65, -1.0, 1.73, 0.05, 1.3, 1], [-1.9, 0.4, 1.12, 0.55, 1.2, 2], [1.9, 0.4, 1.22, -0.2, 1.25, 3], [0.05, 1.35, 0.72, 0.4, 0.9, 0]] as const)

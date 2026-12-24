@@ -9,9 +9,9 @@ export const COBALT = 0x2b57c9, CORAL = 0xff7f4d, CHALK = 0xf1e3c4, CHALK_LOW = 
 const BLOOMS = [new Color(CORAL), new Color(YELLOW)];
 
 export interface Cottage extends HouseLook { /** Reddingsboei aan de linker- of rechtergevel (van voren gezien -1 of 1). */ buoy?: 1 | -1; /** Tweede verdieping met een eigen raam en een bloembak. */ upstairs?: boolean }
-/** Vissershuisje: wit met een kobalten dak, windveren langs de gevel, luiken en een lantaarn. Geeft de plek terug waar de rook uitkomt. */
-export function cottage(j: Joiner, lit: Joiner, f: Fit, { w = 2.2, d = 1.9, h = 1.8, roof = COBALT, walls = WHITE, trim = roof === COBALT ? shade(COBALT, 0.8) : COBALT, door = CORAL, side = -1, peak = w * 0.6, buoy, upstairs = false, ...more }: Cottage = {}): Fit {
-  const smoke = house(j, lit, f, { w, d, h, roof, walls, trim, door, side, peak, ...more }), half = w * 0.54 + 0.24, slope = Math.atan2(peak, half), z = d * 0.53 + 0.1;
+/** Vissershuisje: wit met een kobalten dak, windveren langs de gevel, luiken en een lantaarn. Geeft terug waar de rook uitkomt en waar het licht brandt. */
+export function cottage(j: Joiner, lit: Joiner, f: Fit, { w = 2.2, d = 1.9, h = 1.8, roof = COBALT, walls = WHITE, trim = roof === COBALT ? shade(COBALT, 0.8) : COBALT, door = CORAL, side = -1, peak = w * 0.6, buoy, upstairs = false, ...more }: Cottage = {}): { smoke: Fit; lamp: Fit } {
+  const smoke = house(j, lit, f, { w, d, h, roof, walls, trim, door, side, peak, ...more }), half = w * 0.54 + 0.24, slope = Math.atan2(peak, half), z = d * 0.53 + 0.1, lamp = { x: side * w * 0.25 + (side || 1) * 0.5, y: 1.4, z: z + 0.2 };
   j.at(f, () => {
     // Windveren: twee dikke witte planken die de gevel aftekenen
     for (const s of [-1, 1]) j.block(Math.hypot(peak, half) * 0.98, 0.24, 0.13, walls === WHITE ? CREAM : WHITE, { x: s * half * 0.5, y: h + 0.08 + peak * 0.5, z: d * 0.5 + 0.27, rz: -s * slope }, 0.045);
@@ -21,13 +21,12 @@ export function cottage(j: Joiner, lit: Joiner, f: Fit, { w = 2.2, d = 1.9, h = 
       const y = 2.5; shutters(0, y); j.block(0.66, 0.66, 0.12, trim, { y, z: z - 0.06 }, 0.05); j.block(0.07, 0.48, 0.06, trim, { y, z: z + 0.04 }, 0.02);
       j.block(0.86, 0.24, 0.3, WOOD, { y: y - 0.46, z: z + 0.1 }, 0.05); for (let i = 0; i < 4; i++) j.blob(V(-0.3 + i * 0.2, y - 0.3 + (i % 2) * 0.03, z + 0.12), 0.13, () => BLOOMS[i % 2], { n: 5, m: 7 });
     }
-    const x = side * w * 0.25 + (side || 1) * 0.5;
-    j.block(0.09, 0.09, 0.3, IRON, { x, y: 1.5, z: z + 0.08 }, 0.03); j.block(0.2, 0.06, 0.2, IRON, { x, y: 1.42, z: z + 0.2 }, 0.02);
+    j.block(0.09, 0.09, 0.3, IRON, { ...lamp, y: 1.5, z: z + 0.08 }, 0.03); j.block(0.2, 0.06, 0.2, IRON, { ...lamp, y: 1.42 }, 0.02);
     if (buoy) j.at({ x: buoy * w * 0.53, y: 1.05, z: -0.05, ry: buoy * Math.PI / 2 }, () => { const red = new Color(CORAL), white = new Color(WHITE); j.tube((t) => V(Math.cos(t * 6.2832) * 0.36, Math.sin(t * 6.2832) * 0.36, 0.03), () => 0.11, (t) => (Math.floor(t * 8 + 0.5) % 2 ? red : white), 24, 8); });
   });
   if (upstairs) lit.at(f, () => lit.slab(rounded(0.46, 0.46, 0.08), 0.1, 0xffe9a8, { y: 2.5, z: z - 0.03 }, 0.02));
-  lit.at(f, () => lit.turned([[0.07, -0.26], [0.11, -0.2], [0.11, -0.06], [0.06, 0]], YELLOW, { x: side * w * 0.25 + (side || 1) * 0.5, y: 1.4, z: z + 0.2 }, 9));
-  return smoke;
+  lit.at(f, () => lit.turned([[0.07, -0.26], [0.11, -0.2], [0.11, -0.06], [0.06, 0]], YELLOW, lamp, 9));
+  return { smoke, lamp };
 }
 
 /** Kleine dikke palm met een kromme stam; `lean` = hoe ver hij over helt. */

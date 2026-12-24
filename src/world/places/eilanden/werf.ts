@@ -12,7 +12,7 @@ import { wet } from './wet';
 
 /** Omgekeerde romp: z is de lengte met de boeg naar voren, de kiel ligt bovenop. */
 const RIBS: readonly Rib[] = [[-1.72, 0, 0.02, 0.02, 0], [-1.7, 0, 0.6, 0.62, 0], [-1.45, 0, 0.8, 0.86, 0], [-0.7, 0, 0.93, 0.96, 0], [0.2, 0, 0.93, 0.96, 0], [0.95, 0, 0.7, 0.86, 0], [1.5, 0, 0.32, 0.7, 0], [1.86, 0, 0.02, 0.5, 0]];
-const HULL = loft(RIBS, 2.5), DECK = 2.25, WHARF: Fit = { x: -14.9, y: DECK, z: -4.35, ry: 0.1 }, BOAT: Fit = { x: -0.05, y: 0.66, z: -0.35, ry: Math.PI / 2 - 0.06 }, SIGN: Fit = { x: -0.6, y: 0.52, z: 1.24, rx: -0.3 };
+const HULL = loft(RIBS, 2.5), DECK = 2.25, WHARF: Fit = { x: -14.0, y: DECK, z: -4.1, ry: 0.1 }, BOAT: Fit = { x: -0.05, y: 0.66, z: -0.35, ry: Math.PI / 2 - 0.06 }, SIGN: Fit = { x: -0.6, y: 0.52, z: 1.24, rx: -0.3 };
 
 /** De boot ligt op zijn kop op de werf en is op de achterste helft na klaar. */
 function hull(j: Shaper) {
@@ -29,7 +29,7 @@ function hull(j: Shaper) {
 
 /** Botenwerf aan de inham: een kokko verft de boot met een bezem, en wie goed kijkt ziet waarom die naam een grapje is. */
 export function buildWerf(kit: Kit) {
-  const p = kit.place(-14.9, -4.3, 4.2, { y: 2.6 }), j = new Shaper(), lit = new Shaper(), W = 4.6, D = 3.3;
+  const p = kit.place(-14, -4.1, 4.2, { y: 2.6 }), j = new Shaper(), lit = new Shaper(), W = 4.6, D = 3.3;
   j.at(WHARF, () => {
     deck(j, {}, W, D); for (const sx of [-1, 0, 1]) for (const sz of [-1, 1]) stilt(j, { x: sx * (W / 2 - 0.4), y: -DECK, z: sz * (D / 2 - 0.35) }, DECK - 0.2, 0.17);
     for (const x of [-1.05, 0.95]) { j.block(0.2, 0.2, 2.1, BEAM, { x, y: 0.56, z: -0.35 }, 0.04); for (const s of [-1, 1]) for (const t of [-1, 1]) j.block(0.14, 0.62, 0.14, BEAM, { x: x + t * 0.16, y: 0.28, z: -0.35 + s * 0.8, rz: t * 0.3 }, 0.03); }
@@ -39,7 +39,7 @@ export function buildWerf(kit: Kit) {
     for (const x of [-1.5, 0.3]) j.block(0.14, 0.7, 0.14, BEAM, { x, y: 0.34, z: 1.1, rx: -0.22 }, 0.03); board(j, SIGN, 2.5, 0.72, COBALT, 0.1);
     pole(j, 2.5, { x: 2.1, z: -1.35 }, 0.1); lit.at(WHARF, () => lampion(j, lit, { x: 2.1, y: 2.5, z: -1.33 }, YELLOW, 0.95));
   });
-  const wharf = new Mesh(j.build(), wet(kit.terrain)); wharf.castShadow = wharf.receiveShadow = true; p.add(wharf); p.detail(new Mesh(lit.build(), MAT.lamp), 60);
+  const wharf = new Mesh(j.build(), wet(kit.terrain, { lamps: [V(2.1, 2.0, -1.2).applyMatrix4(spot(WHARF))] })); wharf.castShadow = wharf.receiveShadow = true; p.add(wharf); p.detail(new Mesh(lit.build(), MAT.lamp), 60);
   const name = { x: 0, y: 0, w: 512, h: 128, draw: enamel('ZINKT NOOIT', '#2b57c9') }, sheet = new Print(512, [name]), ink = clay({ textured: true, rim: 0.2 }); ink.map = sheet.texture;
   sheet.put(name, rounded(2.36, 0.59, 0.1), spot(WHARF, SIGN, { z: 0.059 })); p.detail(new Mesh(sheet.build(), ink), 60);
 

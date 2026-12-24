@@ -1,11 +1,12 @@
-import { Group, Mesh, Vector3 } from 'three';
+import { AdditiveBlending, DoubleSide, Group, Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import { clamp } from '../../core/noise';
 import { reducedMotion } from '../../core/settings';
 import type { Kit } from '../kit';
 import { MAT, shared } from '../materials';
 import { TAU, V } from '../sculpt';
+import { lamplit } from './eilanden/gloed';
 import { along, Rhythm, type Keys } from './eilanden/ritme';
-import { back, MINI, village } from './schildpad/dorp';
+import { back, beam, MINI, village } from './schildpad/dorp';
 import { Beast, FORE, HEAD, HIND, TAIL } from './schildpad/lijf';
 
 /** Haar rondje: een ovaal dat schuin in de baai ligt, zodat ze nergens de kant of de waterval raakt. Langs de eilanden zwemt ze met de spelers mee. */
@@ -25,9 +26,9 @@ const blinks = (t: number) => { const n = Math.floor(t / 4.3), f = t - n * 4.3 -
 /** De reuzenschildpad met een dorpje op haar rug. */
 export function buildSchildpad(kit: Kit) {
   const p = kit.place(LOOP.x, LOOP.z, 15, { y: 0 }), turtle = new Group(), beast = new Beast(kit.terrain), v = village(), { root, tip } = beast;
-  const stone = new Mesh(v.stone, MAT.prop), light = new Mesh(v.light, MAT.lamp), helm = new Mesh(v.helm, MAT.prop);
-  stone.castShadow = stone.receiveShadow = true; helm.position.copy(v.wheel);
-  turtle.name = 'schildpad'; turtle.scale.setScalar(SIZE); turtle.rotation.order = 'YXZ'; turtle.add(beast, stone, light); p.add(turtle); turtle.add(p.detail(helm, 48));
+  const stone = new Mesh(v.stone, lamplit(v.lamps, 1.15)), light = new Mesh(v.light, MAT.lamp), helm = new Mesh(v.helm, MAT.prop), shine = new MeshBasicMaterial({ vertexColors: true, transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false }), ray = new Mesh(beam(), shine);
+  stone.castShadow = stone.receiveShadow = true; helm.position.copy(v.wheel); ray.position.copy(v.lamps[0]);
+  turtle.name = 'schildpad'; turtle.scale.setScalar(SIZE); turtle.rotation.order = 'YXZ'; turtle.add(beast, stone, light); p.add(turtle); turtle.add(p.detail(helm, 48), ray);
 
   const on = turtle, scale = MINI, up = (x: number, z: number, lift = 0) => V(x, back(x, z) + lift, z);
   // De stuurman denkt dat hij stuurt; verder een visser op de staart, iemand die de stoep veegt en iemand die altijd zwaait
@@ -66,6 +67,8 @@ export function buildSchildpad(kit: Kit) {
     beast.gaze.value.set(clamp(look.yawV * 1.4, -0.6, 0.6), clamp(-look.nodV * 1.4, -0.5, 0.5));
     beast.lid.value = Math.max(blinks(time), along(DROOP, sigh), bow * 6.2, dive > 0.35 ? 1 : 0);
 
+    // De vuurtoren zwaait zijn licht over de baai zodra het schemert
+    ray.visible = kit.light.dusk > 0.02 && !kit.wide; ray.rotation.y = time * 0.62; shine.color.setScalar(kit.light.dusk * 0.62);
     // Stuurwiel: een paar flinke slagen, tevreden kijken, en dan terug. Zij trekt zich er niets van aan.
     helm.rotation.z = along([[0, 0], [0.09, -2.6], [0.12, -2.45], [0.5, -2.45], [0.6, 0.3], [0.63, 0], [1, 0]], time / 11 % 1);
     if (dt === 0 || still) return;

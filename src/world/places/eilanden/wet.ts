@@ -1,13 +1,16 @@
-import { Vector4, type IUniform, type MeshToonMaterial } from 'three';
+import { Vector4, type IUniform, type MeshToonMaterial, type Vector3 } from 'three';
 import { day } from '../../daylight';
 import { clay } from '../../materials';
 import { BOUNDS, type Terrain } from '../../terrain';
+import { pools } from './gloed';
 
 interface Wet {
   /** Eigen beweging in de vertexshader: verandert `transformed` en `vNormal`. `vertex` en `fragment` zijn de declaraties erbij, `color` past `diffuseColor` aan. */
   pose?: string; vertex?: string; fragment?: string; color?: string; uniforms?: Record<string, IUniform>;
   /** Zo diep kijk je het water in: daaronder is alles zee. `tint` is hoeveel zeekleur er vlak onder de waterlijn al overheen ligt. */
   sight?: number; tint?: number;
+  /** Lampen in de buurt, op hun plek in de wereld: daar valt 's avonds warm licht omheen. */
+  lamps?: readonly Vector3[];
 }
 
 /** Zelfde kleurverloop als de zee zelf (`makeSea`), dus wat diep genoeg zit, lost er zonder rand in op. */
@@ -29,21 +32,22 @@ const TINT = (sight: number, tint: number) => /* glsl */ `
  * waterlijn plat op het water, gekleurd naar de zee, hoe dieper hoe meer. Het leest als een vorm onder water en krijgt vanzelf een rand schuim.
  * Zet een rij punten vlak bij de waterlijn, anders komt het schuim te hoog te liggen.
  */
-export function wet(terrain: Terrain, { pose, vertex = '', fragment = '', color, uniforms, sight = 2, tint = 0.4 }: Wet = {}): MeshToonMaterial {
+export function wet(terrain: Terrain, { pose, vertex = '', fragment = '', color, uniforms, sight = 2, tint = 0.4, lamps = [] }: Wet = {}): MeshToonMaterial {
+  const glow = lamps.length ? pools(lamps) : null;
   const { depthMap } = terrain, hx = (BOUNDS.maxX - BOUNDS.minX) / (depthMap.image.width - 1) / 2, hz = (BOUNDS.maxZ - BOUNDS.minZ) / (depthMap.image.height - 1) / 2;
   const sea = { ...day, uCoast: { value: depthMap }, uBounds: { value: new Vector4(BOUNDS.minX - hx, BOUNDS.minZ - hz, BOUNDS.maxX + hx, BOUNDS.maxZ + hz) } };
   const m = clay({
-    colorGLSL: color,
+    colorGLSL: `${color ?? ''} ${glow?.color ?? ''}`,
     attributesGLSL: {
-      vertex: `varying float vDeep; ${vertex}`,
-      assign: `${pose ? `${pose} vWP = (wm*vec4(transformed,1.)).xyz;` : ''} vDeep = -vWP.y;
+      vertex: `varying float vDeep; ${vertex} ${glow?.vertex ?? ''}`,
+      assign: `${pose ? `${pose} vWP = (wm*vec4(transformed,1.)).xyz;` : ''} ${glow ? 'vAt = vWP;' : ''} vDeep = -vWP.y;
         if (vDeep > 0.) vWP.y = (.055-.009*min(vDeep,4.))*max(1., distance(cameraPosition, vWP)*.025);`,
-      fragment: `varying float vDeep; uniform sampler2D uCoast; uniform vec4 uBounds; uniform vec3 shallow, lagoon, open, deep, foam; ${fragment}`,
+      fragment: `varying float vDeep; uniform sampler2D uCoast; uniform vec4 uBounds; uniform vec3 shallow, lagoon, open, deep, foam; ${fragment} ${glow?.fragment ?? ''}`,
     },
   });
   const knead = m.onBeforeCompile;
   m.onBeforeCompile = (s, r) => {
-    knead.call(m, s, r); Object.assign(s.uniforms, sea, uniforms);
+    knead.call(m, s, r); Object.assign(s.uniforms, sea, uniforms, glow?.uniforms);
     s.vertexShader = s.vertexShader.replace('#include <project_vertex>', 'vec4 mvPosition = viewMatrix*vec4(vWP,1.); gl_Position = projectionMatrix*mvPosition;');
     s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', `${TINT(sight, tint)}\n#include <fog_fragment>`);
   };
