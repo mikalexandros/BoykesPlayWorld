@@ -22,13 +22,13 @@ export function gunShape(color: string) {
     tint(slab(0.14, 0.16, 0.42, 0.05), CREAM, [0, 0.13, -0.16]), tint(slab(0.148, 0.045, 0.3, 0.02), color, [0, 0.13, -0.18]),
     tint(new CylinderGeometry(0.045, 0.045, 0.4, 14), INK, [0, 0.15, -0.52], [Math.PI / 2, 0, 0]), tint(new CylinderGeometry(0.062, 0.062, 0.09, 14), CREAM, [0, 0.15, -0.7], [Math.PI / 2, 0, 0]),
     tint(slab(0.1, 0.24, 0.13, 0.04), INK, [0, -0.02, 0.02], [0.25, 0, 0]), tint(new CylinderGeometry(0.05, 0.05, 0.1, 12), INK, [0, 0.24, -0.16]),
-    tint(new SphereGeometry(0.105, 18, 14), color, [0, 0.33, -0.16], [0, 0, 0], [1, 0.9, 1.25]), tint(new CylinderGeometry(0.045, 0.055, 0.04, 14), CREAM, [0, 0.42, -0.16]),
+    tint(new SphereGeometry(0.096, 18, 14), color, [0, 0.325, -0.16], [0, 0, 0], [1, 0.9, 1.25]), tint(new CylinderGeometry(0.045, 0.055, 0.04, 14), CREAM, [0, 0.42, -0.16]),
   ];
 }
-/** Wat je zelf in handen hebt: pistool, hand en arm met een polsband. */
+/** Wat je zelf in handen hebt: pistool, hand en arm. */
 export const heldShape = (color: string, sleeve: string) => merge([...gunShape(color),
   tint(new SphereGeometry(0.1, 16, 12), sleeve, [0, -0.03, 0.05], [0.2, 0, 0], [0.95, 1.1, 1.05]), tint(new CapsuleGeometry(0.036, 0.09, 4, 8), sleeve, [-0.075, 0.03, -0.03], [1.35, 0, 0.1]),
-  tint(new CylinderGeometry(0.095, 0.1, 0.08, 16), CREAM, [0.02, -0.12, 0.13], [0.75, 0, -0.25]), tint(new CylinderGeometry(0.075, 0.12, 0.6, 16), sleeve, [0.11, -0.36, 0.33], [0.75, 0, -0.25]),
+  tint(new CylinderGeometry(0.075, 0.13, 1.3, 16), sleeve, [0.15, -0.64, 0.3], [-0.4, 0, 0.2]),
 ]);
 export const painted = () => new MeshLambertMaterial({ vertexColors: true });
 export const solid = (g: BufferGeometry) => new Mesh(g, painted());

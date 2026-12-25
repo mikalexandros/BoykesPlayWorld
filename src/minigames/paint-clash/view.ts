@@ -52,7 +52,7 @@ export function createView(ctx: ViewContext<PaintClash>): MiniView {
   };
 
   function drawBalls(dt: number) {
-    const { balls: list, players } = sim.state; let n = 0;
+    const { players } = sim.state, list = winners ? [] : sim.state.balls; let n = 0;
     for (const f of flying.values()) f.fresh = false;
     for (const b of list) {
       let f = flying.get(b.id); if (!f) flying.set(b.id, f = { x: 0, y: 0, h: 0, vx: 0, vy: 0, vh: 0, seat: b.seat, bomb: b.bomb, fresh: true });
@@ -121,8 +121,8 @@ export function createView(ctx: ViewContext<PaintClash>): MiniView {
   /** Overzicht voor de uitleg, de uitslag en potjes met alleen bots. */
   function overview(phase: StagePhase, time: number) {
     const tall = camera.aspect < 1.15;
-    if (winners) { const d = Math.max(13, fitDistance(camera, tall ? 8 : 13, 7)); camera.position.set(Math.sin(still ? 0 : time * 0.15) * 1.6, 5.6, d); camera.lookAt(0, 1.75, 0); return; }
-    const a = 0.62 + (still ? 0 : time * 0.045), d = fitDistance(camera, 25, 16), up = phase === 'play' ? 0.92 : 0.62;
+    if (winners) { const d = Math.max(13, fitDistance(camera, tall ? 8 : 13, 7)); camera.position.set(Math.sin(still ? 0 : time * 0.15) * 1.6, 5.6 + (d - 13) * 0.75, d); camera.lookAt(0, 1.75, 0); return; }
+    const a = 0.62 + (still ? 0 : time * 0.045), d = fitDistance(camera, phase === 'play' ? 27 : tall ? 31 : 40, 17), up = phase === 'play' ? 0.92 : 0.62;
     camera.position.set(Math.sin(a) * Math.cos(up) * d, Math.sin(up) * d, Math.cos(a) * Math.cos(up) * d); camera.lookAt(0, 0, 0);
   }
 
@@ -152,7 +152,7 @@ export function createView(ctx: ViewContext<PaintClash>): MiniView {
       const left = sim.clock();
       if (phase === 'play' && left < 10.05 && !late) { late = true; synth.speed = 1.14; ctx.say('Nog 10 tellen!', '', 1300); }
       if (phase === 'outro' && last !== 3) { last = 3; synth.duck(0.5); }
-      decor.update(dt); splats.update(dt); drawFighters(dt, time, phase); drawBalls(dt); drops.update(dt); drawEyes(dt, phase);
+      decor.update(dt); splats.update(dt); drawFighters(dt, time, phase); drawBalls(dt); drops.update(dt, eyes.list); drawEyes(dt, phase);
       eyes.update(phase); decor.shade(!!eyes.panes()); overview(phase, time);
     },
     panes: () => eyes.panes(),

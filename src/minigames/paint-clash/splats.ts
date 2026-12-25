@@ -1,4 +1,4 @@
-import { Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshLambertMaterial, PlaneGeometry, Quaternion, SphereGeometry, Vector3 } from 'three';
+import { Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshLambertMaterial, PlaneGeometry, Quaternion, SphereGeometry, Vector3, type Object3D } from 'three';
 import { drawn } from '../kit';
 import { HALF, type Impact } from './arena';
 
@@ -85,12 +85,13 @@ export class Drops {
     }
     this.mesh.instanceColor!.needsUpdate = true;
   }
-  update(dt: number) {
+  /** Vlak voor de ogen van een speler op dit apparaat zijn druppels klein, anders nemen ze het zicht weg. */
+  update(dt: number, eyes: readonly { camera: Object3D }[]) {
     this.mesh.visible = this.busy > 0; if (this.busy <= 0) return;
     this.busy -= dt; const p = this.at;
     for (let o = 0, i = 0; i < DROPS; i++, o += 8) {
       if (p[o + 7] > 0) { p[o + 7] -= dt; p[o + 4] -= 15 * dt; for (let c = 0; c < 3; c++) p[o + c] += p[o + 3 + c] * dt; if (p[o + 1] < 0.02) p[o + 7] = 0; }
-      const s = p[o + 7] > 0 ? p[o + 6] * Math.min(1, p[o + 7] * 6) : 0; mat.compose(spot.set(p[o], p[o + 1], p[o + 2]), turn.setFromUnitVectors(UP, UP), size.setScalar(s)); this.mesh.setMatrixAt(i, mat);
+      let s = p[o + 7] > 0 ? p[o + 6] * Math.min(1, p[o + 7] * 6) : 0; if (s) for (const e of eyes) s *= Math.min(1, Math.max(0.1, Math.hypot(p[o] - e.camera.position.x, p[o + 1] - e.camera.position.y, p[o + 2] - e.camera.position.z) / 2.4)); mat.compose(spot.set(p[o], p[o + 1], p[o + 2]), turn.setFromUnitVectors(UP, UP), size.setScalar(s)); this.mesh.setMatrixAt(i, mat);
     }
     this.mesh.instanceMatrix.needsUpdate = true;
   }

@@ -67,7 +67,7 @@ export class Decor extends Group {
 
     // Buiten: zand tot aan de horizon met een paar brede duinen.
     const dunes = [[-46, -52, 40, 9], [30, -66, 52, 12], [70, -18, 34, 8], [58, 46, 44, 10], [-14, 70, 50, 11], [-68, 22, 38, 10], [-84, -26, 40, 13]].map(([x, z, r, high]) => tint(new SphereGeometry(1, 28, 14), high > 10 ? '#ecd8b2' : '#e2c899', [x, -1.5, z], [0, x, 0], [r, high, r * 0.6]));
-    const land = new Mesh(merge([tint(new CylinderGeometry(200, 200, 0.2, 40), SAND, [0, -0.16, 0]), ...dunes]), new MeshLambertMaterial({ vertexColors: true }));
+    const land = new Mesh(merge([tint(new CylinderGeometry(200, 200, 0.2, 40), SAND, [0, -0.16, 0]), ...dunes]), new MeshLambertMaterial({ vertexColors: true, emissive: '#8a6a38', emissiveIntensity: 0.55 }));
     // Twee doeken boven de hoeken, elk aan een paal op een blok en aan de muur.
     const cloth = [1, -1].map((s) => sail([7.1 * s, 5, -7.1 * s], [13.2 * s, 5.6, -0.5 * s], [0.5 * s, 5.6, -13.2 * s])), sails = new Mesh(merge(cloth.map((g) => tint(g, '#fff9ec'))), new MeshLambertMaterial({ vertexColors: true, side: DoubleSide })); sails.castShadow = true;
     const poles = new Mesh(merge([1, -1].flatMap((s) => ([[7.1, 7.1, 2.5, 5.1], [13.2, 0.5, 0, 5.7], [0.5, 13.2, 0, 5.7]] as const).map(([x, z, lo, hi]) => tint(new CylinderGeometry(0.07, 0.07, hi - lo, 10), CAP, [x * s, (lo + hi) / 2, -z * s])))), new MeshLambertMaterial({ vertexColors: true })); poles.castShadow = true;
