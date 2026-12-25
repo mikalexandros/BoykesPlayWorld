@@ -141,5 +141,7 @@ input[type=text] { width: 100%; min-width: 0; min-height: max(46px, 5rem); paddi
   .room .regels { gap: 14px; } .room .regels .note { width: 104px; } .room .mapkeuze { padding-inline: 12px; } .room .mapkeuze .art { display: none; } .room .vertrek { min-width: 0; padding-inline: 20px; }
   .room .seats { gap: 6px; } .room .seat { grid-template-columns: 36px minmax(0, 1fr) 36px; } .room .stap { width: 36px; }
 }
+/* Nog smaller: krappere knoppen, zodat de schakelaars niet over de moeilijkheid schuiven */
+@media (max-width: 660px) and (min-aspect-ratio: 1.15) { .room .regels { gap: 8px; } .room .regels .note { display: none; } .room .seg .btn { padding-inline: 5px; font-size: 13px; } .room .vertrek { padding-inline: 14px; } .room .checks .check { gap: 6px; font-size: 13px; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } }
 .still :is(*, ::before, ::after) { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; }
