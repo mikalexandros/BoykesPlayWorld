@@ -1,7 +1,7 @@
 import type { MapDef } from '../islandMap';
 
 export const KOKOS: MapDef = {
-  id: 'kokos', name: 'Kokosbaai', tagline: 'Zon, zand en een rustige blauwe zee.',
+  id: 'kokos', name: 'Kokosbaai', tagline: 'Zon, zand en een rustige blauwe zee.', colors: ['#2e9ca6', '#ead9bc'],
   main: [
     [-52, 1.3, 40], [-40, 1.3, 42], [-28, 1.4, 35], [-16, 1.6, 40], [-4, 2, 36],
     [8, 3, 31], [20, 4, 38], [32, 5, 35], [42, 5.6, 26],

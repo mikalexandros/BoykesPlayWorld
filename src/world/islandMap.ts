@@ -32,6 +32,8 @@ export interface MapDef {
   id: string; name: string;
   /** Eén korte zin voor op de kaartkeuze. */
   tagline: string;
+  /** Plaatje voor de kaartkeuze (640 bij 400), en de twee hoofdkleuren van de kaart. */
+  preview?: string; colors: [string, string];
   main: P3[]; tileCount: number;
   regions: { region: Region; until: number; radius: number; name: string }[];
   mainNames: Record<string, { name: string; hint: string }>;
