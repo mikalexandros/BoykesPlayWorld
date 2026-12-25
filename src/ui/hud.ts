@@ -17,9 +17,9 @@ export interface Contender { player: number; def: CharacterDef; name: string; no
 export type TurnChoice = { item: ItemId; target?: number; steps?: number } | null;
 
 /** Schatschelp, vlak getekend: het open deksel achteraan, dan de parel, de onderste helft en het dichte deksel. */
-export const SHELL = `<g class="lid-in"><path d="M10 78 C4 44 26 14 60 14 C94 14 116 44 110 78Z" fill="var(--cream)"/><path d="M60 76 V26 M60 76 L34 32 M60 76 L86 32 M60 76 L18 52 M60 76 L102 52" stroke="var(--sand)" stroke-width="4" stroke-linecap="round"/></g>
+export const SHELL = `<g class="lid-in"><path d="M10 78 C4 44 26 14 60 14 C94 14 116 44 110 78Z" fill="var(--paper)"/><path d="M60 76 V26 M60 76 L34 32 M60 76 L86 32 M60 76 L18 52 M60 76 L102 52" stroke="var(--sand)" stroke-width="4" stroke-linecap="round"/></g>
   <circle class="gem" cx="60" cy="70" r="17" fill="#fff"/><path d="M8 76 H112 C112 98 90 114 60 114 C30 114 8 98 8 76Z" fill="var(--coral-deep)"/>
-  <g class="lid-out"><path d="M8 80 C4 46 26 26 60 26 C94 26 116 46 112 80 C96 92 24 92 8 80Z" fill="var(--coral)"/><path d="M60 82 V34 M54 82 L36 40 M66 82 L84 40 M48 82 L18 58 M72 82 L102 58" stroke="#ffd9cc" stroke-width="4" stroke-linecap="round"/></g>`;
+  <g class="lid-out"><path d="M8 80 C4 46 26 26 60 26 C94 26 116 46 112 80 C96 92 24 92 8 80Z" fill="var(--coral)"/><path d="M60 82 V34 M54 82 L36 40 M66 82 L84 40 M48 82 L18 58 M72 82 L102 58" stroke="var(--wit)" stroke-width="4" stroke-linecap="round"/></g>`;
 
 const line = (d: string) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
 /** Pictogrammen op de knoppen. */
@@ -47,7 +47,7 @@ const prize = (a: Award, of: Result, portraits: Portraits) => h('li', {}, h('img
 /** In-game overlay. Weet niets van spelregels: krijgt alleen kant-en-klare waarden. */
 export class Hud {
   readonly root: HTMLElement;
-  private cards: { el: HTMLElement; left: HTMLElement; rank: HTMLElement; bot: HTMLElement; purse: HTMLElement }[];
+  private cards: { el: HTMLElement; left: HTMLElement; rank: HTMLElement; bot: HTMLElement; gems: HTMLElement; bag: HTMLElement }[];
   private toast = h('div', { class: 'toast', role: 'status' });
   private action = h('div', { class: 'action' });
   private count = h('div', { class: 'count', 'aria-hidden': 'true' });
@@ -61,8 +61,8 @@ export class Hud {
   /** `about` is de regel onder de titel van het pauzemenu: welke kaart, en hoe moeilijk. */
   constructor(players: { def: CharacterDef; name: string; human: boolean }[], private portraits: Portraits, private icons: GoodsIcons, cb: { map: () => void; leave: () => void }, private about = '') {
     this.cards = players.map(({ def, name, human }) => {
-      const left = h('small', {}), rank = h('b', { class: 'rank' }), bot = h('em', {}, human ? '' : 'bot'), purse = h('div', { class: 'purse' });
-      return { left, rank, bot, purse, el: h('div', { class: 'pcard', style: `--c:${def.color}` }, h('span', { class: 'pface' }, h('img', { class: 'face', src: portraits[def.id], alt: '' }), bot), h('div', { class: 'who' }, h('strong', {}, name), left), rank, purse) };
+      const left = h('small', {}), rank = h('b', { class: 'rank' }), bot = h('em', {}, human ? '' : 'bot'), gems = h('span', { class: 'own' }), bag = h('div', { class: 'purse' });
+      return { left, rank, bot, gems, bag, el: h('div', { class: 'pcard', style: `--c:${def.color}` }, h('span', { class: 'pface' }, h('img', { class: 'face', src: portraits[def.id], alt: '' })), h('div', { class: 'who' }, h('div', {}, h('strong', {}, name), bot), h('div', {}, left, gems)), rank, bag) };
     });
     this.markers = players.map(({ def }) => h('div', { class: 'marker', style: `--c:${def.color}`, 'aria-hidden': 'true' }, h('img', { src: portraits[def.id], alt: '' })));
     this.mapBtn = button('', cb.map, 'small', { 'aria-pressed': 'false' }); this.mapBtn.append(icon('map'), h('span', {}, 'Kaart'));
@@ -86,7 +86,7 @@ export class Hud {
 
   /** Gems en tas van een speler, zoals ze nu in beeld horen. */
   setPurse(player: number, gems: number, bag: readonly ItemId[]) {
-    this.cards[player].purse.replaceChildren(gemTag(this.icons, gems), ...bag.map((id) => h('img', { class: 'good', src: this.icons[id], alt: itemInfo(id).name })));
+    const c = this.cards[player]; c.gems.replaceChildren(gemTag(this.icons, gems)); c.bag.replaceChildren(...bag.map((id) => h('img', { class: 'good', src: this.icons[id], alt: itemInfo(id).name })));
   }
 
   /** Melding boven in beeld. Op de kaart blijft die weg, behalve als hij vertelt wat er daar beweegt (`map`). */
@@ -161,9 +161,9 @@ export class Hud {
       const rest = () => { const now = performance.now(); calm ||= now - since > 700; since = now; return calm; };
       const leave = (id: ItemId | null) => { audio.play('click'); this.clear(); done(id); };
       const look = (id: ItemId) => {
-        const shown = performance.now(), { price } = itemInfo(id);
+        const shown = performance.now(), { price } = itemInfo(id), short = price - c.gems;
         audio.play('click');
-        this.ask(itemCard(this.icons, id, c.bag.includes(id) ? 'Je hebt er al een in je tas.' : '', [button(`Koop voor ${price} gems`, () => { if (performance.now() - shown > 350) leave(id); }, 'primary buy')], shelf));
+        this.ask(itemCard(this.icons, id, short > 0 ? `Je komt nog ${short} ${short === 1 ? 'gem' : 'gems'} tekort.` : c.bag.includes(id) ? 'Je hebt er al een in je tas.' : '', short > 0 ? [] : [button(`Koop voor ${price} gems`, () => { if (performance.now() - shown > 350) leave(id); }, 'primary buy')], shelf));
         this.action.querySelector<HTMLElement>('[data-back]')?.focus({ preventScroll: true });
       };
       const shelf = () => this.ask(counter(this.icons, c, (id) => { if (rest()) { if (id) look(id); else leave(null); } }));
@@ -196,14 +196,14 @@ export class Hud {
   waitRoute(options: RouteOption[], remaining: number): Promise<number> {
     return new Promise((done) => this.ask(h('div', { class: 'routes' }, h('p', { class: 'asks' }, 'Welke kant op?', h('small', {}, `Nog ${remaining} ${remaining === 1 ? 'stap' : 'stappen'}`)),
       ...options.map((o) => h('button', { type: 'button', class: 'route', style: `--c:${o.color}`, onclick: () => { audio.play('click'); this.clear(); done(o.to); } },
-        h('strong', {}, o.name), h('span', {}, o.hint), h('small', {}, `${o.steps} vakjes`, o.gems ? gemTag(this.icons, o.gems) : null, o.shop ? h('span', {}, 'winkel') : null))))));
+        h('strong', { class: 'kop' }, o.name), h('span', {}, o.hint), h('small', {}, `${o.steps} vakjes`, o.gems ? gemTag(this.icons, o.gems) : null, o.shop ? h('span', {}, 'winkel') : null))))));
   }
 
   /** Pauzemenu van de race. Online loopt het spel intussen door. */
   confirm(leave: () => void) {
     const back = [...this.root.children], from = document.activeElement as HTMLElement | null;
     const close = this.dismiss = () => { this.dismiss = null; this.paused = false; this.root.classList.remove('asking'); back.forEach((el) => el.removeAttribute('inert')); box.remove(); this.refocus(from); };
-    const box = h('div', { class: 'overlay leave', role: 'dialog', 'aria-label': 'Pauze' }, h('div', { class: 'paper' }, h('h2', { class: 'kop' }, 'Pauze'), this.about ? h('p', {}, this.about) : null, button('Doorspelen', close, 'primary', { 'data-back': true }), button('Race verlaten', leave), h('small', {}, 'De tussenstand gaat dan verloren.')));
+    const box = h('div', { class: 'overlay leave', role: 'dialog', 'aria-label': 'Pauze' }, h('div', { class: 'paper' }, h('h2', { class: 'kop' }, 'Pauze'), this.about ? h('p', {}, this.about) : null, button('Doorspelen', close, 'primary', { 'data-back': true }), button('Race verlaten', leave), h('small', {}, 'Je tussenstand gaat dan verloren.')));
     // Tijdens een minigame is dit scherm niet het bovenste, dus Escape hier zelf afhandelen.
     box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); if (!e.repeat) close(); } });
     this.paused = true; this.root.classList.add('asking'); back.forEach((el) => el.setAttribute('inert', ''));

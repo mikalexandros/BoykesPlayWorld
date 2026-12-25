@@ -3,11 +3,12 @@ import { merge } from '../../world/geo';
 import { goods } from '../../world/goods';
 import { corners, enamel, GOLD, HALF, matte, TAU, Toy, type Corner, type Paint } from '../../world/goods/toy';
 import { DASH_AT, DASHES, FLAP, HUB, INNER, LAMP_AT, LAMPS, MID, PART, PEG, PIN, RIM, tag } from './enamel';
-import { block, digit, grow, INK, round, SNOW, UI, word } from './icons';
+import { block, digit, grow, DEEP, INK, round, SNOW, UI, word } from './icons';
 
 const WOOD = matte(0xd3af82), BEAM = matte(0xbb9465), RED = enamel(UI.red);
-/** Kleur per vak: wit en blauw om en om. Bij een oneven aantal krijgt het laatste vak rood, zodat er nooit twee gelijke naast elkaar liggen. */
-const tone = (i: number, n: number) => matte(n % 2 && i === n - 1 ? UI.red : i % 2 ? UI.paper : UI.blue), BLUE = matte(UI.blue);
+const FIELDS = { red: [matte(UI.red), SNOW, matte(0xca4a3c)], blue: [matte(UI.blue), SNOW, DEEP], white: [SNOW, DEEP, undefined] } as const;
+/** Vlak, cijfer en rand per vak: het hoogste getal is rood, en vanaf daar liggen blauw en wit om en om. */
+function field(i: number, numbers: readonly number[]) { const n = numbers.length, k = (i - numbers.indexOf(Math.max(...numbers)) + n) % n; return FIELDS[!k ? 'red' : k % 2 ? 'blue' : 'white']; }
 
 const made = (build: (t: Toy) => void, part: number): BufferGeometry => { const t = new Toy(); build(t); return tag(t.mesh().geometry, part); };
 /** Draaiwerk dat naar je toe kijkt: de punten lopen van achter-buiten naar voren en naar binnen. */
@@ -22,7 +23,7 @@ function wedge(slice: number, inset: number, outer: number, inner: number) {
 /** De schijf: vakken als losse platen emaille op een witte ondergrond, zodat er overal een witte lijn tussen zit. */
 function disc(numbers: readonly number[]): BufferGeometry {
   const n = numbers.length, slice = TAU / n, all = numbers.map((v, i) => made((t) => t.at({ r: [0, 0, -i * slice] }, () => {
-    t.at({ p: [0, 0, 0.02] }, () => t.cut(wedge(slice, 0.014, 0.945, 0.19), 0.04, 0.012, tone(i, n))); digit(t, v, i % 2 ? BLUE : SNOW, 0.9 * slice * 0.6);
+    const [face, paint, edge] = field(i, numbers); t.at({ p: [0, 0, 0.02] }, () => t.cut(wedge(slice, 0.014, 0.945, 0.19), 0.04, 0.012, face)); digit(t, v, paint, 0.9 * slice * 0.6, edge);
   }), i + 1));
   return merge([made((t) => {
     facing(t, [[INNER, 0], [0, 0]], SNOW, 72);
