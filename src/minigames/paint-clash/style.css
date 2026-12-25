@@ -28,3 +28,4 @@
 .mg:has(.mg-pads.touch) .pc-tray { right: auto; left: 50%; translate: -50%; bottom: calc(clamp(58px, 14vmin, 96px) + 34px); }
 .mg-layer:not([data-eyes='1']) .pc-out { padding-bottom: 7vmin; }
 .mg-layer:not([data-eyes='1']) .pc-tray { right: 12px; bottom: 10px; scale: .82; transform-origin: 100% 100%; } .mg-layer:not([data-eyes='1']) .pc-blot { width: calc(12vmin * var(--s)); }
+@media (orientation: landscape) { .mg:has(.mg-pads.touch:not(.solo)) .pc-tray { bottom: 14px; } }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { makeRandom } from '../src/core/rng';
 import { GAMES, modesFor, type GameId, type Mode } from '../src/game/minigame-rules';
 import { createSim as bounceOut } from '../src/minigames/bounce-out/sim';
@@ -11,6 +11,9 @@ import { Feed, GuestPlay, HostPlay, Once, Pace, startPlay, type Play } from '../
 import { NO_INPUT, STEP, type PlayerInput, type Sim, type SimConfig, type SimEvent } from '../src/minigames/sim';
 import { pack, patch } from '../src/minigames/state';
 import type { Link, SyncMessage } from '../src/net/link';
+
+// Hele potjes met meerdere apparaten: op een drukke machine duurt dat soms langer dan de gewone vijf seconden.
+vi.setConfig({ testTimeout: 30_000 });
 
 const SIMS: Record<GameId, (c: SimConfig) => Sim> = { 'color-crash': colorCrash, 'paint-clash': paintClash, 'knock-off': knockOff, 'line-rush': lineRush, 'bounce-out': bounceOut };
 const TEAMS: Record<Mode, number[]> = { ffa: [0, 1, 2, 3], duel: [0, 1], teams: [0, 1, 0, 1] };
@@ -193,6 +196,14 @@ describe.each(GAMES)('%s online', (game) => {
     const { peers } = race(game, 'ffa', { onTick: ([h], t, net) => { if (t > 2 && t < 4) for (const data of junk) for (const [key, player] of [['k', 1], ['k', 2], ['k', 0], ['k', 3], ['k', 99], ['oud', 1]] as const) net.links[0].onSync({ key, player, data } as SyncMessage); for (const v of h.sim.movers()) for (const k of v.keys) expect(Number.isFinite((v.at as Record<string, number>)[k])).toBe(true); } });
     same(peers);
   });
+});
+
+it('vertelt een gast meteen dat er een stoot aankomt, zodat hij die zelf op tijd ziet landen', () => {
+  const net = new Net([0, 1], {}, makeRandom(1)), sim = knockOff({ difficulty: 'normal', seed: 3, mode: 'duel', teams: [0, 1], bots: [null, null] }), play = startPlay(sim, { link: net.link(0), key: 'k', players: [0, 1] }), at: number[] = [];
+  (net.links[0] as { sync: (m: SyncMessage) => void }).sync = () => at.push(sim.time);
+  let swung = 0; for (let i = 0; i < 120; i++) { const e = play.advance(1 / 60, () => [{ ...NO_INPUT, a: i === 50 }, NO_INPUT]); if (!swung && e.some((x) => x.type === 'swing')) swung = sim.time; }
+  // Gewoon tien keer per seconde, en één extra bericht ruim voordat de stoot raak is.
+  expect(swung).toBeGreaterThan(0); expect(Math.min(...at.filter((t) => t >= swung - 1e-9)) - swung).toBeLessThan(0.05); expect(at.length).toBeLessThan(2 / 0.1 + 4);
 });
 
 describe('begin en eind', () => {

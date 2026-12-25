@@ -1,5 +1,5 @@
 import type { MiniResult } from '../../game/minigame-rules';
-import { heading, Sim, STEP, turnTo, type PlayerInput, type SimConfig } from '../sim';
+import { heading, Sim, STEP, turnTo, type PlayerInput, type SimConfig, type SimEvent } from '../sim';
 import { decide, type Mind } from './bots';
 
 /** Bokseiland: een houten ring in zee. Stoot, haal uit of duik weg, en sla de anderen het water in. */
@@ -218,6 +218,7 @@ export class KnockOffSim extends Sim<State> {
   clock() { return Math.max(0, LENGTH - this.time); }
   override label() { return this.state.warn > 0 ? 'De rand breekt af!' : ''; }
   override movers() { return this.state.boxers.map((p, i) => ({ id: `p${i}`, at: p, keys: ['x', 'y'], leap: 3 })); }
+  override urgent(e: SimEvent) { return e.type === 'swing' || e.type === 'hurt' || e.type === 'dash'; }
 }
 
 export const createSim = (c: SimConfig) => new KnockOffSim(c);

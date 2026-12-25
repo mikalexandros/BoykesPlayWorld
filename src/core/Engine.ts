@@ -40,6 +40,9 @@ export class Engine {
     this.renderer.toneMapping = NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.08;
     this.renderer.shadowMap.type = PCFShadowMap;
+    // Schaduw valt er van alles, ook van wat deze ene camera zelf niet ziet (je eigen lijf): dan kunnen alle vakken dezelfde schaduw gebruiken.
+    const { shadowMap } = this.renderer, shade = shadowMap.render.bind(shadowMap);
+    shadowMap.render = (lights, scene, camera) => { const { mask } = camera.layers; camera.layers.enableAll(); shade(lights, scene, camera); camera.layers.mask = mask; };
     // Een beeld bestaat uit meerdere rondes; de tellers horen over het hele beeld te gaan.
     this.renderer.info.autoReset = false;
     this.environment = makeEnvironment(this.renderer);
@@ -168,8 +171,9 @@ export class Engine {
   /** Elke speler op dit apparaat een eigen vak. */
   private split(scene: Scene, panes: readonly Pane[]) {
     const { renderer } = this; renderer.setScissorTest(true);
-    for (const { camera, x, y, w, h } of panes) { renderer.setViewport(x, innerHeight - y - h, w, h); renderer.setScissor(x, innerHeight - y - h, w, h); renderer.render(scene, camera); }
-    renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
+    // De schaduw is voor elk vak dezelfde, dus één keer uitrekenen is genoeg.
+    for (const { camera, x, y, w, h } of panes) { renderer.setViewport(x, innerHeight - y - h, w, h); renderer.setScissor(x, innerHeight - y - h, w, h); renderer.render(scene, camera); renderer.shadowMap.autoUpdate = false; }
+    renderer.shadowMap.autoUpdate = true; renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
   }
 
   /** Voor controle tijdens ontwikkelen: zet de lus stil en speelt `seconds` af in vaste stappen, met één beeld aan het eind. */

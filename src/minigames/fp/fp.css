@@ -4,3 +4,10 @@
 .mg-layer.fp-on:not([data-eyes="1"]) { background: none; } .mg-layer.fp-on:not([data-eyes="1"]) .fp-pane { box-shadow: inset 0 0 0 3px var(--c); }
 .fp-cross { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; translate: -50% -50%; }
 .mg-relock { position: absolute; left: 50%; bottom: 18%; translate: -50%; margin: 0; padding: .5em 1.1em; font-weight: 700; color: #22304a; background: #fffaf1; border-radius: 2em; pointer-events: none; }
+
+/* Samen op één aanraakscherm: ieders stick en knoppen in zijn eigen vak (dezelfde verdeling als in `Eyes`), met de knoppen boven elkaar zodat het midden vrij blijft. */
+.mg-pads.look:not(.solo) { --pad-d: clamp(76px, 18vmin, 130px); --key: clamp(54px, 12vmin, 84px); }
+.mg-pads.look:not(.solo) .mg-pad { left: 0; right: auto; bottom: 0; width: 50%; display: grid; grid-template-columns: auto 1fr; justify-items: end; align-items: end; gap: 8px; padding: 10px max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); } .mg-pads.look:not(.solo):not(.touch) .mg-pad { display: none; }
+.mg-pads.look:not(.solo) .mg-pad > span { display: none; } .mg-pads.look:not(.solo) .mg-stick { grid-area: 1 / 1 / 3; } .mg-pads.look:not(.solo) .mg-pad .a { grid-area: 2 / 2; } .mg-pads.look:not(.solo) .mg-pad .b { grid-area: 1 / 2; }
+.mg-pads.look:not(.solo) .mg-pad:is(.at-1, .at-3) { left: 50%; } .mg-pads.look:is([data-n="3"], [data-n="4"]) .mg-pad:is(.at-0, .at-1) { bottom: 50%; } .mg-pads.look[data-n="3"] .mg-pad.at-2 { width: 100%; }
+@media (orientation: portrait) { .mg-pads.look[data-n="2"] .mg-pad:is(.at-0, .at-1) { left: 0; width: 100%; } .mg-pads.look[data-n="2"] .mg-pad.at-0 { bottom: 50%; } }

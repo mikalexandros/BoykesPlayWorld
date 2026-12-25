@@ -44,7 +44,7 @@ export class Fists extends Group {
   }
   hit(power: number) { this.stop = 0.05 + power * 0.07; this.jolt = 1; }
   hurt() { this.jolt = -1.6; }
-  update(p: Boxer, yaw: number, dt: number, time: number, tall: number, still: boolean) {
+  update(p: Boxer, yaw: number, toward: number, far: number, dt: number, time: number, tall: number, still: boolean) {
     this.stop = Math.max(0, this.stop - dt); if (this.stop > 0) this.late = Math.min(0.12, this.late + dt); if (p.act === 'idle' || p.act === 'charge') this.late = 0;
     const speed = Math.hypot(p.wx, p.wy), turn = Math.atan2(Math.sin(yaw - this.lastYaw), Math.cos(yaw - this.lastYaw)) / Math.max(dt, 1e-3); this.lastYaw = yaw;
     this.sway += (Math.max(-1, Math.min(1, turn * 0.12)) - this.sway) * (1 - Math.exp(-dt * 10)); this.step += dt * speed * 1.7; this.bob += ((still ? 0.2 : Math.min(1, speed / 4)) - this.bob) * (1 - Math.exp(-dt * 8)); this.jolt *= Math.exp(-dt * 11);
@@ -53,8 +53,9 @@ export class Fists extends Group {
     this.hands.forEach((g, i) => {
       const side = i ? 1 : -1, k = reachOf(p, i, this.late), out = Math.max(0, k), back = Math.max(0, -k), other = p.act !== 'idle' && i !== p.hand ? 0.5 : 0, breath = Math.sin(time * 2.1 + i * 1.7) * 0.007, buzz = still ? 0 : back * (p.power >= 1 ? 0.007 : 0.003) * Math.sin(time * 70 + i);
       const swing = p.act === 'hook' ? Math.sin(Math.min(1, Math.max(0, (k + 1) / 2)) * Math.PI) * 0.16 : 0;
-      g.position.set(side * (0.4 - out * 0.33 + back * 0.1 + swing - other * 0.05) + Math.cos(this.step) * 0.014 * this.bob + buzz, -0.36 + out * 0.24 - back * 0.03 + breath + Math.abs(Math.sin(this.step + i * 1.57)) * 0.022 * this.bob - this.drop * 0.22 + other * 0.05, -0.92 - out * 0.75 + back * 0.2 - this.jolt * 0.06);
-      g.rotation.set(0.24 + out * 0.2 + back * 0.12, side * (0.16 + out * 0.1), side * (-0.22 + out * 0.5 + back * 0.2)); g.scale.setScalar(0.68 + back * 0.12 + out * p.power * 0.14);
+      const z = -0.92 - out * far + back * 0.2 - this.jolt * 0.06;
+      g.position.set(side * (0.4 - out * 0.33 + back * 0.1 + swing - other * 0.05) - Math.tan(toward) * out * z + Math.cos(this.step) * 0.014 * this.bob + buzz, -0.36 + out * 0.24 - back * 0.03 + breath + Math.abs(Math.sin(this.step + i * 1.57)) * 0.022 * this.bob - this.drop * 0.22 + other * 0.05, z);
+      g.rotation.set(0.24 + out * 0.2 + back * 0.12, side * (0.16 + out * 0.1) - toward * out * 0.8, side * (-0.22 + out * 0.5 + back * 0.2)); g.scale.setScalar(0.68 + back * 0.12 + out * p.power * 0.14);
     });
   }
 }
