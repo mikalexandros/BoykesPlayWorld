@@ -30,12 +30,12 @@ export interface RunOptions {
   /** Verbinding van de race en een sleutel die op elk apparaat gelijk is. Zonder verbinding speel je los: geen loting en geen stappen. */
   link?: Link;
   key?: string;
-  /** Plaatje van een gem en hoeveel elke speler er nu heeft. Dan vliegt de winst in de uitslag naar de spelers toe. */
-  gems?: { icon: string; purses: number[] };
+  /** Plaatje van een gem, als er gems te winnen zijn. */
+  gem?: string;
 }
 
 /** Bediening van de mensen op dit apparaat. */
-export interface Pads { readonly root: HTMLElement; /** Aan zodra er gespeeld wordt; daarbuiten telt geen enkele druk. */ active: boolean; release(): void; /** Vraagt om de muis, voor games waarin je rondkijkt. */ grab(): void; /** De speler heeft de muis losgelaten met Escape. */ onEscape: () => void; hints(): { cast: Cast; lines: Hint[] }[]; dispose(): void }
+export interface Pads { readonly root: HTMLElement; /** Aan zodra er gespeeld wordt; daarbuiten telt geen enkele druk. */ active: boolean; release(): void; /** Het venster is uit beeld, maar het spel loopt door. */ away(): void; /** Vraagt om de muis, voor games waarin je rondkijkt. */ grab(): void; /** De speler heeft de muis losgelaten met Escape. */ onEscape: () => void; hints(): { cast: Cast; lines: Hint[] }[]; dispose(): void }
 
 /** Hoe snel de scène opzij schuift voor een venster, en hoever: het midden van het beeld komt in het midden van wat vrij blijft. */
 const SLIDE = 5, ASIDE = 0.235, ABOVE = 0.27;
@@ -59,6 +59,8 @@ export abstract class Flow {
   private held = false; private staged = false;
   /** 1 = er staat een venster open en de scène schuift opzij, 0 = de scène staat in het midden. */
   private aside = 1; private panel = true;
+  /** Het pauzevenster staat open, en sinds wanneer. */
+  private menu = false; private opened = 0;
 
   constructor(protected o: RunOptions) {
     const { setup, players } = o, teams = TEAMS[setup.mode];
@@ -113,12 +115,12 @@ export abstract class Flow {
 
   /** Speelt tot de regels klaar zijn. Geeft de uitslag, of null als de speler wegging. */
   async play(): Promise<MiniResult | null> {
-    const { mount, link, engine, key = '' } = this.o, { ui, tl } = this;
-    mount.append(ui.root);
+    const { mount, link, key = '' } = this.o, { ui, tl } = this;
+    mount.append(ui.root); this.listen(true);
     this.held = audio.hold = true; this.synth.fx('reveal');
     const loading = this.load();
     loading.catch(() => {});
-    if (!this.practice) await ui.reveal(reducedMotion(), (strength) => engine.shake(strength, 0.4));
+    if (!this.practice) await ui.reveal(reducedMotion());
     await loading;
     if (!this.alive) return null;
     this.synth.fx('whoosh');
@@ -154,7 +156,7 @@ export abstract class Flow {
     await this.until(() => this.over || this.behind);
     if (!this.alive) return null;
     this.pads.active = false; this.pads.release();
-    this.enter('outro'); ui.closeBox(); ui.playing(false); this.refresh();
+    this.enter('outro'); this.menu = false; ui.closeBox(); ui.playing(false); this.refresh();
     this.sound('end'); ui.say(this.over ? 'Klaar!' : this.cut, '', 1300);
     await this.settle();
     return this.alive ? this.result() : null;
@@ -167,7 +169,7 @@ export abstract class Flow {
     await this.tl.wait(1.7);
     if (!this.alive) return 'next';
     this.panel = true;
-    const choice = await ui.results(outcome, { practice: this.practice, auto: this.watching ? 3000 : this.online ? 7000 : 0, climax: () => this.sound('win'), tally: this.tally(), gems: o.gems });
+    const choice = await ui.results(outcome, { practice: this.practice, auto: this.watching ? 3000 : this.online ? 7000 : 0, climax: () => this.sound('win'), tally: this.tally(), gem: o.gem });
     if (!this.alive) return choice;
     this.synth.stop(); this.synth.fx('whoosh');
     await ui.cover(true);
@@ -186,11 +188,25 @@ export abstract class Flow {
 
   /** Online loopt de game door achter het venster, want anderen spelen gewoon verder. */
   private pause() {
-    if (this.halted || this.phase === 'outro') return;
+    if (this.menu || this.halted || this.phase === 'outro') return;
     if (this.phase === 'intro') { if (this.practice) this.o.leave(); return; }
     if (!this.online) { this.halted = true; this.synth.duck(0.15); }
-    this.pads.release(); this.pads.active = false;
-    this.ui.paused(() => { this.halted = false; this.synth.duck(1); this.pads.active = this.phase === 'play'; this.pads.grab(); }, () => this.o.leave(), this.practice);
+    this.menu = true; this.opened = performance.now(); this.pads.active = false; this.pads.release();
+    this.ui.paused(() => { this.menu = this.halted = false; this.synth.duck(1); this.pads.active = this.phase === 'play'; this.pads.grab(); }, () => this.o.leave(), this.practice);
+  }
+  /** Ander venster of tabblad: pauze. Online speelt iedereen door en laat je alleen alles los. */
+  private readonly away = (e: Event) => {
+    if ((e.type !== 'blur' && !document.hidden) || this.watching || this.menu || (this.phase !== 'countdown' && this.phase !== 'play')) return;
+    if (this.online) this.pads.away(); else this.pause();
+  };
+  /**
+   * Escape laat de muis los en dat opent de pauze. Sommige browsers sturen daarna ook nog de toets zelf, en die zou de pauze meteen weer sluiten.
+   * Een ingehouden Escape hoort ook niet te knipperen tussen open en dicht.
+   */
+  private readonly escape = (e: KeyboardEvent) => { if (e.key === 'Escape' && (e.repeat || (this.menu && e.timeStamp - this.opened < 400))) { e.preventDefault(); e.stopImmediatePropagation(); } };
+  private listen(on: boolean) {
+    const f = on ? 'addEventListener' : 'removeEventListener';
+    window[f]('keydown', this.escape as EventListener, true); window[f]('blur', this.away); document[f]('visibilitychange', this.away);
   }
 
   /**
@@ -220,7 +236,7 @@ export abstract class Flow {
 
   dispose() {
     if (!this.alive) return;
-    this.alive = false; this.tl.clear(); this.waits.splice(0).forEach((w) => w.done());
+    this.alive = false; this.listen(false); this.tl.clear(); this.waits.splice(0).forEach((w) => w.done());
     this.leaveStage(); this.pads?.dispose(); this.ui.root.remove();
   }
 }

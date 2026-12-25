@@ -18,9 +18,20 @@ function face(numbers: readonly number[], won: number) {
     // Bij een oneven aantal vakken zouden er twee gelijke naast elkaar liggen: die krijgt een tussentint.
     g.fillStyle = i === won ? CORAL : n % 2 && i === n - 1 ? '#ecf3ea' : i % 2 ? SOFT : TEAL; g.fill();
     g.fillStyle = i === won || (!(i % 2) && !(n % 2 && i === n - 1)) ? '#fff' : INK; g.font = '400 170px "Lilita One", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(v), 0, -R * 0.66);
+    // Een streepje eronder, want een 6 op zijn kop is een 9.
+    if ((v === 6 || v === 9) && n >= 6) g.fillRect(-R * 0.075, -R * 0.515, R * 0.15, R * 0.022);
     g.restore();
   });
   g.fillStyle = PAPER; g.beginPath(); g.arc(0, 0, R * 0.2, 0, TAU); g.fill(); g.fillStyle = INK; g.beginPath(); g.arc(0, 0, R * 0.07, 0, TAU); g.fill();
+  const map = new CanvasTexture(c); map.colorSpace = SRGBColorSpace; map.anisotropy = 8; return map;
+}
+
+/** Het gedraaide getal, dat groot midden op het rad landt. */
+function plate(n: number) {
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d')!; g.translate(S / 2, S / 2);
+  g.fillStyle = PAPER; g.beginPath(); g.arc(0, 0, S / 2, 0, TAU); g.fill(); g.fillStyle = CORAL; g.beginPath(); g.arc(0, 0, S * 0.455, 0, TAU); g.fill();
+  g.fillStyle = '#fff'; g.font = '400 300px "Lilita One", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), 0, 14);
   const map = new CanvasTexture(c); map.colorSpace = SRGBColorSpace; map.anisotropy = 8; return map;
 }
 
@@ -28,9 +39,9 @@ function face(numbers: readonly number[], won: number) {
 export class Wheel extends Group {
   /** Er schuift een vak onder de wijzer door; `force` is 0-1. */
   onTick: (force: number) => void = () => {};
-  private body = new Group(); private disc: Mesh<CircleGeometry, MeshBasicMaterial>; private pointer: Mesh;
+  private body = new Group(); private disc: Mesh<CircleGeometry, MeshBasicMaterial>; private pointer: Mesh; private prize: Mesh<CircleGeometry, MeshBasicMaterial>;
   private plain: CanvasTexture; private marked: CanvasTexture | null = null;
-  private gate = 0; private flick = 0; private size = 1; private pop = 0;
+  private gate = 0; private flick = 0; private size = 1; private pop = 0; private landed = 0;
 
   constructor(private numbers: readonly number[]) {
     super();
@@ -40,8 +51,9 @@ export class Wheel extends Group {
     const shade = new Mesh(new CircleGeometry(1.03, 72), flat(INK, 0.22)); shade.position.set(0.03, -0.06, 0);
     const tip = new Shape(); tip.moveTo(-0.13, 0.12); tip.lineTo(0.13, 0.12); tip.lineTo(0, -0.17); tip.closePath();
     this.pointer = new Mesh(new ShapeGeometry(tip), flat(CORAL)); this.pointer.position.y = 1.02;
-    [shade, this.disc, this.pointer].forEach((m, i) => { m.renderOrder = ORDER + i; m.frustumCulled = false; });
-    this.body.add(shade, this.disc, this.pointer); this.add(this.body); this.visible = false;
+    this.prize = new Mesh(new CircleGeometry(0.56, 64), new MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false })); this.prize.visible = false;
+    [shade, this.disc, this.pointer, this.prize].forEach((m, i) => { m.renderOrder = ORDER + i; m.frustumCulled = false; });
+    this.body.add(shade, this.disc, this.pointer, this.prize); this.add(this.body); this.visible = false;
   }
 
   /** Aanroepen bij elke schermmaat. */
@@ -52,7 +64,10 @@ export class Wheel extends Group {
   /** Verborgen zolang de kaart open is; het draaien loopt gewoon door. */
   cover(on: boolean) { this.body.visible = !on; }
 
-  private mark(slot: number) { this.marked?.dispose(); this.marked = slot < 0 ? null : face(this.numbers, slot); this.disc.material.map = this.marked ?? this.plain; }
+  private mark(slot: number) {
+    this.marked?.dispose(); this.marked = slot < 0 ? null : face(this.numbers, slot); this.disc.material.map = this.marked ?? this.plain;
+    this.prize.material.map?.dispose(); this.prize.material.map = slot < 0 ? null : plate(this.numbers[slot]); this.prize.material.needsUpdate = true; this.prize.visible = slot >= 0; this.landed = 0;
+  }
 
   async appear(tl: Timeline) {
     if (this.visible) return;
@@ -79,7 +94,8 @@ export class Wheel extends Group {
     const gate = Math.floor(this.disc.rotation.z / (TAU / this.numbers.length) + 0.5);
     if (gate !== this.gate) { const force = clamp(Math.abs(gate - this.gate) / dt / 40, 0.2, 1); this.gate = gate; this.flick = 0.35; this.onTick(force); }
     this.flick *= Math.exp(-dt * 14); this.pop *= Math.exp(-dt * 7);
+    this.landed = Math.min(1, this.landed + dt / (reducedMotion() ? 0.01 : 0.28)); this.prize.scale.setScalar(Math.max(0.001, ease.back(this.landed)));
     this.pointer.rotation.z = this.flick; this.body.scale.setScalar(this.size * (1 + this.pop * 0.06));
   }
-  dispose() { this.body.children.forEach((c) => { const m = c as Mesh; m.geometry.dispose(); (m.material as MeshBasicMaterial).dispose(); }); this.plain.dispose(); this.marked?.dispose(); }
+  dispose() { this.body.children.forEach((c) => { const m = c as Mesh; m.geometry.dispose(); (m.material as MeshBasicMaterial).dispose(); }); this.plain.dispose(); this.marked?.dispose(); this.prize.material.map?.dispose(); }
 }

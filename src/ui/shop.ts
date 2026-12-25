@@ -14,24 +14,24 @@ export const gemTag = (icons: GoodsIcons, n: number | string, cls = '') => h('sp
 
 /** Tas naast de draaiknop: tik op een voorwerp voor uitleg, en daarna op Gebruik. Wat nu niet kan is grijs, en legt uit waarom. */
 export function bagRow(icons: GoodsIcons, bag: BagItem[], pick: (id: ItemId) => void): HTMLElement {
-  return h('div', { class: 'bag', role: 'group', 'aria-label': 'Je tas' }, h('small', { class: 'hint' }, 'Eerst iets gebruiken? Eén per beurt.'), ...bag.map(({ id, usable }) => {
-    const { name, text, kind } = itemInfo(id);
-    return h('button', { type: 'button', class: `item ${kind}${usable ? '' : ' off'}`, 'aria-label': `${name}. ${text}`, onclick: () => { audio.play('click'); pick(id); } }, picture(icons, id));
+  return h('div', { class: 'bag', role: 'group', 'aria-label': 'Je tas' }, ...bag.map(({ id, usable }) => {
+    const { name, text } = itemInfo(id);
+    return h('button', { type: 'button', class: `item${usable ? '' : ' off'}`, 'aria-label': `${name}. ${text}`, onclick: () => { audio.play('click'); pick(id); } }, picture(icons, id), h('span', {}, name));
   }));
 }
 
 /** Uitleg bij een voorwerp, met daaronder een kort briefje (`note`) en wat er nog te kiezen valt. */
 export function itemCard(icons: GoodsIcons, id: ItemId, note: string, choices: HTMLElement[], back: () => void): HTMLElement {
-  const { name, text, kind } = itemInfo(id);
-  return h('div', { class: `itemcard ${kind}` }, picture(icons, id), h('div', {}, h('strong', {}, name), h('p', {}, text), h('small', { class: 'aside' }, note)), h('div', { class: 'choices' }, ...choices, button('Terug', back, 'small', { 'data-back': true })));
+  const { name, text } = itemInfo(id);
+  return h('div', { class: 'itemcard' }, picture(icons, id), h('div', { class: 'told' }, h('strong', {}, name), h('p', {}, text), h('small', {}, note)), h('div', { class: 'choices' }, ...choices, button('Terug', back, 'small', { 'data-back': true })));
 }
 
 /** De winkel: vier dingen met een prijskaartje. Tik op iets om het van dichtbij te bekijken. */
 export function counter(icons: GoodsIcons, c: Counter, pick: (id: ItemId | null) => void): HTMLElement {
-  return h('div', { class: 'shop' }, h('p', { class: 'asks', tabindex: '-1', 'data-first': true }, h('strong', {}, c.name), gemTag(icons, c.gems)), h('p', { class: 'hello' }, c.hello),
+  return h('div', { class: 'shop' }, h('header', { tabindex: '-1', 'data-first': true }, h('strong', {}, c.name), h('p', {}, c.hello), gemTag(icons, c.gems, 'mine'), button('Klaar', () => pick(null), 'small leave-shop')),
     h('div', { class: 'wares' }, ...c.stock.map((id) => {
-      const { name, text, price, kind } = itemInfo(id), poor = price > c.gems;
-      return h('button', { type: 'button', class: `ware ${kind}${poor ? ' poor' : ''}${id === c.special ? ' special' : ''}`, disabled: poor, onclick: () => pick(id) },
-        picture(icons, id), h('strong', {}, name), h('span', {}, text), gemTag(icons, price, 'price'));
-    })), button('Klaar', () => pick(null), 'small leave-shop'));
+      const { name, text, price } = itemInfo(id), poor = price > c.gems;
+      return h('button', { type: 'button', class: `ware${poor ? ' poor' : ''}`, disabled: poor, onclick: () => pick(id) },
+        picture(icons, id), h('strong', {}, name), h('span', { class: 'what' }, text), gemTag(icons, price, 'price'));
+    })));
 }
