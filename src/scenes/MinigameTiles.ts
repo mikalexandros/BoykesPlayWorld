@@ -149,7 +149,7 @@ export class MinigameTiles extends Group {
       this.pads.setMatrixAt(i, this.m.compose(this.p, this.q, this.v.set(big * (2 - tall), big * tall, big).max(NIL)));
       const bright = struck === s ? 1 + mine * 0.35 + this.flash * 2 : 1; this.pads.instanceColor!.setXYZ(i, bright, bright, bright);
     });
-    this.pads.instanceMatrix.needsUpdate = this.pads.instanceColor!.needsUpdate = true;
+    this.pads.instanceMatrix.needsUpdate = true; if (this.pads.instanceColor) this.pads.instanceColor.needsUpdate = true;
     for (const { sprite, who, age } of this.medals) {
       sprite.visible = !!who; if (!who) continue;
       // Van dichtbij boven het hoofd, ver weg groter; op de kaart even groot als de portretten, en erboven.

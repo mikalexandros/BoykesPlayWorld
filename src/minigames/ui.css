@@ -100,7 +100,7 @@
 
 @media (max-height: 460px) and (min-aspect-ratio: 23/20) {
   .mg-card, .mg-results { width: min(35em, 52vw); gap: .65em; padding: .95em 1.3em 1em; } .mg-title { gap: .7em; } .mg-badge { width: 3.4em; height: 3.4em; } .mg h2 { font-size: 2.4em; } .mg-well { gap: .35em; padding: .45em .7em .5em; } .mg-versus img { width: 2.9em; height: 2.9em; } .mg-results li { padding-block: .2em; } .mg-results li.first { padding-block: .4em; } .mg-pause { width: min(32em, 100%); }
-  .mg:not(.split) .mg-seats { grid-auto-flow: column; } .mg-team { width: 11.5em; } .mg-chip { height: 2.1em; } .mg-say { top: 20%; }
+  .mg-seats { gap: .4em; } .mg-team { width: 11.5em; } .mg-chip { height: 2.1em; } .mg-say { top: 20%; }
 }
 @media (max-aspect-ratio: 23/20) {
   .mg-box { place-items: end center; padding: 8px 10px max(10px, env(safe-area-inset-bottom)); } .mg-card, .mg-results { width: min(34em, 100%); max-height: 70vh; padding: 1.35em 1.2em 1.3em; gap: .95em; } .mg-pause { max-height: 100%; }
