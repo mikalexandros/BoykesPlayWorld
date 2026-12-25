@@ -63,8 +63,6 @@ export interface ViewContext<S extends Sim = Sim> {
   look(seat: number): { yaw: number; pitch: number } | null;
   /** Eigen laag voor extra HUD van deze game, onder de gedeelde onderdelen. */
   layer: HTMLElement;
-  /** Portret van elk personage, op id. */
-  portraits: Portraits;
   /** Omroeper: grote tekst midden boven in beeld. */
   say(text: string, color?: string, ms?: number): void;
 }

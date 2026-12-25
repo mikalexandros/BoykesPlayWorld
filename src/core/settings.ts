@@ -20,9 +20,11 @@ export interface Settings {
   /** Weinig beweging, ook als het apparaat daar niet om vraagt. */
   still: boolean;
 }
+/** Vraag aan het apparaat. De tests draaien zonder scherm; daar is het antwoord altijd nee. */
+const device = (query: string): { readonly matches: boolean } => globalThis.matchMedia?.(query) ?? { matches: false };
 const KEY = 'boykesPlayWorld.settings.v1';
 const defaults: Settings = {
-  music: 0.5, effects: 0.7, quality: matchMedia('(pointer: coarse)').matches ? 'midden' : 'hoog', speed: 1, difficulty: 'easy', map: MAPS[0].id, look: 1, tileEffects: true, minigames: true,
+  music: 0.5, effects: 0.7, quality: device('(pointer: coarse)').matches ? 'midden' : 'hoog', speed: 1, difficulty: 'easy', map: MAPS[0].id, look: 1, tileEffects: true, minigames: true,
   characters: ROSTER.slice(0, 4).map((c) => c.id), humans: [true, false, false, false], nickname: '', still: false,
 };
 
@@ -40,7 +42,7 @@ function load(): Settings {
 }
 export const settings = load();
 /** Vraagt het apparaat zelf om weinig beweging? */
-export const calmDevice = matchMedia('(prefers-reduced-motion: reduce)');
+export const calmDevice = device('(prefers-reduced-motion: reduce)');
 /** Weinig beweging: de camera springt dan in plaats van te vliegen. */
 export const reducedMotion = () => calmDevice.matches || settings.still;
 const listeners = new Set<() => void>();

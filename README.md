@@ -13,8 +13,6 @@ Draai aan het rad en loop zo ver als het getal. Wie als eerste het laatste vakje
 | Kaart | Waar |
 | --- | --- |
 | Kokosbaai (`kokos`) | Rond de lagune naar de vuurtoren |
-| Sneeuwtop (`sneeuw`) | Langs het bevroren meer naar de berghut |
-| Rode Canyon (`canyon`) | Over de kloof naar de oase |
 
 **Moeilijkheid**
 
