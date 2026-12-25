@@ -225,12 +225,11 @@ export class MenuScene implements Stage {
 
   /**
    * Vertrek: de kaartjes worden geknipt, de klok springt op negen uur en de conducteur fluit. Klaar zodra het beeld dicht mag.
-   * `punch` knipt het kaartje van één plek.
    */
-  depart(punch: (slot: number) => void): Promise<void> {
+  depart(): Promise<void> {
     const act = async () => {
       const { engine } = this, { timeline: tl } = engine, still = reducedMotion();
-      for (let i = 0; i < 4; i++) { const a = this.hero(this.order[i]); this.order_(a); a.halt(); a.position.y = DECK; punch(i); audio.play('punch', i); a.bump(5); a.mood = 'cheer'; await tl.wait(still ? 0.04 : 0.15); }
+      for (let i = 0; i < 4; i++) { const a = this.hero(this.order[i]); this.order_(a); a.halt(); a.position.y = DECK; audio.play('punch', i); a.bump(5); a.mood = 'cheer'; await tl.wait(still ? 0.04 : 0.15); }
       await tl.wait(still ? 0 : 0.12);
       void clock.strike(tl); audio.play('whistle');
       if (still) return;

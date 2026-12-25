@@ -22,7 +22,7 @@ import type { Room } from './net/room';
 import { cleanCode } from './net/wire';
 import { characterById } from './characters/roster';
 import { startCursor } from './ui/cursor';
-import { charactersScreen, crewScreen, mapScreen, menuScreen, onlineScreen, punch, roomScreen, settingsScreen, titleScreen, type Screen } from './ui/screens';
+import { charactersScreen, crewScreen, mapScreen, menuScreen, onlineScreen, roomScreen, settingsScreen, titleScreen, type Screen } from './ui/screens';
 import { wipe, type WipeKind } from './ui/wipe';
 import { makeGoodsIcons } from './world/goods';
 import { DEFAULT_MAP } from './world/maps';
@@ -32,31 +32,31 @@ const ui = document.querySelector<HTMLElement>('#ui')!;
 const loader = document.querySelector<HTMLElement>('#loader')!;
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Het treintje op het laadscherm staat zo ver als het laden echt is. Even ademen voor zwaar werk, zodat het onderweg is terwijl de browser rekent. */
-const train = loader.querySelector<HTMLElement>('.rit')!, status = loader.querySelector('p')!;
+/** Het bootje op het laadscherm vaart zo ver als het laden echt is. Even ademen voor zwaar werk, zodat het onderweg is terwijl de browser rekent. */
+const boat = loader.querySelector<HTMLElement>('.vaart')!, status = loader.querySelector('p')!;
 let reached = 0;
-const arrive = (part: number) => { reached = Math.max(reached, part); train.style.transform = `translateX(${(reached * 100).toFixed(1)}%)`; };
-const ride = (part: number, text: string) => { status.textContent = text; arrive(part); return pause(60); };
+const arrive = (part: number) => { reached = Math.max(reached, part); boat.style.transform = `translateX(${(reached * 100).toFixed(1)}%)`; };
+const sail = (part: number, text: string) => { status.textContent = text; arrive(part); return pause(60); };
 
 async function boot() {
   document.documentElement.classList.toggle('still', settings.still);
-  // De personages zijn de grootste download: die rijden mee van 5 tot 40 procent
+  // De personages zijn de grootste download: die varen mee van 5 tot 40 procent
   DefaultLoadingManager.onProgress = (_url, loaded, total) => arrive(0.05 + 0.35 * loaded / Math.max(total, 4));
   const characters = loadCharacters().catch((cause: unknown) => { throw new Error('modellen', { cause }); });
   characters.catch(() => {});
   // Heel even op het lettertype wachten, zodat het menu niet van letter verspringt.
   await Promise.race([document.fonts.load('40px "Cherry Bomb One"'), pause(800)]);
-  await ride(0.12, 'Rails leggen over zee…');
+  await sail(0.12, 'Zeilen hijsen…');
   const engine = new Engine(document.querySelector('canvas')!);
   // Het menu speelt zich af op het eiland zelf. `home` blijft dus staan; een race op een andere kaart krijgt een eigen wereld.
   const home = new World(DEFAULT_MAP); let world = home;
   engine.use(home.scene, home.sun);
-  await ride(0.55, 'Slingers ophangen…');
-  await ride(0.66, 'Koffers op het perron zetten…');
+  await sail(0.55, 'Slingers ophangen…');
+  await sail(0.66, 'Palmbomen water geven…');
   await characters;
-  await ride(0.78, 'Iedereen even wakker maken…');
+  await sail(0.78, 'Iedereen even wakker maken…');
   const portraits = makePortraits(engine.renderer, engine.environment), icons = makeGoodsIcons(engine.renderer);
-  await ride(0.9, 'Kaartjes drukken…');
+  await sail(0.9, 'Het rad oppoetsen…');
   const menu = new MenuScene(engine, home);
   let match: MatchScene | null = null, screen: Screen | 'race' = 'title', leaving = false;
 
@@ -70,7 +70,7 @@ async function boot() {
   const go = (s: Screen) => {
     if (s !== 'room') { room?.leave(); room = null; }
     screen = s;
-    // Eerst het decor: de schermen hangen hun kaartjes aan de helden
+    // Eerst het decor: de schermen hangen hun naamborden onder de helden
     void menu.go(s);
     swap(s === 'title' ? titleScreen(begin) : s === 'menu' ? menuScreen(go) : s === 'settings' ? settingsScreen(go)
       : s === 'online' ? onlineScreen(go, enter, invite)
@@ -107,17 +107,17 @@ async function boot() {
     try { act(); } catch (e) { console.error(e); leaveMatch(); go('menu'); }
     leaving = false; await open();
   });
-  /** Kaartjes knippen, fluiten, en in een wolk stoom de race in. Tijdens een race begint de volgende meteen. */
-  const depart = (race: () => void) => behind('stoom', race, async () => {
+  /** Iedereen juicht, en achter het rad begint de race. Tijdens een race begint de volgende meteen. */
+  const depart = (race: () => void) => behind('rad', race, async () => {
     const el = live();
     if (match || !el) return;
-    el.classList.add('vertrekt'); await menu.depart((slot) => punch(el, slot));
+    el.classList.add('gaat'); await menu.depart();
   });
   const startLocal = () => {
     const seats = settings.characters.map((character, i) => ({ character, name: characterById(character).name, human: settings.humans[i], local: settings.humans[i] }));
     start(new LocalLink({ seed: (Math.random() * 2 ** 31) | 0, map: settings.map, difficulty: settings.difficulty, tileEffects: settings.tileEffects, minigames: settings.minigames, seats }), (again) => {
       if (leaving) return;
-      if (again) void behind('stoom', startLocal); else void behind('golf', () => { leaveMatch(); go('menu'); });
+      if (again) void behind('rad', startLocal); else void behind('golf', () => { leaveMatch(); go('menu'); });
     });
   };
   /** Eén minigame los spelen, met dezelfde personages en spelers als in de race. `turn` telt hoe vaak je al opnieuw speelde: zo is steeds iemand anders de uitdager. */
@@ -176,7 +176,7 @@ async function boot() {
   audio.scene('menu');
   const first: Screen = invite ? 'online' : 'title';
   menu.enter(first);
-  await ride(0.93, 'Instappen maar!');
+  await sail(0.93, 'Land in zicht!');
   // Het eerste beeld kost de meeste rekentijd: dat gebeurt nog achter het laadscherm, met een videokaart die intussen doorwerkt
   await Promise.race([engine.renderer.compileAsync(world.scene, engine.camera), pause(4000)]);
   engine.start();
@@ -185,7 +185,7 @@ async function boot() {
   loader.classList.add('open');
   setTimeout(() => loader.remove(), 1100);
   go(first);
-  if (import.meta.env.DEV) Object.assign(window, { __game: { engine, get world() { return world; }, menu, audio, settings, start: startLocal, get match() { return match; } } });
+  if (import.meta.env.DEV) Object.assign(window, { __game: { go, wipe, engine, get world() { return world; }, menu, audio, settings, start: startLocal, get match() { return match; } } });
 }
 
 boot().catch((err) => {
