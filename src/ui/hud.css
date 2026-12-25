@@ -13,7 +13,7 @@
 .tools { position: absolute; right: var(--pad); top: var(--top); display: flex; gap: .6em; } .hud .tools .btn.btn { --face: var(--cream); --edge: transparent; box-shadow: var(--lift); } .hud .tools .btn[aria-pressed=true] { --face: var(--ink); color: var(--cream); }
 
 /* Melding: een regel, met een stip in de kleur van wie het aangaat */
-.toast { position: absolute; left: 50%; top: var(--top); display: flex; align-items: center; gap: .55em; width: max-content; max-width: calc(100% - 38em); padding: .5em 1.1em .48em .85em; font: 400 1.45em/1.15 var(--display); background: var(--cream); border-radius: 1.2em; box-shadow: var(--lift); opacity: 0; visibility: hidden; transform: translate(-50%, -.8em); transition: opacity .18s, transform .18s, visibility .18s; }
+.toast { position: absolute; left: 50%; top: var(--top); display: flex; align-items: center; gap: .55em; width: max-content; max-width: calc(100% - 25.5em); padding: .5em 1.1em .48em .85em; font: 400 1.45em/1.15 var(--display); background: var(--cream); border-radius: 1.2em; box-shadow: var(--lift); opacity: 0; visibility: hidden; transform: translate(-50%, -.8em); transition: opacity .18s, transform .18s, visibility .18s; }
 .toast i { flex: none; width: .55em; height: .55em; border-radius: 50%; } .toast span { text-wrap: balance; }
 .toast.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .15s, transform .3s var(--soft); }
 

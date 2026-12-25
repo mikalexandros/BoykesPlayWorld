@@ -1,4 +1,11 @@
-/* Affiche van een game: een vlak in de kleur van de game, het embleem en de titel. */
-.mg, .mg-poster { --print: none; }
-.mg-poster { position: relative; display: grid; place-content: center; justify-items: center; background: var(--g1); color: var(--g2); font-family: var(--display); }
-.mg-poster .mg-emblem { width: 58%; } .mg-poster b { font-weight: 400; } .mg-poster b span { display: block; }
+/* Affiche van een game: een vlak in de kleur van de game, het embleem en de titel */
+.mg-poster { display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: center; width: 9em; height: 11em; padding: .9em .5em .85em; color: var(--g1-ink); background: var(--g1); border-radius: 1.2em; } .mg-poster svg { width: 6.2em; height: 6.2em; overflow: visible; } .mg-poster b { font: 400 1.35em/1 var(--display); white-space: nowrap; }
+
+/* Loting op het bord: vijf affiches, het licht springt langs en één blijft over. Alles in em, dus één maat voor elk scherm */
+.mg.drawing .mg-box { place-items: center; padding: 0; background: rgb(34 48 74 / .62); animation: k-fade .2s both; }
+.mg-draw { display: grid; justify-items: center; gap: 1.6em; font-size: min(2.05vw, 2.9vh, 30px); color: var(--cream); }
+.mg-deck { display: flex; gap: .7em; } .mg-deck .mg-poster { opacity: .5; transition: opacity .12s, transform .16s var(--soft); animation: k-in .3s calc(.04s * var(--i)) backwards var(--soft); } .mg-deck .at { opacity: 1; transform: translateY(-.7em); }
+.landed .mg-poster { opacity: 0; transform: scale(.8); transition-duration: .22s; } .landed .mg-poster.at { opacity: 1; transform: translateX(calc((2 - var(--i)) * 9.7em)) scale(1.14); transition: transform .42s var(--pop); } .landed .mg-poster.at b { visibility: hidden; }
+.mg-named { display: grid; justify-items: center; gap: .15em; visibility: hidden; } .mg .mg-named h2 { width: auto; font-size: 4.4em; white-space: nowrap; } .mg-named > strong { margin-bottom: .7em; font: 400 1.5em/1.2 var(--display); opacity: .85; }
+.landed .mg-named { visibility: visible; animation: k-in .35s .12s both var(--soft); } .mg-draw .mg-versus { gap: 1.8em; font-size: 1.15em; } .mg-draw .mg-side strong { color: inherit; } .mg-draw .mg-side > div { gap: 1.2em; } .mg-draw .mg-versus img { width: 3.8em; height: 3.8em; } .mg-draw .mg-versus figcaption { font: 400 1.1em/1.3 var(--display); }
+@media (max-aspect-ratio: 23/20) { .mg-deck { font-size: .92em; } .mg-draw { font-size: min(2.2vw, 2.9vh); gap: 3em; } .mg-named { font-size: 1.55em; } .mg .mg-named h2 { font-size: 4em; } .mg-draw .mg-side > div { gap: .9em; } .mg-draw .mg-versus { gap: 1em; } }

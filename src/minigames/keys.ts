@@ -1,11 +1,11 @@
 import type { ControlSpec } from './types';
 
-/** Toetsen per menselijke speler, op volgorde. Speelt er één mens, dan werken de eerste twee sets allebei. De cijfers werken ook zonder numeriek blok. */
+/** Toetsen per menselijke speler, op volgorde. Wie niet vrij loopt heeft omlaag over en drukt daarmee ook op knop b (`bName`); anders is het `bKey`. Speelt er één mens, dan werken de eerste twee sets allebei. De cijfers werken ook zonder numeriek blok. */
 export const KEYS = [
-  { up: ['KeyW'], left: ['KeyA'], down: ['KeyS'], right: ['KeyD'], a: ['Space'], b: ['KeyQ', 'KeyE'], move: 'W A S D', sides: 'A en D', aName: 'spatie', bName: 'S' },
-  { up: ['ArrowUp'], left: ['ArrowLeft'], down: ['ArrowDown'], right: ['ArrowRight'], a: ['Enter', 'ShiftRight'], b: ['Backspace'], move: 'pijltjes', sides: '← en →', aName: 'Enter', bName: '↓' },
-  { up: ['KeyI'], left: ['KeyJ'], down: ['KeyK'], right: ['KeyL'], a: ['KeyO'], b: ['KeyU'], move: 'I J K L', sides: 'J en L', aName: 'O', bName: 'K' },
-  { up: ['Numpad8', 'Digit8'], left: ['Numpad4', 'Digit4'], down: ['Numpad5', 'Digit5'], right: ['Numpad6', 'Digit6'], a: ['Numpad0', 'Digit0', 'NumpadEnter'], b: ['NumpadDecimal'], move: '8 4 5 6', sides: '4 en 6', aName: '0', bName: '5' },
+  { up: ['KeyW'], left: ['KeyA'], down: ['KeyS'], right: ['KeyD'], a: ['Space'], b: ['KeyQ', 'KeyE'], move: 'W A S D', sides: 'A en D', aName: 'spatie', bName: 'S', bKey: 'Q' },
+  { up: ['ArrowUp'], left: ['ArrowLeft'], down: ['ArrowDown'], right: ['ArrowRight'], a: ['Enter', 'ShiftRight'], b: ['Backspace'], move: 'pijltjes', sides: '← en →', aName: 'Enter', bName: '↓', bKey: 'Backspace' },
+  { up: ['KeyI'], left: ['KeyJ'], down: ['KeyK'], right: ['KeyL'], a: ['KeyO'], b: ['KeyU'], move: 'I J K L', sides: 'J en L', aName: 'O', bName: 'K', bKey: 'U' },
+  { up: ['Numpad8', 'Digit8'], left: ['Numpad4', 'Digit4'], down: ['Numpad5', 'Digit5'], right: ['Numpad6', 'Digit6'], a: ['Numpad0', 'Digit0', 'NumpadEnter'], b: ['NumpadDecimal', 'Period'], move: '8 4 5 6', sides: '4 en 6', aName: '0', bName: '5', bKey: 'punt' },
 ];
 /** Losse toetsdoppen voor op de introkaart, in de volgorde omhoog, links, omlaag, rechts. */
 const CAPS = [['W', 'A', 'S', 'D'], ['↑', '←', '↓', '→'], ['I', 'J', 'K', 'L'], ['8', '4', '5', '6']];
@@ -37,12 +37,12 @@ export function hintLines(k: number, humans: number, { stick, a, b, move = 'Lope
     else if (solo) { add('W A S D', move, [CAPS[0]], pad && 'linkerstick'); add('Muis', 'Rondkijken', [['muis']], pad && 'rechterstick'); }
     else add(s.move, `${move} en draaien`, [CAPS[k]], pad && 'sticks');
     const act = (label: string, key: string, name?: string) => { if (touch) lines.push({ key: `Knop ${label}`, does: label, icon: 'tap' }); else add(key, label, [[key]], name); };
-    if (a) act(a, solo ? 'klik' : s.aName, pad && 'RT'); if (b) act(b, solo ? 'rechtsklik' : ['Q', 'Backspace', 'U', 'punt'][k], pad && 'LT');
+    if (a) act(a, solo ? 'klik' : s.aName, pad && 'RT'); if (b) act(b, solo ? 'rechtsklik' : s.bKey, pad && 'LT');
     return lines;
   }
   if (stick === 'free') { const does = move; if (touch) lines.push({ key: solo ? 'Sleep over het scherm' : 'Je eigen stick', does, icon: solo ? 'drag' : 'stick' }); else add(solo ? 'W A S D of pijltjes' : s.move, does, solo ? CAPS.slice(0, 2) : [CAPS[k]], pad && 'stick'); }
   if (stick === 'sides') { if (touch) lines.push({ key: 'Links en rechts', does: 'Kiezen', caps: [['←', '→']] }); else add(solo ? '← en →' : s.sides, 'Kiezen', [sides(solo ? 1 : k)], pad && 'stick'); }
   if (a) { if (touch) lines.push({ key: solo && !b && stick === 'none' ? 'Tik op het scherm' : `Knop ${a}`, does: a, icon: 'tap' }); else add(solo && stick !== 'free' ? 'spatie of klik' : s.aName, a, solo && stick !== 'free' ? [['spatie'], ['klik']] : [[s.aName]], pad?.[0]); }
-  if (b) { if (touch) lines.push({ key: `Knop ${b}`, does: b, icon: 'tap' }); else add(solo ? '↓ of S' : s.bName, b, solo ? [['↓'], ['S']] : [[s.bName]], pad?.[1]); }
+  if (b) { if (touch) lines.push({ key: `Knop ${b}`, does: b, icon: 'tap' }); else if (stick === 'free') add(s.bKey, b, [[s.bKey]], pad?.[1]); else add(solo ? '↓ of S' : s.bName, b, solo ? [['↓'], ['S']] : [[s.bName]], pad?.[1]); }
   return lines;
 }

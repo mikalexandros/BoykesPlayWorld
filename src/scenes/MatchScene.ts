@@ -498,7 +498,7 @@ export class MatchScene {
     const run = this.big = openGame({
       engine, setup, link, difficulty: link.config.difficulty, key, portraits: this.portraits, mount: root.parentElement!, leave: () => this.exit(false),
       players: this.actors.map((a, i) => ({ def: a.def, name: this.name(i), human: link.human(i), local: link.human(i) && link.owns(i) })),
-      gems: { icon: this.icons.gem, purses: this.purses.map((p) => p.gems) },
+      gem: this.icons.gem,
     });
     try {
       const result = await run.play();

@@ -1,4 +1,5 @@
 import { h, svg } from '../ui/dom';
+import { Grip, RETRY } from './grip';
 import { hintLines, KEYS, padNames, readKeys, type Hint } from './keys';
 import { NO_INPUT, type PlayerInput } from './sim';
 import type { Cast, ControlSpec } from './types';
@@ -27,7 +28,10 @@ export class Controls {
   private humans: Cast[];
   /** Waar elke mens heen kijkt. Het beeld leest dit rechtstreeks, zodat rondkijken nooit achterloopt. */
   private eyes: { yaw: number; pitch: number; rate: number }[];
-  private locked = false; private clickHint = h('p', { class: 'mg-relock', hidden: true }, 'Klik om rond te kijken');
+  private clickHint = h('p', { class: 'mg-relock', hidden: true }); private dragged = false; private retry = 0;
+  private grip = new Grip(() => { if (!this.surface.requestPointerLock) return this.grip.fail(); try { void (this.surface.requestPointerLock() as Promise<void> | undefined)?.catch?.(() => {}); } catch { /* dan met slepen */ } }, () => document.exitPointerLock());
+  /** Laat elke knop op het scherm los, ook als de vinger er nog op ligt. */
+  private lifts: (() => void)[] = [];
   /** De speler heeft de muis losgelaten met Escape. */
   onEscape: () => void = () => {};
 
@@ -37,15 +41,14 @@ export class Controls {
     this.knobs = this.humans.map(() => null); this.eyes = this.humans.map(() => ({ yaw: 0, pitch: 0, rate: 0 }));
     const on = (t: EventTarget, k: string, fn: (e: never) => void, o?: AddEventListenerOptions) => { t.addEventListener(k, fn as EventListener, o); this.offs.push(() => t.removeEventListener(k, fn as EventListener, o)); };
     on(window, 'keydown', (e: KeyboardEvent) => {
-      if (!this.active || e.repeat || !this.uses(e.code)) return;
-      e.preventDefault(); this.down.add(e.code); this.taps.add(e.code);
+      if (!this.active || e.metaKey || !this.uses(e.code)) return;
+      e.preventDefault(); if (e.repeat) return; this.down.add(e.code); this.taps.add(e.code);
     });
     on(window, 'keyup', (e: KeyboardEvent) => { this.down.delete(e.code); });
-    on(window, 'blur', () => this.release());
     if (this.humans.length === 1) if (spec.look) this.gaze(on); else this.single(on);
     this.buildPads();
-    // Een aanraking op een laptop met touchscreen zet de knoppen alsnog aan.
-    on(window, 'pointerdown', (e: PointerEvent) => { if (e.pointerType === 'touch') this.root.classList.add('touch'); });
+    // Een laptop met touchscreen: een vinger zet de knoppen aan, de muis zet ze weer uit.
+    on(window, 'pointerdown', (e: PointerEvent) => { if (e.pointerType === 'touch') this.root.classList.add('touch'); else if (e.pointerType === 'mouse' && !touchFirst()) this.root.classList.remove('touch'); }, { capture: true });
     this.root.classList.toggle('touch', touchFirst());
   }
 
@@ -56,43 +59,41 @@ export class Controls {
 
   private get mouse() { return !!this.spec.look && this.humans.length === 1 && !this.root.classList.contains('touch'); }
   /** Vraagt om de muis. De browser mag dat weigeren; dan staat er dat je moet klikken, en slepen werkt intussen ook. */
-  grab() {
-    if (!this.mouse || this.locked) return;
-    this.clickHint.hidden = false;
-    try { void (this.surface.requestPointerLock?.() as Promise<void> | undefined)?.catch?.(() => {}); } catch { /* dan met slepen */ }
+  grab() { if (this.mouse) { this.grip.want(); this.hint(); } }
+  /** Het venster is weg uit beeld, maar het spel loopt door: alles los, en een klik pakt de muis weer. */
+  away() { this.release(); if (this.mouse) { this.grip.release(true); this.hint(); } }
+  private hint() {
+    const { grip } = this; this.clickHint.hidden = !(grip.waiting || (grip.wanted && grip.refused && !this.dragged));
+    this.clickHint.textContent = grip.refused ? 'Sleep om rond te kijken' : 'Klik om rond te kijken';
   }
   /** Geeft de muis terug, voor een venster met knoppen. */
-  private free() { this.clickHint.hidden = true; if (this.locked) { this.locked = false; document.exitPointerLock(); } }
+  private free() { clearTimeout(this.retry); this.grip.release(); this.hint(); }
 
   /** Eén mens die rondkijkt. Muis: vastgepakt of slepend. Vinger: links op het scherm lopen, rechts kijken. */
   private gaze(on: (t: EventTarget, k: string, fn: (e: never) => void) => void) {
-    const pad = this.pads[0], eye = this.eyes[0], ring = h('div', { class: 'mg-stick float' }, h('i', {})); let drag: { id: number; x: number; y: number } | null = null;
+    const { grip } = this, pad = this.pads[0], eye = this.eyes[0], ring = h('div', { class: 'mg-stick float' }, h('i', {})); let drag: { id: number; x: number; y: number } | null = null;
     this.root.append(ring, this.clickHint); this.knobs[0] = ring.firstElementChild as HTMLElement;
     const turn = (dx: number, dy: number, k: number) => { eye.yaw += dx * k * settings.look; eye.pitch = clamp(eye.pitch - dy * k * settings.look, -UP, UP); };
-    on(document, 'pointerlockchange', () => {
-      const mine = document.pointerLockElement === this.surface;
-      if (mine) { this.locked = true; this.clickHint.hidden = true; } else if (this.locked) { this.locked = false; this.release(); this.onEscape(); }
-    });
+    on(document, 'pointerlockchange', () => { const lost = grip.change(document.pointerLockElement === this.surface); this.hint(); if (lost) { this.release(); this.onEscape(); } });
+    on(document, 'pointerlockerror', () => { if (grip.fail()) this.retry = window.setTimeout(() => grip.again(), RETRY); this.hint(); });
     // Sommige browsers melden bij het vastpakken één wilde sprong; die telt niet.
-    on(document, 'mousemove', (e: MouseEvent) => { if (this.locked && Math.abs(e.movementX) < 400 && Math.abs(e.movementY) < 400) turn(e.movementX, e.movementY, MOUSE); });
+    on(document, 'mousemove', (e: MouseEvent) => { if (grip.locked && grip.wanted && Math.abs(e.movementX) < 400 && Math.abs(e.movementY) < 400) turn(e.movementX, e.movementY, MOUSE); });
     on(this.surface, 'contextmenu', (e: Event) => e.preventDefault());
     on(this.surface, 'pointerdown', (e: PointerEvent) => {
+      // Klikken om de muis te geven mag ook al tijdens het aftellen.
+      if (e.pointerType === 'mouse') { if (grip.wanted && !grip.locked) { grip.want(true); drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; this.hint(); } return; }
       if (!this.active) return;
-      if (e.pointerType === 'mouse') {
-        if (!this.locked) { this.grab(); drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; return; }
-        const key = e.button === 2 ? 'b' : 'a'; pad[key] = true; this.taps.add(`0${key}`); return;
-      }
       if (e.clientX < innerWidth * 0.45 && !pad.stick) {
         pad.stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 };
         ring.style.left = `${e.clientX}px`; ring.style.top = `${e.clientY}px`; ring.classList.add('on');
       } else drag ??= { id: e.pointerId, x: e.clientX, y: e.clientY };
     });
-    // Met twee muisknoppen tegelijk komt de tweede niet als `pointerdown` binnen, vandaar de losse muisgebeurtenissen.
-    on(document, 'mousedown', (e: MouseEvent) => { if (!this.active || !this.locked) return; const key = e.button === 2 ? 'b' : 'a'; pad[key] = true; this.taps.add(`0${key}`); });
+    // Knoppen via `mousedown`: bij twee knoppen tegelijk komt de tweede niet als `pointerdown` binnen. De klik die de muis pakt, telt niet mee.
+    on(document, 'mousedown', (e: MouseEvent) => { if (!this.active || this.root.classList.contains('touch') || !(grip.locked || (grip.refused && e.target === this.surface))) return; const key = e.button === 2 ? 'b' : 'a'; pad[key] = true; this.taps.add(`0${key}`); });
     on(document, 'mouseup', (e: MouseEvent) => { if (e.button === 2) pad.b = false; else pad.a = false; });
     on(window, 'pointermove', (e: PointerEvent) => {
       if (pad.stick?.id === e.pointerId) this.drag(0, e);
-      else if (drag?.id === e.pointerId && !this.locked) { turn(e.clientX - drag.x, e.clientY - drag.y, FINGER); drag.x = e.clientX; drag.y = e.clientY; }
+      else if (drag?.id === e.pointerId && !grip.locked) { this.dragged = true; if (grip.refused) this.hint(); turn(e.clientX - drag.x, e.clientY - drag.y, FINGER); drag.x = e.clientX; drag.y = e.clientY; }
     });
     const up = (e: PointerEvent) => { if (drag?.id === e.pointerId) drag = null; if (pad.stick?.id === e.pointerId) { pad.stick = null; ring.classList.remove('on'); this.knobs[0]!.style.removeProperty('transform'); } };
     on(window, 'pointerup', up as (e: never) => void); on(window, 'pointercancel', up as (e: never) => void);
@@ -102,7 +103,8 @@ export class Controls {
   private look: ((e: PointerEvent, from: { x: number; y: number }) => void) | null = null;
 
   private uses(code: string) { return KEYS.slice(0, Math.max(2, this.humans.length)).some((k) => [...k.up, ...k.down, ...k.left, ...k.right, ...k.a, ...k.b].includes(code)); }
-  release() { this.free(); this.down.clear(); this.taps.clear(); this.pads.forEach((p) => Object.assign(p, { stick: null, a: false, b: false, left: false, right: false })); this.knobs.forEach((k) => { k?.style.removeProperty('transform'); k?.parentElement!.classList.remove('on'); }); }
+  /** Alles los: toetsen, knoppen, vingers en de muis. */
+  release() { this.free(); this.lifts.forEach((f) => f()); this.down.clear(); this.taps.clear(); this.pads.forEach((p) => Object.assign(p, { stick: null, a: false, b: false, left: false, right: false })); this.knobs.forEach((k) => { k?.style.removeProperty('transform'); k?.parentElement!.classList.remove('on'); }); }
 
   /** Eén mens: het hele beeld is de bediening. Slepen is lopen, tikken is de actieknop. */
   private single(on: (t: EventTarget, k: string, fn: (e: never) => void) => void) {
@@ -126,14 +128,20 @@ export class Controls {
     this.knobs[k]!.style.transform = `translate(${x * f}px, ${y * f}px)`;
   }
 
-  /** Knoppen op het scherm: bij meer mensen elk een eigen hoek (alleen bij aanraken), bij één mens alleen wat tikken niet kan. */
+  /** Knoppen op het scherm: bij meer mensen elk een eigen hoek (alleen bij aanraken), bij één mens alleen wat tikken niet kan. Te zien zodra er een vinger meedoet. */
   private buildPads() {
     const solo = this.humans.length === 1, { stick, a, b } = this.spec;
-    this.root.classList.toggle('solo', solo);
+    this.root.classList.toggle('solo', solo); this.root.classList.toggle('look', !!this.spec.look);
     this.humans.forEach((c, k) => {
       const pad = this.pads[k], hold = (key: 'a' | 'b' | 'left' | 'right', label: string, cls: string, face: Node | null = null) => {
-        const set = (v: boolean) => (e: Event) => { e.preventDefault(); if (this.active) { pad[key] = v; if (v) this.taps.add(`${k}${key}`); el.classList.toggle('down', v); } }; let from: { x: number; y: number } | null = null;
-        const el = h('button', { type: 'button', class: `mg-key ${cls}`, tabindex: '-1', 'aria-label': `${c.name}: ${label}`, onpointerdown: ((e: PointerEvent) => { set(true)(e); if (this.look) { el.setPointerCapture(e.pointerId); from = { x: e.clientX, y: e.clientY }; } }) as EventListener, onpointermove: ((e: PointerEvent) => { if (from && this.look) { this.look(e, from); from = { x: e.clientX, y: e.clientY }; } }) as EventListener, onpointerup: set(false), onpointercancel: set(false), onpointerleave: set(false) }, face ?? label, solo && (key === 'a' || key === 'b') ? h('kbd', { 'aria-hidden': 'true' }, key === 'a' ? (this.spec.look ? 'klik' : KEYS[0].aName) : this.spec.look ? 'rechts' : KEYS[1].bName) : null);
+        // De knop hoort bij de vinger die hem indrukte, en loslaten telt altijd, ook als er intussen niet meer gespeeld wordt.
+        let id: number | null = null, from = { x: 0, y: 0 };
+        const lift = () => { id = null; pad[key] = false; el.classList.remove('down'); }, up = ((e: PointerEvent) => { if (e.pointerId === id) lift(); }) as EventListener;
+        const el = h('button', { type: 'button', class: `mg-key ${cls}`, tabindex: '-1', 'aria-label': `${c.name}: ${label}`, onpointerdown: ((e: PointerEvent) => {
+          e.preventDefault(); if (!this.active || id !== null) return;
+          id = e.pointerId; from = { x: e.clientX, y: e.clientY }; pad[key] = true; this.taps.add(`${k}${key}`); el.classList.add('down'); try { el.setPointerCapture(id); } catch { /* vinger is alweer weg */ }
+        }) as EventListener, onpointermove: ((e: PointerEvent) => { if (e.pointerId === id && this.look) { this.look(e, from); from = { x: e.clientX, y: e.clientY }; } }) as EventListener, onpointerup: up, onpointercancel: up, onlostpointercapture: up }, face ?? label);
+        this.lifts.push(lift);
         return el;
       };
       const parts: HTMLElement[] = [];
