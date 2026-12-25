@@ -2,7 +2,6 @@ import { CylinderGeometry, MeshLambertMaterial, NeutralToneMapping, Scene, Spher
 import { h, svg } from '../../ui/dom';
 import { Eyes } from '../fp/eyes';
 import { disposeTree, drawn, fitDistance } from '../kit';
-import { star } from '../parts';
 import { turnTo, type SimEvent } from '../sim';
 import type { MiniView, StagePhase, ViewContext } from '../types';
 import { Bay, HUE } from './bay';
@@ -12,6 +11,9 @@ import { sounds, TUNE } from './music';
 import { Puffs } from './puffs';
 import { KO, SINK, WATER, type KnockOffSim } from './sim';
 import './style.css';
+
+/** Ster met `n` punten, voor de knal bij een klap. */
+const star = (n: number, r: number, inner: number) => `M${Array.from({ length: n * 2 }, (_, i) => { const a = i * Math.PI / n, d = i % 2 ? inner : r; return `${(Math.sin(a) * d).toFixed(1)} ${(-Math.cos(a) * d).toFixed(1)}`; }).join('L')}Z`;
 
 /** Zo ver staan de ogen achter het lijf, zodat wie vlak voor je staat nog helemaal in beeld past. */
 const BACK = 0.4;
