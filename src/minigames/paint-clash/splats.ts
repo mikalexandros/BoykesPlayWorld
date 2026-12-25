@@ -1,6 +1,8 @@
 import { Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshLambertMaterial, PlaneGeometry, Quaternion, SphereGeometry, Vector3, type Object3D } from 'three';
 import { drawn } from '../kit';
 import { HALF, type Impact } from './arena';
+/** Verf blijft fris naast de klei van het eiland, ook in de schaduw. */
+export const FRESH = new Color(1.35, 1.35, 1.35);
 
 const MAX = 1100, DROPS = 160, UP = new Vector3(0, 0, 1);
 const spot = new Vector3(), normal = new Vector3(), side = new Vector3(), rise = new Vector3(), size = new Vector3(), turn = new Quaternion(), basis = new Matrix4(), mat = new Matrix4(), hue = new Color();
@@ -30,7 +32,7 @@ export class Splats {
   private clip = new InstancedBufferAttribute(new Float32Array(MAX * 4), 4); private spin = new InstancedBufferAttribute(new Float32Array(MAX * 4), 4); private born = new InstancedBufferAttribute(new Float32Array(MAX), 1);
   private next = 0; private time = { value: 0 };
   constructor() {
-    const g = new PlaneGeometry(1, 1), m = new MeshLambertMaterial({ map: sheet(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const g = new PlaneGeometry(1, 1), m = new MeshLambertMaterial({ map: sheet(), color: FRESH, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     g.setAttribute('aClip', this.clip); g.setAttribute('aSpin', this.spin); g.setAttribute('aBorn', this.born);
     m.onBeforeCompile = (s) => {
       s.uniforms.uTime = this.time;
@@ -73,7 +75,7 @@ export class Splats {
 
 /** Rondvliegende druppels. Een vaste voorraad die steeds opnieuw gebruikt wordt. */
 export class Drops {
-  readonly mesh = new InstancedMesh(new SphereGeometry(1, 8, 6), new MeshLambertMaterial(), DROPS);
+  readonly mesh = new InstancedMesh(new SphereGeometry(1, 8, 6), new MeshLambertMaterial({ color: FRESH }), DROPS);
   private at = new Float32Array(DROPS * 8); private next = 0; private busy = 0;
   constructor() { this.mesh.frustumCulled = false; this.mesh.instanceMatrix.setUsage(DynamicDrawUsage); mat.makeScale(0, 0, 0); for (let i = 0; i < DROPS; i++) { this.mesh.setMatrixAt(i, mat); this.mesh.setColorAt(i, hue); } }
   /** `n` druppels vanaf een plek, in de richting van (dx, dy, dz) en alle kanten op. Three-coördinaten. */

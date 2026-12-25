@@ -11,7 +11,7 @@ import { PaneHud } from './hud';
 import { sounds, TUNE } from './music';
 import { heldShape, solid } from './shapes';
 import { BALL, OUT, RELOAD, type Ball, type PaintClash, type Player } from './sim';
-import { Drops, Splats } from './splats';
+import { FRESH, Drops, Splats } from './splats';
 
 const BALLS = 64;
 const mat = new Matrix4(), turn = new Quaternion(), spot = new Vector3(), size = new Vector3(), way = new Vector3(), hue = new Color(), FRONT = new Vector3(0, 0, 1);
@@ -20,10 +20,10 @@ const mat = new Matrix4(), turn = new Quaternion(), spot = new Vector3(), size =
 interface Held { gun: Mesh; hud: PaneHud; kick: number; toss: number; swayX: number; swayY: number; yaw: number; pitch: number; stride: number; ready: boolean }
 
 export function createView(ctx: ViewContext<PaintClash>): MiniView {
-  const { sim, cast, camera, still, synth } = ctx, scene = new Scene(), decor = new Decor(ctx.quality), splats = new Splats(), drops = new Drops(), eyes = new Eyes(ctx, scene, { fov: 72, near: 0.03 }), play = sounds(synth);
-  scene.fog = decor.fog; scene.add(decor, splats.mesh, drops.mesh);
+  const { sim, cast, camera, still, synth } = ctx, scene = new Scene(), decor = new Decor(scene, ctx.quality), splats = new Splats(), drops = new Drops(), eyes = new Eyes(ctx, scene, { fov: 72, near: 0.03 }), play = sounds(synth);
+  scene.add(decor, splats.mesh, drops.mesh);
   const color = (seat: number) => cast[seat].teamColor;
-  const balls = new InstancedMesh(new SphereGeometry(1, 18, 12), new MeshLambertMaterial(), BALLS); balls.frustumCulled = false; balls.count = 0; balls.instanceMatrix.setUsage(DynamicDrawUsage); balls.setColorAt(0, hue); scene.add(balls);
+  const balls = new InstancedMesh(new SphereGeometry(1, 18, 12), new MeshLambertMaterial({ color: FRESH }), BALLS); balls.frustumCulled = false; balls.count = 0; balls.instanceMatrix.setUsage(DynamicDrawUsage); balls.setColorAt(0, hue); scene.add(balls);
 
   const fighters = cast.map((c) => { const f = new Fighter(c); scene.add(f); return f; }), yaws = sim.state.players.map((p) => p.yaw), pitches = cast.map(() => 0), gone = cast.map(() => false);
   const held = new Map<number, Held>();
@@ -127,11 +127,11 @@ export function createView(ctx: ViewContext<PaintClash>): MiniView {
     const a = 0.62 + (still ? 0 : time * 0.045), d = fitDistance(camera, phase === 'play' ? 27 : tall ? 31 : 58, phase === 'play' ? 17 : 24), up = phase === 'play' ? 0.92 : 0.62;
     camera.position.set(Math.sin(a) * Math.cos(up) * d, Math.sin(up) * d, Math.cos(a) * Math.cos(up) * d); camera.lookAt(0, 0, 0);
     // De nevel begint pas achter de arena, van hoe ver je ook kijkt.
-    decor.fog.near = d + 20; decor.fog.far = d + 145;
+    decor.fog.near = d + 80; decor.fog.far = d + 440;
   }
 
   return {
-    scene, toneMapping: NeutralToneMapping, exposure: 1,
+    scene, toneMapping: NeutralToneMapping, exposure: 1.08,
     handle(e: SimEvent) {
       const seat = e.seat ?? 0, p = sim.state.players[seat], own = held.get(seat), f = fighters[seat], by = e.by as number;
       if (e.type === 'shot') {
@@ -142,7 +142,7 @@ export function createView(ctx: ViewContext<PaintClash>): MiniView {
       if (e.type === 'lob') { play.lob(own ? 0.9 : near(p.x, p.y)); if (own) own.toss = 1; }
       if (e.type === 'burst') { const [x, y, h] = [e.x, e.y, e.h] as number[]; blast(x, y, h, seat); const v = near(x, y); play.burst(Math.min(1, v * 1.5)); for (const eye of eyes.list) { const q = sim.state.players[eye.seat], d = Math.hypot(q.x - x, q.y - y); if (d < 6) eye.shake.hit(0.09 * (1 - d / 6)); } }
       if (e.type === 'hit' || e.type === 'out') {
-        const out = e.type === 'out', from = e.from as number, me = held.get(by), c = color(by);
+        const out = e.type === 'out'; if (out) decor.cheer(); const from = e.from as number, me = held.get(by), c = color(by);
         // Bij jezelf spat het laag weg, anders vliegt het in je gezicht.
         if (own) drops.burst(p.x + Math.sin(from) * 0.7, p.h + 0.4, -(p.y + Math.cos(from) * 0.7), c, 8, 1.8); else drops.burst(p.x + Math.sin(from) * 0.45, p.h + 1.1, -(p.y + Math.cos(from) * 0.45), c, out ? 30 : 9, out ? 4.5 : 2.4);
         splat(p.x, p.y, p.h + 0.5, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.8, -3, by, out ? 2.1 : 0.7); if (!own) f.actor.bump(4);
@@ -156,11 +156,11 @@ export function createView(ctx: ViewContext<PaintClash>): MiniView {
       const left = sim.clock();
       if (phase === 'play' && left < 10.05 && !late) { late = true; synth.speed = 1.14; ctx.say('Nog 10 tellen!', '', 1300); }
       if (phase === 'outro' && last !== 3) { last = 3; synth.duck(0.5); }
-      decor.update(dt); splats.update(dt); drawFighters(dt, time, phase); drawBalls(dt); drops.update(dt, eyes.list); drawEyes(dt, phase);
-      eyes.update(phase); decor.shade(!!eyes.panes()); if (eyes.panes()) { decor.fog.near = 45; decor.fog.far = 170; } else overview(phase, time);
+      decor.update(dt, time); splats.update(dt); drawFighters(dt, time, phase); drawBalls(dt); drops.update(dt, eyes.list); drawEyes(dt, phase);
+      eyes.update(phase); if (eyes.panes()) { decor.fog.near = 80; decor.fog.far = 440; } else overview(phase, time);
     },
     panes: () => eyes.panes(),
-    finish(w) { winners = w.length ? w : cast.map((c) => c.seat); gone.fill(false); fighters.forEach((f) => f.mark([])); },
-    dispose() { held.forEach((g) => g.hud.dispose()); disposeTree(scene); eyes.dispose(); },
+    finish(w) { decor.cheer(60); winners = w.length ? w : cast.map((c) => c.seat); gone.fill(false); fighters.forEach((f) => f.mark([])); },
+    dispose() { held.forEach((g) => g.hud.dispose()); decor.dispose(); disposeTree(scene); eyes.dispose(); },
   };
 }

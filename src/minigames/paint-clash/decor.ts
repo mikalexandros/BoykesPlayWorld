@@ -1,86 +1,80 @@
-import { BackSide, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, RepeatWrapping, SphereGeometry } from 'three';
+import { BufferGeometry, Color, Mesh, PlaneGeometry, type Scene } from 'three';
 import type { Quality } from '../../core/settings';
+import { clay } from '../../world/materials';
+import { BLUE, bunting, PLANK, RED, WHITE } from '../../world/props';
+import { V } from '../../world/sculpt';
+import { Joiner } from '../../world/stationKit';
+import { canopy, parasol, pier, Shore, striped } from '../fp/shore';
 import { drawn } from '../kit';
-import { BOXES, HALF, RAMPS } from './arena';
-import { merge, slab, tint } from './shapes';
+import { BOXES, HALF, RAMPS, WALL, type Box } from './arena';
 
-/** Kleuren van de plek: krijtwit hout en beton, en daaromheen zand. Alle andere kleur komt van de spelers. */
-const WOOD = '#fffdf8', CAP = '#e9d2a8', DECK = '#f3e2c2', SAND = '#ecd5ab', AIR = '#f7ead2', SKY = '#bfdce0';
-
-/** Planken van 40 cm; de kleur komt uit de geometrie, dit zijn alleen de naden en een vleugje nerf. */
-const planks = () => {
-  const { map } = drawn(512, 512, (g, w, h) => {
-    const shades = ['#ffffff', '#faf9f6', '#fdfcfa', '#f7f5f1'], row = h / 4;
-    for (let i = 0; i < 4; i++) {
-      g.fillStyle = shades[i]; g.fillRect(0, i * row, w, row);
-      g.fillStyle = '#cbbda4'; g.globalAlpha = 0.6; g.fillRect(0, i * row, w, 3); if (i % 2) g.fillRect(i * 130, i * row, 3, row); g.globalAlpha = 1;
-    }
-  });
-  map.wrapS = map.wrapT = RepeatWrapping; return map;
-};
-/** Betonvloer met voegen, en een zachte schaduwrand waar iets op de vloer staat. */
+/** Hoogte van de zee onder het strand. */
+const SEA = -0.7, COLORS = [RED, WHITE, BLUE, WHITE] as const;
+/** Witte vloer met een lichtblauwe lijn eromheen, en een zachte schaduwrand waar iets op de vloer staat. */
 const floorMap = () => drawn(1536, 1536, (g, w) => {
   const k = w / (HALF * 2), at = (v: number) => (v + HALF) * k;
-  g.fillStyle = '#f6f1e7'; g.fillRect(0, 0, w, w);
-  g.fillStyle = '#f2ecdf'; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i * 5 + j * 3) % 7 < 2) g.fillRect(i * 3 * k, j * 3 * k, 3 * k, 3 * k);
-  g.fillStyle = '#e2d8c5'; for (let i = 1; i < 8; i++) { g.fillRect(i * 3 * k - 2, 0, 4, w); g.fillRect(0, i * 3 * k - 2, w, 4); }
+  g.fillStyle = '#fbf6ec'; g.fillRect(0, 0, w, w);
+  g.fillStyle = '#f6efe0'; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i * 5 + j * 3) % 7 < 2) g.fillRect(i * 3 * k, j * 3 * k, 3 * k, 3 * k);
+  g.fillStyle = '#e8dcc4'; for (let i = 1; i < 8; i++) { g.fillRect(i * 3 * k - 2, 0, 4, w); g.fillRect(0, i * 3 * k - 2, w, 4); }
+  g.strokeStyle = '#a9cbe6'; g.lineWidth = 0.16 * k; g.beginPath(); g.roundRect(at(-9.4), at(-9.4), 18.8 * k, 18.8 * k, 1.6 * k); g.moveTo(at(4.9), at(0)); g.arc(at(0), at(0), 4.9 * k, 0, 7); g.stroke();
   // Alleen de schaduw telt: de vorm zelf ligt buiten beeld.
-  g.shadowColor = 'rgb(112 90 60 / .42)'; g.shadowBlur = 30; g.shadowOffsetX = w * 2; g.fillStyle = '#000';
+  g.shadowColor = 'rgb(60 84 118 / .4)'; g.shadowBlur = 30; g.shadowOffsetX = w * 2; g.fillStyle = '#000';
   for (const b of BOXES) { const grow = b.kind === 'rand' ? 0.1 : 0; g.fillRect(at(b.x0 - grow) - w * 2, at(-b.y1 - grow), (b.x1 - b.x0 + grow * 2) * k, (b.y1 - b.y0 + grow * 2) * k); }
 }).map;
 
-/** Textuur over de wereldmaten leggen, zodat planken overal even breed zijn. */
-function boards(g: BufferGeometry) {
-  const { position: p, normal: n } = g.attributes, uv = new Float32Array(p.count * 2);
-  for (let i = 0; i < p.count; i++) { const side = Math.abs(n.getY(i)) > 0.7, x = Math.abs(n.getX(i)) > 0.7; uv.set([(x ? p.getZ(i) : p.getX(i)) / 6.4, (side ? p.getZ(i) : p.getY(i)) / 1.9], i * 2); }
-  g.setAttribute('uv', new BufferAttribute(uv, 2)); return g;
-}
+/** Klei met planken: liggende naden op wat rechtop staat, dwarse naden op wat plat ligt. De witte vlakken blijven leeg, zodat verf erop knalt. */
+const boards = () => clay({ rim: 0.2, glow: 0.32, colorGLSL: /* glsl */ `{ vec3 up = abs(vWN); float flatK = step(.6, up.y), row = mix(vWP.y/.47, vWP.x/.55, flatK), i = floor(row), along = mix(up.x > up.z ? vWP.z : vWP.x, vWP.z, flatK)/6.4+fract(i*.41);
+  float w = max(fwidth(row), .001), seam = (1.-smoothstep(.02, .02+w, min(fract(row), 1.-fract(row))))*(1.-smoothstep(.2,.7,w)), v = max(fwidth(along), .001), butt = (1.-smoothstep(.0016, .0016+v, min(fract(along), 1.-fract(along))))*(1.-smoothstep(.05,.2,v));
+  diffuseColor.rgb *= (1.-.22*max(seam, butt))*(.975+.025*fract(i*.37+floor(along)*.61)*1.6); }` });
+
 /** Wig: van de grond bij `low` tot `top` bij `high`. */
-function wedge(low: number, high: number, z0: number, z1: number, top: number) {
-  const g = new BufferGeometry(), f = low > high, quad = (a: number[], b: number[], c: number[], d: number[]) => (f ? [a, c, b, a, d, c] : [a, b, c, a, c, d]).flat();
-  const A = [low, 0, z0], B = [low, 0, z1], C = [high, top, z1], D = [high, top, z0], E = [high, 0, z0], F = [high, 0, z1];
-  g.setAttribute('position', new BufferAttribute(new Float32Array([...quad(A, B, C, D), ...(f ? [...A, ...E, ...D, ...B, ...C, ...F] : [...A, ...D, ...E, ...B, ...F, ...C])]), 3));
-  g.computeVertexNormals(); g.setAttribute('uv', new BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); return g;
+function wedge(j: Joiner, low: number, high: number, z0: number, z1: number, top: number, hex: number) {
+  const c = new Color(hex), side = new Color(WHITE), dir = Math.sign(high - low), n = V(-top * dir, Math.abs(high - low), 0).normalize(), at = (x: number, y: number, z: number, m = n, k = c) => j.vertex(V(x, y, z), m, k);
+  const a = at(low, 0, z0), b = at(low, 0, z1), d = at(high, top, z0), e = at(high, top, z1); j.triangle(a, b, d); j.triangle(d, b, e);
+  for (const [z, s] of [[z0, -1], [z1, 1]]) { const m = V(0, 0, s); j.triangle(at(low, 0, z, m, side), at(high, 0, z, m, side), at(high, top, z, m, side)); }
 }
-/** Zonnedoek tussen drie punten, dat in het midden een beetje doorhangt. */
-function sail(a: number[], b: number[], c: number[]) {
-  const g = new BufferGeometry(), N = 10, pts: number[] = [], mid = [0, 1, 2].map((k) => (a[k] + b[k] + c[k]) / 3);
-  // De randen lopen naar binnen, zoals bij gespannen doek.
-  const at = (i: number, j: number) => { const u = i / N, v = j / N, w = 1 - u - v, pull = (u * v + v * w + w * u) * 0.6; return [0, 1, 2].map((k) => { const flat = a[k] * w + b[k] * u + c[k] * v; return flat + (mid[k] - flat) * pull - (k === 1 ? u * v * w * 12 : 0); }); };
-  for (let i = 0; i < N; i++) for (let j = 0; j < N - i; j++) { pts.push(...at(i, j), ...at(i + 1, j), ...at(i, j + 1)); if (i + j < N - 1) pts.push(...at(i + 1, j), ...at(i + 1, j + 1), ...at(i, j + 1)); }
-  g.setAttribute('position', new BufferAttribute(new Float32Array(pts), 3)); g.computeVertexNormals(); return g;
-}
+/** Welke kleur de bovenrand van een schot krijgt: de grote blokken en de buitenmuur om en om. */
+const accent = (b: Box) => (b.kind === 'rand' ? BLUE : b.x1 - b.x0 > b.y1 - b.y0 === (b.kind === 'laag') ? RED : BLUE);
 
-/** De arena en alles eromheen. Staat stil, dus de schaduw hoeft maar zelden opnieuw. */
-export class Decor extends Group {
-  readonly fog = new Fog(AIR, 45, 170); private sun = new DirectionalLight('#fff4e0', 2.1); private wait = 0; private sails = new Group();
-  constructor(quality: Quality) {
-    super();
-    const solids = BOXES.flatMap((b) => {
-      const w = b.x1 - b.x0, d = b.y1 - b.y0, x = (b.x0 + b.x1) / 2, z = -(b.y0 + b.y1) / 2, cap = b.kind === 'podium' ? 0 : 0.09, parts = [tint(slab(w, b.top - cap + 0.1, d), b.kind === 'podium' ? DECK : WOOD, [x, (b.top - cap - 0.1) / 2, z])];
-      // Een houten deklat: zo zie je meteen waar een muur ophoudt.
-      if (cap) parts.push(tint(slab(w + 0.06, cap, d + 0.06, 0.03), CAP, [x, b.top - cap / 2, z])); return parts;
+/** De arena op het strand: witte schotten met blauwe en rode randen, tribunes achter de muur en het eiland eromheen. Staat stil, dus de schaduw hoeft maar zelden opnieuw. */
+export class Decor extends Shore {
+  private wait = 0;
+  constructor(scene: Scene, quality: Quality) {
+    super(scene, {
+      quality, sea: SEA, shade: 19, lands: [{ x: 0, z: 0, r: 29, top: 0.58 }, { x: 25, z: -21, r: 11, top: 0.7 }],
+      sign: { text: 'Verfclash', at: { y: 9, z: -17.1 }, w: 7, h: 1.8 },
+      build({ j, palm }) {
+        const y = -SEA;
+        // Tribunes achter de noord- en de westmuur, hoog genoeg om eroverheen te kijken.
+        for (const [ry, w, hex] of [[0, 13, RED], [Math.PI / 2, 10, BLUE]] as const) j.at({ ry }, () => {
+          pier(j, { y: y + 3.3, z: -14.4 }, w, 1.7, 3.9, 1.1); pier(j, { y: y + 4.2, z: -16.1 }, w, 1.7, 4.8, 1.1);
+          for (const x of [-1, 1]) striped(j, { x: x * (w / 2 - 0.3), y: y - 0.2, z: -16.9 }, 7.4, 0.2, hex, WHITE, 7);
+          canopy(j, { y: y + 7.3, z: -17.2, rx: 0.2 }, w, 3.9, hex);
+        });
+        // Vlaggenpalen op de hoeken met slingers langs de twee andere muren.
+        const O = HALF + 0.75, pole = [V(O, y + 5.4, -O), V(O, y + 5.4, O), V(-O, y + 5.4, O)]; for (const p of pole) striped(j, { x: p.x, y: y - 0.2, z: p.z }, 5.7, 0.17, RED, WHITE, 6);
+        for (let k = 0; k < 2; k++) { const mid = pole[k].clone().add(pole[k + 1]).multiplyScalar(0.5); striped(j, { x: mid.x, y: y - 0.2, z: mid.z }, 5.4, 0.15, BLUE, WHITE, 6); bunting(j, pole[k], mid, { sag: 0.7, n: 9, size: 1.3, colors: COLORS }); bunting(j, mid, pole[k + 1], { sag: 0.7, n: 9, size: 1.3, colors: COLORS }); }
+        palm(18.5, y - 0.2, 5, 1.35); palm(20.5, y - 0.2, -6, 1.5); palm(5, y - 0.2, 19, 1.35); palm(-8, y - 0.2, 20.5, 1.5); palm(-18, y - 0.2, 17, 1.35); palm(18, y - 0.2, 18.5, 1.45); palm(22, y - 0.2, -21, 1.5); palm(-17, y - 0.2, -17.5, 1.4);
+        parasol(j, { x: 22, y, z: 1 }, RED, 1.2); parasol(j, { x: 22.5, y, z: 11 }, BLUE, 1.2); parasol(j, { x: -2, y, z: 22.5 }, RED, 1.2); parasol(j, { x: 11, y, z: 23 }, BLUE, 1.2); parasol(j, { x: -21, y, z: 10 }, RED, 1.2);
+        for (const [x, z, ry, hex] of [[21, 3.4, 0.4, BLUE], [-0.4, 23.4, 1.2, WHITE], [10, 24.4, 1.4, RED]] as const) j.block(1, 0.16, 2.4, hex, { x, y: y - 0.02, z, ry }, 0.05);
+      },
+      guests: [...[-5, -2.6, 0, 2.6, 5].map((x, i) => ({ species: i % 2 ? 'pinguin' as const : 'kokko' as const, x, y: 4 + (i % 2) * 0.9, z: -14.3 - (i % 2) * 1.7, hat: (['strohoed', 'geen', 'feestmuts', 'geen', 'bloem'] as const)[i], hold: (['geen', 'vlag', 'geen', 'geen', 'vlag'] as const)[i], act: (['idle', 'wave', 'clap', 'idle', 'idle'] as const)[i] })),
+        ...[-3, 0, 3].map((z, i) => ({ species: i % 2 ? 'pinguin' as const : 'kokko' as const, x: -14.3 - (i % 2) * 1.7, y: 4 + (i % 2) * 0.9, z, hat: (['geen', 'geen', 'conducteur'] as const)[i], act: (['wave', 'idle', 'idle'] as const)[i] }))],
     });
-    for (const r of RAMPS) solids.push(tint(wedge(r.low, r.high, -r.y1, -r.y0, r.top), DECK));
-    const map = planks(), arena = new Mesh(boards(merge(solids)), new MeshLambertMaterial({ vertexColors: true, map })); arena.castShadow = arena.receiveShadow = true;
-    const floor = new Mesh(new PlaneGeometry(HALF * 2, HALF * 2), new MeshLambertMaterial({ map: floorMap() })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
-
-    // Buiten: zand tot aan de horizon met een paar brede duinen.
-    const dunes = [[-46, -52, 40, 9], [30, -66, 52, 12], [70, -18, 34, 8], [58, 46, 44, 10], [-14, 70, 50, 11], [-68, 22, 38, 10], [-84, -26, 40, 13]].map(([x, z, r, high]) => tint(new SphereGeometry(1, 28, 14), high > 10 ? '#ecd8b2' : '#e2c899', [x, -1.5, z], [0, x, 0], [r, high, r * 0.6]));
-    const land = new Mesh(merge([tint(new CylinderGeometry(200, 200, 0.2, 40), SAND, [0, -0.16, 0]), ...dunes]), new MeshLambertMaterial({ vertexColors: true, emissive: '#8a6a38', emissiveIntensity: 0.55 }));
-    // Twee doeken boven de hoeken, elk aan drie palen achter de muur.
-    const cloth = [1, -1].map((s) => sail([13.2 * s, 6.4, -13.2 * s], [13.2 * s, 5.2, -4 * s], [4 * s, 5.2, -13.2 * s])), sails = new Mesh(merge(cloth.map((g) => tint(g, '#fff9ec'))), new MeshLambertMaterial({ vertexColors: true, side: DoubleSide })); sails.castShadow = true;
-    const poles = new Mesh(merge([1, -1].flatMap((s) => ([[13.2, 13.2, 0, 6.5], [13.2, 4, 0, 5.3], [4, 13.2, 0, 5.3]] as const).map(([x, z, lo, hi]) => tint(new CylinderGeometry(0.07, 0.07, hi - lo, 10), CAP, [x * s, (lo + hi) / 2, -z * s])))), new MeshLambertMaterial({ vertexColors: true })); poles.castShadow = true;
-
-    const dome = new Mesh(new SphereGeometry(260, 24, 16), new MeshBasicMaterial({ vertexColors: true, side: BackSide, fog: false, depthWrite: false })), pos = dome.geometry.attributes.position, tones = new Float32Array(pos.count * 3), low = new Color(AIR), high = new Color(SKY), c = new Color();
-    for (let i = 0; i < pos.count; i++) { c.lerpColors(low, high, Math.min(1, Math.max(0, pos.getY(i) / 150))); tones.set([c.r, c.g, c.b], i * 3); } dome.geometry.setAttribute('color', new BufferAttribute(tones, 3)); dome.renderOrder = -10;
-
-    const { sun } = this, S = 19; sun.position.set(-16, 26, 13); sun.castShadow = quality !== 'laag'; sun.shadow.mapSize.setScalar(quality === 'hoog' ? 2048 : 1024);
-    Object.assign(sun.shadow.camera, { left: -S, right: S, top: S, bottom: -S, near: 4, far: 62 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3; sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true;
-    this.sails.add(sails, poles); this.add(dome, land, floor, arena, this.sails, sun, new HemisphereLight('#fbf7f1', '#eddfc6', 2.2));
+    const j = new Joiner();
+    for (const b of BOXES) {
+      const w = b.x1 - b.x0, d = b.y1 - b.y0, x = (b.x0 + b.x1) / 2, z = -(b.y0 + b.y1) / 2, cap = b.kind === 'podium' ? 0 : b.kind === 'laag' ? 0.14 : 0.24, hex = accent(b);
+      j.block(w, b.top - cap + 0.1, d, b.kind === 'podium' ? PLANK : WHITE, { x, y: (b.top - cap - 0.1) / 2, z }, 0.04, 0.97);
+      // Een gekleurde deklat: zo zie je meteen waar een schot ophoudt.
+      if (cap) j.block(w + 0.08, cap, d + 0.08, hex, { x, y: b.top - cap / 2, z }, 0.04);
+      if (b.kind === 'hoog') j.block(w + 0.06, 0.2, d + 0.06, hex, { x, y: 0.1, z }, 0.03);
+    }
+    for (const r of RAMPS) wedge(j, r.low, r.high, -r.y1, -r.y0, r.top, PLANK);
+    for (const x of [-1, 1]) for (const z of [-1, 1]) j.block(0.9, WALL + 0.2, 0.9, WHITE, { x: x * (HALF + 0.3), y: WALL / 2, z: z * (HALF + 0.3) }, 0.06);
+    const arena = new Mesh<BufferGeometry>(j.build(), boards()); arena.castShadow = arena.receiveShadow = true;
+    const paint = clay({ textured: true, rim: 0 }); paint.map = floorMap(); const floor = new Mesh(new PlaneGeometry(HALF * 2, HALF * 2), paint); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
+    this.add(arena, floor); this.sun.shadow.autoUpdate = false; this.sun.shadow.needsUpdate = true;
   }
-  /** De doeken hangen er alleen voor wie eronder loopt; van bovenaf zitten ze in de weg. */
-  shade(on: boolean) { if (this.sails.visible !== on) { this.sails.visible = on; this.sun.shadow.needsUpdate = true; } }
   /** Alleen dingen die stilstaan werpen een schaduw; een enkele keer opnieuw is genoeg, voor als de kwaliteit wisselt. */
-  update(dt: number) { if ((this.wait -= dt) < 0) { this.wait = 2; this.sun.shadow.needsUpdate = true; } }
+  override update(dt: number, time: number) { super.update(dt, time); if ((this.wait -= dt) < 0) { this.wait = 2; this.sun.shadow.needsUpdate = true; } }
 }

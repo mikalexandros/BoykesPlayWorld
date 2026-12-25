@@ -1,12 +1,12 @@
 import { Path, Shape } from 'three';
 
-/** De vijf tegelkleuren: gedempt, verschillend van helderheid, en elk met een eigen teken. `mark` is de kleur van dat teken. */
+/** De vijf tegelkleuren uit de kleurset van het eiland: verschillend van helderheid, en elk met een eigen teken. `mark` is de kleur van dat teken. */
 export const TINTS = [
-  { name: 'Rood', hex: '#d9705c', mark: '#fffaf1' },
-  { name: 'Blauw', hex: '#4a86ad', mark: '#fffaf1' },
-  { name: 'Geel', hex: '#ecc266', mark: '#9c7026' },
-  { name: 'Paars', hex: '#7d639c', mark: '#fffaf1' },
-  { name: 'Wit', hex: '#f5efe3', mark: '#7d8aa0' },
+  { name: 'Rood', hex: '#e65545', mark: '#ffffff' },
+  { name: 'Blauw', hex: '#2a87d3', mark: '#ffffff' },
+  { name: 'Zand', hex: '#e6c88f', mark: '#7c5a2c' },
+  { name: 'Groen', hex: '#3f8a50', mark: '#ffffff' },
+  { name: 'Wit', hex: '#ffffff', mark: '#24334c' },
 ] as const;
 
 const polygon = (points: [number, number][]) => { const s = new Shape(); points.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); s.closePath(); return s; };

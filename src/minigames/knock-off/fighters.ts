@@ -1,4 +1,4 @@
-import { Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, SphereGeometry, Sprite, SpriteMaterial, Vector3, type BufferGeometry, type Material } from 'three';
+import { Group, Mesh, MeshBasicMaterial, SphereGeometry, Sprite, SpriteMaterial, Vector3, type BufferGeometry, type Material } from 'three';
 import { Actor } from '../../characters/Actor';
 import { drawn } from '../kit';
 import type { Cast } from '../types';
@@ -14,7 +14,7 @@ export class Fighter {
   readonly actor: Actor; readonly extra = new Group(); readonly hands: Mesh[];
   private arms; private tag: Sprite; private plate; private shown = -1; private bubble: Mesh; private tumble = 0; private lean = 0; private roll = 0; private v = new Vector3(); private pole = new Vector3(); private stop = 0; private late = 0;
 
-  constructor(cast: Cast, glove: BufferGeometry, material: MeshLambertMaterial, ball: SphereGeometry) {
+  constructor(cast: Cast, glove: BufferGeometry, material: Material, ball: SphereGeometry) {
     this.actor = new Actor(cast.def); this.actor.rotation.order = 'YXZ'; this.actor.traverse((o) => { if ((o as Mesh).isMesh) (o as Mesh).castShadow = true; });
     this.arms = armsOf(this.actor);
     this.hands = [-1, 1].map((side) => { const m = new Mesh(glove, material); m.scale.set(-side, 1, 1).multiplyScalar(1.25); m.castShadow = true; m.rotation.order = 'YXZ'; this.extra.add(m); return m; });
@@ -32,7 +32,7 @@ export class Fighter {
     if (dmg === this.shown) return; this.shown = dmg;
     this.plate.redraw((g, w, h) => {
       if (!dmg) return; const hot = dmg >= 70; g.font = '400 56px "Cherry Bomb One", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const text = `${dmg}%`, tw = g.measureText(text).width + 40;
-      g.fillStyle = hot ? HUE.coral : HUE.cream; g.beginPath(); g.roundRect((w - tw) / 2, 10, tw, h - 20, 38); g.fill(); g.fillStyle = hot ? '#fffaf1' : '#22304a'; g.fillText(text, w / 2, h / 2 + 4);
+      g.fillStyle = hot ? HUE.coral : HUE.cream; g.beginPath(); g.roundRect((w - tw) / 2, 10, tw, h - 20, 38); g.fill(); g.fillStyle = hot ? '#ffffff' : '#24334c'; g.fillText(text, w / 2, h / 2 + 4);
     });
   }
 

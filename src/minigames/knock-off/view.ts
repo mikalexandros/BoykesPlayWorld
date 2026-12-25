@@ -1,5 +1,7 @@
-import { CylinderGeometry, MeshLambertMaterial, NeutralToneMapping, Scene, SphereGeometry, Sprite, SpriteMaterial, Vector3, type BufferGeometry } from 'three';
+import { CylinderGeometry, NeutralToneMapping, Scene, SphereGeometry, Sprite, SpriteMaterial, Vector3 } from 'three';
 import { h, svg } from '../../ui/dom';
+import { clay } from '../../world/materials';
+import { white } from '../fp/shore';
 import { Eyes } from '../fp/eyes';
 import { disposeTree, drawn, fitDistance } from '../kit';
 import { turnTo, type SimEvent } from '../sim';
@@ -42,22 +44,22 @@ class Overlay {
 }
 
 export class KnockOffView implements MiniView {
-  readonly scene = new Scene(); readonly toneMapping = NeutralToneMapping; readonly exposure = 1.04;
+  readonly scene = new Scene(); readonly toneMapping = NeutralToneMapping; readonly exposure = 1.08;
   private bay: Bay; private eyes: Eyes; private puffs = new Puffs(); private fighters: Fighter[]; private fists = new Map<number, { hands: Fists; over: Overlay; h: number; kick: number; /** Scheef hangen: `tilt` is de duw van een klap, `roll` volgt die vloeiend. */ tilt: number; roll: number; /** Hoek en afstand naar wie je gaat raken, zodat je vuist daar ook echt heen gaat. */ toward: number; far: number }>(); private sfx; private stars: { s: Sprite; t: number }[]; private nextStar = 0;
   private shared: { dispose(): void }[] = []; private winners: number[] | null = null; private turn = 0; private creak = 0; private look = new Vector3(); private hurry = false;
 
   constructor(private ctx: ViewContext<KnockOffSim>) {
     const { cast, sim, synth, quality, camera } = ctx, teams = sim.config.mode === 'teams';
     camera.fov = 34; camera.near = 0.5; camera.far = 600; camera.updateProjectionMatrix();
-    this.sfx = sounds(synth); this.bay = new Bay(sim.rings, quality === 'laag' ? 0 : quality === 'midden' ? 1024 : 2048); this.scene.add(this.bay, this.puffs);
+    this.sfx = sounds(synth); this.bay = new Bay(this.scene, sim.rings, quality); this.scene.add(this.bay, this.puffs);
     this.eyes = new Eyes(ctx, this.scene, { fov: 68, near: 0.06 });
-    const glove = gloveGeometry(), ball = new SphereGeometry(1, 24, 16), arm: BufferGeometry = new CylinderGeometry(0.09, 0.1, 2.8, 16).rotateX(Math.PI / 2).translate(0, 0.01, 1.75), one = teams ? null : gloveMaterial(HUE.coral); this.shared.push(glove, ball, arm);
+    const glove = gloveGeometry(), ball = new SphereGeometry(1, 24, 16), arm = white(new CylinderGeometry(0.09, 0.1, 2.8, 16).rotateX(Math.PI / 2).translate(0, 0.01, 1.75)), one = teams ? null : gloveMaterial(HUE.coral); this.shared.push(glove, ball, arm);
     const colors = [...new Set(cast.map((c) => c.teamColor))].map((c) => [c, one ?? gloveMaterial(c)] as const); this.shared.push(...colors.map(([, m]) => m));
     this.fighters = cast.map((c) => {
       const f = new Fighter(c, glove, colors.find(([k]) => k === c.teamColor)![1], ball); this.scene.add(f.actor, f.extra); this.eyes.body(c.seat, f.actor); this.eyes.body(c.seat, f.extra); return f;
     });
     for (const { seat, pane } of this.eyes.list) {
-      const sleeve = new MeshLambertMaterial({ color: cast[seat].color }), hands = new Fists(glove, colors.find(([k]) => k === cast[seat].teamColor)![1], sleeve, arm); this.shared.push(sleeve);
+      const sleeve = clay({ rim: 0.3 }), hands = new Fists(glove, colors.find(([k]) => k === cast[seat].teamColor)![1], sleeve, arm); sleeve.color.set(cast[seat].color); this.shared.push(sleeve);
       this.eyes.hold(seat, hands); this.fists.set(seat, { hands, over: new Overlay(pane), h: 0, kick: 0, tilt: 0, roll: 0, toward: 0, far: 0.75 });
     }
     const { map } = drawn(128, 128, (g) => { g.translate(64, 64); g.fillStyle = HUE.cream; g.fill(new Path2D(star(9, 62, 34))); }); this.shared.push(map);
@@ -88,7 +90,7 @@ export class KnockOffView implements MiniView {
       case 'dash': this.sfx.dash(this.near(seat)); this.puffs.dust(p.x, 0.12, -p.y, 5, 1.1, -p.dx * 1.4, p.dy * 1.4); break;
       case 'fall': this.sfx.fall(this.near(seat, e.by as number)); own?.over.say('Je ligt eraf!', false); break;
       case 'ko': if (own) { own.over.say(`Eraf! +${KO}`, true); this.sfx.ko(); } break;
-      case 'splash': this.sfx.splash(this.near(seat)); this.puffs.splash(p.x, WATER, -p.y, 18); own?.over.dip(); break;
+      case 'splash': this.bay.cheer(1.5); this.sfx.splash(this.near(seat)); this.puffs.splash(p.x, WATER, -p.y, 18); own?.over.dip(); break;
       case 'back': this.sfx.back(this.near(seat)); this.puffs.dust(p.x, 0.1, -p.y, 6); own?.over.dip(); break;
       case 'crack': this.sfx.crack(); this.creak = 0; break;
       case 'crumble': {
@@ -100,7 +102,7 @@ export class KnockOffView implements MiniView {
 
   update(dt: number, time: number, phase: StagePhase, t: number) {
     const { sim, synth } = this.ctx, { boxers, ring, warn } = sim.state, fight = phase === 'countdown' || phase === 'play', done = phase === 'outro' && this.winners;
-    this.bay.update(dt, time, ring, warn > 0 && phase === 'play' ? Math.max(0.05, 1 - warn / WARN) : 0, this.ctx.still); this.puffs.update(dt);
+    this.bay.tick(dt, time, ring, warn > 0 && phase === 'play' ? Math.max(0.05, 1 - warn / WARN) : 0, this.ctx.still); this.puffs.update(dt);
     if (warn > 0 && phase === 'play' && (this.creak += dt) > 0.3 + warn * 0.12) { this.creak = 0; this.sfx.creak(); }
     if (phase === 'countdown' && t < dt * 2) synth.duck(1);
     const hurry = phase === 'play' && sim.clock() < 12; if (hurry !== this.hurry) { this.hurry = hurry; synth.speed = hurry ? 1.12 : 1; }
@@ -133,7 +135,7 @@ export class KnockOffView implements MiniView {
     camera.position.set(Math.sin(a) * Math.cos(up) * d, Math.sin(up) * d, Math.cos(a) * Math.cos(up) * d); camera.lookAt(this.look.set(0, 0.7, 0));
   }
 
-  finish(winners: number[]) { this.winners = winners; this.bay.ropes.visible = false; }
+  finish(winners: number[]) { this.winners = winners; this.bay.cheer(60); this.bay.ropes.visible = false; }
   private podium(dt: number, time: number) {
     const won = this.winners!, rest = this.fighters.map((_, i) => i).filter((i) => !won.includes(i));
     won.forEach((s, i) => this.fighters[s].pose((i - (won.length - 1) / 2) * 1.6, 1.5, true, dt, time));
@@ -141,6 +143,6 @@ export class KnockOffView implements MiniView {
   }
 
   panes() { return this.eyes.panes(); }
-  dispose() { this.fighters.forEach((f) => { f.actor.removeFromParent(); f.dispose(); }); this.eyes.dispose(); disposeTree(this.scene); this.shared.forEach((o) => o.dispose()); }
+  dispose() { this.fighters.forEach((f) => { f.actor.removeFromParent(); f.dispose(); }); this.eyes.dispose(); this.bay.dispose(); disposeTree(this.scene); this.shared.forEach((o) => o.dispose()); }
 }
 export const createView = (ctx: ViewContext<KnockOffSim>) => new KnockOffView(ctx);

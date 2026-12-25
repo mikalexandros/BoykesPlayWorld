@@ -11,9 +11,9 @@ export class Puffs extends InstancedMesh {
 
   private spawn(color: string, o: Omit<Puff, 'on' | 't' | 'color'>) { const i = this.next; this.next = (i + 1) % N; Object.assign(this.list[i], o, { on: true, t: 0, color }); }
   /** Stof dat opzij wegrolt en oplost. */
-  dust(x: number, y: number, z: number, count: number, speed = 1.6, dx = 0, dz = 0) { for (let i = 0; i < count; i++) { const a = i / count * 6.28 + Math.random(), v = speed * (0.5 + Math.random() * 0.7); this.spawn('#f3dfc0', { x, y, z, vx: Math.sin(a) * v + dx, vy: 0.5 + Math.random() * 0.7, vz: Math.cos(a) * v + dz, size: 0.07 + Math.random() * 0.08, life: 0.4 + Math.random() * 0.25, pull: 0 }); } }
+  dust(x: number, y: number, z: number, count: number, speed = 1.6, dx = 0, dz = 0) { for (let i = 0; i < count; i++) { const a = i / count * 6.28 + Math.random(), v = speed * (0.5 + Math.random() * 0.7); this.spawn('#fff3dc', { x, y, z, vx: Math.sin(a) * v + dx, vy: 0.5 + Math.random() * 0.7, vz: Math.cos(a) * v + dz, size: 0.07 + Math.random() * 0.08, life: 0.4 + Math.random() * 0.25, pull: 0 }); } }
   /** Een kroon van druppels; ruim om `x`, `z` heen, want daar zitten soms iemands ogen. */
-  splash(x: number, y: number, z: number, count: number, power = 1) { for (let i = 0; i < count; i++) { const a = i / count * 6.28 + Math.random() * 0.4, v = (0.7 + Math.random() * 1.6) * power; this.spawn(i % 3 ? '#f4fbf8' : '#a5dfda', { x: x + Math.sin(a) * 1.15, y, z: z + Math.cos(a) * 1.15, vx: Math.sin(a) * v, vy: (3.4 + Math.random() * 3.4) * power, vz: Math.cos(a) * v, size: 0.08 + Math.random() * 0.13, life: 0.75 + Math.random() * 0.3, pull: 12 }); } }
+  splash(x: number, y: number, z: number, count: number, power = 1) { for (let i = 0; i < count; i++) { const a = i / count * 6.28 + Math.random() * 0.4, v = (0.7 + Math.random() * 1.6) * power; this.spawn(i % 3 ? '#ffffff' : '#9ccaef', { x: x + Math.sin(a) * 1.15, y, z: z + Math.cos(a) * 1.15, vx: Math.sin(a) * v, vy: (3.4 + Math.random() * 3.4) * power, vz: Math.cos(a) * v, size: 0.08 + Math.random() * 0.13, life: 0.75 + Math.random() * 0.3, pull: 12 }); } }
 
   update(dt: number) {
     // Alleen wat er nu vliegt wordt getekend.
