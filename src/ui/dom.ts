@@ -52,7 +52,7 @@ function wheel(n: number, field: (i: number) => string, hoop: string, lamps = fa
     <g stroke="var(--wit)" stroke-width="2.5" stroke-linejoin="round">${Array.from({ length: n }, (_, i) => `<path d="${wedge(i, n, 0, 33)}" fill="${field(i)}"/>`).join('')}</g><circle cx="50" cy="50" r="10" fill="var(--inkt)"/><circle cx="50" cy="50" r="7" fill="var(--goud)"/>`;
 }
 /** Klein rad naast een getal: blauw, goud of rood, net als het rad dat je straks draait. */
-export const wheelMark = (tone: 'blauw' | 'goud' | 'rood') => svg('0 0 100 100', 'radje', wheel(6, (i) => (i % 2 ? 'var(--wit)' : `var(--${tone})`), `var(--${tone})`));
+export const wheelMark = (tone: 'blauw' | 'goud' | 'rood') => svg('0 0 100 100', 'radje', wheel(8, (i) => (i % 2 ? 'var(--wit)' : `var(--${tone})`), `var(--${tone})`));
 
 const GEAR = Array.from({ length: 8 }, (_, i) => { const p = (r: number, deg: number) => `${(50 + r * Math.sin(deg * Math.PI / 180)).toFixed(1)} ${(50 - r * Math.cos(deg * Math.PI / 180)).toFixed(1)}`, a = i * 45; return `${i ? 'L' : 'M'}${p(27, a - 14)} L${p(39, a - 10)} L${p(39, a + 10)} L${p(27, a + 14)}`; }).join(' ') + 'Z';
 interface Post { w: number; h: number; lip: number; tone: string; icon: string }
