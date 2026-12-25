@@ -4,8 +4,8 @@ import { ROSTER } from '../characters/roster';
 import type { Portraits } from '../ui/screens';
 
 const SIZE = 256;
-/** Vlakke tegenkleur achter elk gezicht, zodat het personage loskomt van de achtergrond. */
-const BACK: Record<string, number> = { ember: 0xbdebee, dollie: 0xffd99c, buzz: 0xcbbcf6, sprout: 0xffc6d3 };
+/** Eén rustige achtergrond voor alle vier; de personages zelf brengen de kleur. */
+const BACK = 0xd5ecea;
 
 /** Fotografeert elk personage één keer met de echte renderer, zodat UI en spel altijd overeenkomen. */
 export function makePortraits(renderer: WebGLRenderer, environment: Texture | null): Portraits {
@@ -15,8 +15,8 @@ export function makePortraits(renderer: WebGLRenderer, environment: Texture | nu
   cam.position.set(0.7, 1.72, 3.7); cam.lookAt(0, 1.44, 0);
   const ratio = renderer.getPixelRatio();
   renderer.setPixelRatio(1); renderer.setSize(SIZE, SIZE, false);
+  scene.background = new Color(BACK);
   for (const def of ROSTER) {
-    scene.background = new Color(BACK[def.id] ?? 0xfff6e0);
     const a = new Actor(def); a.rotation.y = 0.12; a.update(0, 0);
     scene.add(a);
     renderer.render(scene, cam);
