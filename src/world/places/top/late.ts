@@ -3,7 +3,7 @@ import { reducedMotion } from '../../../core/settings';
 import type { Kit } from '../../kit';
 import { board, boat, pole, RED, WHITE, WOOD, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import { Joiner } from '../../stationKit';
+import { Joiner } from '../../joiner';
 import { bench, Cycle, during, ease, nook, part, raise, sign } from './bench';
 
 /** Drie haastige slagen, dan uithijgen terwijl de stroom hem terugbrengt. */

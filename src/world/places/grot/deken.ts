@@ -4,7 +4,7 @@ import type { Kit } from '../../kit';
 import { MAT } from '../../materials';
 import { CREAM, WHITE } from '../../props';
 import { V } from '../../sculpt';
-import { Joiner } from '../../stationKit';
+import { Joiner } from '../../joiner';
 import { keys, puppet, visitor } from '../kloof/ritme';
 
 const AT = { x: 22.3, z: -18.05 }, GAP = 1.0, EVERY = 14, SIZE = 1.05, WIDE = 3.5;

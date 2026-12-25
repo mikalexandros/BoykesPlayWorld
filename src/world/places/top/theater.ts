@@ -4,7 +4,7 @@ import { balloon } from '../../../scenes/balloon';
 import { merge } from '../../geo';
 import { BLUE, CREAM, DARK, lampions, ORANGE, PLANK, pole, RED, shade, WHITE, WOOD, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import { disc, Joiner, rounded, type Fit } from '../../stationKit';
+import { disc, Joiner, rounded, type Fit } from '../../joiner';
 import type { Bench } from './bench';
 import fontData from './letters.json';
 

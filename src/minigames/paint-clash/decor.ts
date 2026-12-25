@@ -3,7 +3,7 @@ import type { Quality } from '../../core/settings';
 import { clay } from '../../world/materials';
 import { BLUE, bunting, PLANK, RED, WHITE } from '../../world/props';
 import { V } from '../../world/sculpt';
-import { Joiner } from '../../world/stationKit';
+import { Joiner } from '../../world/joiner';
 import { canopy, parasol, pier, Shore, striped } from '../fp/shore';
 import { drawn } from '../kit';
 import { BOXES, HALF, RAMPS, WALL, type Box } from './arena';
@@ -59,7 +59,7 @@ export class Decor extends Shore {
         for (const [x, z, ry, hex] of [[21, 3.4, 0.4, BLUE], [-0.4, 23.4, 1.2, WHITE], [10, 24.4, 1.4, RED]] as const) j.block(1, 0.16, 2.4, hex, { x, y: y - 0.02, z, ry }, 0.05);
       },
       guests: [...[-5, -2.6, 0, 2.6, 5].map((x, i) => ({ species: i % 2 ? 'pinguin' as const : 'kokko' as const, x, y: 4 + (i % 2) * 0.9, z: -14.3 - (i % 2) * 1.7, hat: (['strohoed', 'geen', 'feestmuts', 'geen', 'bloem'] as const)[i], hold: (['geen', 'vlag', 'geen', 'geen', 'vlag'] as const)[i], act: (['idle', 'wave', 'clap', 'idle', 'idle'] as const)[i] })),
-        ...[-3, 0, 3].map((z, i) => ({ species: i % 2 ? 'pinguin' as const : 'kokko' as const, x: -14.3 - (i % 2) * 1.7, y: 4 + (i % 2) * 0.9, z, hat: (['geen', 'geen', 'conducteur'] as const)[i], act: (['wave', 'idle', 'idle'] as const)[i] }))],
+        ...[-3, 0, 3].map((z, i) => ({ species: i % 2 ? 'pinguin' as const : 'kokko' as const, x: -14.3 - (i % 2) * 1.7, y: 4 + (i % 2) * 0.9, z, hat: (['geen', 'geen', 'kapitein'] as const)[i], act: (['wave', 'idle', 'idle'] as const)[i] }))],
     });
     const j = new Joiner();
     for (const b of BOXES) {

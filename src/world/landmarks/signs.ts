@@ -2,7 +2,7 @@ import { Color } from 'three';
 import type { Region } from '../islandMap';
 import { BLUE, board, post, shade, STONE, WHITE, YELLOW } from '../props';
 import { V } from '../sculpt';
-import { disc, rounded, type Fit, type Joiner } from '../stationKit';
+import { disc, rounded, type Fit, type Joiner } from '../joiner';
 import type { Letters } from './letters';
 
 /** Kleuren van de twee wegen bij een splitsing: de hoofdweg en de zijweg. */

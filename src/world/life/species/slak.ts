@@ -1,7 +1,7 @@
 import { CatmullRomCurve3, Color, Vector3 } from 'three';
 import { clamp } from '../../../core/noise';
 import { STONE, WHITE } from '../../props';
-import { Joiner, rounded } from '../../stationKit';
+import { Joiner, rounded } from '../../joiner';
 import { BONE, type Body, type P3 } from '../body';
 import { chance, clip, drift, ease, P } from '../pose';
 import { ROOT, type Kind } from '../rig';

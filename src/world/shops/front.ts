@@ -4,7 +4,7 @@ import type { Kit, Place } from '../kit';
 import { clay, MAT } from '../materials';
 import { awning, board, enamel, shade, WHITE, WOOD } from '../props';
 import { TAU, V } from '../sculpt';
-import { Joiner, Print, rounded, spot, type Fit, type Label } from '../stationKit';
+import { Joiner, Print, rounded, spot, type Fit, type Label } from '../joiner';
 import type { Chore } from './keeper';
 
 /*

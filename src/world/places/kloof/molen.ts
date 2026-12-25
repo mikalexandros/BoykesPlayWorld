@@ -6,7 +6,7 @@ import { ease } from '../../life/pose';
 import { MAT } from '../../materials';
 import { BLUE, CREAM, crate, DARK, deck, lampion, IRON, PILE, PLANK, pole, RED, rope, shade, STONE, WHITE, WOOD, YELLOW } from '../../props';
 import { Sculpt, TAU, V } from '../../sculpt';
-import { disc, Joiner, rounded, type Fit } from '../../stationKit';
+import { disc, Joiner, rounded, type Fit } from '../../joiner';
 import { keys, puppet, spring, visitor } from './ritme';
 import { froth, streams } from './water';
 import { CLOUD, cloudShape } from './wolk';

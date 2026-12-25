@@ -3,7 +3,7 @@ import { reducedMotion } from '../../../core/settings';
 import type { Kit } from '../../kit';
 import { CREAM, deck, lampion, pole, RED, shade, TEAL, WHITE, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import { Joiner } from '../../stationKit';
+import { Joiner } from '../../joiner';
 import { bench, Cycle, during, ease, nook, part, raise, sign, track } from './bench';
 
 /** De ketel, en hoe het schaap en zijn klanten eromheen staan. */

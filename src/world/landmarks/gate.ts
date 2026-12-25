@@ -4,7 +4,7 @@ import type { Kit } from '../kit';
 import { clay, MAT } from '../materials';
 import { BLUE, bunting, deck, IRON, RED, rope, WHITE, WOOD, YELLOW } from '../props';
 import { V } from '../sculpt';
-import { Joiner, rounded, spot, type Fit } from '../stationKit';
+import { Joiner, rounded, spot, type Fit } from '../joiner';
 import { globe } from './lantern';
 import type { Letters } from './letters';
 
@@ -78,7 +78,7 @@ export function startGate(kit: Kit, j: Joiner, lit: Joiner, letters: Letters, f:
     for (const s of [-1, 1]) rope(j, V(s * 1.05, y + 0.08, z), V(s * 1.0, y - 0.3 - s * 0.05, z), 0, 0.03);
     j.block(2.7, 0.56, 0.12, WHITE, { y: y - 0.56, z, rz: -0.05 }, 0.05);
     checkIn(j, lit, { x: 1.95, y: 0.1, z: 1.25, ry: -0.2 });
-    // Kistje op de balk, zodat de conducteur eroverheen kan kijken
+    // Kistje op de balk, zodat de kapitein eroverheen kan kijken
     j.block(1, 0.44, 0.5, WOOD, { y: 4.34, z: -0.1 }, 0.05);
   }));
   led.at(f, () => led.at(tilt, () => spaced(arch(w - 0.22, h - 0.18, rise, 0.18), 36).forEach(([x, q], i) => led.lathe(V(x, q + 0.1, 0.12), V(0, 0, 1), [[0.09, 0], [0.08, 0.05], [0, 0.09]], () => warm, 7, () => 1, i / 4))));

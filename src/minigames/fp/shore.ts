@@ -7,7 +7,7 @@ import { Life, type Act, type Resident, type ResidentOptions, type Species } fro
 import { clay, MAT, shared } from '../../world/materials';
 import { BLUE, board, enamel, IRON, PILE, PLANK, RED, shade, WHITE } from '../../world/props';
 import { V } from '../../world/sculpt';
-import { Joiner, Print, rounded, spot, type Fit } from '../../world/stationKit';
+import { Joiner, Print, rounded, spot, type Fit } from '../../world/joiner';
 import { BOUNDS } from '../../world/terrain';
 import { makeSea } from '../../world/water';
 

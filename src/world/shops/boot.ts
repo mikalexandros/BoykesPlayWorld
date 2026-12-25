@@ -4,7 +4,7 @@ import { reducedMotion } from '../../core/settings';
 import { goods } from '../goods';
 import { barrel, deck, IRON, PILE, pole, rope, shade, WHITE, WOOD, YELLOW } from '../props';
 import { V } from '../sculpt';
-import { disc } from '../stationKit';
+import { disc } from '../joiner';
 import { canopy, counter, inside, jar, lamp, parcel, packed, ring, shelf, skin, tin, WARM, type Bench, type Thing, type Works } from './front';
 
 const DARK = 0x765b3a, SEA = -1;

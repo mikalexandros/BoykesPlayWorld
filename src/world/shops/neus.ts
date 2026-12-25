@@ -5,7 +5,7 @@ import { reducedMotion } from '../../core/settings';
 import { goods } from '../goods';
 import { ORANGE, pole, RED, rope, shade, WHITE, WOOD, YELLOW } from '../props';
 import { TAU, V } from '../sculpt';
-import type { Fit, Joiner } from '../stationKit';
+import type { Fit, Joiner } from '../joiner';
 import { blocks, canopy, counter, inside, jar, lamp, packed, shelf, STEP, tin, type Bench, type Works } from './front';
 
 const COBALT = 0x3485c8, SNOW = 0xfdfbff, INK = 0x1f2c41;

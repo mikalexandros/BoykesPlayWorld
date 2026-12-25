@@ -3,7 +3,7 @@ import type { Kit } from '../../kit';
 import { clay, MAT } from '../../materials';
 import { barrel, BEAM, bowl, lampion, pole, RED, rope, shade, WHITE, WOOD, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import { disc, Joiner, type Fit } from '../../stationKit';
+import { disc, Joiner, type Fit } from '../../joiner';
 import { boardwalk, COBALT, CORAL, cottage, stilt, type Cottage } from './huis';
 import { along, Rhythm } from './ritme';
 import { wet } from './wet';

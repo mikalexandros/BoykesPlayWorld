@@ -4,7 +4,7 @@ import type { Kit } from '../../kit';
 import { MAT } from '../../materials';
 import { crate, CREAM, deck, IRON, ORANGE, PLANK, pole, RED, shade, WHITE, WOOD, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import { disc, Joiner, type Fit } from '../../stationKit';
+import { disc, Joiner, type Fit } from '../../joiner';
 import { bench, Cycle, nook, raise, sign, track, wobble } from './bench';
 import { palm } from './theater';
 

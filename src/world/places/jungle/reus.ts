@@ -2,7 +2,7 @@ import type { BufferGeometry, Vector3 } from 'three';
 import { arc, BARK, crown, JUNGLE, MEADOW, type Pad } from '../../flora/leaf';
 import { PAL } from '../../palette';
 import { Sculpt, TAU, tone, V, type Family } from '../../sculpt';
-import type { Joiner } from '../../stationKit';
+import type { Joiner } from '../../joiner';
 
 /** Hart van de stam op hoogte `y`: een luie bocht, zodat hij gegroeid is en niet gedraaid. */
 export const core = (y: number) => V(25.4 + Math.sin(y * 0.24 - 0.6) * 0.42, y, 15.25 + y * 0.035);

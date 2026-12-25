@@ -2,7 +2,7 @@ import { Frustum, Group, Matrix4, Mesh, Sphere, Vector3, type BufferGeometry, ty
 import type { Daylight } from './daylight';
 import type { WorldMap } from './islandMap';
 import { Life } from './life';
-import { Puffs } from './stationPuffs';
+import { Puffs } from './puffs';
 import type { Terrain } from './terrain';
 
 /** Plek van het podiumeilandje waar de personages in het hoofdmenu staan. */

@@ -25,7 +25,7 @@ export const duel: Act = async (s, { player, target }) => {
     void s.shoot(0.45, target!, [you, { position: spot, tall: 1.5 }]); await s.wait(0.2); await fling(spot.clone().add(new Vector3(side * 8, 5, -1)), spot, 1, 0.34);
   }
   // Pats, plat op de grond. Dan veert hij overeind en wijst.
-  audio.play('bonk'); audio.play('punch', 1); s.hit(s.p.copy(spot).setY(spot.y + 0.2), 1.1, 3); s.puffs.burst(s.p.setY(q.y), { count: 8, size: 0.42, speed: 4.4 }); you.bump(5); you.mood = 'scared'; you.emote('uitroep', 0.8);
+  audio.play('bonk'); audio.play('smack', 1); s.hit(s.p.copy(spot).setY(spot.y + 0.2), 1.1, 3); s.puffs.burst(s.p.setY(q.y), { count: 8, size: 0.42, speed: 4.4 }); you.bump(5); you.mood = 'scared'; you.emote('uitroep', 0.8);
   glove.rotation.set(-1.4, 0, 0); p.y = q.y + 0.4;
   await s.tween(0.2, (t) => { glove.scale.set(SIZE * (1 + 0.3 * (1 - t)), SIZE * (1 + 0.25 * (1 - t)), SIZE * (0.55 + 0.45 * t)); });
   const point = yaw(p, q) - Math.PI / 2;

@@ -7,7 +7,7 @@ import type { Kit } from '../../kit';
 import { MAT } from '../../materials';
 import { CREAM, DARK, shade, stool, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import { Joiner } from '../../stationKit';
+import { Joiner } from '../../joiner';
 import { visitor } from '../kloof/ritme';
 import { Crystals, CRYSTAL, CYAN, MAGENTA, PIPES, SONG, VIOLET, WAVE } from './kristal';
 import { BOARD, LOG, TIMBER } from './licht';
@@ -42,7 +42,7 @@ export function buildOrgan(kit: Kit) {
   const steps = [[24.7, -9.35, 0], [25.6, -9.3, 0.34], [26.45, -9.05, 0.66]] as const; for (const [x, z, y] of steps) if (y) j.block(0.95, y + 0.3, 0.9, y > 0.4 ? LOG : TIMBER, { x, y: H(x, z) + y / 2 - 0.15, z }, 0.07);
   const wood = new Mesh(j.build(), MAT.prop), rings = new Mesh(gold.build(), MAT.gold), glass = new Mesh(pipes.build(), CRYSTAL); wood.castShadow = wood.receiveShadow = true; place.add(wood, glass, place.detail(rings, 90));
 
-  const player = kit.life.add('mol', { at: [desk.x - 1.15, floor + 0.44, desk.z + 0.35], yaw: Math.PI / 2 - 0.25, look: 3, act: 'work', hat: 'conducteur' });
+  const player = kit.life.add('mol', { at: [desk.x - 1.15, floor + 0.44, desk.z + 0.35], yaw: Math.PI / 2 - 0.25, look: 3, act: 'work', hat: 'kapitein' });
   const choir = steps.map(([x, z, y], i) => kit.life.add('mol', { at: [x, H(x, z) + y, z], yaw: -0.25 - i * 0.12, look: i, scale: 1 - i * 0.09, act: 'music' }));
   const seen = visitor(26, -6.5, 5), song = SONG.value; let last = 0;
   place.animate((_, time) => {

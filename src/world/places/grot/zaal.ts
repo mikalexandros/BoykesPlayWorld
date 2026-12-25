@@ -5,7 +5,7 @@ import { merge, placed } from '../../geo';
 import type { Kit } from '../../kit';
 import { MAT, shared } from '../../materials';
 import { V } from '../../sculpt';
-import { Joiner } from '../../stationKit';
+import { Joiner } from '../../joiner';
 import { butte } from '../kloof/land';
 import { Crystals, CRYSTAL, CYAN, MAGENTA, VIOLET, type Look } from './kristal';
 import { AMBER, bracket, Glow, LILAC, PINK, TEAL, type Beam } from './licht';

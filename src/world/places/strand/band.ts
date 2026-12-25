@@ -3,7 +3,7 @@ import type { Kit } from '../../kit';
 import { BPM } from '../../life/acts';
 import { BEAM, deck, IRON, lampions, ORANGE, pole, RED, shade, TEAL, WHITE, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import { rounded } from '../../stationKit';
+import { rounded } from '../../joiner';
 import { arch, Decor, part, ring, Round, track } from './decor';
 
 const STEEL = 0xafcce4, STRAW = 0xf7efe0, BEAT = 60 / BPM;

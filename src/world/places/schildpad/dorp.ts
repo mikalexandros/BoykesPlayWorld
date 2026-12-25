@@ -2,7 +2,7 @@ import { Color, ConeGeometry, Float32BufferAttribute, type BufferGeometry, type 
 import { merge } from '../../geo';
 import { BEAM, deck, IRON, lampions, PLANK, pole, rope, shade, WHITE, WOOD, YELLOW, RED } from '../../props';
 import { TAU, V } from '../../sculpt';
-import { disc, Joiner, rounded, spot, type Fit } from '../../stationKit';
+import { disc, Joiner, rounded, spot, type Fit } from '../../joiner';
 import { CHALK, CHALK_LOW, COBALT, CORAL, cottage, MINT, palmlet, SHORE } from '../eilanden/huis';
 import { Shaper, type Skin } from '../eilanden/shaper';
 import { shell } from './lijf';

@@ -2,7 +2,7 @@ import { Color, Vector3 } from 'three';
 import type { Kit } from '../../kit';
 import { bowl, campfire, crate, DARK, GREEN, ladder, ORANGE, RED, shade, STONE, WHITE, WOOD, YELLOW } from '../../props';
 import { TAU, V } from '../../sculpt';
-import type { Joiner } from '../../stationKit';
+import type { Joiner } from '../../joiner';
 import { arch, Decor, part, ring, Round, track, Visit } from '../strand/decor';
 
 const SOUP = 0xe15647, POT = 0x477ba6, STEAM = 0xe8eef3;

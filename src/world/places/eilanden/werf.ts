@@ -4,7 +4,7 @@ import type { Kit } from '../../kit';
 import { clay, MAT } from '../../materials';
 import { BEAM, board, bowl, deck, enamel, lampion, pole, WHITE, WOOD, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import { Print, rounded, spot, type Fit } from '../../stationKit';
+import { Print, rounded, spot, type Fit } from '../../joiner';
 import { CHALK, COBALT, CORAL, stilt } from './huis';
 import { Rhythm } from './ritme';
 import { loft, Shaper, type Rib, type Skin } from './shaper';

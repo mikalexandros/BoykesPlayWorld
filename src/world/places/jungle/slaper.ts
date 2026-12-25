@@ -2,7 +2,7 @@ import { Color, Vector3 } from 'three';
 import type { Kit } from '../../kit';
 import { CREAM, DARK, RED, shade, WHITE, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import { disc } from '../../stationKit';
+import { disc } from '../../joiner';
 import { Decor, part, ring, Round, Visit } from '../strand/decor';
 
 /** De wekker is groter dan de slaper, en verliest toch elke ronde. Hij zou alleen even uitrusten, vóór het slingers ophangen. */

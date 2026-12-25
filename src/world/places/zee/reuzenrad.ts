@@ -6,8 +6,8 @@ import type { Resident, Species } from '../../life';
 import { clay, MAT } from '../../materials';
 import { BLUE, board, boat, deck, enamel, IRON, post, RED, shade, TEAL, WHITE, YELLOW } from '../../props';
 import { TAU, V } from '../../sculpt';
-import { Print, rounded, spot, type Fit, type Label } from '../../stationKit';
-import { assemble, frame, Works } from '../../train/works';
+import { Print, rounded, spot, type Fit, type Joiner, type Label } from '../../joiner';
+import { assemble, frame, Works } from '../../motion/works';
 import type { Foam } from './schuim';
 
 const AT = [-7.5, 23.4] as const, N = 8, R = 5.7, HUB = V(0, 8.35, 0), GROUND = 0.42, STEP = TAU / N;
@@ -16,7 +16,7 @@ const RIM = 1.42, FLOOR = -1.72;
 const SIGN = { x: 0, y: 0, w: 512, h: 160, draw: enamel('Rondje?', '#e55140') } satisfies Label;
 
 /** Parasol met acht banen en een dikke rand; de punt zit op `f`. */
-function parasol(w: Works, f: Fit, r: number, h: number, hex: number) {
+export function parasol(w: Joiner, f: Fit, r: number, h: number, hex: number) {
   const ink = [new Color(hex), new Color(WHITE)], low = [new Color(shade(hex, 0.62)), new Color(shade(WHITE, 0.72))];
   w.at(f, () => {
     for (let i = 0; i < 8; i++) {
@@ -92,7 +92,7 @@ export function buildWheel(kit: Kit, foam: Foam) {
   const rim = foam.rim(10.6, 6.2, 0.62); rim.x = AT[0]; rim.z = AT[1]; rim.wide = 0.16;
 
   const { life } = kit, on = (x: number, z: number): [number, number, number] => [AT[0] + x, GROUND, AT[1] + z];
-  const crew = life.add('krab', { at: [AT[0] - 2.35, GROUND + 0.2, AT[1] + 2.3], yaw: 0.4, look: 1, hat: 'conducteur' });
+  const crew = life.add('krab', { at: [AT[0] - 2.35, GROUND + 0.2, AT[1] + 2.3], yaw: 0.4, look: 1, hat: 'kapitein' });
   life.add('kokko', { at: on(-3.5, 2), yaw: 0.6, look: 3, hold: 'ballon' }); life.add('mol', { at: on(-4.2, 1.1), yaw: 0.9, look: 1, hat: 'geen' });
   const snail = life.add('slak', { at: on(3, 0.9), yaw: -Math.PI / 2, look: 2 }), slow = snail.position.clone();
   const riders = RIDERS.map(([box, who, look, joy, lean]): { box: number; lean: number; joy: typeof joy; who: Resident; up: boolean } => ({ box, lean, joy, up: false, who: life.add(who, { on: boxes[box], at: [0, FLOOR + 0.42, 0.2], look, act: 'idle' }) }));

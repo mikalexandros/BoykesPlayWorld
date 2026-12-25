@@ -1,6 +1,6 @@
 import type { MapDef, Region } from '../islandMap';
 import { enamel } from '../props';
-import { Print, spot, type Fit, type Label } from '../stationKit';
+import { Print, spot, type Fit, type Label } from '../joiner';
 import { emblem, LINE } from '../tileMotifs';
 
 const SIZE = 1024, BLUE = '#2a87d3', PAPER = '#fcf9f5', INK = '#22334e', MILK = '#fffaf0';

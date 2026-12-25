@@ -4,10 +4,8 @@ import { reducedMotion } from '../../../core/settings';
 import type { Kit } from '../../kit';
 import { MAT, shared } from '../../materials';
 import { V } from '../../sculpt';
-import { Line, RAIL } from '../../train/line';
-import { heave, ride } from '../../train/track';
-import { assemble, frame, Works } from '../../train/works';
-import { PILES } from '../zee/palen';
+import { assemble, frame, Works } from '../../motion/works';
+import { BUOYS, FLAT, lift, PILES } from '../zee/palen';
 
 interface Rig { body: Bone; head: Bone; legs: Bone; wings: readonly [Bone, Bone] }
 interface Kind {
@@ -16,8 +14,8 @@ interface Kind {
   /** Pikt en huppelt op de grond. */ peck: boolean;
   build(w: Works): Rig;
 }
-/** Een zitplaats: vast, of ergens op het spoor van de Zeetrein. Vogels wisselen alleen binnen hun eigen groep. */
-interface Perch { x: number; y: number; z: number; group: number; rail?: number; taken?: boolean }
+/** Een zitplaats: vast, of op een boei die meedeint. Vogels wisselen alleen binnen hun eigen groep. */
+interface Perch { x: number; y: number; z: number; group: number; buoy?: number; taken?: boolean }
 interface Bird extends Rig {
   kind: Kind; on: Perch; from: Vector3; yaw: number;
   /** Vlucht: seconden onderweg (negatief is de afzet), hoe lang hij duurt en hoe hoog hij komt. */ air: number; long: number; rise: number;
@@ -66,24 +64,20 @@ const TIT: Kind = {
 /** Waar de mezen scharrelen: naast deze vakjes, aan deze kant van het pad. Loopt er iemand langs, dan wippen ze even opzij. */
 const FORAGE: readonly (readonly [tile: number, side: number])[] = [[7, 1], [19, -1], [44, 1], [57, 1], [99, 1]];
 
-/** Meeuwen op de meerpalen en de rails, mezen langs het pad. Komt de Zeetrein of een speler eraan, dan gaan ze ervandoor. */
+/** Meeuwen op de meerpalen en de boeien, mezen langs het pad. Komt er een speler te dichtbij, dan gaan ze ervandoor. */
 export function birds(kit: Kit) {
-  const line = new Line(), bones: Bone[] = [], w = new Works(bones), rail = (at: number, side: number): Perch => { const p = line.spot(at), yaw = line.yaw(at); return { x: p.x + Math.cos(yaw) * side * 0.36, y: RAIL, z: p.z - Math.sin(yaw) * side * 0.36, rail: at, group: 0 }; };
-  const lagoon = line.nearest(-24, 17.8).at, perches: Perch[] = [...PILES.map(([x, z, y, yaw]) => ({ x: x + Math.sin(yaw) * 0.27, y, z: z + Math.cos(yaw) * 0.27, group: 0 })), rail(lagoon, 1), rail(lagoon + 1.7, -1), rail(lagoon + 11, 1), rail(line.nearest(-41, 15).at, 1), rail(line.nearest(4, 51.6).at, -1), rail(line.nearest(-20, 57).at + 2, 1)];
+  const bones: Bone[] = [], w = new Works(bones), perches: Perch[] = [...PILES.map(([x, z, y, yaw]) => ({ x: x + Math.sin(yaw) * 0.27, y, z: z + Math.cos(yaw) * 0.27, group: 0 })), ...BUOYS.map(([x, z], buoy) => ({ x, y: FLAT, z, group: 0, buoy }))];
   const flock: Bird[] = [], hatch = (kind: Kind, on: Perch) => { const i = flock.length; on.taken = true; flock.push({ kind, ...kind.build(w), on, from: new Vector3(), yaw: i * 2.2, air: 9, long: 1, rise: 0, flap: 0, open: 0, bump: 0, look: 0, tilt: 0, aim: 0, nod: 0, turn: i * 0.4, stay: 8 + i * 4, stretch: 0 }); };
-  for (const n of [0, 1, 2, 3, 4, 5, 6, 7, 9]) hatch(GULL, perches[n]);
+  for (const n of [0, 1, 3, 4, 5, 6, 7, 8, 10, 12]) hatch(GULL, perches[n]);
   FORAGE.forEach(([tile, side], g) => {
     const p = kit.map.positions[tile], yaw = kit.tileYaw(tile, tile + 1), own = [[0.2, 2.5], [1.1, 3.1], [-0.7, 3], [0.6, 6.6], [-1.4, 6.2], [2.4, 7]].map(([along, off]) => { const x = p.x + Math.sin(yaw) * along + Math.cos(yaw) * off * side, z = p.z + Math.cos(yaw) * along - Math.sin(yaw) * off * side; return { x, y: kit.terrain.height(x, z), z, group: g + 1 }; }).filter((s) => s.y > 0.5);
     perches.push(...own); own.slice(0, 3).forEach((s) => hatch(TIT, s));
   });
   const mesh = assemble(w.build(), MAT.solid, frame(bones)); kit.scene.add(...flock.map((b) => b.body), mesh);
 
-  const p = new Vector3(), q = new Vector3(), stand = (b: Bird, s: Perch, time: number, out: Vector3) => out.set(s.x, s.y + b.kind.leg + (s.rail === undefined ? 0 : heave(s.rail, time)), s.z);
-  /** Te dicht bij de speler, of bij de trein die eraan komt of er al staat. */
-  const danger = (s: Perch, room = 0) => {
-    if (s.rail === undefined) return Math.hypot(s.x - shared.uCut.value.x, s.z - shared.uCut.value.z) < 3.1 + room;
-    return line.wrap(s.rail - ride.uNose.value + 32) < (ride.uPace.value > 0.03 ? 42 : 33);
-  };
+  const p = new Vector3(), q = new Vector3(), stand = (b: Bird, s: Perch, time: number, out: Vector3) => out.set(s.x, s.y + b.kind.leg + (s.buoy === undefined ? 0 : lift(s.buoy, time)), s.z);
+  /** Te dicht bij de speler. */
+  const danger = (s: Perch, room = 0) => Math.hypot(s.x - shared.uCut.value.x, s.z - shared.uCut.value.z) < 3.1 + room;
   const leave = (b: Bird, time: number) => {
     const free = perches.filter((s) => s.group === b.on.group && !s.taken && !danger(s, 1.4) && Math.hypot(s.x - b.body.position.x, s.z - b.body.position.z) < 48); if (!free.length) return;
     const to = free[Math.floor(Math.random() * free.length)]; b.on.taken = false; to.taken = true; stand(b, b.on, time, b.from); b.on = to;

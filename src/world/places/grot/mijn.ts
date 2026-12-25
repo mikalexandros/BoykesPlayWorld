@@ -5,7 +5,7 @@ import type { Kit } from '../../kit';
 import { MAT } from '../../materials';
 import { crate, DARK, IRON, RED, shade, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import { Joiner } from '../../stationKit';
+import { Joiner } from '../../joiner';
 import { keys, spring, visitor } from '../kloof/ritme';
 import { Crystals, CRYSTAL, CYAN, MAGENTA } from './kristal';
 import { BOARD, LOG, minersLamp, TIMBER } from './licht';

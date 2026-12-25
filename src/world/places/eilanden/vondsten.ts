@@ -4,7 +4,7 @@ import type { Kit } from '../../kit';
 import { MAT } from '../../materials';
 import { barrel, crate, IRON, lampion, pole, RED, shade, WHITE, WOOD, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import { disc, Joiner } from '../../stationKit';
+import { disc, Joiner } from '../../joiner';
 import { COBALT, CORAL, MINT, SHORE } from './huis';
 import { along, Rhythm } from './ritme';
 

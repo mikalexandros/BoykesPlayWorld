@@ -3,7 +3,7 @@ import { reducedMotion } from '../../../core/settings';
 import type { Kit } from '../../kit';
 import { crate, IRON, PILE, PLANK, rope, shade, WHITE, WOOD, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import { Joiner } from '../../stationKit';
+import { Joiner } from '../../joiner';
 import { COBALT, CORAL } from './huis';
 import { along, Rhythm } from './ritme';
 import { wet } from './wet';

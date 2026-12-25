@@ -4,7 +4,7 @@ import { audio } from '../core/audio';
 import { reducedMotion } from '../core/settings';
 import { ease, type Timeline } from '../core/tween';
 import { merge, part } from '../world/geo';
-import { Puffs } from '../world/stationPuffs';
+import { Puffs } from '../world/puffs';
 import fontData from '../assets/title-font.json';
 import { balloon } from './balloon';
 

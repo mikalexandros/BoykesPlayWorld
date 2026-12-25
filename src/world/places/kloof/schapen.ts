@@ -7,7 +7,7 @@ import type { Kit } from '../../kit';
 import { MAT } from '../../materials';
 import { BEAM, BLUE, DARK, PILE, RED, shade, WHITE, WOOD, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import { Joiner } from '../../stationKit';
+import { Joiner } from '../../joiner';
 import { butte } from './land';
 import { keys, spring, visitor } from './ritme';
 

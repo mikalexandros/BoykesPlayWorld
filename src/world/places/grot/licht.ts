@@ -1,7 +1,7 @@
 import { BufferGeometry, CustomBlending, DstColorFactor, Float32BufferAttribute, Mesh, OneFactor, ShaderMaterial, SrcAlphaFactor, Vector3, ZeroFactor } from 'three';
 import { clamp, lerp, smoothstep } from '../../../core/noise';
 import { IRON, shade } from '../../props';
-import type { Fit, Joiner } from '../../stationKit';
+import type { Fit, Joiner } from '../../joiner';
 
 /** Wat er in het hart van een lichtplas met elke kleur gebeurt: lamplicht maakt rots warmer én minder blauw, dus sommige kanalen gaan omlaag. */
 export type Beam = readonly [r: number, g: number, b: number];

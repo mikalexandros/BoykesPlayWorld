@@ -1,7 +1,8 @@
 import { Color, type PerspectiveCamera } from 'three';
 import { BLUE, crate, RED, ROPE, WHITE } from '../../world/props';
+import { surfboard } from '../../world/places/zee/steiger';
 import { V } from '../../world/sculpt';
-import type { Joiner } from '../../world/stationKit';
+import type { Joiner } from '../../world/joiner';
 import { Plein } from '../plein';
 
 const FLOOR = -1.15, NAVY = 0x1c5d93, CORD = new Color(0xd9c3a0), PLANKS = [0xf6eee3, 0xf1e2cd, 0xfaf5ee, 0xf3e7d6];
@@ -41,7 +42,7 @@ function board(j: Joiner, field: readonly Spot[], rim: number, corners: readonly
   }
 }
 
-/** Planken van het perron, met een witte rand en paaltjes langs het water. */
+/** Planken van de steiger, met een witte rand en paaltjes langs het water. */
 function pier(j: Joiner, half: number) {
   const n = 18, w = half * 2 / n;
   for (let i = 0; i < n; i++) {
@@ -54,25 +55,23 @@ function pier(j: Joiner, half: number) {
     for (let z = -14; z <= 14; z += 5.6) { const at = { x: s * (half + 0.12), y: FLOOR, z: z + 0.6 }; j.turned([[0.3, 0], [0.26, 0.2], [0.2, 0.34], [0.2, 0.5], [0.34, 0.6], [0.34, 0.72], [0, 0.8]], [WHITE, WHITE, WHITE, WHITE, RED, RED, RED], at, 14); }
   }
 }
-function suitcase(j: Joiner, w: number, h: number, d: number, hex: number, x: number, y: number, z: number, ry: number) {
-  j.at({ x, y, z, ry }, () => { j.block(w, h, d, hex, { y: h / 2 }, 0.08); for (const s of [-0.3, 0.3]) j.block(w * 0.1, h + 0.05, d + 0.05, WHITE, { x: w * s, y: h / 2 }, 0.04); });
-}
 /** Reddingsboei, plat op de grond. */
 function buoy(j: Joiner, x: number, z: number, r = 0.75) { const a = new Color(RED), b = new Color(ROPE); j.tube((t) => V(x + Math.cos(t * 6.2832) * r, FLOOR + 0.2, z + Math.sin(t * 6.2832) * r), () => 0.24, (t) => (Math.floor(t * 8 + 0.5) % 2 ? a : b), 40, 10); }
 
-/** Het perron waar de tafel op staat. `field` is de omtrek van het veld op de grond, `corners` de zijden zonder doel. */
+/** De steiger waar de tafel op staat. `field` is de omtrek van het veld op de grond, `corners` de zijden zonder doel. */
 export function layTable(camera: PerspectiveCamera, field: readonly Spot[], rim: number, corners: readonly number[]) {
   // Verder dan de planken is overal water.
   const half = 11.4, p = new Plein(camera, FLOOR, '-6.', 0.9);
   p.build((j) => board(j, field, rim, corners));
   p.build((j) => {
     pier(j, half);
-    suitcase(j, 1.7, 0.7, 1.15, RED, -9.9, FLOOR, -2.7, 0.2); suitcase(j, 1.3, 0.55, 0.9, BLUE, -9.8, FLOOR + 0.7, -2.7, -0.25);
+    // Surfplanken op de planken, en een krat fruit
+    ([[-10.5, WHITE, BLUE, 0.12], [-9.55, RED, WHITE, -0.1]] as const).forEach(([x, hex, band, ry]) => surfboard(j, { x, y: FLOOR + 0.1, z: -1.3, rx: -Math.PI / 2, rz: ry }, hex, band, 3.4));
     crate(j, { x: 10, y: FLOOR, z: -2.2, ry: -0.2 }, { w: 1.3, h: 0.8, d: 1.1, hex: 0xe3cfae }); buoy(j, 9.7, 5.6);
     j.block(2, 0.62, 1.05, WHITE, { x: -9.9, y: FLOOR + 0.31, z: 5.6 }, 0.08); j.block(1.7, 0.1, 0.78, 0x8a6a4a, { x: -9.9, y: FLOOR + 0.6, z: 5.6 });
   });
   p.bush(-10.2, 5.6, 3, 0.42, 0.55); p.bush(-9.5, 5.65, 7, 0.38, 0.55);
-  p.fan('kokko', -9.3, 0.6, { hat: 'conducteur' }); p.fan('pinguin', -9.2, 3.2, { look: 1 }); p.fan('kokko', 9.3, 0.6, { hat: 'strohoed', look: 1 }); p.fan('krab', 9.4, 3);
+  p.fan('kokko', -9.3, 0.6, { hat: 'kapitein' }); p.fan('pinguin', -9.2, 3.2, { look: 1 }); p.fan('kokko', 9.3, 0.6, { hat: 'strohoed', look: 1 }); p.fan('krab', 9.4, 3);
   p.fan('kokko', -3, -9.4, { hat: 'strohoed', look: 2 }); p.fan('pinguin', 2.4, -9.6); p.fan('krab', -2, 10.6); p.fan('kokko', 2, 10.8, { hat: 'pet' });
   return p;
 }

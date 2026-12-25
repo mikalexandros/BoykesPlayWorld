@@ -70,21 +70,21 @@ const jungle: Band = {
     slot: { lead: 'marimba', double: ['flute', 12, 0.5], pad: ['strings', 0.5] },
   },
 };
-// Iemand fluit tussen de rotswanden en zijn wijsje komt terug. Eronder een gitaar, een treintje van kwasten en grote trommels.
+// Iemand fluit tussen de rotswanden en zijn wijsje komt terug. Eronder een gitaar, een draf van kwasten en grote trommels.
 const kloof: Band = {
   sign: 'twang', gain: 0.95,
   grooves: {
     stil: { taiko: '6.........3.....', brush: '3.2.3.2.3.2.3.2.' },
-    trein: { brush: '4353745344537453', kick: '7.......6.......', taiko: '6...............' },
+    draf: { brush: '4353745344537453', kick: '7.......6.......', taiko: '6...............' },
     groot: { brush: '5363846355638463', kick: '8.....5.7.......', taiko: '9.......7..5....' },
   },
   roll: ['6.6.7789', [['taiko', 64], ['taiko', 64], ['taiko', 62], ['taiko', 62], ['taiko', 60], ['taiko', 60], ['taiko', 62], ['taiko', 60]]],
   every: { comp: [['pluk', 'twang', '1.3.2.3.1.3.2.4.'], ['slag', 'nylon', '....5.......5.3.']], bass: ['bass', 'stap'], groove: 'groot' },
   looks: {
     open: { answer: 'whistler', comp: [['pluk', 'twang', '1..2..4..3.2..4.']], pad: ['strings', 0.6], groove: 'stil', bass: undefined },
-    vers: { lead: ['whistler', 'twang'], echo: [8, 0.24], comp: [['pluk', 'nylon', '1.3.2.3.1.3.2.4.'], ['slag', 'uke', '....4.......4.2.']], groove: 'trein' },
+    vers: { lead: ['whistler', 'twang'], echo: [8, 0.24], comp: [['pluk', 'nylon', '1.3.2.3.1.3.2.4.'], ['slag', 'uke', '....4.......4.2.']], groove: 'draf' },
     vol: { lead: ['twang', 'whistler'], second: 'nylon', comp: [['slag', 'nylon', '..5.5.3...5.5.3.']], pad: ['strings', 0.5] },
-    brug: { lead: ['whistler', 'flute'], echo: [8, 0.2], comp: [['pluk', 'twang', '1..3..2...4..3..']], bass: ['bass', 'half'], pad: ['strings', 0.9], groove: 'trein' },
+    brug: { lead: ['whistler', 'flute'], echo: [8, 0.2], comp: [['pluk', 'twang', '1..3..2...4..3..']], bass: ['bass', 'half'], pad: ['strings', 0.9], groove: 'draf' },
     band: { answer: 'twang' },
     dans: { lead: 'twang', answer: 'whistler', comp: [['slag', 'nylon', '..5.5.3...5.5.3.']] },
     stil: { lead: 'whistler', echo: [8, 0.3], comp: [['pluk', 'nylon', '1.2.3.4.3.2.4.3.']], bass: ['bass', 'long'], pad: ['strings', 1.1], groove: 'stil' },

@@ -22,7 +22,7 @@ import type { Room } from './net/room';
 import { cleanCode } from './net/wire';
 import { characterById } from './characters/roster';
 import { startCursor } from './ui/cursor';
-import { charactersScreen, crewScreen, mapScreen, menuScreen, onlineScreen, punch, roomScreen, settingsScreen, titleScreen, type Screen } from './ui/screens';
+import { charactersScreen, crewScreen, mapScreen, menuScreen, onlineScreen, roomScreen, settingsScreen, titleScreen, type Screen } from './ui/screens';
 import { wipe, type WipeKind } from './ui/wipe';
 import { makeGoodsIcons } from './world/goods';
 import { DEFAULT_MAP } from './world/maps';
@@ -111,7 +111,7 @@ async function boot() {
   const depart = (race: () => void) => behind('stoom', race, async () => {
     const el = live();
     if (match || !el) return;
-    el.classList.add('vertrekt'); await menu.depart((slot) => punch(el, slot));
+    el.classList.add('vertrekt'); await menu.depart();
   });
   const startLocal = () => {
     const seats = settings.characters.map((character, i) => ({ character, name: characterById(character).name, human: settings.humans[i], local: settings.humans[i] }));

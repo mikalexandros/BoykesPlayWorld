@@ -14,7 +14,7 @@ const wide = (y: number) => { let i = 1; while (i < LINE.length - 1 && LINE[i][1
 
 /**
  * Pinguïn met wenkbrauwen als borstels: die zeggen alles wat zijn snavel niet kan. Plichtsgetrouw, waggelt,
- * slaapt staand. De geboren conducteur.
+ * slaapt staand. De geboren kapitein.
  */
 export const pinguin: Kind = {
   tall: 1.18,

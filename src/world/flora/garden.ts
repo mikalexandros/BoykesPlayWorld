@@ -3,6 +3,7 @@ import { makeRandom } from '../../core/rng';
 import type { Region } from '../islandMap';
 import { MAT } from '../materials';
 import { LAND, PAL } from '../palette';
+import { TRIPS } from '../places/zee/routes';
 import type { Family } from '../sculpt';
 import { BOUNDS, type Terrain } from '../terrain';
 import type { Plant, Species } from './grove';
@@ -192,16 +193,11 @@ const WOODS: readonly Wood[] = [
   { at: [-32.2, -45.7], r: [0.8, 0.6], of: 'top', trees: [['blossomC', 1]], under: 0, floor: 1, size: 0.7 },
 ];
 
-/** Stuurpunten van de zeetrein: langs zijn spoor groeit niets in het water. */
-const TRACK = [
-  [-8, 57], [-24, 57], [-39.5, 57], [-46, 53.8], [-55, 51.6], [-66, 50.2], [-78, 45], [-83, 33], [-80.5, 20], [-70, 12.4], [-56, 12.2], [-40, 15.2], [-26, 17.6], [-13, 18.6], [-1, 17], [9, 13.4], [20, 11.2], [30, 9.8],
-  [36, 8.2], [43.3, 5.2], [49.8, 7], [55.8, 11], [63.5, 11.3], [72, 10.8], [80, 13], [86, 20.5], [87, 30], [84, 46], [74, 57.5], [60, 62], [45, 59], [33, 52.5], [20, 48.8], [7.4, 49], [-1.6, 54.6],
-] as const;
-/** Op het spoor, of zo dichtbij dat een wagon het raakt. */
-const rail = (x: number, z: number) => TRACK.some(([ax, az], i) => {
-  const [bx, bz] = TRACK[(i + 1) % TRACK.length], dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
-  return Math.hypot(ax + dx * t - x, az + dz * t - z) < 4.5;
-});
+/** In een vaarroute, of zo dichtbij dat een boot het raakt: daar groeit niets in het water. */
+const lane = (x: number, z: number) => TRIPS.some(({ knots }) => knots.some(([ax, az], i) => {
+  const [bx, bz] = knots[(i + 1) % knots.length], dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+  return Math.hypot(ax + dx * t - x, az + dz * t - z) < 4;
+}));
 
 /** Tint per streek voor soorten die overal groeien: stenen nemen de kleur van de rots aan, gras die van de grond. */
 const GRASS: Record<Region, number> = { strand: 0xffffff, jungle: 0xb0ceb4, kloof: 0xecd8b3, grot: 0xa6d1e1, eilanden: 0xe0efe3, top: 0xffffff };
@@ -276,7 +272,7 @@ export function plantGarden(terrain: Terrain, keep: readonly (readonly [number, 
   const coves: { x: number; z: number }[] = [];
   for (let i = 0; i < 2600; i++) {
     const x = BOUNDS.minX + r() * (BOUNDS.maxX - BOUNDS.minX), z = BOUNDS.minZ + r() * (BOUNDS.maxZ - BOUNDS.minZ);
-    if (coves.some((c) => Math.hypot(c.x - x, c.z - z) < 7.5) || rail(x, z)) continue;
+    if (coves.some((c) => Math.hypot(c.x - x, c.z - z) < 7.5) || lane(x, z)) continue;
     const y = terrain.height(x, z), of = region(x, z), wet = y < 0.1;
     if (y < -0.85 || y > 1.15 || (y > -0.1 && y < 0.5)) continue;
     const set: readonly Name[] = wet ? (of === 'eilanden' && r() > 0.4 ? ['mangrove', 'seagrass', 'seagrass'] : r() > 0.5 ? ['coralRed', 'coralGold', 'seagrass'] : ['seagrass', 'seagrass', 'coralRed']) : r() > 0.5 ? ['rocksLow', 'shell', 'star'] : ['shell', 'star', 'shell'];

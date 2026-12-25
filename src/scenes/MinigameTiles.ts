@@ -3,7 +3,7 @@ import { clamp, lerp, smoothstep } from '../core/noise';
 import { ease, type Timeline } from '../core/tween';
 import { merge, part } from '../world/geo';
 import { MAT } from '../world/materials';
-import { Joiner } from '../world/stationKit';
+import { Joiner } from '../world/joiner';
 import { GAMES } from '../world/tiles/button';
 import { dress, glow, tread } from '../world/tiles/feel';
 import { SHAPE, type Particles } from './Particles';

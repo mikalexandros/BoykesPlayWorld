@@ -1,7 +1,7 @@
 import { Color, type PerspectiveCamera } from 'three';
 import { BLUE, bowl, crate, IRON, RED, shade, WHITE, WOOD } from '../../world/props';
 import { V } from '../../world/sculpt';
-import type { Joiner } from '../../world/stationKit';
+import type { Joiner } from '../../world/joiner';
 import { Plein } from '../plein';
 
 /** Straal van het veld op het dienblad, in de maat van het plein. */

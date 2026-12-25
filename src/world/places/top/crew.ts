@@ -4,7 +4,7 @@ import type { Kit } from '../../kit';
 import { MAT } from '../../materials';
 import { BLUE, bowl, cart, crate, CREAM, DARK, deck, IRON, ladder, lampion, ORANGE, pole, RED, ROPE, shade, TEAL, WHITE, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import { disc, Joiner, type Fit } from '../../stationKit';
+import { disc, Joiner, type Fit } from '../../joiner';
 import { bench, Cycle, during, ease, nook, part, raise, track, wobble } from './bench';
 
 const GOLD = 0xf7efe0;

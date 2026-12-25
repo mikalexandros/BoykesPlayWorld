@@ -5,7 +5,7 @@ import { reducedMotion } from '../../core/settings';
 import { MAT } from '../materials';
 import { BEAM, IRON, shade, TEAL, wheel, WHITE, WOOD, YELLOW } from '../props';
 import { V } from '../sculpt';
-import { Joiner, type Fit } from '../stationKit';
+import { Joiner, type Fit } from '../joiner';
 import { canopy, counter, crystal, FLOOR, inside, jar, shelf, skin, type Bench, type Thing, type Wall, type Works } from './front';
 
 const CYAN = 0x6aa9dc, PINK = 0xd6e7f4, DIRT = 0x8a7257;

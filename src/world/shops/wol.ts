@@ -5,7 +5,7 @@ import { reducedMotion } from '../../core/settings';
 import { MAT } from '../materials';
 import { pole, rope, shade, VIOLET, WHITE, WOOD, YELLOW } from '../props';
 import { V } from '../sculpt';
-import { Joiner, rounded, type Fit } from '../stationKit';
+import { Joiner, rounded, type Fit } from '../joiner';
 import { ball, blocks, canopy, counter, inside, lamp, shelf, STEP, WIDE, type Bench, type Thing, type Works } from './front';
 
 const PINK = 0xfaf5ee, FLUFF = 0xfffaf4, LIME = 0xffffff;

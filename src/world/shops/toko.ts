@@ -5,7 +5,7 @@ import { reducedMotion } from '../../core/settings';
 import { Toy, matte } from '../goods/toy';
 import { bowl, lampions, ORANGE, RED, shade, stool, WOOD, YELLOW } from '../props';
 import { TAU, V } from '../sculpt';
-import { disc } from '../stationKit';
+import { disc } from '../joiner';
 import { canopy, counter, EAVE, FLOOR, jar, shelf, skin, STEP, type Bench, type Thing, type Works } from './front';
 
 const BARK = 0x876943, HIGH = 4.5;

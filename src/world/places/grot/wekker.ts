@@ -4,7 +4,7 @@ import type { Kit } from '../../kit';
 import { MAT } from '../../materials';
 import { crate, CREAM, RED, shade, WHITE, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import { disc, Joiner } from '../../stationKit';
+import { disc, Joiner } from '../../joiner';
 import { keys, spring, visitor } from '../kloof/ritme';
 import { BOARD, LOG, TIMBER } from './licht';
 

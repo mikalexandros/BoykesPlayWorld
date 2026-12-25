@@ -13,7 +13,7 @@ import { shelve, type Closet } from './skin';
 export interface Ware extends Carry { grip: Grip; front?: 'buik' | 'mond'; /** Waar de linker- en de rechterhand hem beetpakken als hij voor de mond of op de buik zit. */ grab?: readonly [left: P3, right: P3]; /** Geeft in de schemer zo ver licht op de grond. */ shine?: number; build(b: Body): void }
 
 const { hat, handL, handR, front } = BONE, OWN = 5, X = new Vector3(1, 0, 0), IN = new Vector3(0, 0, 0.44);
-const WOOD = 0xbc976a, DARKWOOD = 0x886a46, STRAW = 0xf7efe0, PAPER = 0xfcf9f5, WHITE = 0xffffff, RED = 0xe55140, YELLOW = 0xf7efe0, GOLD = 0xf7efe0, NAVY = 0x2f5676, INK = 0x22334e;
+const WOOD = 0xbc976a, DARKWOOD = 0x886a46, STRAW = 0xf7efe0, PAPER = 0xfcf9f5, WHITE = 0xffffff, RED = 0xe55140, YELLOW = 0xf7efe0, GOLD = 0xf7efe0, GILT = 0xe8b13c, NAVY = 0x2f5676;
 /** Maakt van een ei een blok met dikke ronde hoeken. */
 const blocky = (rx: number, ry: number, rz: number, k = 0.42) => (p: Vector3) => {
   const f = (v: number, r: number) => Math.sign(v) * Math.abs(v / r) ** k * r; p.set(f(p.x, rx), f(p.y, ry), f(p.z, rz));
@@ -48,10 +48,13 @@ export const HATS: Record<Exclude<Hat, 'geen'>, { /** Bedekt de kruin, dus een k
     for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + 0.3, c = Math.cos(a) * 0.31, s = Math.sin(a) * 0.31; b.ball(hat, OWN, [-0.7 + c * 0.86, 0.12 + s, 0.68 + c * 0.42], [0.26, 0.26, 0.11], { n: 5, m: 8, rot: [0, -0.5, 0], weld: 0.05 }); }
     b.ball(hat, YELLOW, [-0.75, 0.13, 0.78], [0.17, 0.17, 0.13], { n: 5, m: 8, rot: [0, -0.5, 0] });
   } },
-  conducteur: { closed: true, build(b) {
+  kapitein: { closed: true, build(b) {
+    // Witte kapiteinspet: blauwe band met een gouden bies, en een gouden anker op de voorkant
     const bend = (p: Vector3) => { p.z += p.y * 0.16; p.y += p.z * -0.1; };
-    b.skin(hat, NAVY, 8, 16, (t, a, v) => { const [r, y] = [[0, -0.1], [0.86, -0.1], [0.88, 0.02], [0.87, 0.2], [0.9, 0.24], [1.14, 0.44], [1.13, 0.58], [0.9, 0.66], [0, 0.68]][Math.round(t * 8)]; v.set(Math.cos(a) * r, y, Math.sin(a) * r); bend(v); }, { paint: (t) => (t > 0.2 && t < 0.42 ? RED : NAVY) });
-    b.ball(hat, INK, [0, -0.03, 0.84], [0.6, 0.08, 0.42], { n: 5, m: 14, rot: [0.24, 0, 0] }); b.ball(hat, GOLD, [0, 0.3, 1.02], [0.19, 0.19, 0.08], { n: 5, m: 9 });
+    b.skin(hat, WHITE, 8, 16, (t, a, v) => { const [r, y] = [[0, -0.1], [0.86, -0.1], [0.88, 0.02], [0.87, 0.24], [0.9, 0.28], [1.17, 0.46], [1.16, 0.62], [0.92, 0.72], [0, 0.76]][Math.round(t * 8)]; v.set(Math.cos(a) * r, y, Math.sin(a) * r); bend(v); }, { paint: (t) => (t < 0.42 ? NAVY : WHITE) });
+    b.ball(hat, NAVY, [0, -0.03, 0.84], [0.6, 0.08, 0.42], { n: 5, m: 14, rot: [0.24, 0, 0] });
+    b.limb(hat, GILT, [[-0.5, 0.0, 0.8, 0.05], [0, -0.02, 0.99, 0.05], [0.5, 0.0, 0.8, 0.05]], { n: 6, m: 6 });
+    b.limb(hat, GILT, [[0, 0.16, 1.02, 0.045], [0, 0.5, 1.2, 0.045]], { n: 2, m: 6, cap: 1 }); b.limb(hat, GILT, [[-0.17, 0.26, 1.03, 0.04], [0, 0.15, 1.04, 0.05], [0.17, 0.26, 1.03, 0.04]], { n: 6, m: 6, cap: 1 }); b.ball(hat, GILT, [0, 0.53, 1.2], [0.09, 0.09, 0.05], { n: 5, m: 9 });
   } },
 };
 

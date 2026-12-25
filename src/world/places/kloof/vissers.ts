@@ -4,7 +4,7 @@ import type { Kit } from '../../kit';
 import { MAT } from '../../materials';
 import { barrel, BLUE, deck, GREEN, lampion, PILE, pole, RED, rope, shade, TEAL, WHITE, YELLOW } from '../../props';
 import { Sculpt, TAU, V } from '../../sculpt';
-import { Joiner } from '../../stationKit';
+import { Joiner } from '../../joiner';
 import { keys, puppet, spring, visitor } from './ritme';
 
 /** Punt waar de steiger op de rand van het land ligt; hij wijst naar het westen, over zee. */

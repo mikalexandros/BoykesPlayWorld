@@ -14,7 +14,7 @@ const BASS: Record<BassStyle, readonly (readonly [number, 'R' | '5' | 'o' | 'n',
   half: [[0, 'R', 7, 0.9], [8, '5', 5, 0.7], [14, 'n', 2, 0.6]],
   drive: [[0, 'R', 3, 0.95], [3, 'R', 2, 0.6], [6, 'o', 2, 0.75], [8, 'R', 2, 0.85], [11, '5', 2, 0.65], [14, 'n', 2, 0.75]],
   pedal: [[0, 'R', 3, 0.95], [3, 'R', 3, 0.6], [6, 'R', 2, 0.7], [10, 'R', 2, 0.6], [12, 'o', 2, 0.7]],
-  // Om en om grondtoon en kwint, zoals bij een loopje, een trein of een hoempaorkest.
+  // Om en om grondtoon en kwint, zoals bij een loopje of een hoempaorkest.
   stap: [[0, 'R', 3, 0.95], [4, '5', 3, 0.72], [8, 'R', 3, 0.88], [12, '5', 2, 0.7], [14, 'n', 2, 0.6]],
   hoempa: [[0, 'R', 4, 0.95], [8, '5', 4, 0.82], [14, 'n', 2, 0.55]],
   surf: [[0, 'R', 2, 0.95], [2, 'R', 2, 0.7], [4, 'R', 2, 0.85], [6, '5', 2, 0.7], [8, 'o', 2, 0.9], [10, '5', 2, 0.7], [12, 'R', 2, 0.85], [14, 'n', 2, 0.75]],

@@ -4,7 +4,7 @@ import type { Kit } from '../kit';
 import { shared } from '../materials';
 import { IRON, lampion, post, RED, shade, WHITE, YELLOW } from '../props';
 import { V } from '../sculpt';
-import { spot, type Fit, type Joiner } from '../stationKit';
+import { spot, type Fit, type Joiner } from '../joiner';
 
 /** Melkglazen bol met een kapje, zoals op station Boykes. Staat met zijn onderkant op y = 0. */
 export function globe(j: Joiner, lit: Joiner, f: Fit, size = 1, cap = RED) {

@@ -32,7 +32,7 @@ Elk getal op het rad heeft evenveel kans. Spelen er mensen mee, dan begint een v
 | Verfclash (`paint-clash`) | Raak de anderen met verf, in een arena op het strand. | 3D, door je eigen ogen |
 | Bokseiland (`knock-off`) | Sla iedereen van de ring af. | 3D, door je eigen ogen |
 | Lijnrace (`line-rush`) | Raak geen lijn en blijf het langst rijden, op een dienblad in het zand. | snel 2D |
-| Stuiterbal (`bounce-out`) | Hou de bal uit je doel, op een tafel op het perron. | snel 2D |
+| Stuiterbal (`bounce-out`) | Hou de bal uit je doel, op een tafel op de steiger. | snel 2D |
 
 **Gems en winkels.** Je begint met 8 gems. Je vindt ze op het pad en verdient ze in minigames. Eindigt je zet voor een winkel, dan kun je er iets kopen. In je tas passen drie dingen en je gebruikt er hoogstens één per beurt, vlak voor je draait.
 
@@ -59,7 +59,7 @@ Op het bord speel je met muis, vinger of toetsenbord; de spatiebalk draait aan h
 
 ## Stijl
 
-Alles hoort bij hetzelfde eiland: het station, de trein, de zeppelin, de bewoners, de borden op het scherm en de vijf minigames.
+Alles hoort bij hetzelfde eiland: de haven, de boten, de zeppelin, de bewoners, de borden op het scherm en de vijf minigames.
 
 - **Wit** is de basis: borden, kaartjes, hekken, luifels en huisjes.
 - **Blauw** is de hoofdkleur: koppen, vakjes, water en alles wat aanstaat.
@@ -90,7 +90,7 @@ npm run build    # controle en statische build in dist/
 | `src/game` | De regels van het bord, zonder beeld. `match.ts` is het spel, `difficulty.ts` de niveaus, `items.ts` de voorwerpen en bedragen, `ai.ts` de bots. |
 | `src/minigames` | De vijf minigames, elk in een eigen map, en wat ze delen: verloop, bediening, geluid en online spelen. `fp/shore.ts` is het eiland rond de drie 3D-games, `plein.ts` het plein rond de twee 2D-games. |
 | `src/net` | Kamers en de verbinding tussen apparaten. |
-| `src/world` | De wereld in 3D: het eiland, de vakjes, de bewoners en het station. De kaarten staan in `maps`, de plekken op het eiland in `places`, de winkels in `shops`. |
+| `src/world` | De wereld in 3D: het eiland, de vakjes, de bewoners en de haven. De kaarten staan in `maps`, de plekken op het eiland in `places`, de winkels in `shops`. |
 | `src/scenes`, `src/ui` | Menu, race, rad, schermen en stijl. `ui/kit.css` bevat de knoppen en vensters van de race en de minigames. |
 | `src/characters` | Ember, Dollie, Buzz en Sprout. |
 | `src/core` | Tekenen, camera, geluid, muziek en controllers. |

@@ -3,7 +3,7 @@ import { reducedMotion } from '../../../core/settings';
 import type { Kit } from '../../kit';
 import { BEAM, CREAM, GREEN, RED, shade, TEAL, WHITE, WOOD } from '../../props';
 import { V } from '../../sculpt';
-import { disc, Joiner } from '../../stationKit';
+import { disc, Joiner } from '../../joiner';
 import { bench, Cycle, nook, part, raise, track } from './bench';
 
 /** Eén ronde: de taart loopt twee stukjes weg, bevriest als iemand kijkt, zet het op een rennen, en schuifelt betrapt weer terug. */

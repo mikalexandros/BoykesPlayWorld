@@ -4,7 +4,7 @@ import type { Kit } from '../../kit';
 import { clay, MAT } from '../../materials';
 import { boat, RED, shade, WHITE, WOOD, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import { Joiner, Print, rounded, type Label } from '../../stationKit';
+import { Joiner, Print, rounded, type Label } from '../../joiner';
 import { keys, visitor } from './ritme';
 
 const AT = { x: 51.2, z: 15.8, ry: 0.38 }, EVERY = 12, SCOOP = 0.62, FIRST = 5.4, SCOOPS = 5, DROPS = 5;

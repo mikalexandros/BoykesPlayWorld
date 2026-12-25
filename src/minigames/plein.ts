@@ -4,7 +4,7 @@ import { bush, FLORA, FLORA_SOLID, palm } from '../world/flora';
 import { Life, type Resident, type ResidentOptions, type Species } from '../world/life';
 import { clay, shared } from '../world/materials';
 import { PAL } from '../world/palette';
-import { Joiner } from '../world/stationKit';
+import { Joiner } from '../world/joiner';
 import { disposeTree } from './kit';
 
 /** Hoever iets dat rechtop staat op het beeld naar boven leunt. De grond blijft recht van boven gezien, dus daar past een tekening precies op. */

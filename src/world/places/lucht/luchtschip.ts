@@ -4,16 +4,16 @@ import type { Kit } from '../../kit';
 import { clay, MAT } from '../../materials';
 import { enamel, IRON, RED, ROPE, shade, TEAL, WHITE, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import { Print, type Label } from '../../stationKit';
-import { pace, Route, type Knots } from '../../train/line';
-import { assemble, frame, Works } from '../../train/works';
+import { Print, type Label } from '../../joiner';
+import { pace, Route, type Knots } from '../../motion/route';
+import { assemble, frame, Works } from '../../motion/works';
 
 /** Rondje boven het water ten westen van de eilanden: op de kaart hangt hij dus nooit voor een vakje. */
 const KNOTS: Knots = [[-15, 16.5], [-19, 21.5], [-32, 22.5], [-43, 20.5], [-53, 15], [-64, 8], [-76, -4], [-79, -18], [-88, -14], [-90, 4], [-80, 13], [-64, 13.6], [-46, 14], [-30, 13.6]];
 /** Waar hij blijft hangen om te kijken, en hoe lang. De eerste plek is te zien vanuit het hoofdmenu. */
 const LOOKOUTS = [[-34.5, 22.4, 26], [-79, -16, 9]] as const;
 const HIGH = 17.6, LONG = 7.4, TALL = 1.5, TOW = 4.9;
-const NEWS = { x: 0, y: 0, w: 512, h: 104, draw: enamel('Vanavond Kokosfeest!', '#e55140') } satisfies Label;
+const NEWS = { x: 0, y: 0, w: 512, h: 104, draw: enamel('Boykes Island!', '#e55140') } satisfies Label;
 
 /** Het doek achter het schip, aan beide kanten leesbaar. Het wappert vanaf de sleeplijn, en hoe verder naar achteren, hoe losser. */
 function banner(): Mesh {
@@ -28,7 +28,7 @@ function banner(): Mesh {
   return new Mesh(g, m);
 }
 
-/** Een dik luchtschipje dat reclame maakt voor vanavond. In het mandje tuurt een pinguïn door een veel te grote verrekijker. */
+/** Een dik luchtschipje dat met een groot spandoek rondvliegt. In het mandje tuurt een pinguïn door een veel te grote verrekijker. */
 export function airship(kit: Kit) {
   const bones: Bone[] = [], w = new Works(bones), ship = new Bone(), basket = new Bone(), scope = new Bone(), prop = new Bone(), flat = (hex: number) => { const c = new Color(hex); return () => c; };
   ship.add(basket, prop); basket.add(scope); basket.position.set(0, -2.55, 0.3); prop.position.set(0, 0, -3.42); scope.position.set(0, 1.02, 0.86);

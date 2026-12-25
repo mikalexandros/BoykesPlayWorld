@@ -13,13 +13,13 @@ import { closet } from './wear';
 
 /** De volgorde is ook het nummer van hun stem in `audio.play('chirp', nummer)`. */
 const SPECIES = ['kokko', 'krab', 'pinguin', 'zeehond', 'zaadje', 'slak', 'schaap', 'mol', 'vonk', 'toekan'] as const;
-/** De bewoners van de archipel. Iedereen maakt zich klaar voor het Kokosfeest van vanavond. */
+/** De bewoners van de archipel. Iedereen maakt zich klaar voor het eilandfeest van vanavond. */
 export type Species = typeof SPECIES[number];
 /** Waar iemand mee bezig is; `idle` = rondkijken, ademen, af en toe verstappen. */
 export type Act = 'idle' | 'wave' | 'cheer' | 'dance' | 'sit' | 'sleep' | 'walk' | 'work' | 'music' | 'swim' | 'clap';
 /** Tekstloos ballonnetje boven een hoofd. */
 export type { Emote } from './emotes';
-export type Hat = 'geen' | 'strohoed' | 'pet' | 'helm' | 'feestmuts' | 'koksmuts' | 'bloem' | 'conducteur';
+export type Hat = 'geen' | 'strohoed' | 'pet' | 'helm' | 'feestmuts' | 'koksmuts' | 'bloem' | 'kapitein';
 /** Wat iemand vasthoudt. Bepaalt ook wat hij doet bij `work` en `music`: een hamer slaat, een bezem veegt, een trommel trommelt. */
 export type Hold = 'geen' | 'ijsje' | 'friet' | 'vlag' | 'lantaarn' | 'hengel' | 'hamer' | 'bezem' | 'maracas' | 'trommel' | 'trompet' | 'koffer' | 'dienblad' | 'ballon' | 'slinger';
 /** Wat er in de buurt gebeurt: een speler loopt langs, landt, heeft geluk of pech, of iemand wint. */
@@ -54,7 +54,7 @@ export interface Resident {
   remove(): void;
 }
 
-/** Alles wat na de camera moet: pas als het beeld wordt getekend, staat vast wie er te zien is en waar de trein rijdt. */
+/** Alles wat na de camera moet: pas als het beeld wordt getekend, staat vast wie er te zien is en waar de boten varen. */
 class Late extends Group { constructor(private readonly run: () => void) { super(); this.matrixAutoUpdate = false; } updateMatrixWorld(force?: boolean) { this.run(); super.updateMatrixWorld(force); } }
 
 /** Een soort op het toneel: fijn geboetseerd voor dichtbij, grof voor in de verte. */

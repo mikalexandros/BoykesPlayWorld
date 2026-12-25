@@ -3,7 +3,7 @@ import type { Kit } from '../../kit';
 import { arc, BARK, crown, FLORA_SOLID, JUNGLE, type Pad } from '../../flora/leaf';
 import { board, CREAM, DARK, enamel, ORANGE, pole, RED, ROPE, shade, wheel, WOOD, YELLOW } from '../../props';
 import { Sculpt, tone, V } from '../../sculpt';
-import { rounded, type Joiner } from '../../stationKit';
+import { rounded, type Joiner } from '../../joiner';
 import { Decor, lamp, part, passer, ring, Round, track, Visit } from '../strand/decor';
 
 const CARD = 0xdcbb92, UP = new Vector3(0, 1, 0);
@@ -54,7 +54,7 @@ export function snelpost(kit: Kit) {
   const cord = d.part((j) => j.turned([[0.05, 0], [0.05, 1]], [ROPE, ROPE], {}, 7));
   d.done();
 
-  const start = from.clone().addScaledVector(way, 1.42), snail = kit.life.add('slak', { at: [start.x, start.z], yaw, look: 0, busy: true, hat: 'pet' }), clerk = kit.life.add('kokko', { on: frame, at: [0.12, 0.03, 0.5], look: 3, scale: 0.9, hat: 'conducteur', yaw: -0.25 });
+  const start = from.clone().addScaledVector(way, 1.42), snail = kit.life.add('slak', { at: [start.x, start.z], yaw, look: 0, busy: true, hat: 'pet' }), clerk = kit.life.add('kokko', { on: frame, at: [0.12, 0.03, 0.5], look: 3, scale: 0.9, hat: 'kapitein', yaw: -0.25 });
   const birds = [0.12, 0.37, 0.61, 0.85].map((t, i) => { const b = bough(t); return kit.life.add('toekan', { at: V(b.x, b.y + 0.2 - i * 0.015, b.z), yaw: -0.35, look: i, scale: 0.86, busy: true }); });
   const pull = track(0, 0, 1, 0, 2.4, 0.4, 3, 0.4, 4.4, 0.82, 5, 0.82, 6.2, 1.02, 7.05, 1.04), eyes = new Vector3(), tail = new Vector3(), hook = new Vector3();
   p.animate((dt, time) => {
