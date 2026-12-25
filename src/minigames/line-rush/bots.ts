@@ -22,8 +22,8 @@ export class Mind {
   private curl = 0; private was = 0;
   constructor(private sim: LineRushSim, private seat: number, private random: () => number) {}
 
-  act(skill: number): PlayerInput {
-    const { sim, random } = this, { state: s } = sim, me = s.racers[this.seat], now = sim.time;
+  act(level: number): PlayerInput {
+    const skill = level * 0.72, { sim, random } = this, { state: s } = sim, me = s.racers[this.seat], now = sim.time;
     if (s.round !== this.round) { this.round = s.round; this.steer = this.next = 0; this.think = now; this.jump = this.curl = 0; this.was = s.racers[this.seat].a; }
     if (s.phase !== 'run' || !me.alive) return NO_INPUT;
     if (now >= this.from) this.steer = this.next;

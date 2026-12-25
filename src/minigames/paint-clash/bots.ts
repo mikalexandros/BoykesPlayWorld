@@ -24,7 +24,8 @@ const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const far = (p: Player, n: number) => Math.hypot(NODES[n].x - p.x, NODES[n].y - p.y);
 
-export function think(sim: PaintClash, seat: number, skill: number): PlayerInput {
+export function think(sim: PaintClash, seat: number, level: number): PlayerInput {
+  const skill = level * (1.58 - 0.93 * level);
   const { players } = sim.state, me = players[seat], m = sim.minds[seat], r = sim.chance, fight = m.target >= 0;
   if (me.out > 0) return { x: 0, y: 0, a: false, b: false };
   m.yaw ??= me.yaw;

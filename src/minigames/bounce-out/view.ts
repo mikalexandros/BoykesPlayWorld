@@ -81,7 +81,7 @@ class BounceView implements MiniView {
     const { g, dpr, kick } = this, view = this.ctx.camera.view;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.canvas.width, this.canvas.height);
     // Naast (of boven) een open venster is er minder plek: dan komt de tafel in het midden van wat vrij blijft, en gaat hij iets naar achteren.
-    const { w, hh, k } = this, aside = view?.enabled ? Math.max(view.offsetX / (w * -0.235), view.offsetY / (hh * 0.27)) : 0, free = this.tall ? hh * 0.44 : Math.min(w * 0.5, hh - 24), z = dpr * (1 - aside * Math.max(0, 1 - free / this.size));
+    const { w, hh, k } = this, aside = view?.enabled ? Math.max(view.offsetX / (w * -0.235), view.offsetY / (hh * 0.27)) : 0, free = this.tall ? hh * 0.44 : Math.min(w * (hh <= 460 ? 0.36 : 0.5), hh - 24), z = dpr * (1 - aside * Math.max(0, 1 - free / this.size));
     const px = this.mx - (view?.enabled ? view.offsetX : 0) + (w / 2 - this.mx) * aside + (kick.x * this.cos - kick.y * this.sin) * k, py = this.my - (view?.enabled ? view.offsetY : 0) + (hh / 2 - this.my) * aside - (kick.x * this.sin + kick.y * this.cos) * k;
     g.setTransform(z / dpr, 0, 0, z / dpr, px * dpr - this.mx * z, py * dpr - this.my * z); g.drawImage(this.table, 0, 0); g.scale(dpr, dpr);
     for (const e of sim.field.edges) if (e.seat >= 0) this.goalSide(e);
@@ -191,11 +191,17 @@ class BounceView implements MiniView {
 
   private tail(b: Ball) {
     const list = this.trails.get(b.id); if (!list?.length || b.wait > 0) return;
-    const { g, k } = this, hot = b.hot > 1 && b.by >= 0;
-    g.lineCap = 'butt'; g.strokeStyle = hot ? this.ctx.cast[b.by].color : CREAM;
-    let from = this.to(list[0].x, list[0].y);
-    for (let i = 1; i < list.length; i++) { const next = this.to(list[i].x, list[i].y), f = 1 - list[i].age / TRAIL * 0.92; g.globalAlpha = f * (hot ? 0.8 : 0.3); g.lineWidth = k * BALL * 2 * (0.25 + 0.7 * f); g.beginPath(); g.moveTo(...from); g.lineTo(...next); g.stroke(); from = next; }
-    g.globalAlpha = 1;
+    const { g, k } = this, color = b.hot > 1 && b.by >= 0 ? this.ctx.cast[b.by].color : CREAM, pts = list.map((p) => this.to(p.x, p.y)), n = pts.length, [hx, hy] = pts[n - 1]; if (n < 2) return;
+    // Eén vloeiende punt die naar achteren smal en doorzichtig wordt.
+    const fill = g.createLinearGradient(...pts[0], hx, hy), back: [number, number][] = []; fill.addColorStop(0, `${color}00`); fill.addColorStop(1, color);
+    let nx = 0, ny = 0; g.beginPath();
+    pts.forEach(([x, y], i) => {
+      const [ax, ay] = pts[Math.max(0, i - 1)], [bx, by] = pts[Math.min(n - 1, i + 1)], d = Math.hypot(bx - ax, by - ay), r = k * BALL * (0.94 - 0.7 * list[i].age / TRAIL);
+      if (d > 0.01) { nx = (ay - by) / d; ny = (bx - ax) / d; }
+      g.lineTo(x + nx * r, y + ny * r); back.push([x - nx * r, y - ny * r]);
+    });
+    for (let i = n - 1; i >= 0; i--) g.lineTo(...back[i]);
+    g.globalAlpha = color === CREAM ? 0.36 : 0.8; g.fillStyle = fill; g.fill(); g.globalAlpha = 1;
   }
   private ball(b: Ball, time: number) {
     const { g, k } = this, waits = b.wait > 0, grow = waits ? ease(1 - b.wait / 0.5 + 0.4) : 1, r = BALL * k * grow, [x, y] = this.to(b.x, b.y);

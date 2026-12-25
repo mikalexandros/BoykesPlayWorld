@@ -9,9 +9,9 @@ const STILL: PlayerInput = { x: 0, y: 0, a: false, b: false };
  */
 export class Mind {
   private phase = ''; private ready = 0; private goal: { x: number; y: number; tile: number } | null = null; private notice = Infinity;
-  private yaw: number | null = null; private pushAt = Infinity; private sway: number;
+  private yaw: number | null = null; private pushAt = Infinity; private sway: number; private skill: number;
 
-  constructor(private sim: ColorCrashSim, private skill: number, private random: () => number) { this.sway = random() * 6.28; }
+  constructor(private sim: ColorCrashSim, level: number, private random: () => number) { this.skill = Math.min(0.86, 1.2 * level - 0.04); this.sway = random() * 6.28; }
 
   act(seat: number): PlayerInput {
     const { sim, skill } = this, s = sim.state, me = s.runners[seat], key = `${s.round}${s.phase}`;

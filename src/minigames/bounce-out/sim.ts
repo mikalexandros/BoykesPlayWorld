@@ -5,6 +5,8 @@ import { along, court, inside, type Court, type Edge } from './court';
 
 /** Zo lang duurt een potje hooguit; daarna tellen de levens. */
 export const LIMIT = 60;
+/** Ligt de laatste mens eruit, dan hoeft niemand nog lang naar bots te kijken. */
+export const WRAP = 7;
 /** Straal van een bal, en hoe ver de voorkant van een batje van zijn kant af staat. */
 export const BALL = 0.28, FRONT = 0.8, THICK = 0.42;
 /** Uithalen: zo lang schiet het batje naar voren, zo ver, en zo lang duurt het voordat het weer kan. */
@@ -65,6 +67,9 @@ export class BounceSim extends Sim<State> {
   /** Halve breedte van een batje. Tegen het eind worden ze smaller, zodat er altijd een winnaar komt. */
   width() { return this.field.half * 0.3 * (1 - 0.36 * Math.min(1, Math.max(0, this.time - 30) / 26)); }
 
+  /** Moment waarop de tijd om is. */
+  private end() { const { bots } = this.config, mine = this.state.out.filter((_, i) => bots[i] === null); return mine.length && mine.every((t) => t >= 0) ? Math.min(LIMIT, Math.max(...mine) + WRAP) : LIMIT; }
+
   protected tick() {
     const { state: s, field } = this, w = this.width(), wide = field.half - w + 0.25, times = EXTRA[this.seats];
     s.paddles.forEach((p, i) => {
@@ -81,7 +86,7 @@ export class BounceSim extends Sim<State> {
     const left = s.lives.filter((n) => n > 0).length, want = Math.min(s.stage, left + 1);
     while (s.balls.length < want) this.serve();
     for (const b of [...s.balls]) { this.move(b, w); if (this.done) return; }
-    if (this.time >= LIMIT) this.done = true;
+    if (this.time >= this.end()) this.done = true;
   }
 
   /** Legt een bal klaar in het midden. Iedereen krijgt om de beurt een bal op zich af. */
@@ -147,6 +152,6 @@ export class BounceSim extends Sim<State> {
     return { seats, teams: [0, 1].map((t) => { const m = this.members(t), up = m.reduce((n, i) => n + this.state.lives[i], 0); return up ? 600 + 400 * up / (m.length * this.full) : Math.max(...m.map((i) => seats[i].score)); }) };
   }
   live() { return this.state.lives.map((n, i) => ({ points: this.points(i), out: n <= 0, note: n > 0 ? `${n} ${n === 1 ? 'leven' : 'levens'}` : 'uit' })); }
-  clock() { return LIMIT - this.time; }
+  clock() { return Math.max(0, this.end() - this.time); }
 }
 export const createSim = (c: SimConfig) => new BounceSim(c);

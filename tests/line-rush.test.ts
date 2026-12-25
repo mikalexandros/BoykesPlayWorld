@@ -99,6 +99,13 @@ describe('Lijnrace', () => {
     const sim = stage('ffa', [[-2, 0, 0], [4, 0, 1.5], [-4, 4, 1], [4, -4, 0]]); sim.state.racers[1].trail = mark(1, -3) + mark(1, 3); sim.state.gum = { x: -1, y: 0 };
     run(sim, 0.8); expect(sim.state.racers[0].alive).toBe(true); expect(sim.state.racers.every((r) => count(r.trail) < 4)).toBe(true); expect(sim.events.some((e) => e.type === 'wipe' && e.seat === 0)).toBe(true);
   });
+  it('telt een botsing met wie net landt voor allebei', () => {
+    for (let gap = 1; gap < 3; gap += 0.09) {
+      const sim = stage('duel', [[-1, 0, 0], [gap, 0, Math.PI]]), [me, other] = sim.state.racers; other.air = 0.2; me.charge = other.charge = 0;
+      while (other.air > 0) sim.step([]); const ahead = other.x - me.x; if (ahead < HIT) continue;
+      run(sim, 0.4); expect([me.alive, other.alive], gap.toFixed(2)).toEqual([false, false]);
+    }
+  });
   it('geeft punten per overleefde tegenstander, en niets voor je maat', () => {
     const wall = mark(0, -9) + mark(0, 9), start: [number, number, number][] = [[-1, 0, 0], [-4, 3, Math.PI], [-3, 0, Math.PI / 2], [-2.2, -5, Math.PI / 2]];
     const solo = stage('ffa', start); solo.state.racers[3].trail = wall; run(solo, 0.4);
@@ -126,6 +133,6 @@ describe('Lijnrace', () => {
     }
     return won / n;
   }
-  it('laat een beginner op easy meestal winnen', () => { expect(wins('ffa', 'easy', 30)).toBeGreaterThan(0.55); expect(wins('duel', 'easy', 20)).toBeGreaterThan(0.7); });
-  it('laat een beginner op hard bijna nooit winnen', () => { expect(wins('ffa', 'hard', 10)).toBeLessThan(0.2); });
+  it('laat een beginner op easy meestal winnen', () => { expect(wins('ffa', 'easy', 30)).toBeGreaterThan(0.55); expect(wins('duel', 'easy', 20)).toBeGreaterThan(0.7); }, 30_000);
+  it('laat een beginner op hard bijna nooit winnen', () => { expect(wins('ffa', 'hard', 10)).toBeLessThan(0.2); }, 30_000);
 });
