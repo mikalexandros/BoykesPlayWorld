@@ -1,7 +1,7 @@
 import { characterById, ROSTER } from '../characters/roster';
 import { settings } from '../core/settings';
 import type { Command } from '../game/match';
-import { Gates, Log, Referee, type Link, type LiveMessage, type RaceConfig, type RaceRules, type SyncMessage } from './link';
+import { cleanRules, Gates, Log, Referee, starter, type Link, type RaceConfig, type RaceRules, type SyncMessage } from './link';
 import { joinRoom, openRoom, type Hosting, type NetError, type Wire } from './wire';
 
 /** Verhoog dit als oude en nieuwe versies elkaar niet meer begrijpen. */
@@ -22,12 +22,12 @@ export interface RoomState extends RaceRules {
 type ToHost =
   | { t: 'hello'; v: number; name: string; character: string }
   | { t: 'me'; name: string; character: string }
-  | { t: 'cmd'; cmd: Command } | { t: 'live'; msg: LiveMessage } | { t: 'sync'; msg: SyncMessage } | { t: 'ready'; key: string };
+  | { t: 'cmd'; cmd: Command } | { t: 'sync'; msg: SyncMessage } | { t: 'ready'; key: string };
 type ToGuest =
   | { t: 'room'; state: RoomState; you: number }
   | { t: 'refused'; reason: 'vol' | 'bezig' | 'versie' }
   | { t: 'start'; seed: number }
-  | { t: 'log'; cmd: Command; last: boolean } | { t: 'live'; msg: LiveMessage } | { t: 'sync'; msg: SyncMessage } | { t: 'go'; key: string } | { t: 'bot'; player: number }
+  | { t: 'log'; cmd: Command; last: boolean } | { t: 'sync'; msg: SyncMessage } | { t: 'go'; key: string } | { t: 'bot'; player: number }
   | { t: 'end' };
 
 const nickname = (text: unknown) => String(text ?? '').replace(/[\p{C}<>]/gu, '').trim().slice(0, 12);
@@ -69,15 +69,14 @@ export abstract class Room {
   abstract leave(): void;
 
   protected race(seed: number): RaceConfig {
-    const { map, difficulty, tileEffects, minigames } = this.state;
-    return { seed, map, difficulty, tileEffects, minigames, seats: this.state.seats.map((s, i) => ({ ...s, local: i === this.you })) };
+    const { state } = this;
+    return { seed, first: starter(seed, state.seats), ...cleanRules(state), seats: state.seats.map((s, i) => ({ ...s, local: i === this.you })) };
   }
 }
 
 abstract class NetLink implements Link {
   readonly online = true;
   abstract readonly host: boolean;
-  onLive: (msg: LiveMessage) => void = () => {};
   private hear: (msg: SyncMessage) => void = () => {}; private latest: SyncMessage | null = null;
   get onSync() { return this.hear; }
   set onSync(fn) { this.hear = fn; if (this.latest) fn(this.latest); }
@@ -100,7 +99,6 @@ abstract class NetLink implements Link {
   /** Iedereen is er: door. */
   go(key: string) { this.gates.open(key); }
   abstract send(cmd: Command): void;
-  abstract live(msg: LiveMessage): void;
   abstract sync(msg: SyncMessage, spare?: boolean): void;
   takeOver(player: number) { this.config.seats[player].human = false; this.onSeat(player); }
   abstract close(): void;
@@ -120,7 +118,7 @@ class HostRoom extends Room {
   async open() {
     this.hosting = await openRoom((w) => this.welcome(w), () => this.shut(ROOM_ERRORS['geen-verbinding']));
     const [first] = settings.characters, order = [first, ...ROSTER.map((r) => r.id).filter((id) => id !== first)].slice(0, SEATS);
-    this.state = { code: this.hosting.code, map: settings.map, difficulty: settings.difficulty, tileEffects: settings.tileEffects, minigames: settings.minigames, playing: false, seats: order.map((character) => this.bot(character)) };
+    this.state = { code: this.hosting.code, ...cleanRules(settings), playing: false, seats: order.map((character) => this.bot(character)) };
     this.state.seats[0] = { character: first, human: true, name: nickname(settings.nickname) || characterById(first).name };
   }
   private bot(character: string): RoomSeat { return { character, name: characterById(character).name, human: false }; }
@@ -166,7 +164,7 @@ class HostRoom extends Room {
   }
 
   change(me: { name: string; character: string }) { this.edit(0, me); }
-  setRules(rules: Partial<RaceRules>) { Object.assign(this.state, rules); this.share(); }
+  setRules(rules: Partial<RaceRules>) { Object.assign(this.state, cleanRules({ ...this.state, ...rules })); this.share(); }
 
   start() {
     const seed = crypto.getRandomValues(new Int32Array(1))[0];
@@ -209,7 +207,6 @@ class HostLink extends NetLink {
     switch (m?.t) {
       // Uitslagen komen alleen van de host zelf.
       case 'cmd': if (m.cmd?.player === seat && m.cmd.type !== 'result' && this.config.seats[seat].human) this.send(m.cmd); break;
-      case 'live': if (m.msg?.player === seat && Array.isArray(m.msg.data) && m.msg.data.every(Number.isFinite)) { this.tell({ t: 'live', msg: m.msg }, seat); this.onLive(m.msg); } break;
       case 'sync': if (m.msg?.player === seat && this.config.seats[seat].human) this.hearSync(m.msg); break;
       case 'ready': if (typeof m.key === 'string') this.mark(m.key, seat); break;
     }
@@ -224,7 +221,6 @@ class HostLink extends NetLink {
   private check(key: string) { const here = this.arrived.get(key)!; if (here.has(0) && this.guests().every((g) => here.has(g.seat))) this.pass(key); }
   private pass(key: string) { if (this.passed.has(key)) return; this.passed.add(key); this.tell({ t: 'go', key }); this.go(key); }
 
-  live(msg: LiveMessage) { this.tell({ t: 'live', msg }); }
   sync(msg: SyncMessage, spare?: boolean) { this.tell({ t: 'sync', msg }, -1, spare); }
   lost(seat: number) {
     this.tell({ t: 'bot', player: seat }); this.takeOver(seat);
@@ -235,6 +231,13 @@ class HostLink extends NetLink {
 }
 
 // ---------------------------------------------------------------- gast
+
+/** Een kamer met een kaart of moeilijkheid die dit apparaat niet kent. Terugvallen kan hier niet: dan speelt iedereen een andere race. */
+function strange(m: ToGuest) {
+  if (m.t !== 'room') return false;
+  const { state } = m, known = state && cleanRules(state);
+  return !Array.isArray(state?.seats) || state.map !== known.map || state.difficulty !== known.difficulty;
+}
 
 class GuestRoom extends Room {
   readonly host = false;
@@ -250,7 +253,8 @@ class GuestRoom extends Room {
       wire.onMessage = (raw) => {
         const m = raw as ToGuest;
         clearTimeout(timer);
-        if (m.t === 'refused') { this.over = true; wire.close(); fail(m.reason); } else { this.receive(m); ok(); }
+        const no = m.t === 'refused' ? m.reason : strange(m) ? 'versie' : null;
+        if (no) { this.over = true; wire.close(); fail(no); } else { this.receive(m); ok(); }
       };
       const [character] = settings.characters;
       wire.send({ t: 'hello', v: VERSION, name: nickname(settings.nickname), character } satisfies ToHost);
@@ -259,6 +263,7 @@ class GuestRoom extends Room {
     wire.onClose = () => this.shut();
   }
   private receive(m: ToGuest) {
+    if (strange(m)) return this.shut(ROOM_ERRORS.versie);
     switch (m.t) {
       case 'room': this.state = m.state; this.you = m.you; this.onChange(); break;
       case 'start': {
@@ -267,7 +272,6 @@ class GuestRoom extends Room {
         break;
       }
       case 'log': this.link?.receive(m.cmd, m.last); break;
-      case 'live': this.link?.onLive(m.msg); break;
       case 'sync': this.link?.hearSync(m.msg); break;
       case 'go': this.link?.go(m.key); break;
       case 'bot': this.link?.takeOver(m.player); break;
@@ -277,7 +281,7 @@ class GuestRoom extends Room {
   change(me: { name: string; character: string }) { this.wire.send({ t: 'me', name: nickname(me.name), character: me.character } satisfies ToHost); }
   setRules() {} start() {}
   leave() { this.over = true; this.wire.close(); }
-  private shut() { if (this.over) return; this.leave(); this.afterEnding(this.link, () => this.onClosed(ROOM_ERRORS.weg)); }
+  private shut(reason = ROOM_ERRORS.weg) { if (this.over) return; this.leave(); this.afterEnding(this.link, () => this.onClosed(reason)); }
   /** Is de race beslist maar kijkt deze speler nog naar de uitslag, dan wacht `act` tot die klaar is. */
   private afterEnding(link: GuestLink | null, act: () => void, limit?: number) {
     if (!link?.decided || link.closed) return act();
@@ -296,7 +300,6 @@ class GuestLink extends NetLink {
   closed = false;
   onClose = () => {};
   receive(cmd: Command, last: boolean) { this.decided ||= last; this.record(cmd); }
-  live(msg: LiveMessage) { this.post({ t: 'live', msg }); }
   sync(msg: SyncMessage) { this.post({ t: 'sync', msg }); }
   ready(key: string) { this.post({ t: 'ready', key }); }
   close() { if (this.closed) return; this.closed = true; this.onClose(); }

@@ -120,7 +120,7 @@ export function rankMinigame(setup: MinigameSetup, result: MiniResult): Outcome 
  * Verdeelt minigamevakjes willekeurig over het bord: nooit op een bijzonder vakje of een vakje met gems, vlak na de start, vlak voor de finish of naast elkaar.
  * De vakjes liggen in `board.tiles` op volgorde van het pad, met de zijroutes erachter. Elk even lang stuk daarvan krijgt één minigame, zodat er nergens een lang leeg stuk is.
  */
-export function placeMinigames(board: Board, distance: readonly number[], random: () => number, share = 0.42): number[] {
+export function placeMinigames(board: Board, distance: readonly number[], random: () => number, share: number): number[] {
   const total = distance[board.start], free = board.tiles.filter((t) => t.kind === 'normal' && !t.gems && distance[t.id] > 3 && distance[t.id] < total - 1);
   const picked: number[] = [], goal = Math.round(free.length * share), at = (i: number) => Math.round(i * free.length / goal);
   for (let i = 0; i < goal; i++) {

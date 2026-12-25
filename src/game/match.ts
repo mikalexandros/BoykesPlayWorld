@@ -103,6 +103,8 @@ export interface Rules {
   tileEffects: boolean;
   /** Willekeurige vakjes die een minigame starten. */
   minigames: boolean;
+  /** Wie er begint; anders speler 0. Vooraan beginnen scheelt veel, dus `net/link` loot dat onder de mensen. */
+  first?: number;
 }
 export const DEFAULT_RULES: Rules = { difficulty: 'normal', tileEffects: true, minigames: true };
 
@@ -120,12 +122,12 @@ export class Match {
     this.dist = distancesToFinish(board);
     this.state = {
       players: Array.from({ length: playerCount }, (_, id) => ({ id, tile: board.start, spins: 0, trail: [board.start], gems: START_GEMS, bag: [], bubble: false, cloud: false, wet: false })),
-      current: 0, phase: 'spin', remaining: 0, mini: null, lastGame: null, spots: [], bag: [], used: false, extra: null, stock: [], traps: [], round: 1, winner: null, rng: seed | 0,
+      current: rules.first ?? 0, phase: 'spin', remaining: 0, mini: null, lastGame: null, spots: [], bag: [], used: false, extra: null, stock: [], traps: [], round: 1, winner: null, rng: seed | 0,
     };
     if (rules.minigames && playerCount > 1) {
       // Eigen reeks, zodat het rad niet verandert door de vakjes.
       let own = (seed ^ 0x5bd1e995) | 0;
-      this.state.spots = placeMinigames(board, this.dist, () => { const [n, r] = nextRandom(own); own = n; return r; });
+      this.state.spots = placeMinigames(board, this.dist, () => { const [n, r] = nextRandom(own); own = n; return r; }, LEVELS[rules.difficulty].spots);
     }
   }
 
@@ -381,7 +383,7 @@ export class Match {
     const s = this.state;
     for (;;) {
       s.current = (s.current + 1) % s.players.length;
-      if (s.current === 0) s.round++;
+      if (s.current === (this.rules.first ?? 0)) s.round++;
       const p = s.players[s.current];
       if (!p.cloud) { p.wet = false; break; }
       p.cloud = false; p.wet = true; events.push({ type: 'skipped', player: p.id });
