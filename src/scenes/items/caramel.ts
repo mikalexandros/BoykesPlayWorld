@@ -5,7 +5,7 @@ import { TOY } from '../../world/goods/toy';
 import { flag, puddle, strand } from './props';
 import { back, hill, inOut, out, rush, seg, type Act, type Event, type Stage } from './stage';
 
-const AMBER = 0xf28a18, UP = new Vector3(0, 1, 0);
+const AMBER = 0xe15647, UP = new Vector3(0, 1, 0);
 
 /** Plas karamel op een vakje, met een vlaggetje in de kleur van wie hem neerlegde. */
 export class Trap extends Group {
@@ -66,13 +66,13 @@ export async function stuck(s: Stage, { player, by, tile, gems, blocked }: Event
   if (blocked) {
     void s.shoot(0.35, player, [a]);
     // De bel landt in de karamel, schudt zich los en knapt; de plas spat weg.
-    const bubble = s.bubbles[player]; hud.say(`De zeepbel redt ${name(player)} van de karamel`, '#7db8ff', 1800); audio.play('splash'); bubble.poke(2);
+    const bubble = s.bubbles[player]; hud.say(`De zeepbel redt ${name(player)} van de karamel`, '#8fc3ed', 1800); audio.play('splash'); bubble.poke(2);
     await s.wait(0.4);
     bubble.pop(s); s.drops.splash(world.tilePos(tile), { count: 14, color: AMBER, size: 0.17, speed: 7, up: 5, ring: 0.6 }); a.mood = 'cheer'; void s.tween(0.18, (t) => trap.spread(1 - t)).then(() => trap.removeFromParent());
     await s.wait(0.4); a.mood = 'idle';
     return;
   }
-  hud.say(by === player ? `${name(player)} plakt vast in de eigen karamel` : gems ? `${name(player)} plakt vast! ${gemCount(gems)} voor ${name(by)}.` : `${name(player)} plakt vast!`, '#ffb070', 2600);
+  hud.say(by === player ? `${name(player)} plakt vast in de eigen karamel` : gems ? `${name(player)} plakt vast! ${gemCount(gems)} voor ${name(by)}.` : `${name(player)} plakt vast!`, '#e5c398', 2600);
   const strings = new Strings(home); s.cast.group.add(strings); strings.pull(home);
   audio.play('splash'); s.drops.splash(home, { count: 8, color: AMBER, size: 0.15, speed: 3, up: 4, ring: 0.5 });
   // Het beeld blijft op de plas staan, zodat je ziet hoe ver hij komt en hoe hard hij terugkomt. Zijn gezicht wijst zo veel mogelijk naar ons.

@@ -29,7 +29,7 @@ export const wissel: Act = async (s, { player, target, blocked }) => {
     const bubble = s.bubbles[target!], theirs = gust(s, you);
     void me.leap(tl, { height: 1.4, crouch: 0.04, air: 0.6, spin: s.calm ? 0 : 2 }); if (!both) await s.shoot(0.5, target!, [you]);
     await s.tween(0.34, (t) => { theirs.grow(1.25 * back(t)); if (!both || t < 0.7) mine.grow(0.9 * hill(t)); bubble.poke(0.12); });
-    hud.say(`De zeepbel redt ${name(target!)}!`, '#7db8ff', 1800); bubble.poke(1.6); audio.play('bonk');
+    hud.say(`De zeepbel redt ${name(target!)}!`, '#8fc3ed', 1800); bubble.poke(1.6); audio.play('bonk');
     await s.wait(0.14);
     bubble.pop(s); you.mood = 'cheer'; mine.end(); s.puffs.burst(you.position, { count: 8, size: 0.4, speed: 4 });
     await s.tween(0.3, (t) => { theirs.grow(1.25 * (1 - rush(t))); }); theirs.end();

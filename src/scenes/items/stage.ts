@@ -10,7 +10,7 @@ import type { GameEvent } from '../../game/match';
 import type { Hud } from '../../ui/hud';
 import { gemModel, goods } from '../../world/goods';
 import { TOY } from '../../world/goods/toy';
-import { Puffs } from '../../world/puffs';
+import { Puffs } from '../../world/stationPuffs';
 import type { World } from '../../world/World';
 import type { Particles } from '../Particles';
 import type { Wheel } from '../Wheel';

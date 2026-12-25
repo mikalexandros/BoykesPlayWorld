@@ -4,7 +4,7 @@ import { CREAM, corners, enamel, matte, TAU, TEAL, Toy, TOY, track, WHITE, YELLO
 
 /** Eén keer boetseren, daarna hergebruiken in elke wedstrijd. */
 const once = <T>(make: () => T) => { let made: T | undefined; return () => (made ??= make()); };
-const AMBER = enamel(0xf28a18), ORANGE = matte(0xff8a1f), RED = matte(0xef3e36), WOOD = matte(0xb98a56);
+const AMBER = enamel(0xe15647), ORANGE = matte(0xe15647), RED = matte(0xe55140), WOOD = matte(0xaf906b);
 
 /** De bovenkant van een vakje ten opzichte van waar je staat: een kom met een opstaande lip. */
 const LIP: readonly (readonly [number, number])[] = [[0, 0], [1.08, -0.02], [1.14, 0.045], [1.22, 0.088], [1.3, 0.098], [1.38, 0.074], [1.44, 0.024], [1.49, -0.06], [1.51, -0.2]];

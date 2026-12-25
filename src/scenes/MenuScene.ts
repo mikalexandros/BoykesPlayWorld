@@ -1,167 +1,269 @@
-import { BackSide, BufferAttribute, BufferGeometry, CircleGeometry, Color, DirectionalLight, Fog, Group, HemisphereLight, IcosahedronGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, Scene, ShaderMaterial, SphereGeometry, TubeGeometry, CatmullRomCurve3, DoubleSide, Vector3 } from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { Actor } from '../characters/Actor';
+import { CircleGeometry, Group, Mesh, MeshBasicMaterial, Vector2, Vector3 } from 'three';
+import { Actor, type Mood } from '../characters/Actor';
 import { ROSTER } from '../characters/roster';
-import { LENS } from '../core/camera';
+import { audio } from '../core/audio';
 import type { Engine, Pose } from '../core/Engine';
-import { noise2, smoothstep } from '../core/noise';
 import { reducedMotion, settings } from '../core/settings';
+import { ease } from '../core/tween';
 import type { Screen, Stage } from '../ui/screens';
+import { clock, DECK, OFFICE, onDeck } from '../world/station';
+import { Puffs } from '../world/stationPuffs';
+import type { World } from '../world/World';
+import { Title } from './Title';
 
-const HAZE = '#d6ece9', SKY = '#8fcfd6', SEA = '#2e9ca6', SHOAL = '#8bd3cd', SAND = '#ecd3a4', WET = '#d2b483', GRASS = '#8fb56a', LEAF = '#4f9a63', BARK = '#a98460', STONE = '#b9b3a6';
-const matte = (color: string, more = {}) => new MeshStandardMaterial({ color, roughness: 1, ...more });
+const TAN = Math.tan(18 * Math.PI / 180), HERO = 2.4, DEG = Math.PI / 180;
+/** Losse groepsfoto voor titel en menu, en waar de anderen wachten als één held in de schijnwerper staat. */
+const PHOTO = [[-3.05, 1.75, 0.2], [-1.05, 2.5, 0.06], [1.05, 1.9, -0.08], [2.95, 2.45, -0.24]], SMALL = [[-2.45, 1.7, 0.16], [-0.85, 2.6, 0.05], [0.85, 1.8, -0.06], [2.4, 2.5, -0.18]];
+/** In de schijnwerper, met de anderen wachtend bij het loket. */
+const STAR = [-0.4, 2.2], BEHIND = [[0.9, -1.7, -0.7], [2.3, -2.1, -0.95], [0.55, -3, -0.6]], BEHIND_TALL = [[3.9, 1.4, -1.3], [2.4, -2, -0.95], [3.6, -1.6, -1.1]];
+/** Aan het loket: de eerste koopt kaartjes, de rest kijkt om. */
+const QUEUE = [[4, -2.7, 2.5], [1.8, -3.1, -0.4], [3.1, -3.8, -0.5], [4.3, -0.5, -0.8]];
+/** Rond de klok, waar je aan de knoppen draait. */
+const CLOCK = [[-5.3, -5, 0.3], [-4.05, -4.2, 0.12], [-2.8, -5, -0.12], [-1.65, -4.3, -0.3]];
+/** Bij de kaartkeuze: aan weerszijden van de kaart. */
+const ASIDE = [[-4.25, 1.75, 0.34], [-3.05, 2.6, 0.24], [3.05, 2.6, -0.24], [4.25, 1.75, -0.34]];
+/** Waar iedereen zich mee bezighoudt op het perron: één held tegelijk, dan weer rust. */
+const PASTIME: [Mood, number][] = [['wave', 1.7], ['think', 2.6], ['dance', 2.4], ['clap', 1.5], ['wave', 1.7]];
 
-/** Hoogte van het eilandje; onder nul is het zee. */
-const land = (x: number, z: number) => {
-  const r = Math.hypot(x / 11.5, (z + 1.5) / 7.4) + noise2(x * 0.24 + 7, z * 0.24) * 0.09, edge = smoothstep(1.08, 0.74, r);
-  return -0.5 + edge * 0.5 + smoothstep(-1.6, -5.4, z) * edge * (0.95 + noise2(x * 0.3, z * 0.3) * 0.35);
-};
-function island() {
-  const rings = 34, around = 72, at: number[] = [], hue: number[] = [], index: number[] = [], c = new Color(), sand = new Color(SAND), wet = new Color(WET), grass = new Color(GRASS);
-  for (let i = 0; i <= rings; i++) for (let k = 0; k < around; k++) {
-    const r = i / rings * 1.35, a = k / around * Math.PI * 2, x = Math.cos(a) * r * 11.5, z = Math.sin(a) * r * 7.4 - 1.5, y = land(x, z);
-    at.push(x, y, z); c.copy(wet).lerp(sand, smoothstep(-0.16, -0.03, y)).lerp(grass, smoothstep(0.42, 0.6, y + noise2(x * 0.7, z * 0.7) * 0.08)); hue.push(c.r, c.g, c.b);
-    if (i < rings) { const n = (k + 1) % around, p = i * around; index.push(p + k, p + n, p + around + k, p + n, p + around + n, p + around + k); }
-  }
-  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(at), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(hue), 3)); g.setIndex(index); g.computeVertexNormals();
-  return new Mesh(g, matte('#ffffff', { vertexColors: true }));
-}
-/** Eén gebogen palmblad langs +x, met een V-vormige doorsnede. */
-function frond(length: number) {
-  const n = 9, at: number[] = [], index: number[] = [];
-  for (let i = 0; i <= n; i++) { const t = i / n, x = length * t * (1 - 0.18 * t), y = 0.5 * Math.sin(t * 2.1) - 1.5 * t * t, w = 0.42 * Math.sin(Math.min(1, t * 1.12 + 0.1) * Math.PI) ** 0.7 + 0.01; at.push(x, y - w * 0.4, -w, x, y, 0, x, y - w * 0.4, w); if (i < n) { const p = i * 3; index.push(p, p + 3, p + 1, p + 1, p + 3, p + 4, p + 1, p + 4, p + 2, p + 2, p + 4, p + 5); } }
-  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(at), 3)); g.setIndex(index); g.computeVertexNormals(); return g;
-}
+/** Plaats van een strook decor op het scherm: `at` valt op (x, y) in schermdelen, en `size` is het aantal pixels per eenheid. */
+interface Frame { at: Vector3; x: number; y: number; size: number; pitch?: number; yaw?: number }
+type Spot = readonly [x: number, z: number, yaw: number] | number[];
 
-/** Decor achter titel, menu en alle schermen eromheen: de vier helden op hun eigen eilandje. Staat los van de kaarten, dus het laadt meteen. */
+/** Titel, hoofdmenu en alle schermen eromheen: station Boykes in de echte spelwereld, met de vier helden op het perron. */
 export class MenuScene implements Stage {
-  readonly scene = new Scene();
-  readonly sun = new DirectionalLight(0xfff0d8, 2.7);
-  private cast = ROSTER.map((d) => new Actor(d));
+  readonly title = new Title();
+  private cast: Actor[];
+  /** Personage-id per plek in de rij. */
   private order = [...settings.characters];
+  private group = new Group();
+  private puffs = new Puffs();
+  private light: Mesh<CircleGeometry, MeshBasicMaterial>;
   private screen: Screen = 'title';
   private star = settings.characters[0];
-  /** Kolommen waar de helden boven staan, hun middens in schermpunten, en hoelang die nog gemeten worden: het paneel schuift eerst nog in beeld. */
-  private columns: HTMLElement[] = []; private row = { from: 0, step: 0, top: 0 }; private measure = 0; private gap = 2.2;
-  private watcher = new ResizeObserver(() => { this.measure = 1; });
-  private crowns: Group[] = []; private clouds = new Group();
-  private water = { uTime: { value: 0 } };
+  private tagged: HTMLElement[] = [];
+  /** Net op een scherm met een rij: de eerste opstelling is een wandeling, geen wissel. */
+  private fresh = false;
+  /** Telt per held elke nieuwe opdracht, zodat een eerdere wandeling of wissel stopt. */
+  private orders = new Map<Actor, number>();
+  private rest = 1.6; private last: Actor | null = null;
+  private v = new Vector3();
 
-  constructor(private engine: Engine) {
-    const { scene, sun } = this;
-    scene.background = new Color(HAZE); scene.fog = new Fog(HAZE, 45, 190);
-    sun.position.set(-9, 15, 10); sun.castShadow = true; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03; sun.shadow.radius = 5;
-    const c = sun.shadow.camera; c.left = -13; c.right = 13; c.top = 11; c.bottom = -9; c.near = 1; c.far = 45;
-    const ground = island(); ground.receiveShadow = true;
-    scene.add(new HemisphereLight(0xeaf7ff, 0xe2cfa6, 1), sun, sun.target, ground, this.sky(), this.sea(), this.clouds, ...this.cast);
-    for (const [x, z, high, lean, turn] of [[7.7, -3.6, 3.3, -0.9, 0.4], [6.2, -5, 2.5, 0.5, 2]]) this.palm(x, z, high, lean, turn);
-    const stone = matte(STONE);
-    for (const [x, z, s] of [[-7.4, -2.6, 0.95], [-6.3, -2.1, 0.5], [9.3, -1.2, 0.55]]) { const m = new Mesh(new IcosahedronGeometry(s, 3), stone); m.scale.set(1.25, 0.72, 1); m.rotation.y = x; m.position.set(x, land(x, z) + s * 0.2, z); m.castShadow = m.receiveShadow = true; scene.add(m); }
-    const hill = new SphereGeometry(1, 28, 12), far = new MeshBasicMaterial({ color: '#7fbab4' });
-    for (const [x, z, w, h] of [[-62, -120, 26, 9], [-34, -128, 13, 5], [58, -112, 21, 7.5]]) { const m = new Mesh(hill, far); m.position.set(x, -1, z); m.scale.set(w, h, 9); scene.add(m); }
-    const puff = new SphereGeometry(1, 20, 14), white = new MeshBasicMaterial({ color: '#f5fbf9', fog: false });
-    for (const [x, y, s] of [[-44, 38, 1], [38, 45, 1.25], [4, 53, 0.7]]) { const g = new Group(); for (const [dx, r] of [[-6, 3], [0, 4.4], [6.2, 3.3]]) { const m = new Mesh(puff, white); m.position.set(dx, r * 0.35, 0); m.scale.set(r * 1.5, r * 0.8, r); g.add(m); } g.position.set(x, y, -150); g.scale.setScalar(s); this.clouds.add(g); }
-    this.cast.forEach((a) => { const at = this.spot(a); a.position.set(at.x, 0, at.z); });
-    engine.onResize.add(() => { this.measure = 1; });
-  }
-
-  private sky() {
-    const g = new SphereGeometry(400, 24, 16), p = g.attributes.position, hue = new Float32Array(p.count * 3), low = new Color(HAZE), high = new Color(SKY), c = new Color();
-    for (let i = 0; i < p.count; i++) c.copy(low).lerp(high, smoothstep(0, 0.62, p.getY(i) / 400)).toArray(hue, i * 3);
-    g.setAttribute('color', new BufferAttribute(hue, 3));
-    return new Mesh(g, new MeshBasicMaterial({ vertexColors: true, side: BackSide, fog: false }));
-  }
-  /** Zee die naar het strand toe lichter wordt, met twee rustige randen schuim. */
-  private sea() {
-    const m = new Mesh(new CircleGeometry(380, 96).rotateX(-Math.PI / 2), new ShaderMaterial({ uniforms: { ...this.water, uDeep: { value: new Color(SEA) }, uShoal: { value: new Color(SHOAL) }, uHaze: { value: new Color(HAZE) }, uFoam: { value: new Color('#f7fbf6') } },
-      vertexShader: 'varying vec3 vP; void main(){ vec4 p = modelMatrix*vec4(position,1.); vP = p.xyz; gl_Position = projectionMatrix*viewMatrix*p; }',
-      fragmentShader: `varying vec3 vP; uniform float uTime; uniform vec3 uDeep, uShoal, uHaze, uFoam;
-        void main(){ vec2 q = vP.xz; float a = atan(q.y + 1.5, q.x), r = length(vec2(q.x/11.5, (q.y + 1.5)/7.4)) + .03*sin(a*5. + 1.) + .02*sin(a*11. - uTime*.35), breath = .022*sin(uTime*.7);
-          vec3 c = mix(uShoal, uDeep, smoothstep(.95, 2.6, r)); float d = length(vP - cameraPosition);
-          float w = sin(q.x*.55 + sin(q.y*.4 + uTime*.3)*1.6)*sin(q.y*1.5 - uTime*.5); c = mix(c, uShoal, smoothstep(.82, .98, w)*.35*smoothstep(1.2, 1.8, r)*smoothstep(60., 20., d));
-          float e = fwidth(r); c = mix(c, uFoam, .85*(1. - smoothstep(.026, .026 + e, abs(r - .965 - breath))) + .4*(1. - smoothstep(.012, .012 + e, abs(r - 1.09 - breath*1.8))));
-          gl_FragColor = vec4(mix(c, uHaze, smoothstep(35., 190., d)), 1.);
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-        }` }));
-    m.position.y = -0.2; return m;
-  }
-  private palm(x: number, z: number, high: number, lean: number, turn: number) {
-    const y = land(x, z) - 0.15, top = new Vector3(x + lean, y + high, z), curve = new CatmullRomCurve3([new Vector3(x, y, z), new Vector3(x + lean * 0.2, y + high * 0.45, z), top]), trunk = new TubeGeometry(curve, 14, 0.24, 9), p = trunk.attributes.position, v = new Vector3(), mid = new Vector3();
-    for (let i = 0; i < p.count; i++) { const t = Math.floor(i / 10) / 14; curve.getPointAt(t, mid); v.fromBufferAttribute(p, i).sub(mid).multiplyScalar(1.15 - 0.6 * t).add(mid); p.setXYZ(i, v.x, v.y, v.z); }
-    const crown = new Group(), n = 8, leaves = new Mesh(mergeGeometries(Array.from({ length: n }, (_, i) => frond(2.7 + (i % 3) * 0.25).rotateZ((i % 2) * 0.32).rotateY(turn + i / n * Math.PI * 2))), matte(LEAF, { side: DoubleSide }));
-    const nuts = new Mesh(mergeGeometries([0, 2.1, 4.2].map((a) => new SphereGeometry(0.2, 12, 10).translate(Math.cos(a) * 0.24, -0.2, Math.sin(a) * 0.24))), matte('#7a5638')), stem = new Mesh(trunk, matte(BARK));
-    for (const m of [leaves, nuts, stem]) m.castShadow = true; leaves.receiveShadow = stem.receiveShadow = true;
-    crown.add(leaves, nuts); crown.position.copy(top); this.crowns.push(crown); this.scene.add(stem, crown);
+  constructor(private engine: Engine, private world: World) {
+    this.cast = ROSTER.map((d) => new Actor(d));
+    this.light = new Mesh(new CircleGeometry(1.15, 48).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 0xfcf9f5, transparent: true, opacity: 0.6, toneMapped: false, depthWrite: false }));
+    this.light.scale.setScalar(0.001);
+    this.group.add(...this.cast, this.puffs, this.light);
+    world.scene.add(this.group);
+    engine.camera.add(this.title); world.scene.add(engine.camera);
+    this.title.onThud = () => { engine.shake(0.07, 0.16); this.cast.forEach((a) => a.bump(2.4)); };
+    const measure = () => { this.title.layout(engine.camera); document.documentElement.style.setProperty('--slot', `${Math.floor(this.row().size * this.row().gap)}px`); if (this.group.visible) this.arrange('zet'); };
+    engine.onResize.add(measure); measure();
+    engine.renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (!this.group.visible) return;
+      if (this.title.poke(new Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), engine.camera, engine.timeline)) audio.play('letter', Math.floor(Math.random() * 5));
+      else this.poke(e.clientX, e.clientY);
+    });
   }
 
-  /** Plek van een held: op een rij boven de kolommen, of anders ontspannen bij elkaar. */
-  private spot(a: Actor) {
-    const i = this.order.indexOf(a.def.id);
-    return this.lined ? { x: (i - 1.5) * this.gap, z: 0 } : { x: [-3, -1, 1, 3][i], z: [-0.5, 0.35, 0.35, -0.5][i] };
-  }
-  private get lined() { return this.screen === 'crew' || this.screen === 'room'; }
+  private hero(id: string) { return this.cast.find((a) => a.def.id === id)!; }
 
-  /**
-   * Camera die de voeten van de helden op een vast punt van het scherm zet (`x`, `y` van 0 tot 1) met `unit` schermpunten per meter.
-   * `tilt` is hoe ver hij omlaag kijkt; staat de groep hoog in beeld, dan kijkt hij vanzelf verder omlaag.
-   */
-  private frame(x: number, y: number, unit: number, tilt = 0.08, at = { x: 0, z: 0 }): Pose {
-    const half = Math.tan(LENS * Math.PI / 360), up = Math.atan((1 - 2 * y) * half), low = Math.max(tilt - up, 0.13), look = low + up, r = innerHeight / (2 * unit * half) / Math.cos(up);
-    const pos = new Vector3(at.x - (x - 0.5) * innerWidth / unit, r * Math.sin(low), at.z + r * Math.cos(low));
-    return { pos, look: pos.clone().add(new Vector3(0, -Math.sin(look), -Math.cos(look)).multiplyScalar(r)) };
+  /** Tik op een held: die springt op. */
+  private poke(x: number, y: number) {
+    const size = (a: Actor) => innerHeight * 0.55 / (a.position.distanceTo(this.engine.camera.position) * TAN);
+    const i = this.cast.findIndex((a) => { this.v.copy(a.position).setY(a.position.y + 1.1).project(this.engine.camera); return a.jump === null && a.gait === 'none' && Math.hypot((this.v.x + 1) / 2 * innerWidth - x, (1 - this.v.y) / 2 * innerHeight - y) < size(a); });
+    if (i < 0) { this.world.life.poke(x, y, this.engine.camera); return; }
+    audio.play('hop', i); if (reducedMotion()) this.cast[i].bump(); else void this.cast[i].leap(this.engine.timeline, { height: 1.1, air: 0.6 });
   }
+
+  // ---------------------------------------------------------------- camera
+
+  /** Camerastand die het decor precies zo op het scherm zet, op elke beeldverhouding. */
+  private shot({ at, x, y, size, pitch = 0, yaw = 0 }: Frame): Pose {
+    const D = innerHeight / (2 * TAN * size), nx = (x * 2 - 1) * TAN * innerWidth / innerHeight * D, ny = (1 - y * 2) * TAN * D, p = pitch * DEG, [sp, cp, sy, cy] = [Math.sin(p), Math.cos(p), Math.sin(yaw), Math.cos(yaw)];
+    const pos = new Vector3(at.x - sy * cp * D - cy * nx - sy * sp * ny, at.y + sp * D - cp * ny, at.z + cy * cp * D - sy * nx + cy * sp * ny);
+    return { pos, look: pos.clone().add(new Vector3(sy * cp * D, -sp * D, -cy * cp * D)) };
+  }
+  private get tall() { return innerWidth / innerHeight < 1.15; }
+  private get low() { return innerHeight < 520 && !this.tall; }
+  /** De rij helden met kaartjes: zo groot als de breedte toelaat, maar altijd met plaats voor kop en kaartje. */
+  private row() {
+    const W = innerWidth, H = innerHeight, gap = W < 560 ? 1.5 : this.low ? 2.75 : 2.3;
+    return { gap, size: Math.min((this.tall ? W * 0.97 / 4 : W * 0.215) / gap, H * 0.4 / HERO) };
+  }
+
   private pose = (): Pose => {
-    const w = innerWidth, h = innerHeight, tall = w / h < 1.15, { row } = this;
+    const W = innerWidth, H = innerHeight, { tall, low } = this, feet = onDeck(0, 2.15);
     switch (this.screen) {
-      case 'crew': case 'room': if (row.step) return this.frame((row.from + row.step * 1.5) / w, (row.top - Math.min(26, h * 0.03)) / h, row.step / this.gap); break;
-      case 'characters': { const at = this.spot(this.cast.find((a) => a.def.id === this.star)!); return tall ? this.frame(0.5, 0.45, h * 0.125, 0.08, at) : this.frame(0.72, 0.86, Math.min(h * 0.3, w * 0.17), 0.05, at); }
-      case 'online': case 'settings': return tall ? this.frame(0.5, this.screen === 'online' ? 0.52 : 0.44, Math.min(h * 0.085, w * 0.12)) : this.frame(0.77, 0.8, Math.min(h * 0.155, w * 0.057));
-      // Bij het kiezen van een kaart kijken we over het eiland heen naar de zee
-      case 'setup': case 'minigames': return this.frame(0.5, 1.5, h * 0.12, 0.02);
-      case 'title': return this.frame(0.5, tall ? 0.7 : 0.8, Math.min(h * 0.15, w * 0.12));
+      case 'title': return this.shot(tall ? { at: feet, x: 0.5, y: 0.8, size: Math.min(W / 6.6, H * 0.27 / HERO), pitch: -1 } : { at: feet, x: 0.5, y: 0.85, size: Math.min(W * 0.66 / 8, H * 0.3 / HERO), pitch: -8 });
+      case 'menu': return this.shot(tall ? { at: feet, x: 0.5, y: 0.525, size: Math.min(W / 6.5, H * 0.24 / HERO), pitch: 4 } : { at: feet, x: low ? 0.7 : 0.695, y: 0.88, size: Math.min(W * 0.55 / 8, H * 0.35 / HERO), pitch: -5 });
+      case 'characters': return this.shot({ at: onDeck(STAR[0], STAR[1]), yaw: 1, ...(tall ? { x: 0.5, y: 0.585, size: H * 0.315 / HERO, pitch: 3 } : { x: low ? 0.3 : 0.33, y: low ? 0.77 : 0.85, size: H * (low ? 0.57 : 0.6) / HERO, pitch: -1 }) });
+      case 'online': return this.shot({ at: OFFICE, yaw: 0.7, ...(tall ? W < 620 ? { x: 0.5, y: 0.272, size: H * 0.19 / 4.2, pitch: 7 } : { x: 0.5, y: 0.47, size: H * 0.3 / 4.2, pitch: 5 } : { x: 0.265, y: 0.66, size: H * 0.54 / 4.2, pitch: 2 }) });
+      case 'settings': return this.shot({ at: onDeck(-4.75, -6.9), yaw: -0.12, ...(tall ? { x: 0.5, y: 0.4, size: H * 0.05, pitch: -2 } : { x: 0.2, y: 0.84, size: H * 0.72 / 5.6, pitch: -9 }) });
+      default: { const { size } = this.row(); return this.shot({ at: onDeck(0, 2.35), x: 0.5, y: tall ? (H < 720 ? 0.36 : 0.43) : low ? 0.565 : this.screen === 'setup' ? 0.56 : 0.54, size, pitch: tall ? 4 : 13 }); }
     }
-    return tall ? this.frame(0.5, 0.36, Math.min(h * 0.085, w * 0.12)) : this.frame(w < 900 ? 0.74 : 0.69, 0.8, Math.min(h * 0.155, w * (w < 900 ? 0.066 : 0.078)));
   };
 
+  /** Beginbeeld: de camera staat al bijna goed als de lader opengaat, en schuift nog een klein stukje na. */
   enter(first: Screen) {
-    const { engine } = this; this.screen = first;
-    engine.use(this.scene, this.sun); engine.floor = () => -50; engine.look = { bloom: 0, tilt: 0, vignette: 0, water: 0 };
-    engine.snap(this.pose()); engine.follow(this.pose, 5);
+    this.screen = first; this.arrange('zet');
+    const { pos, look } = this.pose(), back = look.clone().sub(pos).setLength(5);
+    this.engine.snap({ pos: pos.clone().sub(back).setY(pos.y + 1.6), look });
   }
-  go(screen: Screen) {
-    this.screen = screen; this.columns = []; this.row.step = 0; this.star = settings.characters[0];
-    if (screen !== 'room') this.order = [...settings.characters];
-  }
-  line(ids: string[], joined = -1) { this.order = [...ids]; if (joined >= 0) this.greet(joined, true); }
-  greet(slot: number, human: boolean) { const a = this.cast.find((c) => c.def.id === this.order[slot]); if (a) void a.act(human ? 'wave' : 'sit', human ? 1.6 : 1.2); }
-  above(columns: HTMLElement[]) { this.columns = columns; this.measure = 1; this.watcher.disconnect(); this.watcher.observe(columns[0].closest('.panel')!); }
-  pick(id: string) { this.star = id; const a = this.cast.find((c) => c.def.id === id)!; if (!reducedMotion()) void a.act('cheer', 1.2); }
-  /** Vertrek naar de race: iedereen springt even op. */
-  depart() { this.cast.forEach((a) => { void a.act('cheer', 2); }); }
-  returned() { this.enter('menu'); this.order = [...settings.characters]; this.cast.forEach((a) => { const at = this.spot(a); a.halt(); a.position.set(at.x, 0, at.z); a.rotation.y = 0; }); }
 
-  private measured() {
-    const [a, b] = this.columns.map((el) => el.getBoundingClientRect()); if (!b?.width) return;
-    const top = this.columns[0].closest('.panel')!.getBoundingClientRect().top, step = b.left - a.left;
-    this.row = { from: a.left + a.width / 2, step, top };
-    // Zo groot als past: ruimte tussen de buren, en hoofden onder de titel.
-    this.gap = Math.max(1.75, step / Math.max(20, (top - 84) / 2.75));
+  async go(screen: Screen, duration = 1.05) {
+    const from = this.screen, { timeline: tl } = this.engine;
+    this.group.visible = true; this.screen = screen; this.tagged = [];
+    if (screen === 'title') void this.title.show(tl, 'titel', true); else if (screen === 'menu') void this.title.show(tl, 'menu'); else void this.title.hide(tl);
+    if (from === 'title' && screen === 'menu') this.title.bounce(tl);
+    // Iedereen kijkt omhoog zolang er letters uit de lucht vallen
+    if (screen === 'title') { this.cast.forEach((a) => a.watch(onDeck(0, 6).setY(DECK + 9))); void tl.wait(2).then(() => this.cast.forEach((a) => a.watch(null))); }
+    this.fresh = screen === 'crew' || screen === 'room';
+    if (!this.fresh) { this.order = [...settings.characters]; this.arrange('loop'); }
+    // Boven de hoofden langs als het doel achter de helden ligt
+    const deep = (s: Screen) => s === 'settings' || s === 'online';
+    if (await this.engine.fly(from === 'title' && screen === 'title' ? 1.9 : duration, this.pose, deep(from) !== deep(screen) ? 1.7 : 0.25)) this.engine.follow(this.pose, 4, screen === 'title' || screen === 'menu' ? 0.12 : 0);
   }
+
+  // ---------------------------------------------------------------- helden
+
+  private spotOf(id: string): Spot {
+    const i = this.order.indexOf(id);
+    if (this.screen === 'characters') return id === this.star ? [STAR[0], STAR[1], this.tall ? -1 : -0.84] : (this.tall ? BEHIND_TALL : BEHIND)[this.order.filter((o) => o !== this.star).indexOf(id)];
+    if (this.screen === 'online') return QUEUE[i];
+    if (this.screen === 'settings') return CLOCK[i];
+    if (this.screen === 'setup' && !this.tall) return ASIDE[i];
+    if (this.screen === 'crew' || this.screen === 'room') return [(i - 1.5) * this.row().gap, 2.35, (1.5 - i) * 0.09];
+    return (this.tall ? SMALL : PHOTO)[i];
+  }
+
+  /** Stuurt iedereen naar zijn plek voor dit scherm; wie er al staat blijft staan. */
+  private arrange(how: 'zet' | 'loop') {
+    const lit = this.screen === 'characters', from = this.light.scale.x, tl = this.engine.timeline;
+    if (lit) this.light.position.copy(onDeck(STAR[0], STAR[1])).setY(DECK + 0.02);
+    void tl.tween(lit ? 0.45 : 0.15, (t) => this.light.scale.setScalar(Math.max(0.001, from + ((lit ? 1 : 0) - from) * t)), lit ? ease.back : ease.out);
+    this.cast.forEach((a, i) => { const [x, z, yaw] = this.spotOf(a.def.id); void this.send(a, onDeck(x, z), yaw, how, i * 0.05); });
+  }
+
+  private order_(a: Actor) { const id = (this.orders.get(a) ?? 0) + 1; this.orders.set(a, id); return () => this.orders.get(a) === id; }
+
+  /** Loopt of hupt naar een plek en kijkt daar in de richting `yaw`. */
+  private async send(a: Actor, to: Vector3, yaw: number, how: 'zet' | 'loop', delay = 0) {
+    const mine = this.order_(a), { timeline: tl } = this.engine, far = Math.hypot(to.x - a.position.x, to.z - a.position.z);
+    a.mood = 'idle'; a.watch(null);
+    if (how === 'zet' || reducedMotion()) { a.halt(); a.position.copy(to); a.rotation.y = yaw; a.scale.setScalar(1); return; }
+    if (delay) await tl.wait(delay);
+    if (!mine()) return;
+    // Een onderbroken sprong of wissel eindigt eerst op de grond
+    a.halt(); a.position.y = DECK; a.scale.setScalar(1);
+    if (far < 0.05) { a.rotation.y = yaw; return; }
+    if (far < 2.4) return void a.leap(tl, { to, yaw, height: 0.55 + far * 0.12, air: 0.34 + far * 0.05, crouch: 0.09 });
+    const from = a.position.clone(), along = Math.atan2(to.x - from.x, to.z - from.z), y0 = a.rotation.y, arc = (p: number, q: number) => Math.atan2(Math.sin(q - p), Math.cos(q - p)), seconds = Math.min(1.1, 0.25 + far / 7);
+    a.gait = 'run';
+    await tl.tween(seconds, (t) => { if (!mine()) return; a.position.lerpVectors(from, to, t); a.rotation.y = t < 0.8 ? y0 + arc(y0, along) * Math.min(1, t * 6) : along + arc(along, yaw) * (t - 0.8) * 5; }, (t) => t < 0.12 ? t * t / 0.24 : (t - 0.06) / 0.94);
+    if (!mine()) return;
+    a.gait = 'none'; a.rotation.y = yaw; a.bump(3);
+  }
+
+  /** Tolt weg in een wolkje en landt op een andere plek in de rij. `greet` = daarna zwaaien. */
+  private async swapTo(a: Actor, slot: number, greet: boolean) {
+    const mine = this.order_(a), { timeline: tl } = this.engine, [x, z, yaw] = this.spotOf(a.def.id), to = onDeck(x, z), y0 = a.rotation.y;
+    a.mood = 'idle'; a.halt();
+    if (reducedMotion()) { a.position.copy(to); a.rotation.y = yaw; return; }
+    a.bump(5);
+    await tl.tween(0.2, (t) => { if (mine()) { a.rotation.y = y0 + t * t * 9; a.scale.setScalar(Math.max(0.01, 1 - t * t * 0.92)); } }, ease.linear);
+    if (!mine()) return;
+    this.puffs.burst(this.v.copy(a.position).setY(DECK + 0.9), { count: 8, size: 0.5, speed: 3, up: 1.2, ring: 0.3, life: 0.45 });
+    if (greet) audio.play('pop', slot);
+    // Nieuwe plek: van boven, al draaiend, met een ferme landing
+    const from = 2.6; a.position.copy(to).setY(DECK + from); a.jump = 0.5;
+    await tl.tween(0.3, (t) => { if (mine()) { a.scale.setScalar(Math.min(1, 0.35 + t * 1.1)); a.position.y = DECK + from * (1 - t * t); a.rotation.y = yaw - (1 - t) * 5; a.jump = 0.5 + t * 0.5; } }, ease.linear);
+    if (!mine()) return;
+    a.halt(); a.position.copy(to); a.rotation.y = yaw; a.scale.setScalar(1); a.bump(7);
+    this.puffs.burst(to, { count: 7, size: 0.3, speed: 3.6, up: 0.5, life: 0.4 });
+    if (!greet) return;
+    audio.play('hop', slot); a.mood = 'wave';
+    await tl.wait(1.5); if (mine()) a.mood = 'idle';
+  }
+
+  line(ids: string[], joined = -1) {
+    const before = this.order; this.order = [...ids];
+    if (this.fresh) { this.fresh = false; this.arrange('loop'); return; }
+    ids.forEach((id, i) => { if (before[i] !== id) void this.swapTo(this.hero(id), i, true); else if (i === joined) void this.arrive(this.hero(id)); });
+  }
+  /** Er komt een medespeler binnen: de held op die plek valt opnieuw in de rij. */
+  private async arrive(a: Actor) { await this.swapTo(a, this.order.indexOf(a.def.id), true); }
+
+  greet(slot: number, human: boolean) {
+    const a = this.hero(this.order[slot]), mine = this.order_(a), { timeline: tl } = this.engine;
+    a.halt(); a.position.y = DECK; a.bump(4); a.emote(human ? 'uitroep' : 'zzz', 1.1);
+    if (!human || reducedMotion()) return;
+    void a.leap(tl, { height: 0.8, air: 0.45 }).then(async () => { if (!mine()) return; a.mood = 'wave'; await tl.wait(1.2); if (mine()) a.mood = 'idle'; });
+  }
+
+  tags(els: HTMLElement[]) { this.tagged = els; this.hang(); }
+  /** Kaartjes hangen onder de voeten van hun held, ook terwijl de camera nog onderweg is. */
+  private hang() {
+    const cam = this.engine.camera; cam.updateMatrixWorld();
+    this.tagged.forEach((el, i) => { this.v.copy(onDeck((i - 1.5) * this.row().gap, 2.35)).project(cam); el.style.transform = `translate(${((this.v.x + 1) / 2 * innerWidth).toFixed(1)}px, ${((1 - this.v.y) / 2 * innerHeight).toFixed(1)}px)`; });
+  }
+
+  pick(id: string) {
+    const before = this.star; this.star = id;
+    if (this.screen !== 'characters') return;
+    this.arrange('loop');
+    if (before !== id || this.last === null) void this.show(this.hero(id));
+  }
+  /** Even laten zien wie je bent: aankomen, zwaaien en een dansje. */
+  private async show(a: Actor) {
+    const { timeline: tl } = this.engine, busy = () => this.screen !== 'characters' || this.star !== a.def.id;
+    await tl.wait(1); if (busy()) return;
+    this.puffs.burst(this.v.copy(a.position), { count: 6, size: 0.26, speed: 3, up: 0.4, life: 0.38 });
+    for (const [mood, s] of [['wave', 1.6], ['dance', 2.6], ['idle', 0]] as const) { a.mood = mood; await tl.wait(s); if (busy()) return; }
+  }
+
+  // ---------------------------------------------------------------- vertrek
+
+  /**
+   * Vertrek: de kaartjes worden geknipt, de klok springt op negen uur en de conducteur fluit. Klaar zodra het beeld dicht mag.
+   * `punch` knipt het kaartje van één plek.
+   */
+  depart(punch: (slot: number) => void): Promise<void> {
+    const act = async () => {
+      const { engine } = this, { timeline: tl } = engine, still = reducedMotion();
+      for (let i = 0; i < 4; i++) { const a = this.hero(this.order[i]); this.order_(a); a.halt(); a.position.y = DECK; punch(i); audio.play('punch', i); a.bump(5); a.mood = 'cheer'; await tl.wait(still ? 0.04 : 0.15); }
+      await tl.wait(still ? 0 : 0.12);
+      void clock.strike(tl); audio.play('whistle');
+      if (still) return;
+      const { pos, look } = this.pose();
+      void engine.path(1.1, { pos: [pos.clone().add(new Vector3(-0.4, 0.9, -1.2)), pos.clone().add(new Vector3(-2.4, 2.6, -5))], look: [look.clone().add(new Vector3(-1, 0.4, -3)), look.clone().add(new Vector3(-6, 0.6, -12))], easing: (t) => t * t });
+      await tl.wait(0.7);
+    };
+    // Een verborgen tabblad tekent niet en mag medespelers niet laten wachten: dan gaat het meteen door
+    return new Promise((done) => { const hidden = () => { if (document.hidden) finish(); }, finish = () => { document.removeEventListener('visibilitychange', hidden); done(); }; document.addEventListener('visibilitychange', hidden); void act().then(finish); hidden(); });
+  }
+
+  leave() { this.title.visible = this.group.visible = false; this.tagged = []; void this.title.hide(this.engine.timeline); }
+  /** Terug van een race: alles staat weer klaar voor het volgende vertrek. */
+  returned() { clock.wait(); this.order = [...settings.characters]; this.group.visible = true; this.world.light.snap('ochtend'); this.enter('menu'); }
 
   update(dt: number, time: number) {
-    if (this.engine.scene !== this.scene) return;
-    if (this.columns.length && this.measure > 0) { this.measure -= dt; this.measured(); }
-    const calm = reducedMotion();
-    for (const a of this.cast) {
-      const to = this.spot(a), dx = to.x - a.position.x, dz = to.z - a.position.z, far = Math.hypot(dx, dz), go = far > 0.02 && !calm, step = go ? Math.min(1, dt * 5 / far) : 1;
-      a.position.x += dx * step; a.position.z += dz * step; a.gait = go && far > 0.1 ? 'run' : 'none';
-      const yaw = go && far > 0.1 ? Math.atan2(dx, dz) : -a.position.x * 0.03; a.rotation.y += Math.atan2(Math.sin(yaw - a.rotation.y), Math.cos(yaw - a.rotation.y)) * (1 - Math.exp(-dt * 12));
-      a.visible = this.screen !== 'characters' || a.def.id === this.star;
-      a.update(dt, time);
-    }
-    if (calm) return;
-    this.water.uTime.value = time; this.clouds.position.x = Math.sin(time * 0.012) * 9;
-    this.crowns.forEach((g, i) => { g.rotation.z = Math.sin(time * 0.8 + i * 1.7) * 0.025; g.rotation.x = Math.sin(time * 0.6 + i) * 0.02; });
+    this.title.update(dt, this.engine.timeline);
+    if (!this.group.visible) return;
+    for (const a of this.cast) a.update(dt, time);
+    this.puffs.update(dt);
+    if (this.tagged.length) this.hang();
+    this.pastime(dt);
+  }
+
+  /** Af en toe doet één held iets, en de buren kijken even op. */
+  private pastime(dt: number) {
+    if ((this.rest -= dt) > 0) return;
+    this.rest = 2.4 + Math.random() * 2.6;
+    const free = this.cast.filter((a) => a !== this.last && a.mood === 'idle' && a.gait === 'none' && a.jump === null && a.def.id !== (this.screen === 'characters' ? this.star : ''));
+    if (!free.length || reducedMotion()) return;
+    const a = this.last = free[Math.floor(Math.random() * free.length)], [mood, s] = PASTIME[Math.floor(Math.random() * PASTIME.length)], mine = this.orders.get(a), { timeline: tl } = this.engine;
+    a.mood = mood; const near = this.cast.filter((o) => o !== a && o.position.distanceTo(a.position) < 2.6), face = a.position.clone().setY(DECK + 1.7);
+    near.forEach((o) => o.watch(face));
+    void tl.wait(s).then(() => { near.forEach((o) => o.watch(null)); if (this.orders.get(a) === mine && a.mood === mood) a.mood = 'idle'; });
   }
 }

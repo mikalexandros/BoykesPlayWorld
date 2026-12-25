@@ -1,5 +1,5 @@
 import { Color, DoubleSide, DynamicDrawUsage, Euler, InstancedBufferAttribute, InstancedMesh, Matrix4, PlaneGeometry, Quaternion, ShaderMaterial, Vector3, type Camera } from 'three';
-import { CORAL, CREAM, SEA, SEA_PALE, SUN, SUN_PALE } from '../world/palette';
+import { PAL } from '../world/palette';
 
 /** Vormen die de shader zelf tekent, dus alles past in één tekenopdracht. */
 export const SHAPE = { puff: 0, pearl: 1, petal: 2, star: 3, ripple: 4, bubble: 5, glint: 6, aura: 7 } as const;
@@ -22,11 +22,15 @@ const material = () => new ShaderMaterial({
         c = mix(c*vec3(.86,.62,.74), mix(c, vec3(1.), .38), smoothstep(.05,.95,y)); c *= .92 + .16*smoothstep(.0,.3,abs(vP.x)); }
       else if (vK < 3.5) { float d = r - .72 - .2*cos(an*5.); a = edge(d);
         c = mix(c, vec3(1.,.97,.86), .55*smoothstep(-.1,-.75,d)); c *= .82 + .24*smoothstep(-.8,.7,vP.y); }
-      else if (vK < 4.5) { a = edge(abs(r-.86)-.05); }
+      else if (vK < 4.5) { a = exp(-sq((r-.78)*9.)) + .35*exp(-sq((r-.52)*13.)); c = mix(c, vec3(1.), .25); }
       else if (vK < 5.5) { a = edge(r-.92)*(.14 + .7*smoothstep(.55,.92,r)) ; float h = smoothstep(.2,.1,length((vP-vec2(-.34,.4))*vec2(1.,1.3)));
         c = mix(c, vec3(1.), h*.9 + .25*vP.y); a = max(a, h*.95); }
       else if (vK < 6.5) { a = clamp(exp(-abs(vP.x*vP.y)*70.)*pow(max(0.,1.-r),1.3)*1.5 + pow(max(0.,1.-r*2.6),2.), 0., 1.); c = mix(c, vec3(1.), .55*smoothstep(.5,.0,r)); }
-      else { a = edge(abs(r-.82)-.055) + .16*edge(r-.8); }
+      else { float ring = exp(-sq((r-.7)*15.)), wide = exp(-sq((r-.7)*4.6));
+        // Krans van druppels rond de ring: groot en klein om en om
+        float s = 6.2832/16., i = floor(an/s+.5), q = an - i*s, big = mod(i,2.);
+        float drop = edge(length(vec2(q*.86, (r-.86)*.8)) - mix(.028,.05,big));
+        a = clamp(ring + wide*.5 + drop, 0., 1.); c = mix(c, vec3(1.,.98,.92), clamp(ring*.18 + drop*.35, 0., 1.)); }
       a *= vA; if (a < .004) discard;
       gl_FragColor = vec4(c, a);
       #include <tonemapping_fragment>
@@ -59,9 +63,9 @@ export class SoftSprites extends InstancedMesh {
 interface Bit { on: boolean; p: Vector3; v: Vector3; life: number; max: number; size: number; grow: number; g: number; drag: number; shape: number; alpha: number; r: Vector3; w: Vector3; curl: number; tumble: boolean }
 interface Burst { count: number; speed: number; up: number; size: number; life: number; gravity: number; shapes: number[]; drag?: number; grow?: number; alpha?: number; curl?: number; spread?: number; tumble?: boolean }
 const N = 420, FLAT = new Quaternion().setFromEuler(new Euler(-Math.PI / 2, 0, 0));
-const CONFETTI = [CORAL, SUN, SEA, CREAM];
+const CONFETTI = [PAL.rose[1], PAL.rose[2], PAL.orchid[1], PAL.apricot[1], PAL.mint[1], PAL.sky[1], PAL.lilac[1]];
 
-/** Eén vaste pool voor stof, confetti, sterren, bellen en rimpels. */
+/** Eén vaste pool voor stof, bloesem, sterren, bellen en rimpels. */
 export class Particles extends SoftSprites {
   private bits: Bit[] = Array.from({ length: N }, () => ({ on: false, p: new Vector3(), v: new Vector3(), life: 0, max: 1, size: 1, grow: 0, g: 0, drag: 1, shape: 0, alpha: 1, r: new Vector3(), w: new Vector3(), curl: 0, tumble: false }));
   private at = 0; private q = new Quaternion(); private e = new Euler(); private rest = new Vector3(0, 0, 1);
@@ -89,25 +93,32 @@ export class Particles extends SoftSprites {
     if (!upright) b.p.y += 0.07;
   }
   land(at: Vector3, color: number) {
-    this.ripple(at, color, 3.2, 0.45);
-    this.burst(at, [CREAM], { count: 7, speed: 2.6, up: 0.9, size: 0.62, life: 0.55, gravity: 0.4, drag: 3.2, grow: 0.5, alpha: 0.6, spread: 0.45, shapes: [SHAPE.puff] });
+    this.ripple(at, color, 3.5);
+    this.burst(at, [PAL.pearl, PAL.shell], { count: 7, speed: 2.6, up: 0.9, size: 0.62, life: 0.55, gravity: 0.4, drag: 3.2, grow: 0.5, alpha: 0.6, spread: 0.45, shapes: [SHAPE.puff] });
+    this.burst(at, [color, PAL.gold[2]], { count: 6, speed: 2.1, up: 3.4, size: 0.32, life: 0.55, gravity: 5, spread: 0.4, shapes: [SHAPE.glint, SHAPE.pearl] });
   }
   hit(at: Vector3) {
-    this.burst(at, [SUN, CREAM], { count: 10, speed: 4.6, up: 3, size: 0.34, life: 0.5, gravity: 4, shapes: [SHAPE.glint, SHAPE.star, SHAPE.glint, SHAPE.pearl] });
+    this.burst(at, [PAL.gold[2], PAL.rose[2], PAL.mint[2], PAL.pearl], { count: 16, speed: 4.6, up: 3, size: 0.34, life: 0.5, gravity: 4, shapes: [SHAPE.glint, SHAPE.star, SHAPE.glint, SHAPE.pearl] });
   }
-  /** Stroming mee: een werveling die omhoog krult. */
+  /** Flits rond de dobbelsteen; `at` ligt er net achter, zodat de ogen vrij blijven. */
+  reveal(at: Vector3) {
+    this.ripple(at, PAL.gold[2], 4.4, 0.55, true);
+    this.burst(at, [PAL.gold[2], PAL.gold[1], PAL.pearl, PAL.rose[2]], { count: 14, speed: 4, up: 2.6, size: 0.46, life: 0.7, gravity: 1.5, spread: 0.8, shapes: [SHAPE.glint, SHAPE.glint, SHAPE.star] });
+  }
+  /** Stroming mee: een aquablauwe werveling die omhoog krult. */
   swirl(at: Vector3) {
-    this.ripple(at, SEA_PALE, 3, 0.7);
-    this.burst(at, [SEA, SEA_PALE, CREAM], { count: 14, speed: 0.4, up: 3, size: 0.36, life: 1, gravity: 0, drag: 0.8, spread: 1, curl: 7, shapes: [SHAPE.pearl, SHAPE.glint, SHAPE.bubble] });
+    this.ripple(at, PAL.lagoon[2], 3, 0.7);
+    this.burst(at, [PAL.lagoon[1], PAL.lagoon[2], PAL.mint[2], PAL.pearl], { count: 22, speed: 0.4, up: 3, size: 0.36, life: 1, gravity: 0, drag: 0.8, spread: 1, curl: 7, shapes: [SHAPE.pearl, SHAPE.glint, SHAPE.bubble] });
   }
-  /** Uitgegleden: een handvol zeepbellen. */
+  /** Uitgegleden: een handvol roze zeepbellen. */
   bubbles(at: Vector3) {
-    this.ripple(at, SEA_PALE, 3, 0.7);
-    this.burst(at, [SEA_PALE, CREAM], { count: 11, speed: 1.8, up: 2, size: 0.6, life: 1.2, gravity: -0.8, drag: 1.8, spread: 0.6, shapes: [SHAPE.bubble, SHAPE.bubble, SHAPE.pearl] });
+    this.ripple(at, PAL.rose[1], 3, 0.7);
+    this.burst(at, [PAL.rose[1], PAL.rose[2], PAL.orchid[2], PAL.shell], { count: 16, speed: 1.8, up: 2, size: 0.6, life: 1.2, gravity: -0.8, drag: 1.8, spread: 0.6, shapes: [SHAPE.bubble, SHAPE.bubble, SHAPE.pearl] });
   }
   confetti(at: Vector3) {
     this.burst(at, CONFETTI, { count: 46, speed: 5.4, up: 13, size: 0.42, life: 3, gravity: 6.5, drag: 1.7, tumble: true, shapes: [SHAPE.petal] });
-    this.burst(at, [SUN, SUN_PALE], { count: 10, speed: 5, up: 13, size: 0.4, life: 2.6, gravity: 8, tumble: true, shapes: [SHAPE.star] });
+    this.burst(at, [PAL.gold[1], PAL.gold[2]], { count: 16, speed: 5, up: 13, size: 0.4, life: 2.6, gravity: 8, tumble: true, shapes: [SHAPE.star] });
+    this.burst(at, [PAL.pearl, PAL.gold[2]], { count: 8, speed: 4, up: 10, size: 0.4, life: 1.8, gravity: 5, shapes: [SHAPE.glint, SHAPE.pearl] });
   }
 
   update(dt: number, camera: Camera) {

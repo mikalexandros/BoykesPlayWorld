@@ -5,7 +5,7 @@ import { lerp } from '../../core/noise';
 import { goods } from '../../world/goods';
 import { back, hill, out, rush, seg, type Act, type Event, type Stage } from './stage';
 
-const SIZE = 2, OVER = 3.55, WATER = 0x6cc4ff, SOOT = 0x59607f;
+const SIZE = 2, OVER = 3.55, WATER = 0x81bbea, SOOT = 0x5c6e7c;
 
 /** Donderwolk die boven iemand blijft hangen: hij sjokt achter hem aan, dobbert, en moppert af en toe met zijn bliksem. */
 export class Cloud extends Group {
@@ -56,7 +56,7 @@ export const wolk: Act = async (s, { player, target, blocked }) => {
     const bubble = s.bubbles[target!], top = new Vector3(home.x, you.position.y + 3.35, home.z);
     // Hij ploft op de bel, die knapt, en van al dat sop moet hij niezen.
     await s.tween(0.2, (t) => { cloud.position.lerpVectors(home, top, rush(t)); });
-    hud.say(`De zeepbel redt ${name(target!)}!`, '#7db8ff', 1800); bubble.poke(1.6); audio.play('bonk');
+    hud.say(`De zeepbel redt ${name(target!)}!`, '#8fc3ed', 1800); bubble.poke(1.6); audio.play('bonk');
     await s.tween(0.16, (t) => { cloud.scale.set(1 + 0.25 * hill(t), 1 - 0.3 * hill(t), 1 + 0.25 * hill(t)); });
     bubble.pop(s); you.mood = 'cheer';
     await s.tween(0.34, (t) => { cloud.scale.setScalar(1 + 0.3 * out(t)); cloud.position.y = top.y + 0.9 * out(t); cloud.rotation.z = Math.sin(t * 50) * 0.05 * t; });
@@ -76,7 +76,7 @@ export const wolk: Act = async (s, { player, target, blocked }) => {
 export async function skipped(s: Stage, { player }: Event<'skipped'>) {
   const { actors, hud, name, tl } = s.cast, a = actors[player], cloud = s.clouds[player], ground = a.position.y;
   await s.shoot(0.5, player, [a, { position: a.position, tall: 4.6 }]);
-  hud.say(`${name(player)} is kletsnat en slaat een beurt over`, '#8fa2ff', 2600); audio.play('splash'); a.mood = 'scared';
+  hud.say(`${name(player)} is kletsnat en slaat een beurt over`, '#9fcbef', 2600); audio.play('splash'); a.mood = 'scared';
   const dry = rain(s, cloud, ground); cloud.loose = true; const home = cloud.position.clone();
   await s.tween(0.62, (t) => { cloud.position.setX(home.x + Math.sin(t * 30) * 0.04); cloud.scale.set(1 + 0.1 * t, 1 - 0.1 * t, 1 + 0.1 * t); });
   // Boven even omhoog, en dan raak.
