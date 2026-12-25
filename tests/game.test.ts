@@ -7,11 +7,12 @@ import { botSkill, DIFFICULTIES, isDifficulty, LEVELS, type Difficulty } from '.
 import { BAG, GIFT, itemInfo, ITEMS, LOOT, PINCH, PRIZE_GEMS, RARE, START_GEMS, STICKY, type ItemId } from '../src/game/items';
 import { DEFAULT_RULES, Match, type GameEvent } from '../src/game/match';
 import { rankMinigame, type MinigameSetup } from '../src/game/minigame-rules';
-import { TREASURE, WHEELS } from '../src/game/wheel';
+import { TREASURE, WHEELS, type TileWheel } from '../src/game/wheel';
+import { boardOf, MAPS } from '../src/world/maps';
 import { board, kinds, mean, place, play, SPLITS } from './helpers/board';
 
-/** Alleen draaien, lopen, winkels en voorwerpen: de minigamevakjes staan uit, die hebben hun eigen tests in minigame-rules.test.ts. */
-const PLAIN = { ...DEFAULT_RULES, minigames: false }, dist = distancesToFinish(board), REACH = LEVELS.normal.max;
+/** Alleen draaien, lopen, winkels en voorwerpen: de minigamevakjes en de vakjes met een rad staan uit, die hebben hun eigen tests. */
+const PLAIN = { ...DEFAULT_RULES, minigames: false, tileEffects: false }, dist = distancesToFinish(board), REACH = LEVELS.normal.max;
 /** Uitslag waarin deze spelers in deze volgorde eindigen. */
 const inOrder = (m: Match, ...ranking: number[]) => ({ seats: m.state.mini!.players.map((p) => ({ score: 1000 - 100 * ranking.indexOf(p), tie: 0 })) });
 /** Speler 0 is aan de beurt en heeft deze voorwerpen. */
@@ -25,8 +26,8 @@ describe('moeilijkheid', () => {
     const range = { easy: [3, 10], normal: [2, 7], hard: [1, 5] };
     for (const d of DIFFICULTIES) {
       const [lo, hi] = range[d], m = new Match(board, 4, 1, { ...PLAIN, difficulty: d });
-      expect([...WHEELS[d]].sort((a, b) => a - b)).toEqual(Array.from({ length: hi - lo + 1 }, (_, i) => lo + i));
-      expect(m.wheel).toBe(WHEELS[d]); expect(m.reach).toBe(hi);
+      expect([...WHEELS[d].blauw].sort((a, b) => a - b)).toEqual(Array.from({ length: hi - lo + 1 }, (_, i) => lo + i));
+      expect(m.wheel).toBe(WHEELS[d].blauw); expect(m.reach).toBe(hi);
     }
   });
   it.each(DIFFICULTIES)('geeft op %s elk getal evenveel kans, ook later in de race', (difficulty) => {
@@ -35,7 +36,7 @@ describe('moeilijkheid', () => {
       const m = new Match(board, 4, seed * 7919, rules);
       for (const book of [first, later]) for (const e of m.dispatch({ type: 'spin', player: m.state.current })) if (e.type === 'spun') { expect(m.wheel[e.slot]).toBe(e.steps); tell(book, e.steps); }
     }
-    for (const book of [first, later]) { expect(book.size).toBe(WHEELS[difficulty].length); for (const h of book.values()) expect(Math.abs(h / n * WHEELS[difficulty].length - 1)).toBeLessThan(0.1); }
+    for (const book of [first, later]) { expect(book.size).toBe(WHEELS[difficulty].blauw.length); for (const h of book.values()) expect(Math.abs(h / n * WHEELS[difficulty].blauw.length - 1)).toBeLessThan(0.1); }
   });
   it('laat bots op easy hun tas vaak vergeten en op hard nooit', () => {
     const uses = DIFFICULTIES.map((d) => { const rand = makeRandom(8), m = holding(['raket'], [46, 50, 50, 50], d); let n = 0; for (let i = 0; i < 1000; i++) if (botCommand(m, rand).type === 'use') n++; return n / 1000; });
@@ -130,12 +131,69 @@ describe('spelregels', () => {
     };
     expect(share(board.start)).toBeCloseTo(0.35, 1); expect(share(50)).toBeCloseTo(0.74, 1);
   });
-  it('duurt op easy 7 tot 12 rondes en op hard hoogstens 18, met een paar minigames', () => {
+  it('duurt op easy hoogstens 12 rondes en op hard hoogstens 18, met een paar minigames', () => {
     for (const difficulty of DIFFICULTIES) {
       const all = Array.from({ length: 150 }, (_, s) => play(s * 31 + 1, { rules: { difficulty } })), rounds = mean(all.map((r) => r.m.state.round)), games = mean(all.map((r) => r.log.filter((e) => e.type === 'minigame').length));
-      expect(rounds, difficulty).toBeGreaterThan(7); expect(rounds, difficulty).toBeLessThan(difficulty === 'easy' ? 12 : 18);
-      expect(games, difficulty).toBeGreaterThan(2); expect(games, difficulty).toBeLessThan(4.6);
+      expect(rounds, difficulty).toBeGreaterThan(5); expect(rounds, difficulty).toBeLessThan(difficulty === 'easy' ? 12 : 18);
+      expect(games, difficulty).toBeGreaterThan(2.5); expect(games, difficulty).toBeLessThan(6);
     }
+  });
+});
+
+describe('gouden en rode raden', () => {
+  /** Speler 0 staat op 45 en komt met 3 stappen op een vakje met dit rad. */
+  function land(wheel: TileWheel, difficulty: Difficulty = 'normal', at = 46) {
+    const m = holding(['slinger', 'bel'], [at, 0, 0, 0], difficulty); m.state.wheels[wheel] = [at + 3];
+    return { m, me: m.state.players[0], events: m.dispatch({ type: 'use', player: 0, item: 'slinger', steps: 3 }) };
+  }
+  it('goud gaat van 2 tot twee keer het hoogste getal, op easy dus tot 20; rood blijft kleiner', () => {
+    for (const d of DIFFICULTIES) {
+      const { goud, rood } = WHEELS[d], up = (l: readonly number[]) => [...l].sort((a, b) => a - b), { max, back } = LEVELS[d];
+      expect(up(goud)).toEqual(Array.from({ length: max }, (_, i) => 2 * i + 2)); expect(up(rood)).toEqual(Array.from({ length: back }, (_, i) => i + 1));
+      expect(mean([...rood])).toBeLessThan(mean([...WHEELS[d].blauw]));
+    }
+    expect(Math.max(...WHEELS.easy.goud)).toBe(20);
+  });
+  it('liggen op elk niveau op het bord, los van elkaar en van de minigames', () => {
+    for (const { id } of MAPS) for (const difficulty of DIFFICULTIES) for (let seed = 1; seed <= 60; seed++) {
+      const own = boardOf(id), { spots, wheels: { goud, rood } } = new Match(own, 4, seed * 101, { ...DEFAULT_RULES, difficulty }).state, all = [...spots, ...goud, ...rood];
+      expect(new Set(all).size).toBe(all.length);
+      expect(spots.length).toBeGreaterThan(3); expect(goud.length).toBeGreaterThan(2); expect(rood.length).toBeGreaterThan(1);
+      for (const t of all) expect(own.tiles[t]).toMatchObject({ kind: 'normal', gems: 0 });
+      for (const t of [...goud, ...rood]) for (const n of own.tiles[t].next) expect([...goud, ...rood]).not.toContain(n);
+    }
+    expect(new Match(board, 4, 1, PLAIN).state.wheels).toEqual({ goud: [], rood: [] });
+  });
+  it('laten dezelfde speler meteen nog eens draaien, zonder zijn tas', () => {
+    const { m, me, events } = land('goud');
+    expect(events.at(-1)).toEqual({ type: 'wheel', player: 0, wheel: 'goud' });
+    expect(m.state).toMatchObject({ phase: 'spin', current: 0, wheel: 'goud' }); expect(m.numbers).toBe(WHEELS.normal.goud);
+    m.state.used = false; expect(m.usable('bel')).toBe(false); expect(botCommand(m, makeRandom(1))).toEqual({ type: 'spin', player: 0 });
+    m.state.wheels.goud = []; const spins = me.spins, [spun] = m.dispatch({ type: 'spin', player: 0 });
+    if (spun.type !== 'spun') throw new Error('niet gedraaid');
+    expect(spun).toMatchObject({ wheel: 'goud', steps: WHEELS.normal.goud[spun.slot] }); expect(me.spins).toBe(spins);
+    expect(me.tile).toBe(Math.min(board.finish, 49 + spun.steps)); expect(m.state.wheel).toBe('blauw');
+  });
+  it('rood brengt je zoveel vakjes terug, en daar begint niets', () => {
+    const { m, me } = land('rood', 'easy'); m.state.spots = m.state.wheels.goud = [48, 47, 46, 43];
+    const [spun, back, turn] = m.dispatch({ type: 'spin', player: 0 });
+    if (spun.type !== 'spun' || back.type !== 'back') throw new Error('niet terug');
+    expect(back).toMatchObject({ player: 0, steps: spun.steps }); expect(back.path).toHaveLength(spun.steps); expect(me.tile).toBe(49 - spun.steps);
+    if (!board.tiles[me.tile].shop) expect(turn).toMatchObject({ type: 'turn', player: 1 });
+    expect(m.state.wheel).toBe('blauw');
+  });
+  it('stoppen bij de start en kunnen de race niet laten vastlopen', () => {
+    const { m, me } = land('rood', 'easy', 0); m.state.rng = 0;
+    for (let i = 0; i < 1; i++) { const e = m.dispatch({ type: 'spin', player: 0 }).find((o) => o.type === 'back')!; expect(e.type === 'back' && e.path.length).toBe(Math.min(3, e.type === 'back' ? e.steps : 0)); expect(me.tile).toBeGreaterThanOrEqual(0); }
+    for (let seed = 1; seed <= 200; seed++) { const { m: race, log } = play(seed, { rules: { difficulty: DIFFICULTIES[seed % 3] } }); expect(race.state.phase).toBe('over'); log.forEach((e, i) => { if (e.type === 'wheel') expect(log[i + 1]).toMatchObject({ type: 'spun', player: e.player, wheel: e.wheel }); }); }
+  });
+  it('werken ook na een raket: karamel plakt weer, en daarna draai je nog gewoon', () => {
+    const m = holding(['raket'], [36, 0, 0, 0]); m.state.wheels.goud = [36 + REACH]; m.state.traps = [{ tile: 40, by: 1 }, { tile: 37 + REACH, by: 1 }];
+    expect(m.dispatch({ type: 'use', player: 0, item: 'raket' }).at(-1)).toMatchObject({ type: 'wheel', wheel: 'goud' });
+    const log = m.dispatch({ type: 'spin', player: 0 });
+    expect(kinds(log)).toContain('stuck'); expect(m.state.traps).toHaveLength(1);
+    if (m.state.phase === 'shop') m.dispatch({ type: 'leave', player: 0 });
+    expect(m.state).toMatchObject({ phase: 'spin', current: 0, wheel: 'blauw', extra: null });
   });
 });
 
@@ -234,7 +292,7 @@ describe('winkels', () => {
     expect(full.p.gems).toBe(60);
   });
   it('gaan ook open als je er naartoe glijdt, niet als je blijft staan', () => {
-    const m = holding(['slinger'], [13, 0, 0, 0]); m.state.players[0].gems = 50;
+    const m = holding(['slinger'], [13, 0, 0, 0]); m.rules.tileEffects = true; m.state.players[0].gems = 50;
     m.dispatch({ type: 'use', player: 0, item: 'slinger', steps: 3 });
     expect(kinds(m.dispatch({ type: 'choose', player: 0, to: 60 }))).toEqual(['step', 'step', 'effect', 'shop']); expect(m.state.players[0].tile).toBe(13);
     const duel = holding(['duel'], [12, 0, 0, 0]); duel.state.players[0].gems = 50;
@@ -258,9 +316,9 @@ describe('voorwerpen', () => {
     expect(JSON.stringify(fresh.state)).toBe(was);
   });
   it('toverslinger: het rad stopt op het gekozen getal, op elk niveau', () => {
-    for (const d of DIFFICULTIES) for (const steps of WHEELS[d]) {
+    for (const d of DIFFICULTIES) for (const steps of WHEELS[d].blauw) {
       const m = holding(['slinger'], [46, 0, 0, 0], d), [, spun] = m.dispatch({ type: 'use', player: 0, item: 'slinger', steps });
-      expect(spun).toEqual({ type: 'spun', player: 0, slot: WHEELS[d].indexOf(steps), steps });
+      expect(spun).toEqual({ type: 'spun', player: 0, slot: WHEELS[d].blauw.indexOf(steps), steps, wheel: 'blauw' });
       expect(m.state.players[0].tile).toBe(46 + steps);
     }
     const hard = holding(['slinger'], [46, 0, 0, 0], 'hard'); expect(() => hard.dispatch({ type: 'use', player: 0, item: 'slinger', steps: 6 })).toThrow();

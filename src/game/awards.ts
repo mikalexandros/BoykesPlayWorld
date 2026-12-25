@@ -31,6 +31,8 @@ export class Scorebook {
       case 'bought': t.klant[e.player] += e.price; break;
       case 'chased': t.pech[e.player] += e.path.length; break;
       case 'effect': t[e.amount > 0 ? 'geluk' : 'pech'][e.player] += e.path.length; break;
+      case 'spun': if (e.wheel === 'goud') t.geluk[e.player] += e.steps; break;
+      case 'back': t.pech[e.player] += e.path.length; break;
       case 'treasure': t.geluk[e.player] += e.values[e.shell]; break;
       default:
     }

@@ -2,8 +2,8 @@ import { nextRandom } from '../core/rng';
 import { distancesToFinish, type Board } from './board';
 import { BAG, GIFT, itemInfo, ITEMS, LOOT, PINCH, RARE, START_GEMS, STICKY, type ItemId } from './items';
 import { LEVELS, type Difficulty } from './difficulty';
-import { drawGame, drawMinigame, GAMES, placeMinigames, rankMinigame, validResult, type GameId, type MiniResult, type MinigameSetup, type Outcome, type Prize } from './minigame-rules';
-import { TREASURE, WHEELS } from './wheel';
+import { drawGame, drawMinigame, GAMES, placeMinigames, placeWheels, rankMinigame, validResult, type GameId, type MiniResult, type MinigameSetup, type Outcome, type Prize } from './minigame-rules';
+import { TILE_WHEELS, TREASURE, WHEELS, type TileWheel, type WheelKind } from './wheel';
 
 export interface PlayerState {
   id: number; tile: number; spins: number;
@@ -39,6 +39,10 @@ export interface MatchState {
   lastGame: GameId | null;
   /** Vakjes waarop een minigame begint; elke wedstrijd anders. */
   spots: number[];
+  /** Vakjes met een gouden of een rood rad; ook elke wedstrijd anders. */
+  wheels: Record<TileWheel, number[]>;
+  /** Het rad waar nu aan gedraaid wordt. Goud en rood draai je meteen na je zet, zonder iets uit je tas. */
+  wheel: WheelKind;
   /** Games die nog niet aan de beurt zijn geweest. */
   bag: GameId[];
   /** Eén voorwerp per beurt. */
@@ -82,8 +86,12 @@ export type GameEvent =
   | { type: 'shop'; player: number; shop: string; stock: ItemId[]; open: boolean }
   | { type: 'bought'; player: number; item: ItemId; price: number }
   | { type: 'left'; player: number }
-  /** `slot` is de plek op het rad, `steps` het getal dat daar staat. */
-  | { type: 'spun'; player: number; slot: number; steps: number }
+  /** Geland op een vakje met een gouden of rood rad: dezelfde speler draait nog een keer. */
+  | { type: 'wheel'; player: number; wheel: TileWheel }
+  /** `slot` is de plek op het rad, `steps` het getal dat daar staat. Bij het rode rad zijn dat stappen terug. */
+  | { type: 'spun'; player: number; slot: number; steps: number; wheel: WheelKind }
+  /** Teruggelopen na het rode rad. `path` kan korter zijn dan `steps`, want voor de start houdt het op. */
+  | { type: 'back'; player: number; steps: number; path: number[] }
   /** `gems` is wat er onderweg wordt opgeraapt, ook bij `effect`: dan per vakje van `path`. */
   | { type: 'step'; player: number; from: number; to: number; left: number; gems: number }
   | { type: 'choice'; player: number; options: number[]; remaining: number }
@@ -99,7 +107,7 @@ export type GameEvent =
 export interface Rules {
   /** Bepaalt de getallen op het rad en hoe goed de bots zijn. */
   difficulty: Difficulty;
-  /** Stroming- en glibbervakjes op de zijroutes. */
+  /** Stroming- en glibbervakjes op de zijroutes, en overal de vakjes met een gouden of rood rad. */
   tileEffects: boolean;
   /** Willekeurige vakjes die een minigame starten. */
   minigames: boolean;
@@ -122,17 +130,18 @@ export class Match {
     this.dist = distancesToFinish(board);
     this.state = {
       players: Array.from({ length: playerCount }, (_, id) => ({ id, tile: board.start, spins: 0, trail: [board.start], gems: START_GEMS, bag: [], bubble: false, cloud: false, wet: false })),
-      current: rules.first ?? 0, phase: 'spin', remaining: 0, mini: null, lastGame: null, spots: [], bag: [], used: false, extra: null, stock: [], traps: [], round: 1, winner: null, rng: seed | 0,
+      current: rules.first ?? 0, phase: 'spin', remaining: 0, mini: null, lastGame: null, spots: [], wheels: { goud: [], rood: [] }, wheel: 'blauw', bag: [], used: false, extra: null, stock: [], traps: [], round: 1, winner: null, rng: seed | 0,
     };
-    if (rules.minigames && playerCount > 1) {
-      // Eigen reeks, zodat het rad niet verandert door de vakjes.
-      let own = (seed ^ 0x5bd1e995) | 0;
-      this.state.spots = placeMinigames(board, this.dist, () => { const [n, r] = nextRandom(own); own = n; return r; }, LEVELS[rules.difficulty].spots);
-    }
+    // Eigen reeks, zodat het rad niet verandert door de vakjes.
+    let own = (seed ^ 0x5bd1e995) | 0;
+    const random = () => { const [n, r] = nextRandom(own); own = n; return r; }, level = LEVELS[rules.difficulty];
+    if (rules.minigames && playerCount > 1) this.state.spots = placeMinigames(board, this.dist, random, level.spots);
+    if (rules.tileEffects) this.state.wheels = placeWheels(board, this.dist, random, level, this.state.spots);
   }
 
-  /** De getallen op het rad, en het hoogste daarvan. */
-  get wheel() { return WHEELS[this.rules.difficulty]; }
+  /** De getallen op het gewone rad en het hoogste daarvan, en de getallen op het rad dat nu aan de beurt is. */
+  get wheel() { return WHEELS[this.rules.difficulty].blauw; }
+  get numbers() { return WHEELS[this.rules.difficulty][this.state.wheel]; }
   get reach() { return LEVELS[this.rules.difficulty].max; }
 
   dispatch(cmd: Command): GameEvent[] {
@@ -143,9 +152,18 @@ export class Match {
     switch (cmd.type) {
       case 'spin': {
         need('spin');
-        const slot = this.pick(this.wheel.length), steps = this.wheel[slot];
-        p.spins++; s.remaining = steps;
-        events.push({ type: 'spun', player: p.id, slot, steps });
+        const { numbers } = this, { wheel } = s, slot = this.pick(numbers.length), steps = numbers[slot];
+        events.push({ type: 'spun', player: p.id, slot, steps, wheel });
+        if (wheel === 'rood') {
+          // Terug telt niet als een eigen zet: hoogstens gaat er nog een winkel open.
+          s.wheel = 'blauw';
+          events.push({ type: 'back', player: p.id, steps, path: this.retreat(p, steps) });
+          this.arrive(p, events, false);
+          break;
+        }
+        // Een extra draai telt niet als beurt.
+        if (wheel === 'blauw') p.spins++;
+        s.remaining = steps;
         this.advance(events);
         break;
       }
@@ -225,7 +243,7 @@ export class Match {
   /** Kan wie aan de beurt is dit voorwerp nu gebruiken? */
   usable(item: ItemId): boolean {
     const s = this.state, me = s.players[s.current];
-    if (s.phase !== 'spin' || s.used || !me.bag.includes(item)) return false;
+    if (s.phase !== 'spin' || s.wheel !== 'blauw' || s.used || !me.bag.includes(item)) return false;
     switch (item) {
       case 'slinger': case 'raket': return true;
       case 'bel': return !me.bubble;
@@ -248,7 +266,7 @@ export class Match {
     switch (item) {
       case 'slinger':
         p.spins++; s.remaining = steps!;
-        events.push({ type: 'spun', player: p.id, slot: this.wheel.indexOf(steps!), steps: steps! });
+        events.push({ type: 'spun', player: p.id, slot: this.wheel.indexOf(steps!), steps: steps!, wheel: 'blauw' });
         this.advance(events);
         break;
       case 'raket': s.extra = 'raket'; s.remaining = this.reach; this.advance(events); break;
@@ -315,13 +333,16 @@ export class Match {
     const s = this.state, p = s.players[s.current];
     s.remaining--;
     events.push({ type: 'step', player: p.id, from: p.tile, to, left: s.remaining, gems: this.forward(p, to) });
-    const trap = s.extra === 'raket' ? -1 : s.traps.findIndex((t) => t.tile === to);
+    const trap = this.flying ? -1 : s.traps.findIndex((t) => t.tile === to);
     if (trap < 0) return;
     const [{ by }] = s.traps.splice(trap, 1), blocked = p.bubble, gems = blocked || by === p.id ? 0 : Math.min(STICKY, p.gems);
     events.push({ type: 'stuck', player: p.id, by, tile: to, lost: blocked ? 0 : s.remaining, gems, blocked });
     if (blocked) { p.bubble = false; return; }
     p.gems -= gems; s.players[by].gems += gems; s.remaining = 0;
   }
+
+  /** Na het gouden rad loop je weer gewoon, ook als een raket je daar bracht. */
+  private get flying() { const { extra, wheel } = this.state; return extra === 'raket' && wheel === 'blauw'; }
 
   /** Eén vakje vooruit; geeft de gems die daar groeien. */
   private forward(p: PlayerState, to: number) {
@@ -357,15 +378,17 @@ export class Match {
       this.step(next[0], events);
     }
     s.remaining = 0;
-    const moved = !s.extra && this.applyEffect(p, events);
+    const moved = (!s.extra || s.wheel === 'goud') && this.applyEffect(p, events);
+    s.wheel = 'blauw';
     this.arrive(p, events, !moved);
   }
 
-  /** De zet is klaar. Sta je voor een winkel, dan loop je naar binnen; wie op eigen kracht op een minigamevakje komt (`fresh`), start daar een spel. */
+  /** De zet is klaar. Sta je voor een winkel, dan loop je naar binnen; wie op eigen kracht op een vakje met een minigame of een rad komt (`fresh`), is daar meteen aan de slag. */
   private arrive(p: PlayerState, events: GameEvent[], fresh: boolean) {
-    const { shop } = this.board.tiles[p.tile];
+    const { shop } = this.board.tiles[p.tile], { wheels } = this.state, wheel = fresh && TILE_WHEELS.find((w) => wheels[w].includes(p.tile));
     if (shop) this.enter(p, shop, events);
     else if (fresh && this.state.spots.includes(p.tile)) this.startMini('steps', events);
+    else if (wheel) { this.state.wheel = wheel; this.state.phase = 'spin'; events.push({ type: 'wheel', player: p.id, wheel }); }
     else this.finishMove(events);
   }
 

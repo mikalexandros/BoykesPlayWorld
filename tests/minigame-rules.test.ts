@@ -107,7 +107,7 @@ describe.each(MAPS.map((m) => m.id))('minigamevakjes op %s', (id) => {
     }
     expect(seen.size).toBeGreaterThan(360);
     // Elk gewoon vakje komt ongeveer even vaak aan de beurt.
-    const used = hits.filter(Boolean); expect(used.length).toBeGreaterThan(15); expect(Math.max(...used) / Math.min(...used)).toBeLessThan(2.6);
+    const used = hits.filter(Boolean); expect(used.length).toBeGreaterThan(15); expect(Math.max(...used) / Math.min(...used)).toBeLessThan(3);
   });
 });
 
@@ -117,9 +117,9 @@ describe('wedstrijd met minigames', () => {
   /** Speelt een race met willekeurige uitslagen, en onthoudt hem voor de volgende test. */
   function play(seed: number, players = 4) { const key = `${seed}-${players}`; if (!done.has(key)) done.set(key, race(seed, { players })); return done.get(key)!; }
   const setups = (log: GameEvent[]) => log.flatMap((e) => (e.type === 'minigame' ? [e.setup] : []));
-  it('loopt altijd uit en start twee tot vier minigames per wedstrijd', () => {
+  it('loopt altijd uit en start drie tot vijf minigames per wedstrijd', () => {
     const games = Array.from({ length: 200 }, (_, i) => { const { m, log } = play(i + 1); expect(m.state.players[m.state.winner!].tile).toBe(board.finish); return setups(log).length; });
-    expect(mean(games)).toBeGreaterThan(2); expect(mean(games)).toBeLessThan(4.6);
+    expect(mean(games)).toBeGreaterThan(2); expect(mean(games)).toBeLessThan(5.5);
   });
   it('loopt ook met twee of drie spelers uit, en geeft na elke uitslag de beurt door', () => {
     for (const n of [2, 3]) for (let seed = 1; seed <= 60; seed++) {

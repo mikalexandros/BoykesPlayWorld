@@ -19,7 +19,7 @@ describe.each(MAPS.map((m) => m.id))('volledige races op %s', (id) => {
     const all = Array.from({ length: RACES }, (_, s) => play(s * 977 + 5, { on: board, rules: { difficulty, first: s % 4 } }));
     for (const { m } of all) expect(m.state.players[m.state.winner!].tile).toBe(board.finish);
     // In gewone draaien gerekend is de winnaar er iets eerder dan op eigen kracht, door minigames en voorwerpen.
-    const turns = long / mean([...WHEELS[difficulty]]), rounds = mean(all.map((r) => r.m.state.round));
+    const turns = long / mean([...WHEELS[difficulty].blauw]), rounds = mean(all.map((r) => r.m.state.round));
     expect(rounds / turns).toBeGreaterThan(0.7); expect(rounds / turns).toBeLessThan(1.25);
     const games = mean(all.map((r) => r.log.filter((e) => e.type === 'minigame').length));
     expect(games).toBeGreaterThan(1.8); expect(games).toBeLessThan(5);
