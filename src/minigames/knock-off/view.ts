@@ -43,7 +43,7 @@ class Overlay {
 
 export class KnockOffView implements MiniView {
   readonly scene = new Scene(); readonly toneMapping = NeutralToneMapping; readonly exposure = 1.04;
-  private bay: Bay; private eyes: Eyes; private puffs = new Puffs(); private fighters: Fighter[]; private fists = new Map<number, { hands: Fists; over: Overlay; h: number; kick: number; roll: number }>(); private sfx; private stars: { s: Sprite; t: number }[]; private nextStar = 0;
+  private bay: Bay; private eyes: Eyes; private puffs = new Puffs(); private fighters: Fighter[]; private fists = new Map<number, { hands: Fists; over: Overlay; h: number; kick: number; /** Scheef hangen: `tilt` is de duw van een klap, `roll` volgt die vloeiend. */ tilt: number; roll: number; /** Hoek en afstand naar wie je gaat raken, zodat je vuist daar ook echt heen gaat. */ toward: number; far: number }>(); private sfx; private stars: { s: Sprite; t: number }[]; private nextStar = 0;
   private shared: { dispose(): void }[] = []; private winners: number[] | null = null; private turn = 0; private creak = 0; private look = new Vector3(); private hurry = false;
 
   constructor(private ctx: ViewContext<KnockOffSim>) {
@@ -58,7 +58,7 @@ export class KnockOffView implements MiniView {
     });
     for (const { seat, pane } of this.eyes.list) {
       const sleeve = new MeshLambertMaterial({ color: cast[seat].color }), hands = new Fists(glove, colors.find(([k]) => k === cast[seat].teamColor)![1], sleeve, arm); this.shared.push(sleeve);
-      this.eyes.hold(seat, hands); this.fists.set(seat, { hands, over: new Overlay(pane), h: 0, kick: 0, roll: 0 });
+      this.eyes.hold(seat, hands); this.fists.set(seat, { hands, over: new Overlay(pane), h: 0, kick: 0, tilt: 0, roll: 0, toward: 0, far: 0.75 });
     }
     const { map } = drawn(128, 128, (g) => { g.translate(64, 64); g.fillStyle = HUE.cream; g.fill(new Path2D(star(9, 62, 34))); }); this.shared.push(map);
     this.stars = [0, 1, 2, 3, 4].map(() => { const s = new Sprite(new SpriteMaterial({ map, transparent: true, depthWrite: false })); s.visible = false; s.renderOrder = 6; this.scene.add(s); this.shared.push(s.material); return { s, t: 9 }; });
@@ -81,7 +81,7 @@ export class KnockOffView implements MiniView {
       }
       case 'hurt': {
         const a = boxers[e.by as number]; this.fighters[seat].hurt(power);
-        if (own && eye) { this.sfx.hurt(power); own.over.hurt(Math.atan2(a.x - p.x, a.y - p.y)); own.hands.hurt(); eye.shake.hit(0.09 + power * 0.1); const side = Math.sin(turnTo(p.yaw, Math.atan2(a.x - p.x, a.y - p.y))); if (!this.ctx.still) own.roll = (Math.abs(side) > 0.25 ? Math.sign(side) : seat % 2 ? 1 : -1) * (0.09 + power * 0.1); }
+        if (own && eye) { this.sfx.hurt(power); own.over.hurt(Math.atan2(a.x - p.x, a.y - p.y)); own.hands.hurt(); eye.shake.hit(0.05 + power * 0.06); const side = Math.sin(turnTo(p.yaw, Math.atan2(a.x - p.x, a.y - p.y))); if (!this.ctx.still) own.tilt = (Math.abs(side) > 0.25 ? Math.sign(side) : seat % 2 ? 1 : -1) * (0.07 + power * 0.06); }
         break;
       }
       case 'dodge': this.sfx.dodge(this.near(seat, e.by as number)); if (own && p.shield <= 0) own.over.say('Ontweken!', true); break;
@@ -114,18 +114,21 @@ export class KnockOffView implements MiniView {
   private see(seat: number, dt: number, time: number) {
     const { sim } = this.ctx, p = sim.state.boxers[seat], own = this.fists.get(seat)!, eye = this.eyes.of(seat)!, view = this.ctx.look(seat), yaw = view?.yaw ?? p.yaw, r = Math.hypot(p.x, p.y), home = Math.atan2(-p.x, -p.y);
     // De hoogte veert na, zodat een correctie van de host of een landing nooit schokt.
-    own.h += ((p.wet ? WATER - 1.05 + Math.sin(time * 2.4) * 0.05 : p.out ? Math.max(WATER - 0.6, p.h) : p.h) - own.h) * (1 - Math.exp(-dt * (p.out ? 30 : 16))); own.kick *= Math.exp(-dt * 12); own.roll *= Math.exp(-dt * 6);
+    own.h += ((p.wet ? WATER - 1.05 + Math.sin(time * 2.4) * 0.05 : p.out ? Math.max(WATER - 0.6, p.h) : p.h) - own.h) * (1 - Math.exp(-dt * (p.out ? 30 : 16))); own.kick *= Math.exp(-dt * 12); own.tilt *= Math.exp(-dt * 6); own.roll += (own.tilt - own.roll) * (1 - Math.exp(-dt * 24));
     const push = (this.ctx.still ? 0 : own.kick * 0.06) - BACK, bob = this.ctx.still || p.h > 0 ? 0 : Math.sin(time * 11) * 0.018 * Math.min(1, Math.hypot(p.wx, p.wy) / 4);
-    this.eyes.place(seat, { x: p.x + Math.sin(yaw) * push, y: p.y + Math.cos(yaw) * push, h: own.h + EYE + bob, roll: own.roll + (p.out && !p.wet && !this.ctx.still ? Math.min(0.5, p.out) : 0), ...(p.wet ? { yaw: home, pitch: 0.24 } : {}) }, dt);
-    own.hands.update(p, yaw, dt, time, Math.min(1, 0.6 + eye.camera.aspect * 0.25), this.ctx.still);
+    this.eyes.place(seat, { x: p.x + Math.sin(yaw) * push, y: p.y + Math.cos(yaw) * push, h: own.h + EYE + bob, roll: own.roll + (p.out && !p.wet && !this.ctx.still ? Math.min(0.25, p.out * 0.6) : 0), ...(p.wet ? { yaw: home, pitch: 0.24 } : {}) }, dt);
+    // Waar staat wie je gaat raken, gezien vanuit de ogen? Daar gaat de vuist heen, en niet dwars door hem heen.
+    const foe = p.out ? null : sim.aim(p, seat), hits = foe && (p.act === 'jab' || p.act === 'hook'), dx = hits ? foe.x - p.x : 0, dy = hits ? foe.y - p.y : 0, ahead = dx * Math.sin(yaw) + dy * Math.cos(yaw) + BACK, soft = 1 - Math.exp(-dt * 22);
+    own.toward += ((hits ? Math.max(-0.65, Math.min(0.65, Math.atan2(dx * Math.cos(yaw) - dy * Math.sin(yaw), ahead))) : 0) - own.toward) * soft; own.far += ((hits ? Math.max(0.1, Math.min(0.75, ahead - 1.5)) : 0.75) - own.far) * soft;
+    own.hands.update(p, yaw, own.toward, own.far, dt, time, Math.min(1, 0.6 + eye.camera.aspect * 0.25), this.ctx.still);
     const inward = Math.abs(turnTo(yaw, home)) < 1.2, limit = sim.state.warn > 0 ? sim.rings[sim.state.ring + 1] : sim.radius;
-    own.over.update({ dmg: p.dmg, power: p.act === 'charge' || p.act === 'hook' && p.at < 0.1 ? p.power : 0, near: !p.out && !!sim.aim(p, seat), edge: !p.out && inward && r > limit - 1.15, yaw, out: p.out > 0 && p.out < SINK }, dt);
+    own.over.update({ dmg: p.dmg, power: p.act === 'charge' || p.act === 'hook' && p.at < 0.1 ? p.power : 0, near: !!foe, edge: !p.out && inward && r > limit - 1.15, yaw, out: p.out > 0 && p.out < SINK }, dt);
   }
 
   /** Overzicht voor de uitleg, de uitslag en potjes met alleen bots. */
   private overview(dt: number, phase: StagePhase) {
     const { camera, still } = this.ctx, end = phase === 'outro' && this.winners, tall = camera.aspect < 1.15; if (!still) this.turn += dt * 0.03;
-    if (end) { const d = fitDistance(camera, tall ? 7 : 9.5, 5, 1); camera.position.set(0, 2.5, d + 1); camera.lookAt(this.look.set(0, 1.35, 0)); return; }
+    if (end) { const d = fitDistance(camera, tall ? 7 : 11.8, 5, 1); camera.position.set(0, 2.5, d + 1); camera.lookAt(this.look.set(0, 1.35, 0)); return; }
     const R = this.ctx.sim.rings[0], d = fitDistance(camera, R * 2 + (tall ? 0.5 : 3), R * 1.35, phase === 'intro' ? 1.45 : 1.05), a = Math.sin(this.turn + 0.6) * 0.3, up = 0.4;
     camera.position.set(Math.sin(a) * Math.cos(up) * d, Math.sin(up) * d, Math.cos(a) * Math.cos(up) * d); camera.lookAt(this.look.set(0, 0.7, 0));
   }

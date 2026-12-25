@@ -59,9 +59,9 @@
 .mg-hints { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .6em 1.6em; } .mg-keys { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .6em 1.7em; } .mg-keys p { display: flex; align-items: center; gap: .6em; font-weight: 750; line-height: 1.1; } .mg-watch { font-weight: 700; }
 .mg-keys > span:first-child { flex: 1 0 100%; text-align: center; font: 400 1em/1.25 var(--mg-num); }
 .mg-hints.many { display: grid; grid-template-columns: fit-content(7em) repeat(var(--k), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), auto); gap: .4em .5em; } .many .mg-keys { grid-row: 1 / span var(--rows); display: grid; grid-template-rows: subgrid; justify-items: center; gap: inherit; } .many .mg-keys > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 0 .2em; box-shadow: inset 0 -.18em 0 var(--c); } .many .mg-does { grid-row: 2 / span calc(var(--rows) - 1); justify-items: start; text-align: left; } .many .mg-keys p { font-size: 1em; }
-.mg-caps { display: inline-flex; align-items: center; gap: .4em; } .mg-caps > span { display: inline-flex; gap: .2em; } .mg-caps small { font-size: .9em; opacity: .7; }
-.mg-keys kbd { display: inline-grid; place-items: center; min-width: 1.9em; height: 1.85em; padding: 0 .5em; font: 750 .9em/1 var(--text); color: var(--mg-key-ink); background: var(--mg-key); border-radius: .5em; box-shadow: 0 0 0 1px var(--line), 0 3px 0 var(--sand); }
-.mg-caps .cross { display: grid; grid-template-columns: repeat(3, auto); gap: .3em .2em; } .cross kbd:first-child { grid-column: 2; } .cross kbd:nth-child(2) { grid-area: 2 / 1; } .cross kbd:nth-child(3) { grid-area: 2 / 2; } .cross kbd:nth-child(4) { grid-area: 2 / 3; } .mg-keys .cross kbd { min-width: 1.75em; height: 1.6em; padding: 0; font-size: .94em; }
+.mg-caps { display: inline-flex; align-items: center; gap: .4em; } .mg-caps > span { display: inline-flex; gap: .2em; } .mg-caps small { font-size: max(13px, .9em); opacity: .7; }
+.mg-keys kbd { display: inline-grid; place-items: center; min-width: 1.9em; height: 1.85em; padding: 0 .5em; font: 750 max(13px, .9em)/1 var(--text); color: var(--mg-key-ink); background: var(--mg-key); border-radius: .5em; box-shadow: 0 0 0 1px var(--line), 0 3px 0 var(--sand); }
+.mg-caps .cross { display: grid; grid-template-columns: repeat(3, auto); gap: .3em .2em; } .cross kbd:first-child { grid-column: 2; } .cross kbd:nth-child(2) { grid-area: 2 / 1; } .cross kbd:nth-child(3) { grid-area: 2 / 2; } .cross kbd:nth-child(4) { grid-area: 2 / 3; } .mg-keys .cross kbd { min-width: 1.75em; height: 1.6em; padding: 0; font-size: max(13px, .94em); }
 .mg-gesture { width: 2.6em; height: 2.6em; }
 .mg .btn.mg-start { position: relative; overflow: hidden; min-width: 7em; } .mg .btn.mg-start:disabled { font-size: 1.15em; }
 /* Alleen bots: de knop loopt vol en start dan vanzelf */
@@ -90,8 +90,6 @@
 .mg-pad { position: absolute; display: flex; align-items: flex-end; gap: 10px; padding: 10px max(14px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); } .mg-pad > span { position: absolute; left: 14px; top: -14px; padding: 1px 9px; font: 400 13px/1.4 var(--mg-num); color: var(--ink); background: var(--cream); border-radius: 10px; box-shadow: inset 0 -3px 0 var(--c); }
 .mg-pad.at-0, .mg-pad.at-2 { left: 0; } .mg-pad.at-1, .mg-pad.at-3 { right: 0; justify-content: flex-end; } .mg-pad:is(.at-1, .at-3) .a { order: -1; } .mg-pad:is(.at-1, .at-3) .b { order: -2; } .mg-pad:is(.at-1, .at-3) > span { left: auto; right: 14px; } .mg-pad.at-0, .mg-pad.at-1 { bottom: 0; } .mg-pad.at-2, .mg-pad.at-3 { bottom: var(--rise, max(calc(var(--pad-d) + 34px), 30vh)); }
 .mg-pad.at-solo { left: 0; right: 0; bottom: 0; } .mg-pad.at-solo > span { display: none; } .at-solo > :is(.a, .b):not(:is(.a, .b) ~ *) { margin-left: auto; }
-/* Gedeeld scherm: ieders knoppen liggen in zijn eigen vak. Alleen met twee naast elkaar staan ze allebei onderin */
-.split .mg-pad:is(.at-0, .at-1) { bottom: 50%; } .split .mg-pad:is(.at-2, .at-3) { bottom: 0; }
 /* Rondkijken: de tweede knop schuin boven de eerste, allebei onder je rechterduim */
 .look .at-solo { justify-content: flex-end; } .look .at-solo .a { order: 2; } .look .at-solo .b { order: 1; margin: 0 -6px calc(var(--key) * .75) auto; } .look .at-solo .a:has(+ .b) { margin-left: 0; }
 .mg .mg-key { display: grid; place-items: center; pointer-events: auto; touch-action: none; min-width: var(--key); height: var(--key); margin: 0; padding: 0 14px; border-radius: calc(var(--key) / 2); font: 400 clamp(15px, 3.4vmin, 22px)/1 var(--mg-num); color: var(--ink); background: color-mix(in srgb, var(--cream) 82%, transparent); box-shadow: inset 0 0 0 3px var(--c); } .mg-chevron { width: 1.7em; height: 1.7em; } .mg .mg-key.down { scale: .94; color: var(--cream); background: var(--ink); }
@@ -100,8 +98,6 @@
 /* Met vingers onderin hoort de spelerslijst smal te blijven */
 .mg:has(.mg-pads.touch:not(.solo)):not(.split) .mg-team { width: 11em; }
 
-@media (min-aspect-ratio: 1/1) { .mg-layer[data-eyes="2"] ~ .mg-pads .mg-pad { bottom: 0; } }
-@media (max-aspect-ratio: 9999/10000) { .mg-layer[data-eyes="2"] ~ .mg-pads .at-1 { bottom: 0; } }
 @media (max-height: 460px) and (min-aspect-ratio: 23/20) {
   .mg-card, .mg-results { width: min(35em, 52vw); gap: .65em; padding: .95em 1.3em 1em; } .mg-title { gap: .7em; } .mg-badge { width: 3.4em; height: 3.4em; } .mg h2 { font-size: 2.4em; } .mg-well { gap: .35em; padding: .45em .7em .5em; } .mg-versus img { width: 2.9em; height: 2.9em; } .mg-results li { padding-block: .2em; } .mg-results li.first { padding-block: .4em; } .mg-pause { width: min(32em, 100%); }
   .mg-seats { gap: .4em; } .mg-team { width: 11.5em; } .mg-chip { height: 2.1em; } .mg-say { top: 20%; }

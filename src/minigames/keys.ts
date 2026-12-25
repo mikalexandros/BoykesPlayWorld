@@ -32,7 +32,7 @@ export function hintLines(k: number, humans: number, { stick, a, b, move = stick
   // Alleen spelen kan met toetsen én controller. Met meer mensen is er per speler maar plek voor één van de twee.
   const add = (key: string, does: string, caps: string[][], name = '') => lines.push(!name ? { key, does, caps } : solo ? { key: `${key} of ${name} op de controller`, does, caps: [...caps, [name]] } : { key: `${name} op de controller`, does, caps: [[name]] });
   if (look) {
-    if (touch && solo) lines.push({ key: 'Sleep links op het scherm', does: move, icon: 'drag' }, { key: 'Sleep rechts op het scherm', does: 'Rondkijken', icon: 'drag' });
+    if (touch && solo) lines.push({ key: 'Sleep links op het scherm', does: `Links: ${move.toLowerCase()}`, icon: 'drag' }, { key: 'Sleep rechts op het scherm', does: 'Rechts: kijken', icon: 'drag' });
     else if (touch) lines.push({ key: 'Je eigen stick', does: `${move} en draaien`, icon: 'stick' });
     else if (solo) { add('W A S D', move, [CAPS[0]], pad && 'linkerstick'); add('Muis', 'Rondkijken', [['muis']], pad && 'rechterstick'); }
     else add(s.move, `${move} en draaien`, [CAPS[k]], pad && 'sticks');

@@ -62,7 +62,7 @@ export class Bay extends Group {
     SHARDS.forEach((n, k) => {
       // Eén duig met een kiertje aan elke kant; de rest van de cirkel is dezelfde vorm.
       const [out, inn] = [rings[k], rings[k + 1] + 0.05], a = Math.PI / n, s = new Shape(), p = new Path(), gap = (r: number) => 0.075 / r;
-      p.absarc(0, 0, out - 0.035, -a + gap(out), a - gap(out), false); p.absarc(0, 0, inn, a - gap(inn), -a + gap(inn), true); s.setFromPoints(p.getPoints(8));
+      p.absarc(0, 0, out - 0.035, -a + gap(out), a - gap(out), false); p.absarc(0, 0, inn, a - gap(inn), -a + gap(inn), true); s.setFromPoints(p.getPoints(3));
       const band = new InstancedMesh(flat(s, THICK), wood, n); band.receiveShadow = true; band.castShadow = true; band.frustumCulled = false; this.bands.push(band); this.add(band); this.rest(k); this.paint(k, 0);
     });
     // Het hart van de ring: rechte planken, rond afgezaagd.

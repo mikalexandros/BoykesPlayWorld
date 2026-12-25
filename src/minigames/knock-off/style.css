@@ -11,3 +11,6 @@
 .bo.out :is(.bo-aim, .bo-dmg), .bo.out .bo-edge { visibility: hidden; }
 /* Alleen aan een toetsenbord staan de twee knoppen onderin het midden; dan past het percentage links ernaast. */
 .mg:has(.mg-pads.solo:not(.touch)) .bo-dmg { left: 3cqw; translate: none; } .mg:has(.mg-pads.solo:not(.touch)) .bo-edge { bottom: 17cqh; }
+
+/* Smal vak op een aanraakscherm: tussen de stick en de knoppen past het percentage niet meer, dus erboven. */
+.mg:has(.mg-pads.touch:not(.solo)) .bo-dmg { bottom: 14px; } @container (max-width: 360px) { .mg:has(.mg-pads.touch:not(.solo)) .bo-dmg { bottom: calc(clamp(54px, 12vmin, 84px) * 2 + 34px); } .mg:has(.mg-pads.touch:not(.solo)) .bo-edge { bottom: calc(clamp(54px, 12vmin, 84px) * 2 + 84px); } }

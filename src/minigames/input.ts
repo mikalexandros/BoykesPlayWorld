@@ -41,9 +41,14 @@ export class Controls {
     this.knobs = this.humans.map(() => null); this.eyes = this.humans.map(() => ({ yaw: 0, pitch: 0, rate: 0 }));
     const on = (t: EventTarget, k: string, fn: (e: never) => void, o?: AddEventListenerOptions) => { t.addEventListener(k, fn as EventListener, o); this.offs.push(() => t.removeEventListener(k, fn as EventListener, o)); };
     on(window, 'keydown', (e: KeyboardEvent) => {
-      if (!this.active || e.metaKey || !this.uses(e.code)) return;
+      if (e.metaKey || !this.uses(e.code)) return;
+      // Wie al loopt tijdens het aftellen of achter het pauzevenster, loopt meteen door zodra het spel verder gaat. Een actieknop telt pas daarna.
+      if (this.moves(e.code)) this.down.add(e.code);
+      if (!this.active) return;
       e.preventDefault(); if (e.repeat) return; this.down.add(e.code); this.taps.add(e.code);
     });
+    // Van een toets die in een ander venster loskomt, hoor je hier niets meer.
+    on(window, 'blur', () => { this.down.clear(); });
     on(window, 'keyup', (e: KeyboardEvent) => { this.down.delete(e.code); });
     if (this.humans.length === 1) if (spec.look) this.gaze(on); else this.single(on);
     this.buildPads();
@@ -103,6 +108,7 @@ export class Controls {
   private look: ((e: PointerEvent, from: { x: number; y: number }) => void) | null = null;
 
   private uses(code: string) { return KEYS.slice(0, Math.max(2, this.humans.length)).some((k) => [...k.up, ...k.down, ...k.left, ...k.right, ...k.a, ...k.b].includes(code)); }
+  private moves(code: string) { const walk = this.spec.stick === 'free'; return KEYS.some((k) => [...k.left, ...k.right, ...(walk ? [...k.up, ...k.down] : [])].includes(code)); }
   /** Alles los: toetsen, knoppen, vingers en de muis. */
   release() { this.free(); this.lifts.forEach((f) => f()); this.down.clear(); this.taps.clear(); this.pads.forEach((p) => Object.assign(p, { stick: null, a: false, b: false, left: false, right: false })); this.knobs.forEach((k) => { k?.style.removeProperty('transform'); k?.parentElement!.classList.remove('on'); }); }
 
@@ -131,7 +137,7 @@ export class Controls {
   /** Knoppen op het scherm: bij meer mensen elk een eigen hoek (alleen bij aanraken), bij één mens alleen wat tikken niet kan. Te zien zodra er een vinger meedoet. */
   private buildPads() {
     const solo = this.humans.length === 1, { stick, a, b } = this.spec;
-    this.root.classList.toggle('solo', solo); this.root.classList.toggle('look', !!this.spec.look);
+    this.root.classList.toggle('solo', solo); this.root.classList.toggle('look', !!this.spec.look); this.root.dataset.n = String(this.humans.length);
     this.humans.forEach((c, k) => {
       const pad = this.pads[k], hold = (key: 'a' | 'b' | 'left' | 'right', label: string, cls: string, face: Node | null = null) => {
         // De knop hoort bij de vinger die hem indrukte, en loslaten telt altijd, ook als er intussen niet meer gespeeld wordt.

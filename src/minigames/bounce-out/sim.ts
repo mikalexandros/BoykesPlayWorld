@@ -30,7 +30,7 @@ export interface Ball {
   /** Ligt zo lang nog stil in het midden, met een pijl naar waar hij heen gaat. */
   wait: number;
 }
-interface State { paddles: Paddle[]; balls: Ball[]; lives: number[]; hits: number[]; /** Tijd waarop iemand uit was, of -1. */ out: number[]; served: number[]; next: number; stage: number }
+interface State { paddles: Paddle[]; balls: Ball[]; lives: number[]; hits: number[]; /** Tijd waarop iemand uit was, of -1. */ out: number[]; served: number[]; next: number; stage: number; /** Moment waarop de laatste mens uit was, of -1. */ alone: number }
 
 export const lunge = (p: Paddle) => (p.swing > 0 ? Math.sin((1 - p.swing / SWING) * Math.PI) * REACH : 0);
 const turn = (b: Ball, a: number) => { const c = Math.cos(a), s = Math.sin(a), { vx, vy } = b; b.vx = vx * c - vy * s; b.vy = vx * s + vy * c; };
@@ -56,7 +56,7 @@ export function roll(field: Court, solid: (e: Edge) => boolean, b: Ball, dt: num
 
 export class BounceSim extends Sim<State> {
   readonly field = court(this.config.teams.length); readonly full = LIVES[this.config.teams.length];
-  state: State = { paddles: this.zero(() => ({ at: 0, v: 0, swing: 0, cool: 0 })), balls: [], lives: this.zero(() => this.full), hits: this.zero(() => 0), out: this.zero(() => -1), served: this.zero(() => 0), next: 1, stage: 0 };
+  state: State = { paddles: this.zero(() => ({ at: 0, v: 0, swing: 0, cool: 0 })), balls: [], lives: this.zero(() => this.full), hits: this.zero(() => 0), out: this.zero(() => -1), served: this.zero(() => 0), next: 1, stage: 0, alone: -1 };
   minds: Mind[] = this.zero(() => ({ look: 0, key: '', err: 0, aim: 0, smash: false, goal: 0, from: 0 }));
 
   private zero<T>(make: () => T) { return this.config.teams.map(make); }
@@ -68,7 +68,7 @@ export class BounceSim extends Sim<State> {
   width() { return this.field.half * 0.3 * (1 - 0.36 * Math.min(1, Math.max(0, this.time - 30) / 26)); }
 
   /** Moment waarop de tijd om is. */
-  private end() { const { bots } = this.config, mine = this.state.out.filter((_, i) => bots[i] === null); return mine.length && mine.every((t) => t >= 0) ? Math.min(LIMIT, Math.max(...mine) + WRAP) : LIMIT; }
+  private end() { const { alone } = this.state; return alone < 0 ? LIMIT : Math.min(LIMIT, alone + WRAP); }
 
   protected tick() {
     const { state: s, field } = this, w = this.width(), wide = field.half - w + 0.25, times = EXTRA[this.seats];
@@ -86,6 +86,9 @@ export class BounceSim extends Sim<State> {
     const left = s.lives.filter((n) => n > 0).length, want = Math.min(s.stage, left + 1);
     while (s.balls.length < want) this.serve();
     for (const b of [...s.balls]) { this.move(b, w); if (this.done) return; }
+    // Kijken er alleen nog mensen toe, dan loopt de tijd snel af. Dat telt vanaf nu, ook als de laatste mens wegviel in plaats van verloor.
+    const people = this.config.bots.flatMap((b, i) => (b === null ? [i] : []));
+    if (s.alone < 0 && people.length && !people.some((i) => this.alive(i))) s.alone = this.time;
     if (this.time >= this.end()) this.done = true;
   }
 

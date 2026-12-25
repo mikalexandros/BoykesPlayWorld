@@ -1,4 +1,4 @@
-import { add, around, clamp, filter, hiss, line, RATE, reed, ring, silence, skin, spread, strike, TAU, wrap, type Recipe } from './synth';
+import { add, around, clamp, filter, hiss, RATE, reed, ring, silence, skin, spread, strike, TAU, wrap, type Recipe } from './synth';
 import { random } from './theory';
 
 /** Zand, gras: een handvol korreltjes onder een voet. `heel` en `toe` = de twee momenten waarop die neerkomt. */
@@ -61,20 +61,6 @@ export const NOISES = {
     yield; return [L, R].map((x) => filter(x, 'low', 4500));
   } },
 
-  // Eén pijp van de stoomfluit: hij moet eerst op druk komen, dus de toon klimt in een paar honderdsten naar zijn plek.
-  toot: { low: 60, high: 84, *make(f) {
-    const len = 1.5, o = silence(len), env = (t: number) => Math.min(1, (t / 0.05) ** 1.5) * clamp((len - t) / 0.35, 0, 1);
-    yield* reed(o, (t) => [f * (1 - 0.075 * Math.exp(-t / 0.045) + 0.0025 * Math.sin(TAU * 6.5 * t)), 0.2 + 0.1 * Math.exp(-t / 0.1), env(t)]);
-    const steam = hiss(len, 501, (t) => env(t) * (0.3 + 0.9 * Math.exp(-t / 0.07)));
-    yield; add(o, filter(steam.slice(), 'band', f * 1.5, 1.2), 0.3); yield; add(o, filter(steam, 'band', 3000, 0.6), 0.1);
-    return [filter(o, 'low', 4200, 0.6)];
-  } },
-  // Stoompuf: eerst de klap van de zuiger, dan de damp.
-  puff: { *make() {
-    const L = silence(0.5), R = silence(0.5);
-    for (const [k, o] of [L, R].entries()) { const s = hiss(0.5, 505 + k, (t) => Math.min(1, (t / 0.014) ** 1.4) * (0.75 * Math.exp(-t / 0.05) + 0.25 * Math.exp(-t / 0.14))); add(o, filter(s.slice(), 'band', 620, 0.6), 1); add(o, filter(s, 'band', 2300, 0.6), 0.3); skin(o, 72, 0.5, 0.2, 0.045); yield; }
-    return [L, R].map((x) => filter(x, 'low', 4600, 0.6));
-  } },
   // Kniptang: de bek raakt het karton, knipt erdoor, en de veer duwt hem weer open.
   punch: { *make() {
     const o = silence(0.3); ring(o, 1900, 0.3, 0.006); strike(o, 511, 2600, 0.5, 0.002);
@@ -125,11 +111,6 @@ export const NOISES = {
     const L = silence(0.7), R = silence(0.7), r = random(741);
     for (let i = 0; i < 26; i++) { const at = (i + r()) * 0.018, side = r(), g = Math.sin(Math.PI * clamp(at / 0.5, 0.12, 0.94)) * (0.5 + r()), leaf = filter(hiss(0.16, 742 + i, (t) => Math.min(1, t * 90) * Math.exp(-t / 0.028)), 'band', 1500 + r() * 2600, 0.9), from = Math.round(at * RATE); add(L, leaf, g * (1 - side), from); add(R, leaf, g * side, from); }
     yield; return [L, R].map((x) => filter(x, 'low', 5600, 0.6));
-  } },
-  // Lange stoomwolk die het beeld vult.
-  steam: { level: 0.8, *make() {
-    const make = (seed: number) => { const o = hiss(1, seed, (t) => line([[0, 0], [0.09, 1], [0.3, 0.7], [1, 0]], t)); return filter(filter(o, 'band', 1900, 0.4), 'low', 5000, 0.6); };
-    const L = make(781); yield; return [L, make(782)];
   } },
   // Hout en touw van een bord dat aan twee kettingen valt en uitzwaait.
   sign: { *make() {

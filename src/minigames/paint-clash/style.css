@@ -29,8 +29,8 @@
 @media (max-aspect-ratio: 1/1) { .mg:has(.mg-pads.touch) .pc-tray { left: 14px; translate: none; } .mg:has(.mg-pads.touch) .pc-out { padding-bottom: 190px; } }
 .mg-layer:not([data-eyes='1']) .pc-out { padding-bottom: 7vmin; }
 .mg .mg-layer:not([data-eyes='1']) .pc-tray { left: auto; right: 10px; bottom: 10px; translate: none; scale: .82; transform-origin: 100% 100%; }
-/* Gedeeld scherm met vingers: de knoppen liggen in de linkerhoek van het ene vak en de rechterhoek van het andere. Het bakje ligt ertegenover, tekst erboven. */
-.mg:has(.mg-pads.touch) .mg-layer:not([data-eyes='1']) .fp-pane:nth-child(even) .pc-tray { left: 10px; right: auto; transform-origin: 0 100%; }
+/* Gedeeld scherm met vingers: in elk vak links de stick en rechts de knoppen. Het bakje ligt ertussen, tekst erboven. */
+.mg:has(.mg-pads.touch) .mg-layer:not([data-eyes='1']) .pc-tray { left: 50%; right: auto; translate: -50%; transform-origin: 50% 100%; }
 .mg:has(.mg-pads.touch) .mg-layer:not([data-eyes='1']) .pc-out { place-content: start center; padding: 60px 1em 0; gap: 0; } .mg:has(.mg-pads.touch) .mg-layer:not([data-eyes='1']) .pc-out strong { font-size: clamp(16px, 4vmin, 40px); }
 .mg:has(.mg-pads.touch) .mg-layer:not([data-eyes='1']) .pc-note { top: calc(50% - 64px); }
 @media (max-width: 560px) { .mg:has(.mg-pads.touch) .mg-layer:is([data-eyes='3'], [data-eyes='4']) .fp-pane:nth-child(n) .pc-tray { left: 50%; right: auto; top: 58px; bottom: auto; translate: -50%; scale: .75; transform-origin: 50% 0; } } .mg-layer:not([data-eyes='1']) .pc-blot { width: calc(12vmin * var(--s)); }

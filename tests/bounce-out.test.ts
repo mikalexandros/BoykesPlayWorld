@@ -119,6 +119,8 @@ describe('bounce-out: potje', () => {
     const sim = make(4, 'ffa', [0, 1, 2, 3], 'hard', [null, 1, 1, 1]); sim.state.lives[0] = 1; const at = () => sim.state.out[0];
     while (at() < 0) sim.step([]); expect(at()).toBeLessThan(40); expect(sim.clock()).toBeCloseTo(WRAP, 1); runToEnd(sim); expect(sim.time).toBeLessThanOrEqual(at() + WRAP + 2 * STEP); expect(sim.live().filter((l) => !l.out).length).toBeGreaterThan(0);
     const two = make(4, 'ffa', [0, 1, 2, 3], 'hard', [null, null, 1, 1]); two.state.lives[0] = 0; two.state.out[0] = 1; two.step([]); expect(two.clock()).toBeGreaterThan(LIMIT - 1);
+    // Valt de laatste spelende mens weg terwijl een ander al lang uit is, dan begint het aftellen pas op dat moment.
+    while (two.time < 12) { two.state.lives[1] = two.state.lives[2] = two.state.lives[3] = 5; two.step([]); } two.adopt(1, 0.6); two.step([]); expect(two.done).toBe(false); expect(two.clock()).toBeCloseTo(WRAP, 1);
   });
   it('laat stilstaan nooit lonen', () => {
     expect(share(60, (s) => make(s, 'duel', [0, 1], 'easy', [null, botSkill('easy', s, 1)]))).toBeLessThan(0.4);

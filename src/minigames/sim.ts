@@ -91,6 +91,8 @@ export abstract class Sim<State extends object = object> {
   adopt(seat: number, skill: number) { this.config.bots[seat] = skill; }
   /** Alles wat zichtbaar beweegt; zie `Mover`. */
   movers(): Mover[] { return []; }
+  /** Moet een gast dit zo snel mogelijk weten? Bijvoorbeeld een stoot die nog moet landen: dan rekent hij de klap zelf op tijd mee. De host stuurt dan meteen de stand. */
+  urgent(_e: SimEvent): boolean { return false; }
 
   private initial: Record<string, string> | null = null; private altered = new Set<string>();
   private *fields() { for (const [k, v] of Object.entries(this)) if (!OWN.has(k) && k !== 'initial' && k !== 'altered' && typeof v !== 'function') yield [k, v] as const; }

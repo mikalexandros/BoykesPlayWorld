@@ -22,6 +22,8 @@ export interface Play {
 export interface Online { link: Link; key: string; /** Spelernummer per seat. */ players: number[] }
 
 const SEND_STATE = 0.1, SEND_INPUT = 1 / 30;
+/** Zo kort na de vorige stand mag er al een nieuwe weg, als er iets gebeurde wat een gast snel moet weten (zie `Sim.urgent`). */
+const SEND_SOON = 0.03;
 /** Zoveel tijdstappen speling hoort de invoer van een gast te hebben als die bij de host aankomt. Een gast raadt nooit verder dan `AHEAD` vooruit: blijft het langer stil, dan staat zijn beeld stil. */
 const MARGIN = 2, AHEAD = 150;
 /** Een druk die nog later aankomt telt niet meer: op een heel ander moment pompen of loslaten is erger dan niets doen. */
@@ -70,7 +72,7 @@ export class Feed {
 /** De echte simulatie, met of zonder gasten. */
 export class HostPlay implements Play {
   readonly quiet = 0; readonly late = false;
-  private acc = 0; private wait = SEND_STATE; private told = false;
+  private acc = 0; private wait = SEND_STATE; private told = false; private rush = false;
   private feeds = new Map<number, { feed: Feed; margin: number | null; heard: number }>(); private log: [number, SimEvent][] = [];
   constructor(private sim: Sim, private net?: Online) {
     if (!net) return;
@@ -87,12 +89,12 @@ export class HostPlay implements Play {
       while (this.acc >= STEP && !sim.done) {
         for (const [seat, f] of this.feeds) { const i = f.feed.at(sim.ticks + 1); inputs[seat] = sim.ticks - f.heard > SILENT ? NO_INPUT : i; }
         sim.step(inputs); this.acc -= STEP;
-        for (const e of sim.events) { out.push(e); if (net) this.log.push([sim.ticks, e]); }
+        for (const e of sim.events) { out.push(e); if (net) { this.log.push([sim.ticks, e]); this.rush ||= sim.urgent(e); } }
         sim.events.length = 0;
       }
     }
     this.wait += dt;
-    if (net && !this.told && (this.wait >= SEND_STATE || sim.done)) { this.wait = 0; this.told = sim.done; this.tell(net); }
+    if (net && !this.told && (this.wait >= (this.rush ? SEND_SOON : SEND_STATE) || sim.done)) { this.wait = 0; this.rush = false; this.told = sim.done; this.tell(net); }
     return out;
   }
   draw(paint: () => void) { paint(); }
