@@ -3,6 +3,7 @@ import type { Pane } from '../core/Engine';
 import type { CharacterDef } from '../characters/roster';
 import type { Quality } from '../core/settings';
 import type { GameId, MinigameSetup, MiniResult, Mode } from '../game/minigame-rules';
+import type { Portraits } from '../ui/screens';
 import type { Sim, SimConfig, SimEvent } from './sim';
 import type { Synth } from './synth';
 
@@ -53,6 +54,8 @@ export interface ViewContext<S extends Sim = Sim> {
   camera: PerspectiveCamera;
   renderer: WebGLRenderer;
   synth: Synth;
+  /** Gezicht van elk personage als plaatje, op id. */
+  portraits: Portraits;
   quality: Quality;
   /** De speler wil weinig beweging: geen camerageschud of snelle vluchten. */
   still: boolean;

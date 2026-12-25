@@ -27,7 +27,7 @@ export function readKeys(k: number, humans: number, { stick, look }: ControlSpec
 export const padNames = (id: string): [string, string] => (/sony|dualshock|dualsense|playstation|054c/i.test(id) ? ['✕', '○'] : /nintendo|joy-con|057e/i.test(id) ? ['B', 'A'] : ['A', 'B']);
 
 /** Bedieningsuitleg van de `k`-de mens. `pad` zijn de knopnamen van zijn controller. Alles wat hier staat, moet ook echt werken. */
-export function hintLines(k: number, humans: number, { stick, a, b, move = 'Lopen', look }: ControlSpec, o: { touch?: boolean; pad?: [string, string] } = {}): Hint[] {
+export function hintLines(k: number, humans: number, { stick, a, b, move = stick === 'sides' ? 'Kiezen' : 'Lopen', look }: ControlSpec, o: { touch?: boolean; pad?: [string, string] } = {}): Hint[] {
   const { touch, pad } = o, s = KEYS[k], solo = humans === 1, lines: Hint[] = [], sides = (n: number) => [CAPS[n][1], CAPS[n][3]];
   // Alleen spelen kan met toetsen én controller. Met meer mensen is er per speler maar plek voor één van de twee.
   const add = (key: string, does: string, caps: string[][], name = '') => lines.push(!name ? { key, does, caps } : solo ? { key: `${key} of ${name} op de controller`, does, caps: [...caps, [name]] } : { key: `${name} op de controller`, does, caps: [[name]] });
@@ -41,7 +41,7 @@ export function hintLines(k: number, humans: number, { stick, a, b, move = 'Lope
     return lines;
   }
   if (stick === 'free') { const does = move; if (touch) lines.push({ key: solo ? 'Sleep over het scherm' : 'Je eigen stick', does, icon: solo ? 'drag' : 'stick' }); else add(solo ? 'W A S D of pijltjes' : s.move, does, solo ? CAPS.slice(0, 2) : [CAPS[k]], pad && 'stick'); }
-  if (stick === 'sides') { if (touch) lines.push({ key: 'Links en rechts', does: 'Kiezen', caps: [['←', '→']] }); else add(solo ? '← en →' : s.sides, 'Kiezen', [sides(solo ? 1 : k)], pad && 'stick'); }
+  if (stick === 'sides') { if (touch) lines.push({ key: 'Links en rechts', does: move, caps: [['←', '→']] }); else add(solo ? '← en →' : s.sides, move, [sides(solo ? 1 : k)], pad && 'stick'); }
   if (a) { if (touch) lines.push({ key: solo && !b && stick === 'none' ? 'Tik op het scherm' : `Knop ${a}`, does: a, icon: 'tap' }); else add(solo && stick !== 'free' ? 'spatie of klik' : s.aName, a, solo && stick !== 'free' ? [['spatie'], ['klik']] : [[s.aName]], pad?.[0]); }
   if (b) { if (touch) lines.push({ key: `Knop ${b}`, does: b, icon: 'tap' }); else add(solo ? '↓ of S' : s.bName, b, solo ? [['↓'], ['S']] : [[s.bName]], pad?.[1]); }
   return lines;
