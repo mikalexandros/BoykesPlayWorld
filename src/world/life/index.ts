@@ -13,7 +13,7 @@ import { closet } from './wear';
 
 /** De volgorde is ook het nummer van hun stem in `audio.play('chirp', nummer)`. */
 const SPECIES = ['kokko', 'krab', 'pinguin', 'zeehond', 'zaadje', 'slak', 'schaap', 'mol', 'vonk', 'toekan'] as const;
-/** De bewoners van de archipel. Iedereen maakt zich klaar voor het eilandfeest van vanavond. */
+/** De bewoners van het eiland. Iedereen maakt zich klaar voor het eilandfeest van vanavond. */
 export type Species = typeof SPECIES[number];
 /** Waar iemand mee bezig is; `idle` = rondkijken, ademen, af en toe verstappen. */
 export type Act = 'idle' | 'wave' | 'cheer' | 'dance' | 'sit' | 'sleep' | 'walk' | 'work' | 'music' | 'swim' | 'clap';

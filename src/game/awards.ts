@@ -9,7 +9,7 @@ const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : m
 const PRIZES: { id: AwardId; name: string; min: number; gap: number; text: (n: number) => string }[] = [
   { id: 'kampioen', name: 'Spelkampioen', min: 2, gap: 2, text: (n) => `${many(n, 'minigame', 'minigames')} gewonnen` },
   { id: 'schavuit', name: 'Grootste schavuit', min: 2, gap: 2, text: (n) => `${many(n, 'streek', 'streken')} uitgehaald` },
-  { id: 'rijk', name: 'Rijkste reiziger', min: 12, gap: 12, text: (n) => `nog ${n} gems op zak` },
+  { id: 'rijk', name: 'Rijkste speler', min: 12, gap: 12, text: (n) => `nog ${n} gems op zak` },
   { id: 'klant', name: 'Beste klant', min: 15, gap: 15, text: (n) => `${n} gems uitgegeven` },
   { id: 'pech', name: 'Pechvogel', min: 4, gap: 5, text: (n) => `${n} vakjes terug gemoeten` },
   { id: 'geluk', name: 'Geluksvogel', min: 6, gap: 8, text: (n) => `${n} vakjes cadeau gekregen` },

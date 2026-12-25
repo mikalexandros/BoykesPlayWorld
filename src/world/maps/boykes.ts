@@ -1,9 +1,9 @@
-import preview from '../../assets/maps/kokos.webp';
+import preview from '../../assets/maps/boykes.webp';
 import type { MapDef } from '../islandMap';
 
-/** Het eiland van het spel: station Boykes, strand, jungle, kloof, grot, losse eilandjes en de vulkaan. */
-export const KOKOS: MapDef = {
-  id: 'kokos', name: 'Kokoseiland', tagline: 'Van het zonnige strand naar de top van de Kokosberg', preview,
+/** Het eiland van het spel: haven, strand, jungle, kloof, grot, losse eilandjes en de vulkaan. */
+export const BOYKES: MapDef = {
+  id: 'boykes', name: 'Boykes Island', tagline: 'Van het zonnige strand naar de top van de vulkaan', preview,
   main: [
     [-52, 1.3, 40], [-40, 1.3, 42], [-28, 1.4, 35], [-16, 1.6, 40], [-4, 2, 36],
     [8, 3, 31], [20, 4, 38], [32, 5, 35], [42, 5.6, 26],
@@ -19,7 +19,7 @@ export const KOKOS: MapDef = {
     { region: 'kloof', until: 32, radius: 8, name: 'Donderkloof' },
     { region: 'grot', until: 41, radius: 10, name: 'Kristalgrot' },
     { region: 'eilanden', until: 55, radius: 6.5, name: 'Stroomeilanden' },
-    { region: 'top', until: 72, radius: 11, name: 'Kokosberg' },
+    { region: 'top', until: 72, radius: 11, name: 'Vulkaantop' },
   ],
   mainNames: {
     lagune: { name: 'Strandpad', hint: 'Recht over het zand' },

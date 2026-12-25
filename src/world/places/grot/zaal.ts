@@ -7,16 +7,16 @@ import { MAT, shared } from '../../materials';
 import { V } from '../../sculpt';
 import { Joiner } from '../../joiner';
 import { butte } from '../kloof/land';
-import { Crystals, CRYSTAL, CYAN, MAGENTA, VIOLET, type Look } from './kristal';
+import { Crystals, CRYSTAL, CYAN, CORAL, AQUA, type Look } from './kristal';
 import { AMBER, bracket, Glow, LILAC, PINK, TEAL, type Beam } from './licht';
 import { NIGHTLIGHT } from './wekker';
 
 /** Grote trossen tegen de achterwand, één per nis: [x, z, hoogte, kleur, bijkleur, licht, richting]. */
 const HEROES: [number, number, number, Look, Look, Beam, [number, number, number]][] = [
-  [28.5, -9.0, 4.7, CYAN, VIOLET, TEAL, [0.2, 1, 0.32]], [20.1, -10.7, 4.2, MAGENTA, VIOLET, PINK, [0.16, 1, 0.3]], [0.1, -10.7, 4.2, CYAN, CYAN, TEAL, [0.2, 1, 0.3]], [-4.6, -11.1, 3, MAGENTA, VIOLET, PINK, [-0.2, 1, 0.3]],
+  [28.5, -9.0, 4.7, CYAN, AQUA, TEAL, [0.2, 1, 0.32]], [20.1, -10.7, 4.2, CORAL, AQUA, PINK, [0.16, 1, 0.3]], [0.1, -10.7, 4.2, CYAN, CYAN, TEAL, [0.2, 1, 0.3]], [-4.6, -11.1, 3, CORAL, AQUA, PINK, [-0.2, 1, 0.3]],
 ];
 /** Laag groeisel aan de kant van de camera: nooit hoger dan het pad breed is. */
-const LOW: [number, number, number, Look, Beam][] = [[27.2, -2.6, 1.25, MAGENTA, PINK], [19.3, -3.2, 1.35, CYAN, TEAL], [8.2, -2.4, 1.1, VIOLET, LILAC], [-1.6, -2.7, 1.2, CYAN, TEAL]];
+const LOW: [number, number, number, Look, Beam][] = [[27.2, -2.6, 1.25, CORAL, PINK], [19.3, -3.2, 1.35, CYAN, TEAL], [8.2, -2.4, 1.1, AQUA, LILAC], [-1.6, -2.7, 1.2, CYAN, TEAL]];
 /** Zuilen verdelen de wand in nissen; in elke nis gebeurt één ding. */
 const PILLARS: [x: number, z: number, w: number, seed: number, lamp: number][] = [[29.6, -9.7, 1.0, 1, 10.1], [18.9, -11.5, 1.5, 5, 8.3], [6.1, -11.7, 0.9, 9, 8.3]];
 
@@ -24,6 +24,8 @@ const PILLARS: [x: number, z: number, w: number, seed: number, lamp: number][] =
 export function buildHall(kit: Kit) {
   const gems = new Crystals(), stones: BufferGeometry[] = [], j = new Joiner(), lit = new Joiner(), H = (x: number, z: number) => kit.terrain.height(x, z);
   const place = kit.place(13, -7, 22, { y: 6 }), lamps: Vector3[] = [], pillars = PILLARS.map(([x, z, w, seed]) => butte(kit, x, z, { top: 13.2, foot: H(x, z + w) - 0.8, w, d: w * 0.9, seed, waist: 0.34 }));
+  // De zuilen staan binnen, dus ook zij zijn van blauwe grotrots
+  for (const { geometry: { attributes: { aWay } } } of pillars) for (let i = 0; i < aWay.count; i++) aWay.setZ(i, 1);
   const glow = new Glow([...kit.terrain.mesh.children.map((m) => (m as Mesh).geometry), ...pillars.map((m) => m.geometry)], [kit.map.positions.slice(29, 44), [32, 83, 84].map((i) => kit.map.positions[i])], [-9, 34, -15, 1]);
   for (const [i, [x, z, h, look, side, beam, axis]] of HEROES.entries()) {
     const at = V(x, H(x, z) - 0.35, z); gems.cluster(at, h, look, i + 2, { axis: V(...axis), side }); glow.add(V(x, at.y + 1.7, z + 1.1), beam, 3.4);

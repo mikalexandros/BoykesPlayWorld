@@ -3,7 +3,7 @@ import { Match } from '../src/game/match';
 import { awardLine, spunLine, standings, steps, wheelLine } from '../src/scenes/story';
 import { worldMap } from '../src/world/maps';
 
-const { board } = worldMap('kokos'), plain = (s: string) => s.replaceAll('\u00a0', ' ');
+const { board } = worldMap('boykes'), plain = (s: string) => s.replaceAll('\u00a0', ' ');
 
 describe('wat het bord vertelt', () => {
   it('telt stappen in goed Nederlands en breekt niet af na het getal', () => {

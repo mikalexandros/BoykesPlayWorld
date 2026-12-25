@@ -43,7 +43,7 @@ export function toko(b: Bench): Works {
   for (const s of [-1, 1]) j.tube((t) => V(s * (2.2 + 0.05 * Math.sin(t * 8)), STEP + t * 2.55, 0.82), () => 0.085, () => new Color(shade(WOOD, 0.94)), 8, 7);
   j.tube((t) => V(-3.1 + t * 6.2, EAVE.y + 0.06 + 0.07 * Math.sin(t * 9), 0.02), (t) => 0.13 + 0.03 * Math.sin(t * 23), () => new Color(shade(BARK, 1.14)), 16, 8);
   lampions(j, lit, V(-3, 3.72, 0.1), V(-2.85, 2.9, 1), { n: 1, sag: 0, colors: [YELLOW] }); lampions(j, lit, V(3, 3.72, 0.1), V(2.8, 2.9, 1), { n: 1, sag: 0, colors: [YELLOW] });
-  b.sign('Toekan Toko', { x: 0.55, y: 4.16, z: 0.62, rx: -0.2, rz: 0.015 }, 2.8, 0.72, YELLOW, '#543d21'); for (const x of [-0.45, 1.55]) j.tube((t) => V(x, 3.98, 0.05 + t * 0.55), () => 0.08, () => new Color(shade(BARK, 1.14)), 2, 7);
+  b.sign('Toekan Toko', { x: 0.55, y: 4.16, z: 0.62, rx: -0.2, rz: 0.015 }, 2.8, 0.72, RED); for (const x of [-0.45, 1.55]) j.tube((t) => V(x, 3.98, 0.05 + t * 0.55), () => 0.08, () => new Color(shade(BARK, 1.14)), 2, 7);
   const door = { x: -1.5, y: 4.3, z: 0.02, rx: -0.06 }; j.at(door, () => { j.slab(disc(0.42, 20), 0.18, shade(WOOD, 1.1), {}, 0.05); j.slab(disc(0.31, 18), 0.2, 0x3c2e1e, {}, 0.01); });
 
   // Dak: twee kransen grote bladeren, scheef en ongelijk, en bovenop het nest.

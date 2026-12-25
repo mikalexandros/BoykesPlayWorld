@@ -2,7 +2,7 @@ import { Color, Mesh, type Vector3 } from 'three';
 import { reducedMotion } from '../../core/settings';
 import type { Kit } from '../kit';
 import { clay, MAT } from '../materials';
-import { BLUE, bunting, deck, IRON, RED, rope, WHITE, WOOD, YELLOW } from '../props';
+import { board, bunting, deck, IRON, RED, rope, WHITE, WOOD, YELLOW } from '../props';
 import { V } from '../sculpt';
 import { Joiner, rounded, spot, type Fit } from '../joiner';
 import { globe } from './lantern';
@@ -38,11 +38,18 @@ function tulips(j: Joiner, f: Fit, colors: readonly number[]) {
   });
 }
 
-/** Incheckpaal zoals op elk station: wie hier begint, reist eerlijk. */
-function checkIn(j: Joiner, lit: Joiner, f: Fit) {
-  const head: Fit = { y: 1.16, z: 0.04, rx: -0.5 };
-  j.at(f, () => { j.block(0.5, 0.12, 0.42, IRON, { y: 0.06 }, 0.04); j.block(0.36, 1.05, 0.26, YELLOW, { y: 0.6 }, 0.06); j.at(head, () => j.block(0.56, 0.5, 0.18, BLUE, {}, 0.07)); });
-  lit.at(f, () => lit.at(head, () => { lit.slab(rounded(0.4, 0.32, 0.06), 0.04, 0x6ebb79, { z: 0.09 }, 0.015); for (const [x, y, l, a] of [[-0.07, -0.03, 0.12, -0.8], [0.05, 0.01, 0.22, 0.85]]) lit.block(l, 0.055, 0.03, WHITE, { x, y, z: 0.125, rz: a }, 0.01); }));
+/** Vlaggenmast met een geblokte startvlag die in de wind bolt. */
+function flag(j: Joiner, f: Fit) {
+  const nu = 6, nv = 4, w = 1.25, h = 0.84, dark = new Color(0x22334e), light = new Color(WHITE);
+  j.at(f, () => {
+    j.block(0.44, 0.24, 0.44, IRON, { y: 0.1 }, 0.06); j.turned([[0.07, 0], [0.055, 2.5]], WOOD, {}, 9); j.blob(V(0, 2.58, 0), 0.12, () => new Color(RED), { n: 6, m: 10 });
+    const at = (u: number, v: number) => V(0.05 + u * w, 2.42 - v * h - u * 0.1, 0.13 * Math.sin(u * 5.2) * (0.3 + u)), n = (u: number, v: number) => at(u, v + 0.02).sub(at(u, v)).cross(at(u + 0.02, v).sub(at(u, v))).normalize();
+    // Elk blok heeft zijn eigen hoekpunten: zo blijven de randen tussen donker en licht scherp
+    for (const side of [1, -1]) for (let i = 0; i < nu; i++) for (let k = 0; k < nv; k++) {
+      const c = (i + k) % 2 ? light : dark, [a, b, d, e] = [[i, k], [i + 1, k], [i + 1, k + 1], [i, k + 1]].map(([x, y]) => { const q = n(x / nu, y / nv).multiplyScalar(side); return j.vertex(at(x / nu, y / nv).addScaledVector(q, 0.025), q, c); });
+      if (side > 0) { j.triangle(a, d, b); j.triangle(b, d, e); } else { j.triangle(a, b, d); j.triangle(b, e, d); }
+    }
+  });
 }
 
 /** Kermislampjes die achter elkaar aan lopen, ook overdag. `sway` is hier de plek van het lampje in de rij: niets hieraan waait. */
@@ -52,7 +59,7 @@ const RUNNING = clay({
 });
 
 /**
- * De feestpoort bij START: twee kermispalen met een lamp erop, het grote bord vol lampjes, en de reiswijzer eronder.
+ * De feestpoort bij START: twee kermispalen met een lamp erop, het grote bord vol lampjes, en de richting eronder.
  * Alles staat rond `f`, met de voorkant naar +z. Geeft terug waar er iemand op de balk achter het bord kan staan.
  */
 export function startGate(kit: Kit, j: Joiner, lit: Joiner, letters: Letters, f: Fit): Vector3 {
@@ -74,16 +81,16 @@ export function startGate(kit: Kit, j: Joiner, lit: Joiner, letters: Letters, f:
     const from = V(-HALF, 3.55, 0.1), to = V(HALF, 3.55, 0.1);
     bunting(j, from, to, { sag: 1.2, n: 11, size: 0.9 });
     for (const s of [-1, 1]) { const peg = V(s * (HALF + 1.75), 0.28, -1.1); bunting(j, V(s * HALF, 3.6, -0.1), peg, { sag: 0.35, n: 5, size: 0.9, first: s }); j.block(0.16, 0.6, 0.16, WOOD, { x: peg.x, y: 0.12, z: peg.z, rz: -s * 0.35 }, 0.04); }
-    // Reisdoel op een kaartje aan twee touwtjes, net niet recht
+    // Waar het heen gaat, op een plankje aan twee touwtjes, net niet recht
     for (const s of [-1, 1]) rope(j, V(s * 1.05, y + 0.08, z), V(s * 1.0, y - 0.3 - s * 0.05, z), 0, 0.03);
-    j.block(2.7, 0.56, 0.12, WHITE, { y: y - 0.56, z, rz: -0.05 }, 0.05);
-    checkIn(j, lit, { x: 1.95, y: 0.1, z: 1.25, ry: -0.2 });
-    // Kistje op de balk, zodat de kapitein eroverheen kan kijken
+    board(j, { y: y - 0.56, z, rz: -0.05 }, 2.8, 0.62, RED, 0.12);
+    flag(j, { x: 1.95, y: 0.1, z: 1.25, ry: -0.2 });
+    // Kistje op de balk, zodat de omroeper eroverheen kan kijken
     j.block(1, 0.44, 0.5, WOOD, { y: 4.34, z: -0.1 }, 0.05);
   }));
   led.at(f, () => led.at(tilt, () => spaced(arch(w - 0.22, h - 0.18, rise, 0.18), 36).forEach(([x, q], i) => led.lathe(V(x, q + 0.1, 0.12), V(0, 0, 1), [[0.09, 0], [0.08, 0.05], [0, 0.09]], () => warm, 7, () => 1, i / 4))));
   const bulbs = new Mesh(led.build(), RUNNING); kit.scene.add(bulbs); kit.animate(() => { bulbs.material = reducedMotion() ? MAT.lamp : RUNNING; });
   const face = arch(w - 0.44, h - 0.36, rise, 0.14);
-  letters.put('START', face, f, tilt, { y: 0.2, z: 0.13 }); letters.put('enkele reis Kokosberg', rounded(2.54, 0.42, 0.05), f, { y: y - 0.56, z: z + 0.065, rz: -0.05 });
+  letters.put('START', face, f, tilt, { y: 0.2, z: 0.13 }); letters.put('naar de vulkaan!', rounded(2.5, 0.4, 0.08), f, { y: y - 0.56, z: z + 0.085, rz: -0.05 });
   return V(0, 4.56, -0.1).applyMatrix4(spot(f));
 }

@@ -36,7 +36,7 @@ interface Kind extends Species { tall: number; wide: number; foot: number; scale
 /** Hoogte waarop een soort wil staan; zonder grondsoort is dat gewoon gras. */
 const SOIL = { zee: [-1.1, 0.15], kust: [0.35, 1.3], zand: [0.6, 99], gras: [1.2, 99] } as const;
 
-const NIGHT: Family = [0x3b75a4, 0x4f9fe0, 0xb5dfee], DRY: Family = [0x486e49, 0x5c9e5b, 0xdac295], TEAL: Family = [0x255769, 0x397185, 0x9fd0a8], FOREST: Family = [0x1f5062, 0x4b8b56, 0x82c883];
+const CAP: Family = [0xb83a2b, 0xe65545, 0xf59a8c], DRY: Family = [0x486e49, 0x5c9e5b, 0xdac295], TEAL: Family = [0x255769, 0x397185, 0x9fd0a8], FOREST: Family = [0x1f5062, 0x4b8b56, 0x82c883];
 const petals = (deep: number, full: number, light: number): Family => [deep, full, light];
 const RED = petals(0xc14133, 0xe65545, 0xf3b0a6), WHITE = petals(0xedf2f6, 0xffffff, 0xffffff), ORANGE = petals(0xca4a3c, 0xe65545, 0xf7efe0), MAGENTA = petals(0xc3d3e0, 0xf6f9fb, 0xffffff), BLUE = petals(0x3d86c2, 0x75b5e9, 0xe0ecf7), GOLD = petals(0xf7efe0, 0xf7efe0, 0xf2eadb);
 
@@ -61,12 +61,12 @@ function kinds() {
     pineSmall: tree((q) => T.pine(3.6, 5, PINE, q), 3.6, 1.2, 0.8, 1.2),
     pineTeal: tree((q) => T.pine(4.8, 7, TEAL, q), 4.8, 1.5, 0.8, 1.15),
     parasol: tree((q) => T.parasol(5, q), 5.2, 2.6, 0.85, 1.12),
-    toadTall: tree((q) => T.toadstool(3.5, 0.35, NIGHT, 0xacd2f2, q), 4.6, 1.8, 0.85, 1.15),
-    toadSmall: tree((q) => T.toadstool(1.9, -0.25, NIGHT, 0xacd2f2, q), 2.6, 1.1, 0.8, 1.2),
+    toadTall: tree((q) => T.toadstool(3.5, 0.35, CAP, 0xffffff, q), 4.6, 1.8, 0.85, 1.15),
+    toadSmall: tree((q) => T.toadstool(1.9, -0.25, CAP, 0xffffff, q), 2.6, 1.1, 0.8, 1.2),
     mangrove: tree((q) => T.mangrove(6, q), 4.6, 2.2, 0.85, 1.1, { land: 'zee' }),
     blossomA: tree((q) => T.blossom(T.BLOSSOM, 7, 0, q), 5, 2.2, 0.85, 1.15),
     blossomB: tree((q) => T.blossom(T.BLOSSOM, 9, 1, q), 4.7, 2.5, 0.85, 1.12),
-    blossomC: tree((q) => T.blossom(T.SNOW, 8, 0, q), 5, 2.2, 0.75, 1.05),
+    blossomC: tree((q) => T.blossom(T.CORAL, 8, 0, q), 5, 2.2, 0.75, 1.05),
 
     bush: shrub((q) => P.bush(FOREST, 4, { q }), 1.1, 1.3, 0.7, 1.05),
     hedge: shrub((q) => P.bush(MEADOW, 5, { heap: 'haag', q }), 0.8, 1.5, 0.75, 1.05),
@@ -85,8 +85,8 @@ function kinds() {
     rocksLow: low(S.boulders(5), 0.95, 1.2, 0.45, 0.8, { ...clump, mat: FLORA_SOLID, land: 'kust' }),
     layered: shrub((q) => S.boulders(1, S.PLAIN, q, true), 0.95, 1.2, 0.8, 1.7),
     cairn: shrub((q) => S.cairn(5, S.PLAIN, q), 1.5, 0.6, 0.8, 1.2, { land: 'zand' }),
-    cyan: shrub(() => S.crystal(0x2a7cc0, 0xa4d7ea, 1), 1.7, 0.8, 0.6, 1.15, gem),
-    pink: shrub(() => S.crystal(0x4d6f8b, 0xf6e8e6, 2), 1.7, 0.8, 0.5, 1, gem),
+    cyan: shrub(() => S.crystal(0x2380d0, 0x9adcf6, 1), 1.7, 0.8, 0.6, 1.15, gem),
+    pink: shrub(() => S.crystal(0xd04a3a, 0xffc4b8, 2), 1.7, 0.8, 0.5, 1, gem),
     shroom: low(P.mushroom(0x3d82ba, 0x91c4ed), 0.85, 0.6, 0.8, 1.4, { mat: FLORA_GLOW }),
 
     grass: low(P.grassTuft(2), 0.65, 0.4, 0.8, 1.35, { land: 'zand' }),

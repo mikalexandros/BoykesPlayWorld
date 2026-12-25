@@ -14,7 +14,7 @@ import { boardOf } from '../src/world/maps';
 
 /** Nagebootste lijn: berichten zijn tekst en komen pas aan bij `deliver`. */
 const { line } = vi.hoisted(() => ({ line: { host: (_: unknown) => {}, post: [] as (() => void)[], near: null as unknown, largest: 0 } }));
-vi.mock('../src/core/settings', () => ({ settings: { characters: ['ember', 'dollie', 'prul', 'floep'], nickname: '', map: 'kokos', difficulty: 'easy', tileEffects: true, minigames: true } }));
+vi.mock('../src/core/settings', () => ({ settings: { characters: ['ember', 'dollie', 'prul', 'floep'], nickname: '', map: 'boykes', difficulty: 'easy', tileEffects: true, minigames: true } }));
 vi.mock('../src/net/wire', () => {
   interface End { open: boolean; onMessage(m: unknown): void; onClose(): void }
   const end = () => ({ peer: null as unknown as End, onMessage: (_: unknown) => {}, onClose: () => {}, busy: false, open: true,

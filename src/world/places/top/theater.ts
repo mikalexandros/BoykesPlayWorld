@@ -60,7 +60,7 @@ function carpet(j: Joiner, y: number, a: number, b: number, drop: number) {
   }
 }
 
-/** Voetstuk met een kussen, waar de kokosnoot op ligt. Geeft de hoogte van het kussen terug. */
+/** Voetstuk met een kussen, waar de beker op staat. Geeft de hoogte van het kussen terug. */
 export const PLINTH = { y: TOP + 1.42, z: -1 };
 export function plinth({ j, gold }: Bench) {
   j.at({ y: TOP, z: PLINTH.z }, () => {
@@ -70,13 +70,21 @@ export function plinth({ j, gold }: Bench) {
   for (const [r, y] of [[1.08, 0.12], [0.66, 0.64], [0.97, 1.14]]) gold.turned([[r - 0.06, y - 0.07], [r + 0.03, y - 0.05], [r + 0.05, y], [r + 0.03, y + 0.05], [r - 0.06, y + 0.07]], SHINE, { y: TOP, z: PLINTH.z }, 28);
 }
 
+/** Het teken van het feest: de gouden beker op een blauwe schijf met een witte rand, voorkant naar +z. */
+export function badge(j: Joiner, r: number) {
+  const bowl = [[-0.4, 0.42], [-0.36, 0], [-0.22, -0.2], [0.22, -0.2], [0.36, 0], [0.4, 0.42]] as const, gold = 0xe9b53f, star = Array.from({ length: 10 }, (_, i) => { const a = i / 10 * Math.PI * 2, k = (i % 2 ? 0.09 : 0.2) * r; return [-Math.sin(a) * k, Math.cos(a) * k] as const; }), at = (x: number, y: number, z: number) => V(x * r, y * r, z * r);
+  j.slab(disc(r, 26), 0.2, WHITE, {}, 0.05); j.slab(disc(r * 0.84, 24), 0.26, BLUE, {}, 0.04); j.slab(bowl.map(([x, y]) => [x * r, y * r] as const), 0.42 * r, gold, { z: 0.16 }, 0.05);
+  for (const s of [-1, 1]) j.tube((t) => { const a = 1.5 - t * 3.2; return at(s * (0.38 + Math.cos(a) * 0.2), 0.16 + Math.sin(a) * 0.17, 0.27); }, () => 0.055 * r, () => new Color(gold), 12, 7);
+  j.block(0.14 * r, 0.3 * r, 0.2 * r, gold, { y: -0.32 * r, z: 0.2 }, 0.02); j.block(0.5 * r, 0.14 * r, 0.26 * r, gold, { y: -0.48 * r, z: 0.2 }, 0.03);
+  j.slab(star, 0.12 * r, RED, { y: 0.13 * r, z: 0.16 + 0.22 * r }, 0.012);
+}
 /** Toren van drie feesttonnen, met bovenop een gouden schaal voor het vuur. */
 function tower({ j, gold }: Bench, side: number) {
   j.at({ x: side * TOWER.x, z: TOWER.z }, () => {
     j.turned([[1.42, -2.4], [1.42, 0.5], [1.3, 0.72], [0, 0.74]], [0x5d6c78, 0x818e97, 0xa5afb8], {}, 26);
     [[RED, 1.12], [CREAM, 1.05], [RED, 0.98]].forEach(([hex, r], i) => { const y = 0.7 + i * 1.92; j.turned([[r * 0.9, y], [r, y + 0.4], [r * 1.03, y + 0.92], [r, y + 1.44], [r * 0.9, y + 1.84]], [shade(hex, 0.84), hex, hex, hex, shade(hex, 1.06)], {}, 26); });
-    // Op elke toren het teken van het feest: een kokosnoot met drie ogen
-    j.at({ y: 3.54, z: 1.02 }, () => { j.slab(disc(0.62, 24), 0.2, BLUE, {}, 0.05); j.slab(disc(0.46, 22), 0.28, 0xa67840, {}, 0.05); for (const [x, y, r] of [[-0.16, 0.12, 0.075], [0.16, 0.12, 0.075], [0, -0.13, 0.095]]) j.slab(disc(r, 12), 0.34, 0x481c17, { x, y }, 0.02); });
+    // Op elke toren het teken van het feest: de gouden beker
+    j.at({ y: 3.54, z: 1.02 }, () => { badge(j, 0.64); });
   });
   for (const [r, y] of [[1.12, 0.7], [1.06, 2.58], [1, 4.5], [0.96, 6.42]]) gold.turned([[r - 0.1, y - 0.12], [r + 0.02, y - 0.1], [r + 0.08, y], [r + 0.02, y + 0.1], [r - 0.1, y + 0.12]], SHINE, { x: side * TOWER.x, z: TOWER.z }, 28);
   gold.turned([[0.5, 6.44], [0.62, 6.6], [1.02, 7.02], [1.14, 7.3], [1.04, 7.36], [0.9, 7.14], [0, 6.9]], [AMBER, SHINE, SHINE, SHINE, SHINE, AMBER], { x: side * TOWER.x, z: TOWER.z }, 28);
@@ -107,7 +115,7 @@ export function gate(b: Bench) {
   for (const s of [-1, 1]) { curtain(j, gold, s, y0, z); spotlight(b, s); }
   sign(b, y0 + 3.1, z);
 }
-/** Schijnwerper aan de toren, met zijn lens naar de kokosnoot. `BEAM` is waar de bundel begint. */
+/** Schijnwerper aan de toren, met zijn lens naar de beker. `BEAM` is waar de bundel begint. */
 export const BEAM = { x: 3.42, y: 5.1, z: TOWER.z + 1.15 };
 function spotlight({ j, gold, lit }: Bench, side: number) {
   const from = V(side * BEAM.x, BEAM.y, BEAM.z), to = V(0, PLINTH.y + 0.5, PLINTH.z).sub(from), at: Fit = { x: from.x, y: from.y, z: from.z, ry: Math.atan2(to.x, to.z), rx: Math.acos(to.y / to.length()) };

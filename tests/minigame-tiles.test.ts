@@ -20,7 +20,7 @@ describe('vakjes op het bord', () => {
   });
 
   it('zakken in onder wie erop staat, veren terug en trekken een pak aan en weer uit', () => {
-    const { board: { tiles }, positions } = worldMap('kokos'), feel = new InstancedBufferAttribute(new Float32Array(tiles.length * 2), 2), worn: [number, Suit | null][] = [];
+    const { board: { tiles }, positions } = worldMap('boykes'), feel = new InstancedBufferAttribute(new Float32Array(tiles.length * 2), 2), worn: [number, Suit | null][] = [];
     wire(tiles.map((tile, i): Button => ({ tile, at: positions[i].clone(), reach: 1.5, feel, i, sink: 0, speed: 0, load: 0, lit: 0, on: false })), (b, suit) => worn.push([b.i, suit]));
     tread([{ position: positions[7].clone() }], 0.016); settle(0.1); settle(2);
     expect(sink(7)).toBeGreaterThan(0.03); expect(sink(8)).toBe(0);

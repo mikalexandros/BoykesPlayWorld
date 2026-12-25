@@ -54,26 +54,28 @@ export function craterGlow(R: number): Mesh {
   return m;
 }
 
-/** Vormen aan de hemel: een bloem van stralen, een palmboom, en een kokosnoot met drie ogen. */
-export type Sky = 'bloem' | 'palm' | 'kokosnoot';
-const SHAPES: readonly Sky[] = ['bloem', 'palm', 'kokosnoot'], SHOTS = 12, STARS = 176, STAY = 2.6;
+/** Vormen aan de hemel: een bloem van stralen, een palmboom, en de gouden beker met een ster. */
+export type Sky = 'bloem' | 'palm' | 'beker';
+const SHAPES: readonly Sky[] = ['bloem', 'palm', 'beker'], SHOTS = 12, STARS = 176, STAY = 2.6;
 /** Zoveel seconden klimt een pijl voordat hij openbreekt. */
 export const RISE = 0.95;
 
 /** Elke ster krijgt voor elke vorm een richting of plek, en een getal: het stuk van zijn straal (heel) en zijn kleur (achter de komma). */
 function stars() {
-  const flower: number[] = [], palm: number[] = [], nut: number[] = [], corner: number[] = [], idx: number[] = [], put = (to: number[], v: readonly number[]) => { for (let k = 0; k < 4; k++) to.push(...v); };
+  const flower: number[] = [], palm: number[] = [], cup: number[] = [], corner: number[] = [], idx: number[] = [], put = (to: number[], v: readonly number[]) => { for (let k = 0; k < 4; k++) to.push(...v); };
   const ball = (i: number, n: number) => { const y = 1 - (i + 0.5) / n * 2, r = Math.sqrt(1 - y * y), a = i * 2.39996; return [Math.cos(a) * r, y, Math.sin(a) * r]; };
-  const body = [[0.84, 26], [0.6, 19], [0.36, 12], [0.12, 4]].flatMap(([r, n]) => Array.from({ length: n }, (_, i) => [Math.cos(i / n * Math.PI * 2) * r, Math.sin(i / n * Math.PI * 2) * r * 0.96 - 0.25]));
+  // De beker in rijen van boven naar onder (hoogte, halve breedte), dan twee oren, en bovenop de ster in de tweede kleur
+  const body = [[0.86, 0.68], [0.7, 0.62], [0.54, 0.6], [0.38, 0.57], [0.22, 0.5], [0.06, 0.38], [-0.1, 0.2], [-0.26, 0.05], [-0.42, 0.05], [-0.58, 0.3], [-0.72, 0.44]].flatMap(([y, w]) => { const n = Math.round(w * 2 / 0.155); return Array.from({ length: n + 1 }, (_, i) => [(i / n * 2 - 1) * w, y, 2.1, 0]); });
+  for (const s of [-1, 1]) for (let i = 0; i < 15; i++) { const a = 1.5 - i / 14 * 3.5; body.push([s * (0.68 + Math.cos(a) * 0.42), 0.4 + Math.sin(a) * 0.38, 1.35, 0]); }
+  body.push([0, 0.46, 2.3, 0.5]); for (let i = 0; i < 10; i++) { const a = (i >> 1) * Math.PI * 0.4, r = i % 2 ? 0.29 : 0.18; body.push([Math.sin(a) * r, 0.46 + Math.cos(a) * r, i % 2 ? 0.8 : 1.45, 0.5]); }
   for (let i = 0; i < STARS; i++) {
     const c = i * 4; for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) corner.push(x, y, i); idx.push(c, c + 1, c + 2, c, c + 2, c + 3);
     if (i < 126) put(flower, [...ball(Math.floor(i / 3), 42), i % 3]); else put(flower, [...ball(Math.floor((i - 126) / 2), 25).map((v) => v * 0.52), i % 2 + 0.5]);
     const f = Math.floor(i / 16), a = f / 9 * Math.PI * 2 + 0.3, e = 0.5 + (f % 3) * 0.2; put(palm, f < 9 ? [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e), i % 16] : [0, 0, (i - 144) / 31, -1]);
-    if (i < 61) put(nut, [...body[i], 3.1, 0]); else if (i < 64) put(nut, [[-0.3, 0, 2.5, 0.25], [0.3, 0, 2.5, 0.25], [0, -0.42, 3, 0.25]][i - 61]);
-    else if (i < 164) { const l = Math.floor((i - 64) / 20), q = ((i - 64) % 20) / 19, b = (l - 2) * 0.66, w = (i % 2 ? 1 : -1) * Math.sin(q * Math.PI) * 0.09; put(nut, [Math.sin(b) * q + Math.cos(b) * w, 0.55 + Math.cos(b) * q * 0.85 - q * q * Math.abs(b) * 0.5 - Math.sin(b) * w, 2.1 - q, 0.5]); } else put(nut, [0, 0, 0, 0]);
+    put(cup, body[i] ?? [0, 0, 0, 0]);
   }
   const g = new InstancedBufferGeometry(); g.setIndex(idx); g.setAttribute('position', new Float32BufferAttribute(corner, 3));
-  for (const [name, list] of [['flower', flower], ['palm', palm], ['nut', nut]] as const) g.setAttribute(name, new Float32BufferAttribute(list, 4));
+  for (const [name, list] of [['flower', flower], ['palm', palm], ['cup', cup]] as const) g.setAttribute(name, new Float32BufferAttribute(list, 4));
   return g;
 }
 
@@ -85,10 +87,10 @@ export class Fireworks extends Mesh<InstancedBufferGeometry, ShaderMaterial> {
     super(stars(), new ShaderMaterial({
       transparent: true, depthWrite: false, uniforms: { uTime: shared.uTime },
       vertexShader: /* glsl */ `
-        attribute vec4 flower, palm, nut, iFrom, iAt, iLook, iMain, iSide; varying vec2 vQ; varying vec3 vC; varying float vL, vCore; uniform float uTime;
+        attribute vec4 flower, palm, cup, iFrom, iAt, iLook, iMain, iSide; varying vec2 vQ; varying vec3 vC; varying float vL, vCore; uniform float uTime;
         float ease(float t){ t = clamp(t, 0., 1.); return 1.-(1.-t)*(1.-t)*(1.-t); }
         void main(){
-          float i = position.z, age = uTime - iAt.w, t = age - ${RISE}, r = 0., kind = iLook.x, R = iLook.y; vec3 a = iAt.xyz, b = a; vC = iMain.rgb; vCore = kind > 1.5 && nut.w < .3 ? 0. : .3;
+          float i = position.z, age = uTime - iAt.w, t = age - ${RISE}, r = 0., kind = iLook.x, R = iLook.y; vec3 a = iAt.xyz, b = a; vC = iMain.rgb; vCore = kind > 1.5 && cup.w < .3 ? 0. : .3;
           // Een straal groeit van binnen naar buiten en dooft daarna ook van binnen naar buiten uit
           float late = .3*fract(i*.618), head = ease(t*1.5), tail = smoothstep(.25, ${(STAY - 0.5).toFixed(1)}, t + late*.6), fade = 1.-smoothstep(${(STAY - 0.75).toFixed(2)}, ${STAY.toFixed(2)}, t + late);
           if (age > 0. && t < 0.) { // Klimt steeds langzamer, met een staart van zeven stippen
@@ -100,7 +102,7 @@ export class Fireworks extends Mesh<InstancedBufferGeometry, ShaderMaterial> {
               if (palm.w < 0.) { float q = palm.z; a += vec3(.24*q*q, -1.7*q, 0.)*R; b = a + vec3(.02, -.075, 0.)*R; r = (.055 + .035*q)*R*fade; vC = iSide.rgb; }
               else { float k = palm.w/16., q = head*mix(1., tail, k), p = head*mix(1., tail, k + 1./16.), sag = .12 + .5*min(t, 1.7); a += palm.xyz*R*1.25*q - vec3(0., sag*R*q*q, 0.); b += palm.xyz*R*1.25*p - vec3(0., sag*R*p*p, 0.); r = .1*R*(.35 + .65*sin(3.1416*min(1., .16 + .8*(1.-k))))*fade; } }
             else { float g = ease(t*2.4)*(1. + .2*sin(min(1., t*1.5)*3.1416)); vec3 x = vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), y = vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
-              a += (x*nut.x + y*nut.y)*R*g - vec3(0., .025*R*t*t, 0.); b = a; r = .056*R*nut.z*fade*min(1., t*8.); vC = nut.w < .1 ? iMain.rgb*mix(.8, 1.15, smoothstep(-1., .6, nut.y - nut.x*.4)) : nut.w < .3 ? vec3(.13,.03,.06) : iSide.rgb; }
+              a += (x*cup.x + y*cup.y)*R*g - vec3(0., .025*R*t*t, 0.); b = a; r = .056*R*cup.z*fade*min(1., t*8.); vC = cup.w < .1 ? iMain.rgb*mix(.78, 1.12, smoothstep(-.9, .7, cup.y - cup.x*.4)) : iSide.rgb; }
           }
           if (r <= 0.) { gl_Position = vec4(2., 2., 2., 1.); return; }
           vec3 p = (viewMatrix*vec4(a,1.)).xyz, q = (viewMatrix*vec4(b,1.)).xyz; vec2 d = p.xy-q.xy; float l = length(d); d = l > 1e-3 ? d/l : vec2(1.,0.); vL = l*.5/r; vQ = vec2(position.x*(vL+1.), position.y);

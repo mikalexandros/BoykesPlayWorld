@@ -6,8 +6,9 @@ import { buildLate } from './top/late';
 import { buildPicnic } from './top/picnic';
 import { buildSlide } from './top/slide';
 import { buildSpring } from './top/spring';
+import { buildStretch } from './top/stretch';
 
-/** De Kokosberg: onderweg naar de finish is iedereen bezig met het feest van vanavond. */
+/** De Vulkaantop: onderweg naar de finish is iedereen bezig met het feest van vanavond. */
 export function buildTop(kit: Kit) {
   buildLate(kit);
   buildPicnic(kit);
@@ -16,4 +17,5 @@ export function buildTop(kit: Kit) {
   buildLanterns(kit);
   buildFloss(kit);
   buildCrew(kit);
+  buildStretch(kit);
 }

@@ -13,13 +13,13 @@ export const PAL = {
   wood: [0x847158, 0xbaab98, 0xeeece8], stone: [0xb9aa97, 0xf2f0ed, 0xf8f7f5],
 } as const;
 
-/** Grond per gebied, zodat paden, borden en decor bij hun omgeving passen. Gras in twee tonen, rots van licht naar donker. */
+/** Grond per gebied, zodat paden, borden en decor bij hun omgeving passen. Gras in twee tonen, rots van licht naar donker. Overal gras en warme zandrots: alleen binnen in de grot is het blauw. */
 export interface LandTones { grass: readonly [number, number]; sand: number; rock: readonly [light: number, full: number, dark: number]; path: number; /** Platte stenen langs het pad. */ curb: number }
 export const LAND: Record<Region, LandTones> = {
   strand: { grass: [0x6bb970, 0x5eac64], sand: 0xf5e4c3, rock: [0xedd4b5, 0xe0be93, 0xc29d6e], path: 0xfcf9f5, curb: 0xf0dcc0 },
   jungle: { grass: [0x559860, 0x468350], sand: 0xebdcc1, rock: [0xe2d6bf, 0xccbc9d, 0xaa9673], path: 0xfbf8f2, curb: 0xeee4d0 },
   kloof: { grass: [0x74bc72, 0x63ac63], sand: 0xf2e7d9, rock: [0xf3e2c6, 0xe5c89d, 0xc7a474], path: 0xfcf9f5, curb: 0xf0dcc0 },
-  grot: { grass: [0x5b94bd, 0x4a82ab], sand: 0xf6f4f4, rock: [0x78a7cd, 0x5586ae, 0x375e7e], path: 0xe4eff8, curb: 0xb9d9f0 },
-  eilanden: { grass: [0x7abd81, 0x69ae71], sand: 0xfbf8f3, rock: [0xfbf9f5, 0xf4f0e9, 0xc9bba1], path: 0xffffff, curb: 0xdfd3bc },
-  top: { grass: [0x72b878, 0x62a969], sand: 0xf9f5ed, rock: [0xddd0ba, 0xc4b295, 0x9f8b69], path: 0xf8f7f5, curb: 0xeae7e2 },
+  grot: { grass: [0x62b272, 0x52a162], sand: 0xf3e3c8, rock: [0xeed3ad, 0xdfba8a, 0xbb9464], path: 0xf6f8fa, curb: 0xb9d9f0 },
+  eilanden: { grass: [0x7abd81, 0x69ae71], sand: 0xf8ead0, rock: [0xf3dfc0, 0xe6cb9f, 0xc9a673], path: 0xfcf9f5, curb: 0xf0dcc0 },
+  top: { grass: [0x72b878, 0x62a969], sand: 0xf7ead3, rock: [0xe8d4b2, 0xd4ba90, 0xab8d62], path: 0xf8f7f5, curb: 0xeae7e2 },
 };
