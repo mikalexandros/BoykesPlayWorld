@@ -10,7 +10,7 @@ import { SHAPE, type Particles } from './Particles';
  * Hier komt ook samen wie er op welk vakje staat, welk vakje een routewijzer aanwijst, en de medaille boven wie stappen wint.
  */
 
-/** Medailles met het aantal stappen, plat als emaille: zon voor de meeste, zee vooruit, koraal terug. */
+/** Medailles met het aantal stappen, plat en rond: zon voor de meeste, zee vooruit, koraal terug. */
 const MEDALS = [[3, '#f4b942', '#22304a'], [2, '#2e9ca6', '#fffaf1'], [1, '#2e9ca6', '#fffaf1'], [-1, '#f26b4e', '#fffaf1']] as const;
 const medals = () => new Map(MEDALS.map(([n, back, front]) => {
   const cv = document.createElement('canvas'), g = cv.getContext('2d')!, disc = (r: number, c: string) => { g.beginPath(); g.arc(128, 128, r, 0, Math.PI * 2); g.fillStyle = c; g.fill(); };

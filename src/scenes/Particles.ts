@@ -95,11 +95,6 @@ export class Particles extends SoftSprites {
   hit(at: Vector3) {
     this.burst(at, [SUN, CREAM], { count: 10, speed: 4.6, up: 3, size: 0.34, life: 0.5, gravity: 4, shapes: [SHAPE.glint, SHAPE.star, SHAPE.glint, SHAPE.pearl] });
   }
-  /** Flits rond de dobbelsteen; `at` ligt er net achter, zodat de ogen vrij blijven. */
-  reveal(at: Vector3) {
-    this.ripple(at, SUN_PALE, 4.4, 0.55, true);
-    this.burst(at, [SUN_PALE, SUN, CREAM], { count: 10, speed: 4, up: 2.6, size: 0.46, life: 0.7, gravity: 1.5, spread: 0.8, shapes: [SHAPE.glint, SHAPE.glint, SHAPE.star] });
-  }
   /** Stroming mee: een werveling die omhoog krult. */
   swirl(at: Vector3) {
     this.ripple(at, SEA_PALE, 3, 0.7);

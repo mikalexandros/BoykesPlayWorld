@@ -85,7 +85,7 @@ export class Shop {
    */
   view(fit: number): Pose {
     const tall = (fit - 1) / 0.75, wide = innerWidth / innerHeight, high = Math.max(4.2, (RIGHT - LEFT) / wide), half = high * wide / 2, fov = lerp(28, 40, tall), pitch = lerp(0.36, 0.45, tall), far = high / 2 / Math.tan(fov * Math.PI / 360), { pos, look } = this.pose;
-    look.set(clamp(0, RIGHT - half, Math.max(RIGHT - half, LEFT + half)), SHELF + high * 0.05, FRONT).add(this.home); pos.set(0, Math.sin(pitch) * far, Math.cos(pitch) * far).add(look); this.pose.fov = fov;
+    look.set(clamp(0, RIGHT - half, Math.max(RIGHT - half, LEFT + half)), SHELF + high * lerp(-0.03, 0.05, tall), FRONT).add(this.home); pos.set(0, Math.sin(pitch) * far, Math.cos(pitch) * far).add(look); this.pose.fov = fov;
     return this.pose;
   }
 

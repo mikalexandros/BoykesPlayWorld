@@ -167,7 +167,6 @@ export const ACTS = {
   wave: { clips: [HELLO], alert: 0.7, front: FRONT }, sit: { clips: [SEAT], alert: 0.9, free: true }, think: { clips: [THINK], alert: 0.25, front: FRONT }, scared: { clips: [FRIGHT], alert: 0.5, front: FRONT }, climb: { clips: [CLIMB], alert: 0.3 },
   tread: { clips: [TREAD], alert: 0.8, free: true }, stroke: { clips: [STROKE], alert: 0.3 }, clap: { clips: [APPLAUD], alert: 0.7, front: ASIDE },
 } satisfies Record<string, Act>;
-export type ActName = keyof typeof ACTS;
 
 /** De sprong op zijn eigen tijdlijn, een tel verschoven: 0..1 inzakken, 1..2 in de lucht, 2..3 landen en opveren. */
 export const JUMP: ClipDef = { free: true, drag: 1.5, keys: [

@@ -23,7 +23,7 @@ export function bagRow(icons: GoodsIcons, bag: BagItem[], pick: (id: ItemId) => 
 /** Uitleg bij een voorwerp, met daaronder een kort briefje (`note`) en wat er nog te kiezen valt. */
 export function itemCard(icons: GoodsIcons, id: ItemId, note: string, choices: HTMLElement[], back: () => void): HTMLElement {
   const { name, text } = itemInfo(id);
-  return h('div', { class: 'itemcard' }, picture(icons, id), h('div', { class: 'told' }, h('strong', {}, name), h('p', {}, text), h('small', {}, note)), h('div', { class: 'choices' }, ...choices, button('Terug', back, 'small', { 'data-back': true })));
+  return h('div', { class: 'itemcard' }, picture(icons, id), h('div', { class: 'told' }, h('strong', {}, name), h('p', {}, text), h('small', {}, note)), h('div', { class: 'choices' }, ...choices), button('Terug', back, 'small', { 'data-back': true }));
 }
 
 /** De winkel: vier dingen met een prijskaartje. Tik op iets om het van dichtbij te bekijken. */

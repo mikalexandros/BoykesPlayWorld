@@ -148,8 +148,8 @@ export class MatchScene {
     if (this.shot) return this.shot();
     if (this.shop) return this.shop.view(f);
     const a = this.actors[this.watched ?? this.active].position, ahead = this.world.map.board.tiles[this.match.state.players[this.active].tile].next[0];
-    // Het rad hangt op brede schermen rechts in beeld; wie aan de beurt is staat er dan links naast.
-    const lead = this.wheel.visible && this.engine.camera.aspect >= 1.15 ? new Vector3(3, 0, 0) : ahead === undefined ? new Vector3() : this.world.tilePos(ahead).sub(a).setY(0).clampLength(0, 1.8);
+    // Het rad hangt op brede schermen rechts in beeld; wie aan de beurt is staat er dan links naast. Op een smal scherm staat hij eronder.
+    const lead = this.wheel.visible ? (this.engine.camera.aspect >= 1.15 ? new Vector3(3, 0, 0) : new Vector3(0, 0, -8)) : ahead === undefined ? new Vector3() : this.world.tilePos(ahead).sub(a).setY(0).clampLength(0, 1.8);
     // Bij een routekeuze zoomt de camera uit en schuift het personage omhoog, vrij van de keuzekaarten.
     const c = this.choosing ? 1 : 0, look = a.clone().add(lead.multiplyScalar(1 - c)).add(new Vector3(0, 0.9, -1.2 + c * 4 - this.drop));
     return { pos: look.clone().add(new Vector3(0, (11.5 + c * 4.5) * f * this.zoom, (16.5 + c * 3) * f * this.zoom)), look };

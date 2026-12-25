@@ -10,9 +10,6 @@
 :root {
   --p: max(1px, .1rem); --pad: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
   --pop: cubic-bezier(.3, 1.4, .5, 1); --soft: cubic-bezier(.3, .7, .2, 1);
-  /* Oude namen, zolang het wedstrijdscherm en de minigames ze nog gebruiken */
-  --inkt: var(--ink); --papier: var(--cream); --papier-d: var(--line); --rood: var(--coral); --rood-d: var(--coral-deep); --geel: var(--sun); --geel-d: #c98f22; --blauw: var(--sea); --blauw-d: var(--sea-deep); --groen: var(--sea); --groen-d: var(--sea-deep);
-  --schaduw: rgb(34 48 74 / .14); --plum: var(--ink); --pearl: #fff; --rose: var(--coral-deep); --nacre: var(--cream); --gilt: var(--sun); --hem: 0 0 #0000;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
@@ -73,7 +70,7 @@ input[type=text] { width: 100%; min-width: 0; min-height: max(46px, 5rem); paddi
 .note { font-size: max(15px, 1.6rem); line-height: 1.3; color: var(--ink-soft); } .note:empty { display: none; } .note.bad { color: #a83a22; animation: nee .35s; } @keyframes nee { 25% { translate: -6px; } 60% { translate: 5px; } }
 
 /* Portretten */
-.chip, .medal { display: block; position: relative; aspect-ratio: 1; padding: 0; border-radius: 50%; } .chip img, .medal img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; pointer-events: none; }
+.chip { display: block; position: relative; aspect-ratio: 1; padding: 0; border-radius: 50%; } .chip img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; pointer-events: none; }
 .chip { transition: transform .15s; } .chip[aria-pressed=true] img { box-shadow: 0 0 0 3px var(--cream), 0 0 0 7px var(--sea-deep); }
 .art { display: block; width: 100%; height: 100%; object-fit: cover; }
 
@@ -92,6 +89,8 @@ input[type=text] { width: 100%; min-width: 0; min-height: max(46px, 5rem); paddi
 .mapcard { display: grid; grid-template-rows: auto auto 1fr; justify-items: start; padding: 1.2rem 1.2rem 2.2rem; text-align: left; transition: transform .2s var(--soft), box-shadow .2s; animation: in .3s both var(--soft); }
 .mapcard .art { aspect-ratio: 1.6; height: auto; border-radius: 1.6rem; } .mapcard strong { padding: 1.8rem 1rem .5rem; font: 400 max(24px, 3.2rem)/1 var(--display); } .mapcard span { padding-inline: 1rem; font-size: max(15px, 1.65rem); line-height: 1.35; color: var(--ink-soft); }
 @media (hover: hover) { .mapcard:hover { transform: translateY(-.6rem); box-shadow: 0 2px 0 rgb(34 48 74 / .08), 0 18px 40px rgb(34 48 74 / .2); } }
+
+.cards:has(> :only-child) { --b: min(52rem, 100vw - 5.6rem); }
 
 /* ---- Spelers en wachtkamer: het paneel ligt onderaan, de helden staan erboven ---- */
 .deck { position: absolute; left: 50%; bottom: max(2.4rem, env(safe-area-inset-bottom)); translate: -50%; width: min(112rem, 100vw - 5.6rem); padding: 2.2rem 2.8rem 2.4rem; animation: in .3s both var(--soft); }
@@ -134,7 +133,7 @@ input[type=text] { width: 100%; min-width: 0; min-height: max(46px, 5rem); paddi
 @media (max-height: 520px) and (min-aspect-ratio: 1.15) {
   html { font-size: clamp(6.4px, 1.86vh, 9px); }
   .bovenrand { inset-block-start: 1.4rem; } .menu .logo { inset-block-start: 5vh; } .menu nav { top: 23vh; width: 230px; gap: 7px; } .menu nav .large { min-height: 54px; } .menu nav .btn:not(.large) { min-height: 44px; }
-  .cards { inset-block: 8.4rem 1.4rem; --b: min(44vh, (100vw - 5.6rem - (var(--n) - 1) * 2.4rem) / var(--n)); } .deck { bottom: 1rem; padding-block: 1.2rem; } .regels { margin-top: 1.2rem; padding-top: 1.2rem; }
+  .cards { inset-block: 8.4rem 1.4rem; --b: min(44vh, (100vw - 5.6rem - (var(--n) - 1) * 2.4rem) / var(--n)); } .cards:has(> :only-child) { --b: 62vh; } .deck { bottom: 1rem; padding-block: 1.2rem; } .regels { margin-top: 1.2rem; padding-top: 1.2rem; }
   .side > .board { --kant: 18px; left: max(2.8rem, env(safe-area-inset-left)); top: auto; bottom: 1.2rem; translate: none; width: 350px; max-height: calc(100% - 5.4rem - 34px); } .field { grid-template-columns: 100px minmax(0, 1fr); } .settings .board-in { gap: 0; } .settings .seg .btn { min-height: 36px; padding-inline: 2px; font-size: 15px; } .wie h2 { font-size: 38px; } .online .join { grid-template-columns: 96px 1fr; } .online .join .btn { padding-inline: 8px; } .code { padding: 0; }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } }
