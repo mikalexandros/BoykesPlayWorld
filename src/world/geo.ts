@@ -58,3 +58,7 @@ export function merge(parts: BufferGeometry[]): BufferGeometry {
   if (!g) throw new Error('Geometrieën passen niet bij elkaar');
   return g;
 }
+
+/** Verplaats een samengesteld model, bijvoorbeeld om het in een groter model te hergebruiken. */
+export const placed = (g: BufferGeometry, p: [number, number, number], ry = 0, s = 1) =>
+  g.clone().applyMatrix4(new Matrix4().compose(new Vector3(...p), new Quaternion().setFromEuler(new Euler(0, ry, 0)), new Vector3(s, s, s)));

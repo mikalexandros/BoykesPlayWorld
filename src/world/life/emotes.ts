@@ -1,32 +1,30 @@
 import { CanvasTexture, Group, InstancedBufferAttribute, InstancedBufferGeometry, BufferAttribute, LinearMipmapLinearFilter, Mesh, SRGBColorSpace, ShaderMaterial, Vector3, type Object3D, type PerspectiveCamera } from 'three';
 
-/** Wat iemand zonder woorden kan zeggen. */
 export type Emote = 'noot' | 'uitroep' | 'vraag' | 'hart' | 'zzz' | 'druppel' | 'ster' | 'lach';
-
 const KINDS: readonly Emote[] = ['noot', 'uitroep', 'vraag', 'hart', 'zzz', 'druppel', 'ster', 'lach'];
-const POOL = 24, CELL = 256, INK = '#1d2b53';
+const POOL = 24, CELL = 256, INK = '#22334e';
 
 /** Eén cel van 200 bij 200 rond het midden; vlak, dik en zonder verloop. */
 const DRAW: Record<Emote, (c: CanvasRenderingContext2D) => void> = {
   noot(c) {
-    fill(c, '#1789e6', () => { c.moveTo(-34, -58); c.lineTo(52, -76); c.lineTo(52, -42); c.lineTo(-10, -29); c.lineTo(-10, 40); c.lineTo(-34, 40); c.closePath(); c.rect(28, -64, 24, 86); });
-    for (const [x, y] of [[-34, 42], [28, 24]]) fill(c, '#1789e6', () => c.ellipse(x, y, 32, 24, -0.35, 0, 7));
+    fill(c, '#2a87d3', () => { c.moveTo(-34, -58); c.lineTo(52, -76); c.lineTo(52, -42); c.lineTo(-10, -29); c.lineTo(-10, 40); c.lineTo(-34, 40); c.closePath(); c.rect(28, -64, 24, 86); });
+    for (const [x, y] of [[-34, 42], [28, 24]]) fill(c, '#2a87d3', () => c.ellipse(x, y, 32, 24, -0.35, 0, 7));
   },
-  uitroep(c) { fill(c, '#ef3e36', () => { c.moveTo(-23, -70); c.quadraticCurveTo(0, -86, 23, -70); c.lineTo(14, 16); c.quadraticCurveTo(0, 26, -14, 16); c.closePath(); }); fill(c, '#ef3e36', () => c.arc(0, 54, 20, 0, 7)); },
+  uitroep(c) { fill(c, '#e55140', () => { c.moveTo(-23, -70); c.quadraticCurveTo(0, -86, 23, -70); c.lineTo(14, 16); c.quadraticCurveTo(0, 26, -14, 16); c.closePath(); }); fill(c, '#e55140', () => c.arc(0, 54, 20, 0, 7)); },
   vraag(c) {
-    c.strokeStyle = '#6a4bd8'; c.lineWidth = 30; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(-36, -36); c.bezierCurveTo(-34, -80, 40, -80, 38, -32); c.bezierCurveTo(36, -4, 0, -8, 0, 20); c.stroke(); fill(c, '#6a4bd8', () => c.arc(0, 60, 19, 0, 7));
+    c.strokeStyle = '#7ea0bd'; c.lineWidth = 30; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(-36, -36); c.bezierCurveTo(-34, -80, 40, -80, 38, -32); c.bezierCurveTo(36, -4, 0, -8, 0, 20); c.stroke(); fill(c, '#7ea0bd', () => c.arc(0, 60, 19, 0, 7));
   },
-  hart(c) { fill(c, '#ff5a7a', () => { c.moveTo(0, 66); c.bezierCurveTo(-100, -4, -72, -80, -30, -70); c.bezierCurveTo(-12, -66, -2, -52, 0, -40); c.bezierCurveTo(2, -52, 12, -66, 30, -70); c.bezierCurveTo(72, -80, 100, -4, 0, 66); }); fill(c, '#ffffff', () => c.ellipse(-36, -36, 9, 15, 0.6, 0, 7)); },
+  hart(c) { fill(c, '#eb7a6e', () => { c.moveTo(0, 66); c.bezierCurveTo(-100, -4, -72, -80, -30, -70); c.bezierCurveTo(-12, -66, -2, -52, 0, -40); c.bezierCurveTo(2, -52, 12, -66, 30, -70); c.bezierCurveTo(72, -80, 100, -4, 0, 66); }); fill(c, '#ffffff', () => c.ellipse(-36, -36, 9, 15, 0.6, 0, 7)); },
   zzz(c) {
-    c.strokeStyle = '#1789e6'; c.lineCap = c.lineJoin = 'round';
+    c.strokeStyle = '#2a87d3'; c.lineCap = c.lineJoin = 'round';
     for (const [x, y, s] of [[-36, 34, 27], [16, -2, 21], [50, -48, 14]]) { c.lineWidth = s * 0.72; c.beginPath(); c.moveTo(x - s, y - s); c.lineTo(x + s, y - s); c.lineTo(x - s, y + s); c.lineTo(x + s, y + s); c.stroke(); }
   },
-  druppel(c) { fill(c, '#2fb4f0', () => { c.moveTo(6, -80); c.bezierCurveTo(22, -34, 54, -8, 54, 26); c.bezierCurveTo(54, 86, -46, 86, -46, 26); c.bezierCurveTo(-46, -8, -10, -34, 6, -80); }); fill(c, '#ffffff', () => c.ellipse(-22, 28, 9, 17, 0.35, 0, 7)); },
-  ster(c) { fill(c, '#ffc61a', () => { for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 40 : 80; c.lineTo(Math.cos(a) * r, Math.sin(a) * r + 6); } c.closePath(); }, 16); },
+  druppel(c) { fill(c, '#4ab0d5', () => { c.moveTo(6, -80); c.bezierCurveTo(22, -34, 54, -8, 54, 26); c.bezierCurveTo(54, 86, -46, 86, -46, 26); c.bezierCurveTo(-46, -8, -10, -34, 6, -80); }); fill(c, '#ffffff', () => c.ellipse(-22, 28, 9, 17, 0.35, 0, 7)); },
+  ster(c) { fill(c, '#f7efe0', () => { for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 40 : 80; c.lineTo(Math.cos(a) * r, Math.sin(a) * r + 6); } c.closePath(); }, 16); },
   lach(c) {
-    fill(c, '#ffc61a', () => c.arc(0, 0, 76, 0, 7)); c.strokeStyle = INK; c.lineWidth = 13; c.lineCap = 'round';
+    fill(c, '#f7efe0', () => c.arc(0, 0, 76, 0, 7)); c.strokeStyle = INK; c.lineWidth = 13; c.lineCap = 'round';
     for (const x of [-32, 32]) { c.beginPath(); c.arc(x, -8, 15, Math.PI * 1.08, Math.PI * 1.92); c.stroke(); }
-    fill(c, INK, () => { c.moveTo(-42, 14); c.quadraticCurveTo(0, 8, 42, 14); c.quadraticCurveTo(34, 60, 0, 60); c.quadraticCurveTo(-34, 60, -42, 14); }); fill(c, '#ff6b6b', () => c.ellipse(0, 48, 20, 10, 0, 0, 7));
+    fill(c, INK, () => { c.moveTo(-42, 14); c.quadraticCurveTo(0, 8, 42, 14); c.quadraticCurveTo(34, 60, 0, 60); c.quadraticCurveTo(-34, 60, -42, 14); }); fill(c, '#ed887d', () => c.ellipse(0, 48, 20, 10, 0, 0, 7));
   },
 };
 /** Vult een vorm; `soft` rondt de punten af door er met dezelfde kleur omheen te gaan. */
@@ -51,7 +49,7 @@ export const onStage = (o: Object3D | null) => { for (let p = o; p; p = p.parent
 
 interface Balloon { on: Object3D | Vector3 | null; height: number; age: number; seconds: number; cell: number; tilt: number }
 
-/** Tekstloze ballonnetjes boven hoofden, gedeeld door winkeliers en helden: samen één tekenopdracht. */
+/** Tekstloze ballonnetjes boven hoofden, gedeeld door bewoners en helden: samen één tekenopdracht. */
 class Emotes {
   readonly group = new Group();
   private readonly pool: Balloon[] = Array.from({ length: POOL }, () => ({ on: null, height: 0, age: 0, seconds: 1, cell: 0, tilt: 0 }));

@@ -1,6 +1,6 @@
 import { InstancedBufferAttribute, Vector3 } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
-import { dress, glow, lean, settle, sink, tread, wire, type Button } from '../src/world/feel';
+import { dress, glow, lean, settle, sink, tread, wire, type Button } from '../src/world/tiles/feel';
 import { MAPS, worldMap } from '../src/world/maps';
 
 const up = new Vector3(0, 1, 0);

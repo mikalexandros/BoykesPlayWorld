@@ -13,3 +13,5 @@ export function worldMap(id: string): WorldMap {
   return map;
 }
 export const boardOf = (id: string) => worldMap(id).board;
+/** Waar het menu zich afspeelt, en de kaart als er niets gekozen is. */
+export const DEFAULT_MAP = MAPS[0].id;

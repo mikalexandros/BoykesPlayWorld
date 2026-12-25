@@ -87,8 +87,6 @@ export class Gems {
     this.gems.onBeforeRender = (_gl, _scene, camera) => { camera.getWorldQuaternion(this.facing); };
     scene.add(this.gems, this.marks);
   }
-  /** Het glansmateriaal is van alle gems in het spel; de rest is van deze kaart. */
-  dispose() { for (const m of [this.gems, this.marks]) { m.geometry.dispose(); m.dispose(); } (this.marks.material as MeshBasicMaterial).dispose(); }
   private get streams() { return [this.gems.instanceMatrix, this.marks.instanceMatrix, this.glint, this.look]; }
 
   /** Plukt de gem van dit vakje. Was hij net weg, dan springt er toch een uit boven wie hem krijgt. */

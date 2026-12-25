@@ -27,7 +27,7 @@ export interface Shot { model: Object3D; pose: readonly [yaw: number, pitch: num
 /** Tekent alle modellen in één keer op één vel en knipt daar de plaatjes uit. Laat de renderer achter zoals hij was. */
 export function drawIcons<K extends string>(gl: WebGLRenderer, shots: Record<K, Shot>): Record<K, string> {
   const names = Object.keys(shots) as K[], rows = Math.ceil(names.length / COLS), scene = new Scene(), camera = new OrthographicCamera(0, COLS, rows, 0, 1, 100), materials: MeshBasicMaterial[] = [];
-  const key = new DirectionalLight(0xfff2dc, 2.7); key.position.set(-0.55, 0.85, 0.75); scene.add(key, new HemisphereLight(0xe4ecff, 0xb7a8e6, 1.85)); camera.position.z = 50;
+  const key = new DirectionalLight(0xfcf9f5, 2.7); key.position.set(-0.55, 0.85, 0.75); scene.add(key, new HemisphereLight(0xf1f7fb, 0xdfe6eb, 1.85)); camera.position.z = 50;
   names.forEach((name, i) => {
     const { model, pose: [yaw, pitch, roll], line, size = 1 } = shots[name], g = new Group(), ink = outline(line), film = outline(line, 0), parts: Mesh[] = [];
     g.add(model); g.rotation.set(pitch, yaw, roll); materials.push(ink, film);

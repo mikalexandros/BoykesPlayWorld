@@ -14,7 +14,7 @@ export interface Level {
   spots: number;
 }
 export const LEVELS: Record<Difficulty, Level> = {
-  easy: { name: 'Easy', min: 3, max: 10, skill: [0.08, 0.26], slip: 0.6, spots: 0.18 },
+  easy: { name: 'Easy', min: 3, max: 10, skill: [0.08, 0.26], slip: 0.6, spots: 0.19 },
   normal: { name: 'Normal', min: 2, max: 7, skill: [0.38, 0.58], slip: 0.2, spots: 0.13 },
   hard: { name: 'Hard', min: 1, max: 5, skill: [0.72, 0.92], slip: 0, spots: 0.1 },
 };
