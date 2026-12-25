@@ -137,5 +137,10 @@ input[type=text] { width: 100%; min-width: 0; min-height: max(46px, 5rem); paddi
   .cards { inset-block: 8.4rem 1.4rem; --b: min(44vh, (100vw - 5.6rem - (var(--n) - 1) * 2.4rem) / var(--n)); } .deck { bottom: 1rem; padding-block: 1.2rem; } .regels { margin-top: 1.2rem; padding-top: 1.2rem; }
   .side > .board { --kant: 18px; left: max(2.8rem, env(safe-area-inset-left)); top: auto; bottom: 1.2rem; translate: none; width: 350px; max-height: calc(100% - 5.4rem - 34px); } .field { grid-template-columns: 100px minmax(0, 1fr); } .settings .board-in { gap: 0; } .settings .seg .btn { min-height: 36px; padding-inline: 2px; font-size: 15px; } .wie h2 { font-size: 38px; } .online .join { grid-template-columns: 96px 1fr; } .online .join .btn { padding-inline: 8px; } .code { padding: 0; }
 }
+/* Smalle telefoon liggend: naast kaart, moeilijkheid en schakelaars blijft er te weinig over voor het plaatje en brede pijlen */
+@media (max-width: 760px) and (min-aspect-ratio: 1.15) {
+  .room .regels { gap: 14px; } .room .regels .note { width: 104px; } .room .mapkeuze { padding-inline: 12px; } .room .mapkeuze .art { display: none; } .room .vertrek { min-width: 0; padding-inline: 20px; }
+  .room .seats { gap: 6px; } .room .seat { grid-template-columns: 36px minmax(0, 1fr) 36px; } .room .stap { width: 36px; }
+}
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } }
 .still :is(*, ::before, ::after) { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; }

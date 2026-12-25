@@ -241,9 +241,10 @@ export class MatchScene {
   }
   private takeOver: (() => void) | null = null;
   private seatLost(player: number) {
-    this.hud.becomeBot(player); audio.play('leave');
-    this.hud.say(`${this.name(player)} is weg. Een bot speelt verder.`);
-    this.big?.seatLost(player);
+    const news = `${this.name(player)} is weg. Een bot speelt verder.`;
+    this.hud.becomeBot(player); audio.play('leave'); this.hud.say(news);
+    // Tijdens een minigame ligt het bord met zijn meldingen buiten beeld.
+    this.big?.seatLost(player); this.big?.ui.say(news, '', 2600);
     if (this.link.owns(player) && player === this.match.state.current && this.match.state.phase !== 'minigame') this.takeOver?.();
   }
 
