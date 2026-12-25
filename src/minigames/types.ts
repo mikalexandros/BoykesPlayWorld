@@ -36,8 +36,6 @@ export interface GameMeta {
   controls: ControlSpec;
   /** Wat de doorslag geeft bij gelijke punten, als vervolg op 'Dan telt'. */
   tie: string;
-  /** Donker, vol en licht; voor de aankondiging, de lijst met games en het geladen scherm. */
-  colors: [string, string, string];
   /** Embleem: inhoud van een SVG met viewBox 0 0 100 100. Gebruik ids die beginnen met de game-id. */
   emblem: string;
 }

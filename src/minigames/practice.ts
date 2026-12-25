@@ -7,7 +7,7 @@ import { backButton, button, h, sign } from '../ui/dom';
 import '../ui/kit.css';
 import type { Portraits, Screen } from '../ui/screens';
 import { CATALOG, MODE_NAME, preloadGames, type Meta } from './catalog';
-import { paint, poster } from './parts';
+import { poster } from './parts';
 import './practice.css';
 
 let game: GameId = 'color-crash', mode: Mode = 'ffa';
@@ -33,7 +33,7 @@ export function practiceScreen(go: (s: Screen) => void, portraits: Portraits, st
   const draw = () => {
     const meta = CATALOG[game];
     picks.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === game)));
-    now.style.cssText = paint(meta); title.textContent = meta.title; goal.textContent = meta.goal;
+    title.textContent = meta.title; goal.textContent = meta.goal;
     modes.set(way(), (m) => !!meta.modes[m]); levels.set(settings.difficulty);
   };
   draw();

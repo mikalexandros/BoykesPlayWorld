@@ -164,7 +164,7 @@ export class ColorCrashSim extends Sim<CrashState> {
     }
   }
 
-  /** Eerst door het wolkendek naar beneden, dan van boven weer rustig naar het plein. */
+  /** Eerst het water in, dan van boven weer rustig naar het plein. */
   private fly(p: Runner, seat: number) {
     p.fall += STEP;
     if (p.air === 'sink') {

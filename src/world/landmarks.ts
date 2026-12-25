@@ -80,6 +80,6 @@ function volcano(kit: Kit) {
     }
     smoke.instanceMatrix.needsUpdate = true;
   });
-  buildStage(kit, glow);
+  buildStage(kit);
   glow.addTo(kit.scene);
 }

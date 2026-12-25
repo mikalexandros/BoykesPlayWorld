@@ -7,7 +7,7 @@ import { CATALOG, MODE_NAME, TEAMS, type Meta } from './catalog';
 import { Draw } from './draw';
 import type { Pads } from './flow';
 import type { Hint } from './keys';
-import { bump, emblem, fitCard, paint, pause } from './parts';
+import { bump, emblem, fitCard, pause } from './parts';
 import { Results, type ResultOptions } from './results';
 import type { LiveSeat } from './sim';
 import { Synth } from './synth';
@@ -58,7 +58,7 @@ export class MiniUi {
     this.iris = h('div', { class: 'mg-iris', 'aria-hidden': 'true' }, emblem(this.meta));
     // Kijkt iedereen door eigen ogen, dan is het scherm verdeeld en maken klok en lijst zich smal.
     const split = !!this.meta.controls.look && humans > 1;
-    this.root = h('section', { class: `screen mg k${this.meta.kind}${split ? ' split' : ''}`, 'data-game': setup.game, 'data-mode': setup.mode, 'aria-label': `Minigame ${this.meta.title}`, style: paint(this.meta) }, this.layer, this.hud, this.sayEl, this.countEl, this.box, this.iris);
+    this.root = h('section', { class: `screen mg k${this.meta.kind}${split ? ' split' : ''}`, 'data-game': setup.game, 'data-mode': setup.mode, 'aria-label': `Minigame ${this.meta.title}` }, this.layer, this.hud, this.sayEl, this.countEl, this.box, this.iris);
   }
 
   /** Klapt een venster open. Enter en spatie werken ook als de knop de aandacht kwijt is; `press` vangt ze zolang de knop nog niet mag. */

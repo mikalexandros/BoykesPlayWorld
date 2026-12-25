@@ -6,7 +6,7 @@
 :root {
   --wit: #fff; --papier: #fffaf0; --inkt: #24334c; --rood: #e65545; --blauw: #2a87d3; --groen: #4a9957; --goud: #e0b04a; --hout: #d9c3a0;
   /* Zijkanten: de donkere rand onder een bord of knop */
-  --wit-d: #b8c9d7; --papier-d: #d2c3a8; --inkt-d: #131f33; --rood-d: #ca4a3c; --blauw-d: #1c5d93; --groen-d: #33703d;
+  --wit-d: #b8c9d7; --rood-d: #ca4a3c; --blauw-d: #1c5d93;
   --schaduw: rgb(36 51 76 / .25);
   /* Eén ontwerppixel: groeit mee op grote schermen, maar wordt op een telefoon nooit kleiner dan een echte */
   --p: max(1px, .1rem);

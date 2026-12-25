@@ -1,6 +1,6 @@
 # boykesPlayWorld
 
-Een bordspel in 3D voor in de browser. Vier spelers racen over het bord naar de finish, met onderweg minigames en winkeltjes. Speel alleen tegen bots, samen op één apparaat of online.
+Een bordspel in 3D voor in de browser. Vier spelers racen over een vol en levendig eiland naar het feest op de vulkaan, met onderweg minigames en winkeltjes. Speel alleen tegen bots, samen op één apparaat of online.
 
 Spelen: https://mikalexandros.github.io/BoykesPlayWorld/ (elke wijziging op `main` gaat automatisch live)
 
@@ -10,9 +10,9 @@ Draai aan het rad en loop zo ver als het getal. Wie als eerste het laatste vakje
 
 **Kaarten**
 
-| Kaart | Waar |
-| --- | --- |
-| Kokoseiland (`kokos`) | Van station Boykes over strand, jungle, kloof en grot naar het feest op de Kokosberg |
+| Kaart | De route | Splitsingen | Winkels |
+| --- | --- | --- | --- |
+| Kokoseiland (`kokos`) | Van station Boykes over het Zonnestrand, door de Slingerjungle, de Donderkloof en de Kristalgrot, langs de Stroomeilanden naar de top van de Kokosberg | 4 | 9 |
 
 **Moeilijkheid**
 
@@ -20,7 +20,7 @@ Draai aan het rad en loop zo ver als het getal. Wie als eerste het laatste vakje
 | --- | --- | --- | --- |
 | Easy | 3 tot en met 10 | sukkelen en vergeten hun tas | ongeveer 10 rondes |
 | Normal | 2 tot en met 7 | spelen redelijk | ongeveer 14 rondes |
-| Hard | 1 tot en met 5 | maken bijna geen fouten | ongeveer 20 rondes |
+| Hard | 1 tot en met 5 | maken bijna geen fouten | ongeveer 21 rondes |
 
 Elk getal op het rad heeft evenveel kans. Spelen er mensen mee, dan begint een van hen.
 
@@ -28,11 +28,11 @@ Elk getal op het rad heeft evenveel kans. Spelen er mensen mee, dan begint een v
 
 | Minigame | Wat je doet | Beeld |
 | --- | --- | --- |
-| Kleurenklap (`color-crash`) | Sta op tijd op de goede kleur, de rest klapt weg. | 3D, door je eigen ogen |
-| Verfclash (`paint-clash`) | Raak de anderen met verf. | 3D, door je eigen ogen |
+| Kleurenklap (`color-crash`) | Sta op tijd op de goede kleur, de rest klapt weg boven de baai. | 3D, door je eigen ogen |
+| Verfclash (`paint-clash`) | Raak de anderen met verf, in een arena op het strand. | 3D, door je eigen ogen |
 | Bokseiland (`knock-off`) | Sla iedereen van de ring af. | 3D, door je eigen ogen |
-| Lijnrace (`line-rush`) | Raak geen lijn en blijf het langst rijden. | snel 2D |
-| Stuiterbal (`bounce-out`) | Hou de bal uit je doel. | snel 2D |
+| Lijnrace (`line-rush`) | Raak geen lijn en blijf het langst rijden, op een dienblad in het zand. | snel 2D |
+| Stuiterbal (`bounce-out`) | Hou de bal uit je doel, op een tafel op het perron. | snel 2D |
 
 **Gems en winkels.** Je begint met 8 gems. Je vindt ze op het pad en verdient ze in minigames. Eindigt je zet voor een winkel, dan kun je er iets kopen. In je tas passen drie dingen en je gebruikt er hoogstens één per beurt, vlak voor je draait.
 
@@ -57,6 +57,19 @@ Op het bord speel je met muis, vinger of toetsenbord; de spatiebalk draait aan h
 - **Samen op één toetsenbord:** ieder een eigen set (W A S D, pijltjes, I J K L of 8 4 5 6). In 3D krijgt ieder een eigen vak van het scherm en draai je met links en rechts.
 - **Controller en telefoon** werken ook.
 
+## Stijl
+
+Alles hoort bij hetzelfde eiland: het station, de trein, de zeppelin, de bewoners, de borden op het scherm en de vijf minigames.
+
+- **Wit** is de basis: borden, kaartjes, hekken, luifels en huisjes.
+- **Blauw** is de hoofdkleur: koppen, vakjes, water en alles wat aanstaat.
+- **Rood** is het enige accent: daken, strepen en per scherm één hoofdknop.
+- Groen, zand, licht hout en rots zijn er alleen als natuur. Goud is er alleen voor iets kleins, zoals een lampje of een beker.
+- Elke speler heeft een eigen kleur. Die zie je op het personage zelf en verder alleen als dun randje.
+- Een bord is wit omrand, heeft een dunne lijn binnenin en een donkerder zijkant onderaan. Koppen zijn in Cherry Bomb One, tekst in Grandstander.
+
+De kleuren van de schermen staan in `src/ui/tokens.css`, die van de wereld in `src/world/palette.ts`. De vormtaal staat bovenin `src/ui/style.css`.
+
 ## Online
 
 Maak een kamer en deel de code of de link; er passen vier apparaten in. Wie de kamer maakt, is de host en kiest de kaart en de moeilijkheid. Lege plekken zijn bots, en valt iemand weg, dan speelt een bot verder. Stopt de host, dan sluit de kamer.
@@ -75,12 +88,14 @@ npm run build    # controle en statische build in dist/
 | Map | Inhoud |
 | --- | --- |
 | `src/game` | De regels van het bord, zonder beeld. `match.ts` is het spel, `difficulty.ts` de niveaus, `items.ts` de voorwerpen en bedragen, `ai.ts` de bots. |
-| `src/minigames` | De vijf minigames, elk in een eigen map, en wat ze delen: verloop, bediening, geluid en online spelen. |
+| `src/minigames` | De vijf minigames, elk in een eigen map, en wat ze delen: verloop, bediening, geluid en online spelen. `fp/shore.ts` is het eiland rond de drie 3D-games, `plein.ts` het plein rond de twee 2D-games. |
 | `src/net` | Kamers en de verbinding tussen apparaten. |
-| `src/world` | De wereld in 3D: het eiland, de vakjes, de bewoners en het station. De kaarten staan in `maps`. |
-| `src/scenes`, `src/ui` | Menu, race, schermen en stijl. Alle kleuren staan in `ui/tokens.css`: wit als basis, blauw als hoofdkleur, rood als accent. |
+| `src/world` | De wereld in 3D: het eiland, de vakjes, de bewoners en het station. De kaarten staan in `maps`, de plekken op het eiland in `places`, de winkels in `shops`. |
+| `src/scenes`, `src/ui` | Menu, race, rad, schermen en stijl. `ui/kit.css` bevat de knoppen en vensters van de race en de minigames. |
 | `src/characters` | Ember, Dollie, Buzz en Sprout. |
+| `src/core` | Tekenen, camera, geluid, muziek en controllers. |
 | `tests` | Alles wat zonder beeld te testen is. `helpers/board.ts` is een vast testbord, los van de kaarten. |
+| `dev`, `tools` | Een testpagina voor één minigame, en een script dat de armen van een nieuw personage losmaakt. |
 
 Eén minigame bekijken zonder race: `http://localhost:5173/dev/mini.html?game=color-crash&mode=ffa&difficulty=easy&humans=0&live=1`. De vormen zijn `ffa`, `duel` en `teams`.
 
@@ -90,7 +105,8 @@ Online testen op één computer: start `npx -p peer peerjs --port 9000` en open 
 
 1. Maak een bestand in `src/world/maps` met één `MapDef`: het pad, de splitsingen, winkels, gems en landschappen. `kokos.ts` is een goed voorbeeld.
 2. Zet hem in `MAPS` in `src/world/maps/index.ts`. Kaartkeuze en online doen dan vanzelf mee.
-3. Draai `npm test`: elke kaart wordt op elk niveau tientallen keren uitgespeeld. Reken op 50 tot 72 vakjes op de hoofdweg.
+3. Maak een plaatje van 960 bij 600 in `src/assets/maps` en gebruik dat als `preview`. Verandert de wereld van kleur, maak het dan opnieuw.
+4. Draai `npm test`: elke kaart wordt op elk niveau tientallen keren uitgespeeld. Reken op 50 tot 72 vakjes op de hoofdweg.
 
 ### Een minigame toevoegen
 

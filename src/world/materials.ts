@@ -36,7 +36,7 @@ float fbm(vec2 p){ return vn(p)*.55 + vn(p*2.1+7.)*.3 + vn(p*4.3+3.)*.15; }
  * Rots in schone, dikke lagen. Elke laag heeft bovenaan een lichte schuine kant en onderaan een donkere voeg; de lagen golven
  * traag mee met het land. `strata` krijgt de drie rotstonen van het gebied, `rockColor` is de blauwe grotrots.
  */
-export const GLSL_ROCK = /* glsl */ `
+const GLSL_ROCK = /* glsl */ `
 float crisp(float e){ float w = max(fwidth(e)*.75, 1e-4); return smoothstep(-w, w, e); }
 vec3 strata(vec3 p, vec3 light, vec3 full, vec3 dark){
   float s = p.y*.62 + sin(p.x*.21 + 1.3*sin(p.z*.13))*.42 + sin(p.z*.27 + p.x*.09)*.36; s += .13*sin(s*4.1);
@@ -125,14 +125,10 @@ export const MAT = {
   glow: clay({ glow: 0.75 }),
   /** Ramen, lampen en lantaarns: gaan vanzelf aan als het donker wordt. */
   lamp: clay({ lamp: true }),
-  /** Geglazuurd keramiek: vakjesranden, bogen, potten. */
-  glaze: gloss(0.24, 0, { rim: 0.35 }),
   /** Gepolijst goud, voor accenten en de trofee. */
   gold: gloss(0.24, 0.9, { rim: 0.3, glow: 0.18 }),
   /** Edelsteen / zeeglas: diepe kleur die van binnenuit licht geeft. */
   jewel: gloss(0.1, 0.05, { rim: 1.1, glow: 0.28 }),
-  /** Kristallen op de grotheuvel: verdwijnen samen met het dak zodra er iemand binnen loopt. */
-  hillJewel: gloss(0.1, 0.05, { rim: 1.1, glow: 0.28, cutaway: true }),
   /** Binnenkant van de grot: blauwe rotslagen. */
   roof: clay({ cutaway: true, rim: 0.3, colorGLSL: 'diffuseColor.rgb = rockColor(vWP, .5);' }),
 };

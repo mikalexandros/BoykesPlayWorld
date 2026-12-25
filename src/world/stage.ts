@@ -1,11 +1,10 @@
 import * as F from './flora';
 import { merge, placed } from './geo';
 import { STAGE, type Kit } from './kit';
-import type { Glow } from './models/light';
 import { buildStation, onDeck } from './station';
 
 /** Menudecor: het eilandje met station Boykes. Vanaf hier vertrekt de zeetrein; het voorplein blijft vrij voor de spelers. */
-export function buildStage(kit: Kit, _glow: Glow) {
+export function buildStage(kit: Kit) {
   const { x, z } = STAGE, ground = (dx: number, dz: number): [number, number, number] => [dx, kit.terrain.height(x + dx, z + dz), dz];
   buildStation(kit);
   // Eén model voor al het groen: een palm naast het loket, en gras tegen de rand van het voorplein

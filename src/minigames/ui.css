@@ -2,11 +2,10 @@
  * Gedeelde schermdelen van de minigames, in dezelfde stijl als de race: witte emaille borden met een blauwe zijkant, inkt en één rode knop (zie ui/kit.css en ui/tokens.css).
  * Een game mag bijkleuren met deze variabelen op `.mg[data-game='…']`, maar hoeft dat niet:
  *   --mg-font (titels), --mg-body (tekst), --mg-num (cijfers en namen), --mg-ink (tekst op panelen), --mg-panel (achtergrond van panelen), --mg-edge (rand),
- *   --mg-a en --mg-b (accenten, van zichzelf de kleuren van de game), --mg-hot en --mg-hot-ink (hoofdknop), --mg-round (hoekronding), --mg-glow (schaduw),
+ *   --mg-hot en --mg-hot-ink (hoofdknop), --mg-round (hoekronding), --mg-glow (schaduw),
  *   --mg-chip (achtergrond van spelers en klok), --mg-key en --mg-key-ink (toetsdoppen), --mg-well (vlak achter wie tegen wie), --mg-up en --mg-down (stappen vooruit en terug).
- * --g0, --g1 en --g2 zijn de kleuren uit de meta van de game: donker, vol en licht; --g1-ink is leesbaar op --g1.
  */
-.mg { --mg-font: var(--display); --mg-body: var(--text); --mg-num: var(--display); --mg-ink: var(--ink); --mg-panel: var(--cream); --mg-edge: transparent; --mg-a: var(--g1); --mg-b: var(--g2); --mg-hot: var(--coral); --mg-hot-ink: #fff; --mg-round: var(--round-l); --mg-side: var(--blauw-d); --mg-glow: 0 .32em 0 var(--mg-side), 0 .62em 0 var(--schaduw);
+.mg { --mg-font: var(--display); --mg-body: var(--text); --mg-num: var(--display); --mg-ink: var(--ink); --mg-panel: var(--cream); --mg-edge: transparent; --mg-hot: var(--coral); --mg-hot-ink: #fff; --mg-round: var(--round-l); --mg-side: var(--blauw-d); --mg-glow: 0 .32em 0 var(--mg-side), 0 .62em 0 var(--schaduw);
   --mg-chip: var(--mg-panel); --mg-key: #fff; --mg-key-ink: var(--ink); --mg-well: color-mix(in srgb, var(--sea-pale) 55%, transparent); --mg-up: var(--sea-deep); --mg-down: var(--coral-deep);
   --rim: var(--pad); z-index: 5; animation: none !important; color: var(--mg-ink); font-family: var(--mg-body); }
 /* Binnenmarge van een venster, als maat van het venster zelf: zo loopt de kop tot aan de rand, hoe groot zijn letters ook zijn */
