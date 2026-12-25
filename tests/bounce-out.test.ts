@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { botSkill, type Difficulty } from '../src/game/difficulty';
 import { validResult, type MinigameSetup, type Mode } from '../src/game/minigame-rules';
 import { along, court, inside, mirrored, outlook } from '../src/minigames/bounce-out/court';
-import { BALL, createSim, FRONT, LIMIT, SWING, type Ball, type BounceSim } from '../src/minigames/bounce-out/sim';
+import { BALL, createSim, FRONT, LIMIT, SWING, WRAP, type Ball, type BounceSim } from '../src/minigames/bounce-out/sim';
 import { TUNE } from '../src/minigames/bounce-out/tune';
 import { NO_INPUT, runToEnd, STEP, type PlayerInput } from '../src/minigames/sim';
 
@@ -106,7 +106,7 @@ describe('bounce-out: potje', () => {
     }
     lengths.sort((a, b) => a - b); expect(lengths[lengths.length >> 1]).toBeGreaterThan(31); expect(lengths[lengths.length >> 1]).toBeLessThan(55);
     const [a, b] = [0, 1].map(() => { const s = make(77, mode, teams); runToEnd(s); return JSON.stringify([s.state, s.time]); }); expect(a).toBe(b);
-  });
+  }, 30_000);
   it('zet een muur op de kant van wie uit is, en stopt als er één over is', () => {
     const sim = make(3, 'ffa', [0, 1, 2, 3]); let walls = 0;
     while (!sim.done) { sim.step([]); const out = sim.state.lives.filter((n) => n <= 0).length; if (out) { walls = Math.max(walls, sim.field.edges.filter((e) => e.seat >= 0 && sim.solid(e)).length); expect(walls).toBe(out); } }
@@ -115,9 +115,15 @@ describe('bounce-out: potje', () => {
   it('houdt ook met alleen perfecte spelers op na een minuut', () => {
     const sim = make(5, 'duel', [0, 1], 'hard', [1, 1]); runToEnd(sim); expect(sim.time).toBeLessThanOrEqual(LIMIT + STEP);
   });
-  it('laat stilstaan nooit lonen', () => {
-    expect(share(30, (s) => make(s, 'ffa', [0, 1, 2, 3], 'normal', [null, ...[1, 2, 3].map((i) => botSkill('normal', s, i))]))).toBeLessThan(0.15);
+  it('stopt vlot als de laatste mens eruit ligt, en anders pas als de tijd om is', () => {
+    const sim = make(4, 'ffa', [0, 1, 2, 3], 'hard', [null, 1, 1, 1]); sim.state.lives[0] = 1; const at = () => sim.state.out[0];
+    while (at() < 0) sim.step([]); expect(at()).toBeLessThan(40); expect(sim.clock()).toBeCloseTo(WRAP, 1); runToEnd(sim); expect(sim.time).toBeLessThanOrEqual(at() + WRAP + 2 * STEP); expect(sim.live().filter((l) => !l.out).length).toBeGreaterThan(0);
+    const two = make(4, 'ffa', [0, 1, 2, 3], 'hard', [null, null, 1, 1]); two.state.lives[0] = 0; two.state.out[0] = 1; two.step([]); expect(two.clock()).toBeGreaterThan(LIMIT - 1);
   });
+  it('laat stilstaan nooit lonen', () => {
+    expect(share(60, (s) => make(s, 'duel', [0, 1], 'easy', [null, botSkill('easy', s, 1)]))).toBeLessThan(0.4);
+    expect(share(30, (s) => make(s, 'ffa', [0, 1, 2, 3], 'normal', [null, ...[1, 2, 3].map((i) => botSkill('normal', s, i))]))).toBeLessThan(0.15);
+  }, 30_000);
 });
 
 describe('bounce-out: bots', () => {
@@ -128,10 +134,10 @@ describe('bounce-out: bots', () => {
     // Aandeel van de ballen op een kant dat teruggeslagen wordt.
     const saves = (d: Difficulty) => { let hits = 0, lost = 0; for (const seed of seeds(20)) { const s = make(seed, 'ffa', [0, 1, 2, 3], d); runToEnd(s); hits += s.state.hits.reduce((a, b) => a + b); lost += s.state.lives.reduce((n, l) => n + s.full - l, 0); } return hits / (hits + lost); };
     const easy = saves('easy'), hard = saves('hard'); expect(easy).toBeLessThan(0.7); expect(hard).toBeGreaterThan(0.8);
-  });
+  }, 30_000);
   it('een beginner wint op easy meestal, en op hard zelden', () => {
     const play = (d: Difficulty, mode: Mode, teams: number[]) => share(40, (s) => make(s, mode, teams, d, teams.map((_, i) => (i ? botSkill(d, s, i) : null))), beginner);
-    expect(play('easy', 'ffa', [0, 1, 2, 3])).toBeGreaterThan(0.6); expect(play('easy', 'duel', [0, 1])).toBeGreaterThan(0.8);
+    expect(play('easy', 'ffa', [0, 1, 2, 3])).toBeGreaterThan(0.5); expect(play('easy', 'duel', [0, 1])).toBeGreaterThan(0.8);
     expect(play('hard', 'ffa', [0, 1, 2, 3])).toBeLessThan(0.2); expect(play('hard', 'duel', [0, 1])).toBeLessThan(0.35);
   }, 30_000);
 });

@@ -30,7 +30,7 @@ export function guard(sim: BounceSim, m: Mind, seat: number, skill: number, rand
     if (near) {
       if (key !== m.key) {
         const bell = random() + random() + random() - 1.5;
-        Object.assign(m, { key, err: bell * (0.2 + 4.6 * (1 - skill) ** 1.35) * w, aim: (random() * 2 - 1) * mix(skill, 0.3, 0.7), smash: random() < skill * skill * 0.8, from: time + mix(skill, 0.24, 0.03) * (0.6 + random() * 0.8) });
+        Object.assign(m, { key, err: bell * (0.08 + 3.6 * (1 - skill) ** 1.2) * w, aim: (random() * 2 - 1) * mix(skill, 0.3, 0.7), smash: random() < skill * skill * 0.8, from: time + mix(skill, 0.24, 0.03) * (0.6 + random() * 0.8) });
       }
       if (time >= m.from) { m.goal = near.at + m.err - m.aim * w; m.smash &&= near.t > 0.02; }
     } else { m.key = ''; if (skill > 0.3) m.goal *= 0.8; }

@@ -9,9 +9,9 @@ export const READY = 1.15, AFTER = 1.25;
 /** Halve dikte van een lijn, en hoe dicht het midden van een kop erbij mag komen: de kop mag er dus zichtbaar langs schampen. */
 export const LINE = 0.19, HIT = 0.27;
 /** Straal van het veld per aantal spelers. */
-const FIELD = [0, 10.5, 10.5, 12, 13];
+const FIELD = [0, 12, 12, 12.5, 13];
 /** Het veld houdt even stand en krimpt dan tot er niemand meer past. */
-const HOLD = 4, SHRINK = 12;
+const HOLD = 6, SHRINK = 12;
 /** Snelheid per moeilijkheid, hoeveel er per seconde bij komt, en hoe vlot je draait. */
 const PACE = { easy: 3.3, normal: 4, hard: 4.5 }, RUSH = 0.055, TURN = 2.95, GRIP = 1 - Math.exp(-22 * STEP);
 /** Zoveel eigen lijn achter je kop telt niet, zodat je nooit over je eigen nek struikelt. */
@@ -155,7 +155,8 @@ export class LineRushSim extends Sim<RushState> {
     let room = 1 + HIT, hit = false;
     const meet = (x: number, y: number, d: number) => { room = Math.min(room, d); hit ||= d < HIT && (x - me.x) * cx + (y - me.y) * cy > -0.04; };
     for (const o of s.racers) {
-      if (o !== me && o.alive && o.air <= 0) meet(o.x, o.y, Math.hypot(o.x - me.x, o.y - me.y));
+      // Wie in de lucht is raak je niet, maar hij kan zo vlak voor je landen.
+      if (o !== me && o.alive) if (o.air > 0) room = Math.min(room, Math.hypot(o.x - me.x, o.y - me.y)); else meet(o.x, o.y, Math.hypot(o.x - me.x, o.y - me.y));
       walk(o.trail, o.x, o.y, o.ink, (ax, ay, bx, by, back) => { if (o !== me || back > NECK) { nearest(me.x, me.y, ax, ay, bx, by); meet(near.x, near.y, near.d); } return hit; });
     }
     me.clear = room - HIT;

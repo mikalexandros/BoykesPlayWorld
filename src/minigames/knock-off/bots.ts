@@ -17,7 +17,7 @@ const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 
 export function decide(sim: KnockOffSim, seat: number, level: number, m: Mind, random: () => number): PlayerInput {
 
-  const skill = 0.04 + 0.95 * level;
+  const skill = Math.min(1, level ** 0.6 + (sim.seats === 2 ? 0.12 : 0));
   const { boxers, warn, ring } = sim.state, p = boxers[seat], idle: PlayerInput = { x: 0, y: 0, a: false, b: false, yaw: p.yaw, pitch: 0 };
   if (p.out) { m.hold = 0; m.think = 0; m.press = 0.5; return idle; }
   m.think -= STEP; m.press -= STEP; m.rest -= STEP; m.hold = Math.max(0, m.hold - STEP);

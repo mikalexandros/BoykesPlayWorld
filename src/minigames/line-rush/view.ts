@@ -170,7 +170,8 @@ export function createView(ctx: ViewContext<LineRushSim>): MiniView {
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = PAPER; g.fillRect(0, 0, w, h);
       // De camera schuift opzij voor een open venster; dit blad schuift even ver mee.
       g.translate(w / 2 - (view?.offsetX ?? 0) + Math.sin(age * 71) * jolt, h * (view ? 0.5 : middle) - (view?.offsetY ?? 0) + Math.cos(age * 83) * jolt);
-      if (view) { const k = tall ? 1 - 0.32 * Math.abs(view.offsetY) / (h * 0.27) : 1 - 0.12 * Math.abs(view.offsetX) / (w * 0.235); g.scale(k, k); }
+      // Op een liggende telefoon is het venster breder, dus wordt het veld daar kleiner.
+      if (view) { const k = tall ? 1 - 0.32 * Math.abs(view.offsetY) / (h * 0.27) : 1 - (1 - Math.min(0.88, h <= 460 ? w * 0.178 / radius : 1)) * Math.abs(view.offsetX) / (w * 0.235); g.scale(k, k); }
       g.strokeStyle = RING; g.lineWidth = Math.max(1.5, unit * 0.09); disc(0, 0, sim.field); g.stroke();
       field(phase, t, dt); effects(dt); if (champs) podium(since);
     },

@@ -23,7 +23,7 @@ const GRIP = 1 - Math.exp(-15 * STEP), SLIP = 1 - Math.exp(-4 * STEP), RADIUS = 
 const COLORS = [3, 3, 4, 4, 5, 5, 5, 5];
 export const LEVEL: Record<Difficulty, { time: number[]; good: number[]; mercy: number }> = {
   easy: { time: [5.6, 5.2, 4.9, 4.6, 4.3, 4, 3.8, 3.6], good: [12, 11, 10, 9, 8, 7, 6, 6], mercy: 0.4 },
-  normal: { time: [4.6, 4.2, 3.9, 3.6, 3.3, 3.1, 2.9, 2.7], good: [11, 9, 8, 7, 6, 5, 4, 4], mercy: 0.25 },
+  normal: { time: [4.4, 4, 3.7, 3.4, 3.1, 2.85, 2.65, 2.45], good: [11, 9, 8, 7, 6, 5, 4, 4], mercy: 0.25 },
   hard: { time: [3.9, 3.5, 3.2, 2.9, 2.7, 2.5, 2.35, 2.2], good: [10, 8, 6, 5, 4, 4, 3, 2], mercy: 0.15 },
 };
 /** Goed staan is bijna alles waard, vroeg staan een beetje. De laatste ronde telt dubbel; alles perfect is 1000 punten. */
