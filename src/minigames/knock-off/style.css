@@ -1,0 +1,13 @@
+/* Bokseiland: alles over het beeld heen is crème of koraal, en alleen te zien als het iets te zeggen heeft. */
+.bo { position: absolute; inset: 0; container-type: size; font-family: var(--display); color: var(--cream); }
+.bo > * { position: absolute; }
+.bo-aim { left: 50%; top: 50%; width: 46px; height: 46px; translate: -50% -50%; } .bo-aim circle { fill: var(--cream); opacity: .75; transition: r .1s; } .bo-aim .load { fill: none; stroke: var(--cream); stroke-width: 4; stroke-linecap: butt; opacity: 1; }
+.bo-aim.near circle:first-child { r: 4.6px; opacity: 1; } .bo-aim.full .load { stroke: var(--coral); }
+.bo-arc { left: 50%; top: 50%; width: 78cqmin; height: 78cqmin; translate: -50% -50%; opacity: 0; } .bo-arc path { fill: none; stroke: var(--coral); stroke-width: 7; stroke-linecap: round; }
+.bo-dmg { left: 50%; bottom: 3cqh; translate: -50%; font: 400 clamp(26px, 8cqmin, 58px)/1 var(--display); padding: .12em .42em .16em; color: var(--ink); background: var(--cream); border-radius: 1em; transition: background .2s, color .2s; } .bo-dmg.hot { color: var(--cream); background: var(--coral); }
+.bo-edge { left: 50%; bottom: calc(3cqh + clamp(26px, 8cqmin, 58px) * 1.6); translate: -50%; padding: .25em .9em .32em; font: 400 clamp(15px, 3.6cqmin, 26px)/1.1 var(--display); white-space: nowrap; color: var(--cream); background: var(--coral); border-radius: 1em; opacity: 0; transition: opacity .12s; } .bo-edge.on { opacity: 1; }
+.bo-word { left: 50%; top: 27%; translate: -50%; white-space: nowrap; font: 400 clamp(24px, 8.5cqmin, 64px)/1 var(--display); color: var(--cream); opacity: 0; text-shadow: 0 .06em 0 var(--ink), 0 0 .25em rgb(34 48 74 / .35); }
+.bo-wet { inset: 0; background: #3fb0ad; opacity: 0; }
+.bo.out :is(.bo-aim, .bo-dmg), .bo.out .bo-edge { visibility: hidden; }
+/* Alleen aan een toetsenbord staan de twee knoppen onderin het midden; dan past het percentage links ernaast. */
+.mg:has(.mg-pads.solo:not(.touch)) .bo-dmg { left: 3cqw; translate: none; } .mg:has(.mg-pads.solo:not(.touch)) .bo-edge { bottom: 17cqh; }
