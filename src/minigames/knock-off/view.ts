@@ -128,7 +128,7 @@ export class KnockOffView implements MiniView {
   /** Overzicht voor de uitleg, de uitslag en potjes met alleen bots. */
   private overview(dt: number, phase: StagePhase) {
     const { camera, still } = this.ctx, end = phase === 'outro' && this.winners, tall = camera.aspect < 1.15; if (!still) this.turn += dt * 0.03;
-    if (end) { const d = fitDistance(camera, tall ? 7 : 9.5, 5, 1); camera.position.set(0, 2.5, d + 1); camera.lookAt(this.look.set(0, 1.35, 0)); return; }
+    if (end) { const d = fitDistance(camera, tall ? 7 : 11.8, 5, 1); camera.position.set(0, 2.5, d + 1); camera.lookAt(this.look.set(0, 1.35, 0)); return; }
     const R = this.ctx.sim.rings[0], d = fitDistance(camera, R * 2 + (tall ? 0.5 : 3), R * 1.35, phase === 'intro' ? 1.45 : 1.05), a = Math.sin(this.turn + 0.6) * 0.3, up = 0.4;
     camera.position.set(Math.sin(a) * Math.cos(up) * d, Math.sin(up) * d, Math.cos(a) * Math.cos(up) * d); camera.lookAt(this.look.set(0, 0.7, 0));
   }
