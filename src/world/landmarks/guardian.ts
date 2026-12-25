@@ -8,7 +8,7 @@ import { Joiner, spot, type Fit } from '../stationKit';
 
 /** Steen, oude verf, en wat er in al die jaren op zijn hoofd terechtkwam. */
 interface Look { stone: number; paint: number; crown: 'mos' | 'krans' | 'hoed' | 'bloesem' }
-const LOOKS: readonly Look[] = [{ stone: 0xd8ceba, paint: ORANGE, crown: 'mos' }, { stone: 0xd0c9c0, paint: 0xd28579, crown: 'krans' }, { stone: 0xd8ceba, paint: TEAL, crown: 'hoed' }, { stone: 0xc4cdd4, paint: RED, crown: 'bloesem' }];
+const LOOKS: readonly Look[] = [{ stone: 0xd8ceba, paint: ORANGE, crown: 'mos' }, { stone: 0xd0c9c0, paint: 0x73b3e8, crown: 'krans' }, { stone: 0xd8ceba, paint: TEAL, crown: 'hoed' }, { stone: 0xc4cdd4, paint: RED, crown: 'bloesem' }];
 const INK = 0x28364c, MOSS = 0x59a55d, WIDE = [1.0, 1.09, 1.1, 1.05, 0.99, 0.96, 0.95, 0.9, 0.74], EYE = { x: 0.44, y: 1.5, z: 0.69 };
 /** Hoogte van zijn platte kruin, waar iemand op kan slapen. */
 export const CROWN = 2.62;
@@ -49,7 +49,7 @@ const CROWNS: Record<Look['crown'], (j: Joiner) => void> = {
     j.turned([[0.2, 0], [0.42, 0.06], [0.5, 0.2], [0.42, 0.26], [0.32, 0.14], [0, 0.1]], [0x836642, 0x9a7d5a, 0xac906e], { x: 0.12, y: CROWN + 0.08, z: 0.1 }, 12); for (const [x, z] of [[0, 0], [0.24, 0.1], [0.08, 0.26]]) j.blob(V(x, CROWN + 0.31, z), [0.12, 0.15, 0.12], tint(0xdeebf6), { n: 5, m: 8 });
   },
   // Bloemenkrans, door de kinderen gevlochten; de kruin zelf blijft vrij
-  krans(j) { const n = 13; j.tube((t) => V(Math.cos(t * TAU) * 1.03, CROWN - 0.16, Math.sin(t * TAU) * 0.96), () => 0.1, tint(0x5e9a64), 26, 6); for (let i = 0; i < n; i++) flower(j, i / n * TAU + 0.2, 1.1, CROWN - 0.12 + (i % 2) * 0.05, [0xd28579, WHITE, ORANGE][i % 3], 0.24); },
+  krans(j) { const n = 13; j.tube((t) => V(Math.cos(t * TAU) * 1.03, CROWN - 0.16, Math.sin(t * TAU) * 0.96), () => 0.1, tint(0x5e9a64), 26, 6); for (let i = 0; i < n; i++) flower(j, i / n * TAU + 0.2, 1.1, CROWN - 0.12 + (i % 2) * 0.05, [0x73b3e8, WHITE, ORANGE][i % 3], 0.24); },
   // Hoge roestrode steen met een liaan eromheen
   hoed(j) {
     j.turned([[0.72, 0], [0.8, 0.08], [0.76, 0.5], [0.64, 0.6], [0.44, 0.62], [0.42, 0.8], [0.3, 0.86], [0, 0.87]], [0xb94d41, 0xd25e51, 0xd25e51, 0xd6ae7e], { y: CROWN - 0.04, rz: 0.05 }, 14);

@@ -2,7 +2,7 @@ import { Color, Mesh, Vector3 } from 'three';
 import { lerp } from '../../core/noise';
 import { reducedMotion } from '../../core/settings';
 import { MAT } from '../materials';
-import { crate, GREEN, IRON, pole, RED, shade, WHITE, WOOD, YELLOW } from '../props';
+import { BLUE, crate, IRON, pole, RED, shade, WHITE, WOOD, YELLOW } from '../props';
 import { TAU, V } from '../sculpt';
 import { disc, Joiner } from '../stationKit';
 import { canopy, counter, inside, lamp, parcel, skin, STEP, type Bench, type Wall, type Works } from './front';
@@ -17,8 +17,8 @@ const pigeonholes: Wall = (j, w, h, hex) => {
   const cols = 5, rows = 3, foot = 0.5, s = w / cols, t = (h - foot) / rows; j.block(w, foot, 0.5, shade(hex, 0.92), { y: foot / 2, z: 0.2 }, 0.04);
   for (let i = 0; i <= cols; i++) j.block(0.09, h - foot, 0.5, shade(hex, 1.04), { x: i * s - w / 2, y: foot + (h - foot) / 2, z: 0.2 }, 0.025); for (let r = 0; r <= rows; r++) j.block(w + 0.06, 0.09, 0.54, shade(hex, 1.1), { y: foot + r * t, z: 0.21 }, 0.025);
   const post: readonly (readonly [x: number, w: number, h: number, hex: number, ribbon: number, lean?: number])[][] = [
-    [[-0.13, 0.4, 0.3, 0xcdaa7f, RED], [0.24, 0.24, 0.44, 0xfcf9f5, 0x2a87d3]], [[0, 0.62, 0.24, 0xbc976a, WHITE], [0.05, 0.42, 0.22, 0xe65545, YELLOW, 0.24]], [[-0.2, 0.26, 0.5, 0x67aae1, WHITE], [0.13, 0.36, 0.3, 0xcdaa7f, GREEN]], [], [[0, 0.56, 0.42, 0xd7b893, RED]],
-    [[0.02, 0.5, 0.36, 0xd7b893, GREEN]], [[-0.16, 0.34, 0.42, 0x4e9b5b, WHITE], [0.2, 0.24, 0.3, 0xcdaa7f, RED]], [[-0.08, 0.5, 0.24, 0xcdaa7f, RED], [-0.04, 0.34, 0.2, 0xf7efe0, RED, 0.24]], [[0, 0.6, 0.4, 0xbc976a, YELLOW]], [[-0.15, 0.3, 0.3, 0xe65545, WHITE], [0.19, 0.28, 0.46, 0xd7b893, 0x2a87d3]],
+    [[-0.13, 0.4, 0.3, 0xcdaa7f, RED], [0.24, 0.24, 0.44, 0xfcf9f5, 0x2a87d3]], [[0, 0.62, 0.24, 0xbc976a, WHITE], [0.05, 0.42, 0.22, 0xe65545, YELLOW, 0.24]], [[-0.2, 0.26, 0.5, 0x67aae1, WHITE], [0.13, 0.36, 0.3, 0xcdaa7f, BLUE]], [], [[0, 0.56, 0.42, 0xd7b893, RED]],
+    [[0.02, 0.5, 0.36, 0xd7b893, BLUE]], [[-0.16, 0.34, 0.42, 0x2a87d3, WHITE], [0.2, 0.24, 0.3, 0xcdaa7f, RED]], [[-0.08, 0.5, 0.24, 0xcdaa7f, RED], [-0.04, 0.34, 0.2, 0xf7efe0, RED, 0.24]], [[0, 0.6, 0.4, 0xbc976a, YELLOW]], [[-0.15, 0.3, 0.3, 0xe65545, WHITE], [0.19, 0.28, 0.46, 0xd7b893, 0x2a87d3]],
   ];
   post.forEach((list, i) => { for (const [x, pw, ph, box, ribbon, up = 0] of list) parcel(box, ribbon, pw, ph)(j, { x: (i % cols + 0.5) * s - w / 2 + x * 0.94, y: foot + Math.floor(i / cols) * t + 0.045 + up, z: 0.26 + 0.05 * ((i * 3) % 4), ry: 0.12 * ((i * 5) % 3 - 1) }); });
 };
@@ -35,14 +35,14 @@ export function spoed(b: Bench): Works {
   const cells = 30; for (let i = 0; i < cells; i++) { const c = new Color(i % 5 === 0 ? STRIPE : i % 5 === 2 ? CREAM : SHELL), t0 = i / cells * END, t1 = (i + 1.03) / cells * END; j.tube((t) => curl(lerp(t0, t1, t)), (t) => fat(lerp(t0, t1, t)), () => c, 3, 12); }
   j.blob(curl(0), 0.2, () => new Color(STRIPE), { n: 6, m: 10 });
   inside(b, { hex: 0xe15647, seam: 0x836744, w: 4.2, wall: pigeonholes }); b.note('vandaag', { x: 0.84, y: 1.42, z: -0.98 }, 0.72, 0.24);
-  counter(j, { hex: GREEN, wood: 0xdab486, front: CREAM }); canopy(lit, GREEN); for (const s of [-1, 1]) pole(j, 2.5, { x: s * 2.2, y: STEP, z: 0.8 }, 0.09, WHITE); lamp(b, { x: 2.52, y: 2.86, z: 0.86 }, RED);
+  counter(j, { hex: BLUE, wood: 0xdab486, front: CREAM }); canopy(lit, BLUE); for (const s of [-1, 1]) pole(j, 2.5, { x: s * 2.2, y: STEP, z: 0.8 }, 0.09, WHITE); lamp(b, { x: 2.52, y: 2.86, z: 0.86 }, RED);
   b.sign('Haast & Spoed', { x: 0.62, y: 4.12, z: 0.5, rx: -0.2, rz: -0.03 }, 2.9, 0.66, RED); b.gem.position.set(1.75, 4.5, -0.55);
 
   // Racestrepen, startnummer en een uitlaat
-  for (const z of [0, 1]) j.block(4.46, 0.1, 0.05, z ? GREEN : RED, { y: 0.2 + z * 0.16, z: 1.44 }, 0.02, 1); b.draw((g, w, h) => { g.fillStyle = '#fffaf0'; g.fillRect(-w / 2, -h / 2, w, h); g.fillStyle = '#e65545'; g.beginPath(); g.arc(0, 0, h * 0.46, 0, 7); g.fill(); g.fillStyle = '#fffaf0'; g.font = `${h * 0.72}px "Cherry Bomb One", sans-serif`; g.fillText('1', 0, h * 0.04); }, 0.52, 0.52, { x: 0, y: 0.32, z: 1.5 });
+  for (const z of [0, 1]) j.block(4.46, 0.1, 0.05, z ? BLUE : RED, { y: 0.2 + z * 0.16, z: 1.44 }, 0.02, 1); b.draw((g, w, h) => { g.fillStyle = '#fffaf0'; g.fillRect(-w / 2, -h / 2, w, h); g.fillStyle = '#e65545'; g.beginPath(); g.arc(0, 0, h * 0.46, 0, 7); g.fill(); g.fillStyle = '#fffaf0'; g.font = `${h * 0.72}px "Cherry Bomb One", sans-serif`; g.fillText('1', 0, h * 0.04); }, 0.52, 0.52, { x: 0, y: 0.32, z: 1.5 });
   const pipe = V(-3.7, 2.62, -0.35); for (const q of [0, 1]) { j.tube((t) => V(-2.7 - t * 0.95, 1.9 - q * 0.42 + 0.66 * t * t, -0.5 + q * 0.12), (t) => 0.12 + 0.03 * t, () => new Color(0xadc2d4), 7, 10); j.at({ x: pipe.x + 0.06, y: pipe.y - q * 0.42 - 0.06, z: -0.5 + q * 0.12, rz: 0.72 }, () => j.turned([[0.15, -0.06], [0.23, 0.2], [0.23, 0.26], [0.15, 0.25], [0.1, 0]], [0xadc2d4, 0xe7eef3, 0xe7eef3, 0x2f3b4f], {}, 14)); }
   // Bezorgd worden ze niet: de stapel pakjes groeit al jaren.
-  crate(j, { x: -4.05, z: 0.95, ry: 0.15 }, { w: 1.05, h: 0.8, d: 0.8, hex: 0xcdaa7f }); parcel(0xbc976a, RED, 0.82, 0.56)(j, { x: -4.0, y: 0.8, z: 0.95, ry: -0.2 }); parcel(0xd7b893, GREEN, 0.6, 0.42)(j, { x: -4.12, y: 1.36, z: 0.93, ry: 0.35 }); j.blob(V(-4.35, 0.98, 1.34), [0.2, 0.13, 0.05], () => new Color(0x71bf76), { n: 4, m: 8 });
+  crate(j, { x: -4.05, z: 0.95, ry: 0.15 }, { w: 1.05, h: 0.8, d: 0.8, hex: 0xcdaa7f }); parcel(0xbc976a, RED, 0.82, 0.56)(j, { x: -4.0, y: 0.8, z: 0.95, ry: -0.2 }); parcel(0xd7b893, BLUE, 0.6, 0.42)(j, { x: -4.12, y: 1.36, z: 0.93, ry: 0.35 }); j.blob(V(-4.35, 0.98, 1.34), [0.2, 0.13, 0.05], () => new Color(0x71bf76), { n: 4, m: 8 });
   b.note('vandaag besteld,\nooit in huis', { x: 4.25, y: 1.3, z: 0.1, rz: 0.04 }, 1.7, 0.72, WHITE, '#ba4033'); pole(j, 1.2, { x: 4.25, z: 0.02 }, 0.07, WOOD);
 
   // Stopwatch waarvan de wijzer amper vooruitkomt

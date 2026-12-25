@@ -7,7 +7,7 @@ import { TAU, V } from '../sculpt';
 import { Joiner, type Fit } from '../stationKit';
 import { blocks, canopy, counter, inside, jar, lamp, shelf, skin, STEP, tin, type Bench, type Thing, type Works } from './front';
 
-const CRIMSON = 0xc46c5e, PLUM = 0x6f7e8a, LAVA = 0xe15647, STEEL = 0xe8eef4;
+const CRIMSON = 0xe65545, PLUM = 0xeef2f5, LAVA = 0xe15647, STEEL = 0xe8eef4;
 
 /** Ovenwant, ook te gebruiken om een duel mee uit te lokken. */
 function mitt(j: Joiner, f: Fit, hex: number) {
@@ -26,21 +26,21 @@ export function naald(b: Bench): Works {
   const rows = [[0, 0.17], [0.17, 0.34], [0.34, 0.5], [0.5, 0.66], [0.66, 0.82], [0.82, 1]]; rows.forEach(([v0, v1], r) => {
     const n = [13, 12, 12, 11, 9, 6][r]; for (let i = 0; i < n; i++) {
       const a0 = (i + (r % 2) * 0.5) / n * TAU, a1 = a0 + TAU / n, mid = (a0 + a1) / 2, c = Math.atan2(Math.sin(mid), Math.cos(mid)); if (Math.abs(c) < MOUTH + 0.08 && v0 < 0.6) continue;
-      const hex = shade([PLUM, 0x62717d, 0xa18783][(i * 5 + r * 2) % 3], 0.94 + ((i * 7 + r) % 4) * 0.05), e = 0.05, f = 0.012; skin(j, [0, 1], [0, 1], 4, 4, (u, v) => { const p = belly(a0 + e + (a1 - a0 - 2 * e) * u, v0 + f + (v1 - v0 - 2 * f) * v), bulge = (q: number) => Math.max(0, Math.sin(q * Math.PI)) ** 0.35, out = bulge(u) * bulge(v) * 0.2; return p.add(V(Math.sin(mid) * out, out * v0 * 0.9, Math.cos(mid) * out)); }, hex);
+      const hex = shade([PLUM, 0xd6e1ea, 0xfaf6ee][(i * 5 + r * 2) % 3], 0.94 + ((i * 7 + r) % 4) * 0.05), e = 0.05, f = 0.012; skin(j, [0, 1], [0, 1], 4, 4, (u, v) => { const p = belly(a0 + e + (a1 - a0 - 2 * e) * u, v0 + f + (v1 - v0 - 2 * f) * v), bulge = (q: number) => Math.max(0, Math.sin(q * Math.PI)) ** 0.35, out = bulge(u) * bulge(v) * 0.2; return p.add(V(Math.sin(mid) * out, out * v0 * 0.9, Math.cos(mid) * out)); }, hex);
     }
   });
-  inside(b, { hex: 0xcea068, seam: 0xe15647, w: 4.1, wall: blocks(7, 8, [0x70808d, 0x61727f, 0xa08581, 0x687886, 0x586774], 0.5, 0.045) });
+  inside(b, { hex: 0xcea068, seam: 0xe15647, w: 4.1, wall: blocks(7, 8, [0xffffff, 0xdce8f2, 0xfaf6ee, 0xc9dff0, 0xeef3f7], 0.5, 0.045) });
   const vault = (r: number, h: number) => [[r, 0] as const, ...Array.from({ length: 11 }, (_, i) => [Math.cos(i / 10 * Math.PI) * r, h - r + Math.sin(i / 10 * Math.PI) * r] as const), [-r, 0] as const];
   lit.at({ x: -1.28, y: 1, z: -1.34 }, () => {
-    lit.slab(vault(0.74, 1.5), 0.16, 0xc2aba8, {}, 0.05); lit.slab(vault(0.55, 1.28), 0.2, 0x272e38, {}, 0.02);
+    lit.slab(vault(0.74, 1.5), 0.16, 0xc9d9e6, {}, 0.05); lit.slab(vault(0.55, 1.28), 0.2, 0x272e38, {}, 0.02);
     for (const [x, r, h, z, hex, lean] of [[-0.26, 0.19, 0.62, 0.12, 0xe44c3b, 0.16], [0.27, 0.2, 0.74, 0.12, 0xe44c3b, -0.12], [0, 0.26, 0.98, 0.13, LAVA, 0.05], [-0.14, 0.13, 0.42, 0.26, 0xf7efe0, 0.1], [0.12, 0.15, 0.54, 0.26, 0xf7efe0, -0.08], [0, 0.1, 0.26, 0.36, 0xf5efe3, 0]]) lit.turned([[0, 0], [r * 0.86, h * 0.1], [r, h * 0.28], [r * 0.6, h * 0.6], [r * 0.2, h * 0.87], [0, h]], hex, { x, z, rz: lean }, 12);
   }); for (const s of [-1, 1]) j.block(0.42, 3.6, 0.6, shade(PLUM, 0.86), { x: s * 2.3, y: 1.8, z: -0.2 }, 0.12, 1.1);
-  shelf(lit, { x: 0.78, y: 1.78, z: -1.2 }, 2.4, [spool(CRIMSON), spool(0x2a87d3, 1.2), jar(0xf7efe0), spool(0x4e9b5b), spool(YELLOW, 1.15)]);
+  shelf(lit, { x: 0.78, y: 1.78, z: -1.2 }, 2.4, [spool(CRIMSON), spool(0x2a87d3, 1.2), jar(0xf7efe0), spool(0x73b3e8), spool(YELLOW, 1.15)]);
   shelf(lit, { x: 0.78, y: 2.6, z: -1.2 }, 2.4, [tin(LAVA, YELLOW), spool(WHITE), jar(LAVA), spool(0x8dadc7)]);
-  counter(j, { hex: CRIMSON, wood: 0xcea97b, front: shade(PLUM, 0.95) }); canopy(lit, CRIMSON); for (const s of [-1, 1]) pole(j, 2.5, { x: s * 2.2, y: STEP, z: 0.8 }, 0.09, WHITE); lamp(b, { x: 2.52, y: 2.86, z: 0.86 }, YELLOW); mitt(j, { x: -2.5, y: 2.9, z: 0.95, ry: 0.2 }, CRIMSON); mitt(j, { x: -2.56, y: 2.84, z: 0.72, ry: 0.5, rz: 0.1 }, CRIMSON);
+  counter(j, { hex: CRIMSON, wood: 0xcea97b, front: 0x2a87d3 }); canopy(lit, CRIMSON); for (const s of [-1, 1]) pole(j, 2.5, { x: s * 2.2, y: STEP, z: 0.8 }, 0.09, WHITE); lamp(b, { x: 2.52, y: 2.86, z: 0.86 }, YELLOW); mitt(j, { x: -2.5, y: 2.9, z: 0.95, ry: 0.2 }, CRIMSON); mitt(j, { x: -2.56, y: 2.84, z: 0.72, ry: 0.5, rz: 0.1 }, CRIMSON);
   b.gem.position.set(-0.5, 5.12, -0.75);
   // Schoorsteen met een gloeiende mond
-  const top = V(1.55, 5.6, -1.0); j.turned([[0.72, 0], [0.62, 0.5], [0.52, 1.25], [0.66, 1.32], [0.66, 1.56], [0.46, 1.58]], [PLUM, 0x62717d, 0xa18783, 0x62717d, 0xa18783], { x: top.x, y: 4, z: top.z }, 14); lit.turned([[0.47, 0], [0, 0.05]], 0xe15647, { x: top.x, y: 5.53, z: top.z }, 12);
+  const top = V(1.55, 5.6, -1.0); j.turned([[0.72, 0], [0.62, 0.5], [0.52, 1.25], [0.66, 1.32], [0.66, 1.56], [0.46, 1.58]], [PLUM, 0xd6e1ea, 0xfaf6ee, 0xe65545, 0xe65545], { x: top.x, y: 4, z: top.z }, 14); lit.turned([[0.47, 0], [0, 0.05]], 0xe15647, { x: top.x, y: 5.53, z: top.z }, 12);
 
   // De naald, in een speldenkussen zo groot als een klant; de draad naait het bord aan de luifel vast.
   const from = V(-3.55, 0.75, 1), eye = V(-2.75, 4.95, 0.35), up = eye.clone().sub(from).normalize(), thread = () => new Color(CRIMSON);

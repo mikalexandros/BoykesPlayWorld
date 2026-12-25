@@ -12,7 +12,7 @@ export interface Place { p?: V3; r?: V3; s?: V3 | number }
 export interface Paint { readonly r: number; readonly g: number; readonly b: number; readonly shine: number }
 const mix = (hex: number, shine: number): Paint => { const { r, g, b } = new Color(hex); return { r, g, b, shine }; };
 export const matte = (hex: number) => mix(hex, 0), enamel = (hex: number) => mix(hex, 1), metal = (hex: number) => mix(hex, 2);
-export const GOLD = metal(0xf7efe0), CREAM = matte(0xfcf9f5), WHITE = matte(0xfffaf2), RED = matte(0xe55140), YELLOW = matte(0xf7efe0), TEAL = matte(0x2785a8), INK = matte(0x172130);
+export const GOLD = metal(0xf7efe0), CREAM = matte(0xfcf9f5), WHITE = matte(0xfffaf2), RED = matte(0xe55140), YELLOW = matte(0xf7efe0), TEAL = matte(0x276ea8), INK = matte(0x172130);
 export const TAU = Math.PI * 2, HALF = Math.PI / 2;
 
 /** Klei van de wereld, met glans per punt. Lak en goud spiegelen een getekende studio: scherpe vlakken in plaats van ruis, en in elk licht hetzelfde. */

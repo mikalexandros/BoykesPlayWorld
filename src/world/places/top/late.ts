@@ -26,7 +26,7 @@ export function buildLate(kit: Kit) {
     hull.position.set(o.x + Math.cos(yaw) * ahead, o.y + Math.sin(time * 1.4) * 0.05, o.z - Math.sin(yaw) * ahead); hull.rotation.set(Math.sin(time * 1.1) * 0.04, yaw, Math.sin(time * 1.4 + 1) * 0.03);
     const row = t < STROKES * EACH && !calm, k = t / EACH % 1, sweep = row ? k < 0.35 ? 0.6 - 1.2 * ease(k / 0.35) : -0.6 + 1.2 * ease((k - 0.35) / 0.65) : 0.1, dip = row && k >= 0.35 ? 0.34 : 0.02;
     for (const [oar, s] of oars) oar.rotation.set(dip, s > 0 ? sweep : Math.PI - sweep, 0, 'YXZ');
-    for (let i = 0; i < STROKES; i++) if (clock.at(i * EACH + 0.4)) for (const s of [1, -1]) kit.puffs.burst(splash.set(0.2 - 0.6, -0.35, s * 1.9).applyEuler(hull.rotation).add(hull.position), { count: 3, size: 0.17, speed: 0.9, up: 0.9, ring: 0.15, life: 0.45, color: 0xecf5f9 });
+    for (let i = 0; i < STROKES; i++) if (clock.at(i * EACH + 0.4)) for (const s of [1, -1]) kit.puffs.burst(splash.set(0.2 - 0.6, -0.35, s * 1.9).applyEuler(hull.rotation).add(hull.position), { count: 3, size: 0.17, speed: 0.9, up: 0.9, ring: 0.15, life: 0.45, color: 0xecf3f9 });
     if (clock.at(STROKES * EACH + 0.35)) who.emote('druppel', 1.6); who.act = row ? 'cheer' : 'sit';
   });
 }

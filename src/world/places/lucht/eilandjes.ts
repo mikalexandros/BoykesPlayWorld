@@ -8,7 +8,7 @@ import { fence, house, PILE, RED, ROPE, TEAL, WHITE, WOOD, YELLOW } from '../../
 import { TAU, V } from '../../sculpt';
 import { Joiner, type Fit } from '../../stationKit';
 
-const GRASS = 0x67b16e, LAWN = 0x77c37c, ROCK = [0xc6d0d7, 0xaeb9c2, 0x96a2ac] as const, STREAM = 0x70c0dd, LEAF = 0x4f9c5d, BLOOM = 0xf3b2ab;
+const GRASS = 0x67b16e, LAWN = 0x77c37c, ROCK = [0xe8dac2, 0xd2bf9f, 0xb09a77] as const, STREAM = 0x70acdd, LEAF = 0x4f9c5d, BLOOM = 0xf6f9fb;
 const flat = (hex: number) => { const c = new Color(hex); return () => c; };
 
 /** Een beekje op zo'n eilandje: welke kant het op loopt (`a`), hoe breed het is en hoe diep het valt. */

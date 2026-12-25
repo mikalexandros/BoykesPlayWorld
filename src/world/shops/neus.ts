@@ -28,7 +28,7 @@ export function neus(b: Bench): Works {
   // Lijf: witte planken, met een kobaltblauwe plint
   for (const s of [-1, 1]) for (let i = 0; i < 8; i++) j.block(0.16, 0.44, 1.55, shade(i ? SNOW : COBALT, i % 2 ? 0.96 : 1), { x: s * (2.32 + 0.03 * Math.sin(i * 0.7)), y: 0.24 + i * 0.46, z: -0.86 }, 0.05, 1);
   j.block(4.7, 3.7, 0.2, SNOW, { y: 1.85, z: -1.62 }, 0.08); inside(b, { hex: 0xf1e9d9, seam: 0xbed6e9, wall: blocks(11, 7, [0xffffff, 0xe5eff7], 0, 0.04) });
-  j.blob(HEAD, [2.72, 1.56, 1.62], fur(SNOW, 0xe6eff5), { n: 14, m: 26 });
+  j.blob(HEAD, [2.72, 1.56, 1.62], fur(SNOW, 0xe6eef5), { n: 14, m: 26 });
   // Snuit: twee bolle wangen onder een natte neus
   j.blob(V(0, SNOUT.y - 0.4, 0.05), [1.25, 0.78, 1.05], fur(SNOW, 0xedf4f9), { n: 10, m: 18 });
   for (const s of [-1, 1]) {
@@ -45,7 +45,7 @@ export function neus(b: Bench): Works {
   const cap = HEAD.clone().add(V(0, 0.24, -0.3)); j.blob(cap, [2.6, 1.56, 1.5], () => new Color(COBALT), { n: 9, m: 24, to: 0.28 }); j.tube((t) => cap.clone().add(V(Math.cos(t * TAU) * 2.02, 1, Math.sin(t * TAU) * 1.17)), () => 0.13, () => new Color(WHITE), 28, 8);
   const flue = V(1.3, 5.5, -1.35); j.turned([[0.26, 0], [0.24, 0.62], [0.34, 0.66], [0.34, 0.86], [0.24, 0.88]], [WHITE, WHITE, RED, RED, RED], { x: flue.x, y: flue.y, z: flue.z, rz: -0.08 }, 14);
 
-  shelf(lit, { y: 1.6, z: -1.2 }, 4.1, [jar(0xaedbec), tin(COBALT), jar(0xfaf2f0), jar(0xb8e2ba), tin(ORANGE), jar(0xaedbec)]);
+  shelf(lit, { y: 1.6, z: -1.2 }, 4.1, [jar(0xaed0ec), tin(COBALT), jar(0xfaf2f0), jar(0xb8e2ba), tin(ORANGE), jar(0xaed0ec)]);
   const string = rope(lit, V(-2.1, 2.66, -1.1), V(2.1, 2.66, -1.1), 0.1, 0.025); for (const [t, hex, eaten] of [[0.12, 0xeb7c70, 0], [0.27, 0x5da6e2, 0], [0.42, 0xf7efe0, 0], [0.72, 0xfbf7f3, 1], [0.88, 0xeb7c70, 0]]) { const p = string(t); fish(lit, { x: p.x, y: p.y, z: p.z, rz: (t - 0.5) * 0.12 }, hex, !!eaten); }
   counter(j, { hex: COBALT, wood: 0xdfc29f, front: SNOW }); canopy(lit, COBALT); for (const s of [-1, 1]) pole(j, 2.5, { x: s * 2.2, y: STEP, z: 0.8 }, 0.09, WHITE); lamp(b, { x: 2.52, y: 2.86, z: 0.86 }, ORANGE);
   b.sign('De Natte Neus', { x: 0, y: 3.86, z: 0.72, rx: -0.3 }, 3.1, 0.62, COBALT);
@@ -54,7 +54,7 @@ export function neus(b: Bench): Works {
   for (let i = 0; i < 9; i++) j.block(1.02, 0.12, 3.9, shade(0xebd3b5, [1, 0.94, 1.05][i % 3]), { x: -3.72 + i * 1.04, y: -0.07, z: 0.1 }, 0.03); for (const [x, z] of [[-3.7, 1.7], [-1, 1.75], [1.7, 1.75], [4.4, 1.7], [-3.7, -1.5], [4.4, -1.5], [0.4, -1.6]]) pole(j, 3, { x, y: -3, z }, 0.16, shade(WOOD, 0.8));
   // Reddingsboei, een emmer sop en de huisregel
   const buoy: Fit = { x: -3.05, y: 0.62, z: 1.02, rx: Math.PI / 2 - 0.22, rz: 0 }; j.at(buoy, () => { for (let i = 0; i < 8; i++) { const c = new Color(i % 2 ? WHITE : ORANGE); j.tube((t) => { const a = (i + t) / 8 * Math.PI * 2; return V(Math.cos(a) * 0.46, 0, Math.sin(a) * 0.46); }, () => 0.17, () => c, 3, 9); } });
-  j.turned([[0.26, 0], [0.36, 0.5], [0.4, 0.52], [0.37, 0.55]], [COBALT, COBALT, YELLOW], { x: -4, z: 0.95 }, 14); for (const [x, y, z, r] of [[-4.08, 0.56, 1, 0.2], [-3.84, 0.6, 0.9, 0.17], [-4.1, 0.7, 0.8, 0.15]]) lit.blob(V(x, y, z), r, () => new Color(0xf3fbff), { n: 5, m: 9 });
+  j.turned([[0.26, 0], [0.36, 0.5], [0.4, 0.52], [0.37, 0.55]], [COBALT, COBALT, YELLOW], { x: -4, z: 0.95 }, 14); for (const [x, y, z, r] of [[-4.08, 0.56, 1, 0.2], [-3.84, 0.6, 0.9, 0.17], [-4.1, 0.7, 0.8, 0.15]]) lit.blob(V(x, y, z), r, () => new Color(0xf3faff), { n: 5, m: 9 });
   pole(j, 1.5, { x: 4.25, z: 0.25 }, 0.06, WHITE); b.note('niet aaien', { x: 4.25, y: 1.45, z: 0.34, rz: -0.05 }, 1.1, 0.42, YELLOW); for (const x of [-4.1, 4.75]) pole(j, 0.8, { x, z: 1.85 }, 0.09, WHITE); rope(j, V(-4.1, 0.72, 1.85), V(-4.1, 0.6, -1.7), 0.2, 0.04);
 
   // Bellen: drie stuks die om de beurt uit de schoorsteen groeien, loslaten en wegdrijven.

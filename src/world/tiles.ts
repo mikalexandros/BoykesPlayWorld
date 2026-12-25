@@ -18,7 +18,7 @@ const SPECIAL: Record<Exclude<Tile['kind'], 'normal'>, Look> = {
   finish: { tone: 0xf7efe0, motif: 'finish', rim: RIM.flag, size: 1.5 },
   split: { tone: 0x7ea0bd, motif: 'split', size: 1.12, sides: 4, edge: 4.2, turn: Math.PI / 4, fit: 0.9, grow: 0.3 },
   shop: { tone: 0xf7efe0, motif: 'shop', rim: RIM.awning, sides: 4, edge: 7, turn: 0, fit: 0.94, grow: 0.22 },
-  boost: { tone: 0x4a9957, motif: 'boost3', size: 1.08, sides: 3, edge: 2.1, turn: FORWARD + Math.PI / 3, fit: 0.75, grow: 0.36 },
+  boost: { tone: 0x4a9fe0, motif: 'boost3', size: 1.08, sides: 3, edge: 2.1, turn: FORWARD + Math.PI / 3, fit: 0.75, grow: 0.36 },
   slip: { tone: 0xe55140, motif: 'slip3', size: 1.08, sides: 3, edge: 2.1, turn: FORWARD, fit: 0.75, grow: 0.36 },
 };
 const ARCADE: Look = { tone: 0x22334e, motif: 'mini', rim: RIM.arcade, grow: 0.36 };

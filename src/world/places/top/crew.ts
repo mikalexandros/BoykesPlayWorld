@@ -2,7 +2,7 @@ import { Color, Quaternion } from 'three';
 import { reducedMotion } from '../../../core/settings';
 import type { Kit } from '../../kit';
 import { MAT } from '../../materials';
-import { BLUE, bowl, cart, crate, CREAM, DARK, deck, GREEN, IRON, ladder, lampion, ORANGE, pole, RED, ROPE, shade, TEAL, WHITE, YELLOW } from '../../props';
+import { BLUE, bowl, cart, crate, CREAM, DARK, deck, IRON, ladder, lampion, ORANGE, pole, RED, ROPE, shade, TEAL, WHITE, YELLOW } from '../../props';
 import { V } from '../../sculpt';
 import { disc, Joiner, type Fit } from '../../stationKit';
 import { bench, Cycle, during, ease, nook, part, raise, track, wobble } from './bench';
@@ -28,7 +28,7 @@ export function buildCrew(kit: Kit) {
   ladder(j, { x: pad.x - 1.02, y: pad.y, z: pad.z + 0.1, rz: -0.13 }, 2.5, 0.5);
   pole(j, 2.5, { x: pad.x + 1.2, y: pad.y, z: pad.z + 1.05 }, 0.1, WHITE); j.block(0.5, 0.1, 0.1, WHITE, { x: pad.x + 1, y: pad.y + 2.36, z: pad.z + 1.05 }, 0.03); lampion(j, lit, { x: pad.x + 0.82, y: pad.y + 2.32, z: pad.z + 1.05 }, YELLOW, 1.1);
   // Kar vol kleintjes
-  const load = on(-2.5, -1.5); j.at({ x: load.x, y: load.y, z: load.z, ry: 0.35 }, () => { cart(j, {}, 1.7, GREEN); [[-0.52, RED, YELLOW], [-0.16, YELLOW, RED], [0.2, TEAL, WHITE], [0.54, ORANGE, BLUE]].forEach(([x, hex, nose], i) => rocket(j, j, 0.72, 0.15, hex, WHITE, shade(nose, 0.94), nose, { x, y: 0.7, z: (i % 2) * 0.26 - 0.13, rz: (i - 1.5) * -0.09 })); });
+  const load = on(-2.5, -1.5); j.at({ x: load.x, y: load.y, z: load.z, ry: 0.35 }, () => { cart(j, {}, 1.7, BLUE); [[-0.52, RED, YELLOW], [-0.16, YELLOW, RED], [0.2, TEAL, WHITE], [0.54, ORANGE, BLUE]].forEach(([x, hex, nose], i) => rocket(j, j, 0.72, 0.15, hex, WHITE, shade(nose, 0.94), nose, { x, y: 0.7, z: (i % 2) * 0.26 - 0.13, rz: (i - 1.5) * -0.09 })); });
   // Doos met de grote rode knop, en een emmer voor de proefpijl
   const box = on(-1.75, 1.05), pot = on(0.95, 1.55), hole = on(-0.35, 2.15); j.at({ x: box.x, y: box.y, z: box.z, ry: 0.25 }, () => { j.block(0.98, 0.52, 0.8, YELLOW, { y: 0.24 }, 0.08); j.block(1.06, 0.12, 0.88, IRON, { y: 0.5 }, 0.05); for (const x of [-0.34, 0, 0.34]) j.slab([[-0.09, -0.2], [0.05, -0.2], [0.13, 0.12], [-0.01, 0.12]], 0.03, IRON, { x, y: 0.26, z: 0.41 }, 0.01); });
   bowl(j, { x: pot.x, y: pot.y - 0.05, z: pot.z }, 0.42, TEAL, 0xe2d2b5); const shelter = on(-3.1, 0.35); crate(j, { x: shelter.x, y: shelter.y - 0.06, z: shelter.z, ry: 0.3 }, { w: 1.05, h: 0.72, d: 0.6 });

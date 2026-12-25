@@ -55,7 +55,7 @@ function flats(count: number) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aLook; varying vec2 vLook; varying vec2 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLook = aLook; vAt = position.xy;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vLook; varying vec2 vAt;').replace('#include <color_fragment>', /* glsl */ `
       float r = length(vAt), p = vLook.y, d = abs(r - .96 + .28*p) - .28*p, e = fwidth(d);
-      diffuseColor = vLook.x < .5 ? vec4(.20, .0, .13, smoothstep(1., .15, r)*.6*p) : vec4(mix(vec3(1., .16, .36), vec3(1., .88, .93), smoothstep(.0, -.2*p, d)), smoothstep(e, -e, d));`);
+      diffuseColor = vLook.x < .5 ? vec4(.02, .07, .22, smoothstep(1., .15, r)*.6*p) : vec4(mix(vec3(1., .16, .36), vec3(1., .88, .93), smoothstep(.0, -.2*p, d)), smoothstep(e, -e, d));`);
   };
   m.customProgramCacheKey = () => 'gemvlak';
   return new InstancedMesh(new PlaneGeometry(2, 2), m, count);

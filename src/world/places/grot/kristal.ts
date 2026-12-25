@@ -6,7 +6,7 @@ import { TAU, V } from '../../sculpt';
 
 /** Drie tinten per kristal: diep aan de voet, vol in het lijf, licht in de punt. */
 export type Look = readonly [deep: number, full: number, light: number];
-export const CYAN: Look = [0x1b67a5, 0x38a8d0, 0xeaf4f8], MAGENTA: Look = [0x416786, 0xe09084, 0xfaf2f0], VIOLET: Look = [0x306591, 0x74b2e4, 0xf3f7fa];
+export const CYAN: Look = [0x1b67a5, 0x388cd0, 0xeaf2f8], MAGENTA: Look = [0x416786, 0xc4dcee, 0xffffff], VIOLET: Look = [0x306591, 0x74b2e4, 0xf3f7fa];
 
 /** Zoveel pijpen kan het orgel hebben; 0 is een kristal dat niet meespeelt. */
 export const PIPES = 10;

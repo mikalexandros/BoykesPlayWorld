@@ -8,7 +8,7 @@ import { V } from '../sculpt';
 import { Joiner, rounded, type Fit } from '../stationKit';
 import { ball, blocks, canopy, counter, inside, lamp, shelf, STEP, WIDE, type Bench, type Thing, type Works } from './front';
 
-const PINK = 0xf4e3e0, FLUFF = 0xfffaf4, LIME = 0xf6f0ff;
+const PINK = 0xfaf5ee, FLUFF = 0xfffaf4, LIME = 0xffffff;
 
 /** Wolkje van wol. `sway` laat het aan zijn touwtje dansen. */
 function cloud(j: Joiner, { x = 0, y = 0, z = 0 }: Fit, size: number, hex: number, sway = 0) {
@@ -23,7 +23,7 @@ const puff = (hex: number): Thing => (j, f) => cloud(j, { ...f, y: 0.25 }, 0.7, 
 const knit = (g: CanvasRenderingContext2D, w: number, h: number) => {
   const rows = 14, s = h / rows, cols = Math.round(w / s), art = ['..................', '#.#.#.#.#.#.#.#.#.', '.#.#.#.#.#.#.#.#.#', '..................', '....ooo......ooo..', '...ooooo....ooooo.', '...ooooo....ooooo.', '....ooo......ooo..', '.....o........o...', '..................', '#.#.#.#.#.#.#.#.#.', '.#.#.#.#.#.#.#.#.#', '..................', '..................'];
   g.fillStyle = '#6c8da7'; g.fillRect(-w / 2, -h / 2, w, h); g.lineCap = 'round'; g.lineWidth = s * 0.44;
-  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { const c = art[y][x % 18]; g.strokeStyle = c === '#' ? '#fffaf0' : c === 'o' ? '#ebb7af' : '#8dadc7'; const px = -w / 2 + (x + 0.5) * s, py = -h / 2 + (y + 0.5) * s; g.beginPath(); g.moveTo(px - s * 0.3, py - s * 0.3); g.lineTo(px, py + s * 0.3); g.lineTo(px + s * 0.3, py - s * 0.3); g.stroke(); }
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { const c = art[y][x % 18]; g.strokeStyle = c === '#' ? '#fffaf0' : c === 'o' ? '#e65545' : '#8dadc7'; const px = -w / 2 + (x + 0.5) * s, py = -h / 2 + (y + 0.5) * s; g.beginPath(); g.moveTo(px - s * 0.3, py - s * 0.3); g.lineTo(px, py + s * 0.3); g.lineTo(px + s * 0.3, py - s * 0.3); g.stroke(); }
 };
 
 /** Molentje met een gebreide muts op. Aan de lijn hangen wolken te drogen, en wie er een koopt krijgt hem mee aan een touwtje. */
@@ -31,10 +31,10 @@ export function wol(b: Bench): Works {
   const { j, lit, root, kit } = b;
   // Huisje: wit pleisterwerk met paars hout; op de rand van het dak ligt een dikke laag wol.
   for (const s of [-1, 1]) { j.block(0.3, 3.7, 1.5, LIME, { x: s * 2.36, y: 1.85, z: -0.85 }, 0.09, 1.05); j.block(0.36, 0.5, 1.56, shade(VIOLET, 0.92), { x: s * 2.36, y: 0.25, z: -0.85 }, 0.07); }
-  j.block(5, 3.7, 0.24, LIME, { y: 1.85, z: -1.62 }, 0.08); inside(b, { hex: 0xf4eade, seam: 0xe5c1bc, wall: blocks(6, 5, [0xf9f0ee, 0xf1e9d8, 0xf2e7d9, 0xfcf9f5, 0xe8eef3, 0xfaf2f0, 0xbddac1], 0, 0.06) }); j.block(5.1, 0.2, 1.75, shade(VIOLET, 1.05), { y: 3.84, z: -0.82 }, 0.06);
+  j.block(5, 3.7, 0.24, LIME, { y: 1.85, z: -1.62 }, 0.08); inside(b, { hex: 0xf4eade, seam: 0xd5e2ec, wall: blocks(6, 5, [0xffffff, 0xf1e9d8, 0xf2e7d9, 0xfcf9f5, 0xe8eef3, 0xfaf2f0, 0xc9dff0], 0, 0.06) }); j.block(5.1, 0.2, 1.75, shade(VIOLET, 1.05), { y: 3.84, z: -0.82 }, 0.06);
   for (const [x, y, z, r] of [[0.35, 4, -0.5, 0.34], [2.35, 3.98, -0.35, 0.36], [2.6, 4, -0.95, 0.4], [2.05, 4.08, -1.2, 0.42], [1.1, 4.1, -1.25, 0.44], [0.2, 4.05, -1.3, 0.4], [1.7, 4.12, -0.75, 0.46], [0.95, 4.14, -0.72, 0.44]]) j.blob(V(x, y, z), [r * 1.25, r * 0.8, r], (t) => new Color(FLUFF).lerp(new Color(0xf5f7f9), t * t), { n: 6, m: 12, wob: 0.1, seed: x });
-  shelf(lit, { y: 1.78, z: -1.16 }, 4, [ball(VIOLET, 0.24), puff(0xffffff), ball(PINK, 0.2), puff(0xacd2f2), ball(0x71bf76, 0.24)]);
-  shelf(lit, { x: 0.5, y: 2.56, z: -1.16 }, 3, [ball(PINK, 0.2), ball(VIOLET, 0.17), ball(0x6bb7d3, 0.2), ball(YELLOW, 0.18)]);
+  shelf(lit, { y: 1.78, z: -1.16 }, 4, [ball(VIOLET, 0.24), puff(0xffffff), ball(PINK, 0.2), puff(0xacd2f2), ball(0x73b3e8, 0.24)]);
+  shelf(lit, { x: 0.5, y: 2.56, z: -1.16 }, 3, [ball(PINK, 0.2), ball(VIOLET, 0.17), ball(0x6ba4d3, 0.2), ball(YELLOW, 0.18)]);
   counter(j, { hex: VIOLET, wood: 0xdcbb93, front: shade(VIOLET, 0.8) }); for (const s of [-1, 1]) b.draw(knit, WIDE / 2 - 0.02, 0.6, { x: s * WIDE / 4, y: 0.32, z: 1.43 });
   canopy(lit, VIOLET); for (const s of [-1, 1]) pole(j, 2.5, { x: s * 2.2, y: STEP, z: 0.8 }, 0.09, WHITE); lamp(b, { x: 2.52, y: 2.86, z: 0.86 }, PINK);
 

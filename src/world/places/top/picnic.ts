@@ -25,7 +25,7 @@ export function buildPicnic(kit: Kit) {
   const o = V(-45.05, 4.25, -32.85), p = kit.place(o.x, o.z, 3.5, { y: 4.9 }), set = nook(p), b = bench(), { j } = b, turn = 0.8, c = Math.cos(turn), s = Math.sin(turn);
   /** Plek op het kleed, dat plooit met het gras mee. */
   const lie = (x: number, z: number, lift = 0) => { const q = V(x * c + z * s, 0, z * c - x * s); return q.setY(kit.terrain.height(o.x + q.x, o.z + q.z) - o.y + lift); };
-  const W = 1.2, D = 0.86, nx = 7, nz = 5, tones = [new Color(TEAL), new Color(0x88bfd3), new Color(WHITE)], up = V(0, 1, 0);
+  const W = 1.2, D = 0.86, nx = 7, nz = 5, tones = [new Color(TEAL), new Color(0x88b1d3), new Color(WHITE)], up = V(0, 1, 0);
   for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
     const x0 = (i / nx * 2 - 1) * W, x1 = ((i + 1) / nx * 2 - 1) * W, z0 = (k / nz * 2 - 1) * D, z1 = ((k + 1) / nz * 2 - 1) * D, hue = tones[(i % 2) + (k % 2)], v = (x: number, z: number) => j.vertex(lie(x, z, 0.075), up, hue), [a, d, e, f] = [v(x0, z0), v(x0, z1), v(x1, z0), v(x1, z1)]; j.triangle(a, d, e); j.triangle(e, d, f);
   }

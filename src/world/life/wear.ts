@@ -109,7 +109,7 @@ export const HOLDS: Record<Exclude<Hold, 'geen'>, Ware> = {
   } },
   dienblad: { grip: 'recht', up: 1.75, fore: 0.65, build(b) {
     b.turn(handR, 0xc38f4f, [[0, 0.07], [0.2, 0.07], [0.27, 0.1], [0.265, 0.13], [0.22, 0.1], [0, 0.1]], { n: 7, m: 16 });
-    for (const [x, z, c] of [[-0.12, 0.05, RED], [0.1, 0.09, YELLOW], [0.02, -0.12, 0x4a9957]] as const) {
+    for (const [x, z, c] of [[-0.12, 0.05, RED], [0.1, 0.09, YELLOW], [0.02, -0.12, 0x73b3e8]] as const) {
       b.skin(handR, DARKWOOD, 5, 8, (t, a, v) => { const [r, y] = [[0, 0.09], [0.06, 0.1], [0.082, 0.16], [0.075, 0.21], [0.062, 0.2], [0, 0.195]][Math.round(t * 5)]; v.set(x + Math.cos(a) * r, y, z + Math.sin(a) * r); }, { paint: (t) => (t > 0.7 ? PAPER : DARKWOOD) });
       b.limb(handR, c, [[x + 0.02, 0.19, z, 0.013], [x + 0.05, 0.34, z, 0.013]], { n: 1, m: 5, cap: 1 });
     }
@@ -123,7 +123,7 @@ export const HOLDS: Record<Exclude<Hold, 'geen'>, Ware> = {
     // Hangt met een boog om de buik heen.
     const curve = (x: number) => 1 - 4 * x * x, sag = (x: number) => -0.24 * curve(x), bow = (x: number) => 0.3 * curve(x), side = Array.from({ length: 9 }, (_, i) => i / 8 - 0.5);
     b.limb(handL, PAPER, side.map((x) => [x, sag(x), bow(x), 0.014] as const), { n: 14, m: 5, cap: 1, rope: 1 });
-    for (const [k, colour] of [RED, YELLOW, 0x2a87d3, PAPER, 0x4a9957].entries()) {
+    for (const [k, colour] of [RED, YELLOW, 0x2a87d3, PAPER, 0x73b3e8].entries()) {
       const mid = (k - 2) * 0.185;
       b.skin(handL, colour, 3, 4, (t, a, v) => { const x = mid + Math.cos(a + 0.785) * 0.112 * (1 - t); v.set(x, sag(x) - t * 0.2, bow(x) + 0.01 + Math.sin(a + 0.785) * 0.02); }, { rope: 1, loose: true });
     }

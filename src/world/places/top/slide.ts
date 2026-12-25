@@ -15,7 +15,7 @@ const PATH = new CatmullRomCurve3([
   ...Array.from({ length: 12 }, (_, i) => { const a = 1 + i / 11 * (Math.PI * 2 + 0.6); return V(MAST.x + Math.cos(a) * MAST.r, MAST.from + (MAST.to - MAST.from) * i / 11, MAST.z + Math.sin(a) * MAST.r); }),
   V(-22.6, 3, -74.9), V(-25, 2, -74.8), V(-26.6, 2.35, -74.7),
 ], false, 'centripetal');
-const SLICK = 0x3f9ec0, WIDE = 1.12, DEEP = 0.72, SEA = V(-31, 0, -74.4);
+const SLICK = 0x3f86c0, WIDE = 1.12, DEEP = 0.72, SEA = V(-31, 0, -74.4);
 
 /** Plek op de baan met de richting opzij en omhoog; in een bocht helt hij naar binnen. */
 function frame(u: number, p: Vector3, side: Vector3, up: Vector3) {
@@ -65,7 +65,7 @@ export function buildSlide(kit: Kit) {
       const k = (t - PUSH) / RIDE, u = 0.35 * k + 0.65 * k * k; frame(u, q, side, up); who.position.copy(q).addScaledVector(up, 0.12); PATH.getTangentAt(clamp(u), up); who.yaw = Math.atan2(up.x, up.z); who.act = 'sit';
     } else if (t < PUSH + RIDE + FLY) { const k = (t - PUSH - RIDE) / FLY; who.position.lerpVectors(PATH.getPointAt(1, q), SEA, k).y += Math.sin(k * Math.PI * 0.82) * 3.1; who.yaw = -Math.PI / 2; who.act = 'cheer'; }
     else {
-      if (c.was < PUSH + RIDE + FLY) { hot.copy(SEA).setY(0.3); kit.puffs.burst(hot, { count: 9, size: 0.55 + i * 0.18, speed: 3.4, up: 3.4 + i, ring: 0.5, life: 0.7, color: 0xecf5f9 }); kit.puffs.burst(hot, { count: 4, size: 0.8, speed: 0.4, up: 1.5, ring: 0.7, life: 2.2, drag: 0.4 }); }
+      if (c.was < PUSH + RIDE + FLY) { hot.copy(SEA).setY(0.3); kit.puffs.burst(hot, { count: 9, size: 0.55 + i * 0.18, speed: 3.4, up: 3.4 + i, ring: 0.5, life: 0.7, color: 0xecf3f9 }); kit.puffs.burst(hot, { count: 4, size: 0.8, speed: 0.4, up: 1.5, ring: 0.7, life: 2.2, drag: 0.4 }); }
       who.visible = false;
     }
     c.was = t;

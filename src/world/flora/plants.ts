@@ -55,7 +55,7 @@ export function fern(seed: number, look: Family = JUNGLE) {
 }
 
 /** Agave: een roos van dikke, spitse goten met een lichte zoom. */
-export function agave(seed: number, look: Family = [0x1d5367, 0x418198, 0xafdeaf]) {
+export function agave(seed: number, look: Family = [0x2b6b52, 0x58a077, 0xb4dfae]) {
   const g = new Sculpt(), r = makeRandom(seed * 7 + 9);
   for (const [n, el, len] of [[7, 0.3, 0.98], [5, 0.74, 0.9], [3, 1.18, 0.74]] as const) for (let i = 0; i < n; i++) {
     const a = (i + el * 1.7 + r() * 0.2) / n * TAU, L = len * (0.92 + r() * 0.16), d = aim(a, el), u = aim(a, el + Math.PI / 2), side = d.clone().cross(u); let last = -1;

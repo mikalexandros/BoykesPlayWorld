@@ -16,7 +16,7 @@ const BIG = spot(-1, 0.34, 0.06, 0.06), SMALL = spot(1, 0.24, 0.03, 0.04);
  */
 export const krab: Kind = {
   tall: 0.98,
-  looks: [[0xe65a4b, 0xf7f0e8, 0xd14a3b, 0xe4c094], [0x4d92ca, 0xf4f9fc, 0x3876a8, 0x95c5ec], [0x7e93a4, 0xfbf0ef, 0x5c7488, 0xbccbd7], [0xf7efe0, 0xfbf8f3, 0xba8341, 0xe9d2a8]],
+  looks: [[0xe65a4b, 0xf7f0e8, 0xd14a3b, 0xe4c094], [0x4d92ca, 0xf4f8fc, 0x3876a8, 0x95c5ec], [0x7e93a4, 0xfbf0ef, 0x5c7488, 0xbccbd7], [0xf7efe0, 0xfbf8f3, 0xba8341, 0xe9d2a8]],
   eye: { on: head, at: [0.16, 0.86, 0.2], r: 0.118, yaw: -0.02, pitch: 0.12, w: 0.066, h: 0.088, roam: 0.5 },
   mouth: { on: body, at: [0, 0.4, 0], r: 0.385, pitch: 0.1, w: 0.135, roam: 0.12 },
   arm: { at: ARM, hang: HANG, hand: [0.7, 0.56, 0.2] },

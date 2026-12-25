@@ -1,7 +1,7 @@
 import { Group, type Object3D } from 'three';
 import { bite, blob, brick, corners, CREAM, enamel, eye, flow, GOLD, INK, matte, melt, RED, rod, stroke, TAU, TEAL, Toy, track, WHITE, YELLOW, type Corner, type Field, type V3 } from './toy';
 
-const ORANGE = matte(0xe15647), VIOLET = matte(0x8badca), BERRY = matte(0xd76e5e);
+const ORANGE = matte(0xe15647), VIOLET = matte(0x8badca), BERRY = matte(0xe65545);
 
 /** Plakkaramel: dikke karamel half uit zijn papiertje, die al een plasje maakt. `klont` is de karamel, `papier` de wikkel met de gedraaide oren. */
 export function karamel(): Object3D {

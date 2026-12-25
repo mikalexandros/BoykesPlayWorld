@@ -6,7 +6,7 @@ import { type Detail } from './leaf';
 /** Losse stenen en kristallen: dikke, afgeronde blokken met een lichte bovenkant en een koele voet. */
 
 /** Kleurloze steen: licht, vol en donker als vermenigvuldiging, zodat elke streek hem met één tint tot de eigen rots maakt. */
-export const PLAIN = [new Color(1.12, 1.24, 1.3), new Color(0.96, 0.96, 0.96), new Color(0.76, 0.66, 0.78)] as const;
+export const PLAIN = [new Color(1.12, 1.24, 1.3), new Color(0.96, 0.96, 0.96), new Color(0.72, 0.72, 0.74)] as const;
 type Shades = readonly [light: Color, full: Color, dark: Color];
 const shades = (dark: number, light: number): Shades => [new Color(light), new Color(dark).lerp(new Color(light), 0.45), new Color(dark)];
 

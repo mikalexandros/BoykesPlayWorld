@@ -28,7 +28,7 @@ function kite(tone: readonly number[], s: number): Mesh {
 /** Vliegeren op de rug: de rode maakt om de zoveel tijd een looping, en de groene hangt al de hele dag in een paddenstoel. */
 export function buildKites(kit: Kit) {
   const H = (x: number, z: number) => kit.terrain.height(x, z), place = kit.place(30.8, -22, 7, { y: 14 }), stem = { x: 27.4, z: -24.4 };
-  const tree = new Mesh(toadstool(3.3, 0.2, [0x3b75a4, 0x4f9fe0, 0xb5dfee], 0xacd2f2), FLORA_SOLID); tree.position.set(stem.x, H(stem.x, stem.z) - 0.1, stem.z); tree.castShadow = tree.receiveShadow = true;
+  const tree = new Mesh(toadstool(3.3, 0.2, [0x3b75a4, 0x4f9fe0, 0xb5d4ee], 0xacd2f2), FLORA_SOLID); tree.position.set(stem.x, H(stem.x, stem.z) - 0.1, stem.z); tree.castShadow = tree.receiveShadow = true;
   const fly = [
     { at: V(29.4, 0, -22.1), sky: V(32.4, 15.9, -20.9), mesh: kite([RED, YELLOW, RED, CREAM], 1.15) },
     { at: V(33.7, 0, -19.9), sky: V(36.2, 15.5, -18.7), mesh: kite([BLUE, CREAM, 0x4c9ee2, YELLOW], 0.85) },

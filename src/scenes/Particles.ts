@@ -16,10 +16,10 @@ const material = () => new ShaderMaterial({
       float r = length(vP), a = 0., an = atan(vP.x, vP.y); vec3 c = vC;
       if (vK < .5) { a = pow(max(0., 1.-r), 1.6); }
       else if (vK < 1.5) { a = edge(r-.92); float z = sqrt(max(0., 1.-r*r));
-        c *= .72 + .42*clamp(dot(vec3(vP,z), vec3(-.4,.7,.6)), 0., 1.); c += .7*smoothstep(.34,.06, length(vP-vec2(-.3,.36))); c += vec3(.25,.12,.2)*pow(1.-z,2.); }
+        c *= .72 + .42*clamp(dot(vec3(vP,z), vec3(-.4,.7,.6)), 0., 1.); c += .7*smoothstep(.34,.06, length(vP-vec2(-.3,.36))); c += vec3(.14,.17,.22)*pow(1.-z,2.); }
       else if (vK < 2.5) { float y = vP.y*.5+.5, w = .66*pow(max(0.,sin(3.1416*pow(y,.72))),.6);
         float d = abs(vP.x) - w + .34*smoothstep(.78,1.,y)*smoothstep(.22,.0,abs(vP.x)); a = edge(d);
-        c = mix(c*vec3(.86,.62,.74), mix(c, vec3(1.), .38), smoothstep(.05,.95,y)); c *= .92 + .16*smoothstep(.0,.3,abs(vP.x)); }
+        c = mix(c*vec3(.72,.78,.88), mix(c, vec3(1.), .38), smoothstep(.05,.95,y)); c *= .92 + .16*smoothstep(.0,.3,abs(vP.x)); }
       else if (vK < 3.5) { float d = r - .72 - .2*cos(an*5.); a = edge(d);
         c = mix(c, vec3(1.,.97,.86), .55*smoothstep(-.1,-.75,d)); c *= .82 + .24*smoothstep(-.8,.7,vP.y); }
       else if (vK < 4.5) { a = exp(-sq((r-.78)*9.)) + .35*exp(-sq((r-.52)*13.)); c = mix(c, vec3(1.), .25); }

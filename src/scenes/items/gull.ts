@@ -35,7 +35,7 @@ export const meeuw: Act = async (s, { player, target, blocked }) => {
     bubble.pop(s); you.mood = 'cheer'; void you.face(0, 0.3);
     const suds = new Mesh(foam(), TOY), at = p.clone(); suds.position.set(0, 0.08, 0.36); suds.scale.setScalar(0.62); gull.add(suds); wide = 0.8;
     await s.tween(0.5, (t) => { p.set(at.x + side * 0.9 * out(t), at.y + 0.5 * out(t), at.z + 0.3); gull.rotation.set(0.1, lerp(face, 0, out(t)) + Math.sin(t * 34) * 0.4 * (1 - t), 0); });
-    audio.play('splash'); s.drops.splash(s.p.copy(p).setZ(p.z + 0.8), { count: 8, color: 0xf4fbff, size: 0.14, speed: 3, up: 2 }); flap = 34;
+    audio.play('splash'); s.drops.splash(s.p.copy(p).setZ(p.z + 0.8), { count: 8, color: 0xf4faff, size: 0.14, speed: 3, up: 2 }); flap = 34;
     await fly(p.clone(), p.clone().add(new Vector3(side * 9, 5, -2)), 0, 0.42, rush);
     stop(); gull.removeFromParent(); you.mood = 'idle';
     return;

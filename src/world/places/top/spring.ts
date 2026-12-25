@@ -11,7 +11,7 @@ import { cloth } from './theater';
 /** Warm water: een heldere rand, trage lichtvlekken, en strepen waar het over de rand valt. */
 const WATER = gloss(0.14, 0, { glow: 0.16, colorGLSL: `if (abs(vWN.y) > .6) { float w = sin(vWP.x*2.6 + uTime*.7 + sin(vWP.z*2.1))*sin(vWP.z*3.1 - uTime*.55 + vWP.x); diffuseColor.rgb += vec3(.16,.13,.10)*smoothstep(.52,.58,w); }
   else diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.), .75*smoothstep(.55,.62, sin(vWP.y*5. + uTime*5. + sin(vWP.x*7. + vWP.z*7.)*1.6)*.5+.5)); ` });
-const FOAM = 0xf2fffa, PALE = 0xafdcec, POOL = 0x5db0ce, DEEP = 0x3590b1, BAMBOO = 0x84c882;
+const FOAM = 0xf2fffa, PALE = 0xafd1ec, POOL = 0x5d9bce, DEEP = 0x3579b1, BAMBOO = 0x84c882;
 
 interface Basin { x: number; y: number; z: number; rx: number; rz: number; foot: number; turn: number }
 /** Eén keer rond: hoeveel de rand op hoek `a` van een ovaal afwijkt. */
@@ -76,7 +76,7 @@ export function buildSpring(kit: Kit) {
     const fill = Math.floor(during(t, 0, TIP) * 7) + ease(during((t * 7 / TIP) % 1, 0, 0.3)), tip = ease(during(t, TIP, TIP + 0.26)), back = during(t, TIP + 1.05, TIP + 1.4), knock = t > TIP + 1.4 ? Math.exp(-(t - TIP - 1.4) * 5) * Math.abs(Math.sin((t - TIP - 1.4) * 9)) * 0.16 : 0;
     pipe.rotation.z = -0.36 + Math.min(7, fill) * 0.026 + (tip - back * back) * 0.86 - (back ? 0.182 * back : 0) + knock;
     const fall = during(t, TIP + 0.16, hit); blob.visible = fall > 0 && fall < 1; blob.position.copy(crown).add(V(0, 0.9 * (1 - fall * fall), 0)); blob.scale.set(1, 0.8 + fall * 0.7, 1);
-    if (clock.at(hit)) { puffs.burst(crown, { count: 8, size: 0.16, speed: 2, up: 1.6, ring: 0.2, life: 0.5, color: 0xdbecf2 }); dozer.act = 'idle'; dozer.emote('uitroep', 1.2); if (!calm) dozer.hop(0.3); }
+    if (clock.at(hit)) { puffs.burst(crown, { count: 8, size: 0.16, speed: 2, up: 1.6, ring: 0.2, life: 0.5, color: 0xdbe8f2 }); dozer.act = 'idle'; dozer.emote('uitroep', 1.2); if (!calm) dozer.hop(0.3); }
     if (clock.at(hit + 0.7)) for (const g of guests) g.emote('lach', 1.6);
     if (clock.at(0.3)) dozer.act = 'sleep'; if (clock.at(hit + 1.8)) dozer.act = 'sit';
     for (const g of guests) g.watch = t > TIP - 1.6 && t < hit + 1.6 ? crown : null;

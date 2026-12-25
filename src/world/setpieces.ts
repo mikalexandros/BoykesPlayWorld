@@ -81,7 +81,7 @@ function lightBeam(): Mesh {
     transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending,
     vertexShader: 'attribute vec2 look; varying vec3 vL; void main(){ vec4 v=modelViewMatrix*vec4(position,1.); vL=vec3(look,-v.z); gl_Position=projectionMatrix*v; }',
     // Vlak bij de camera lost de bundel op, zodat hij nooit over het pad heen schijnt
-    fragmentShader: `varying vec3 vL; void main(){ float a=smoothstep(28.,60.,vL.z)*pow(max(0.,1.-vL.x*vL.x),1.6)*pow(1.-vL.y,1.7)*.085; gl_FragColor=vec4(vec3(1.,.86,.56)*a,1.);${OUT}}`,
+    fragmentShader: `varying vec3 vL; void main(){ float a=smoothstep(28.,60.,vL.z)*pow(max(0.,1.-vL.x*vL.x),1.6)*pow(1.-vL.y,1.7)*.085; gl_FragColor=vec4(vec3(1.,.96,.86)*a,1.);${OUT}}`,
   }));
   m.renderOrder = 4; m.frustumCulled = false;
   return m;

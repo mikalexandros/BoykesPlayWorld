@@ -28,12 +28,12 @@ export function boot(b: Bench): Works {
   for (let i = 0; i < 5; i++) skin(j, [i * 0.074 + 0.02, (i + 1) * 0.074 + 0.012], [-1, 1], 1, 4, (u, s) => hull(u, 1, s * 0.94).add(V(0, -0.08, 0)), shade(WOOD, [1.06, 0.96, 1.1][i % 3]), -1);
 
   // Kajuit
-  inside(b, { hex: 0xa0c3d0 }); for (const s of [-1, 1]) j.block(0.14, 3.2, 1.3, shade(DARK, 1.35), { x: s * 2.22, y: 2.15, z: -0.86 }, 0.04, 1);
+  inside(b, { hex: 0xa0bad0 }); for (const s of [-1, 1]) j.block(0.14, 3.2, 1.3, shade(DARK, 1.35), { x: s * 2.22, y: 2.15, z: -0.86 }, 0.04, 1);
   j.block(4.9, 0.17, 1.75, shade(WOOD, 1.04), { y: 3.88, z: -0.78 }, 0.05);
   shelf(lit, { x: -0.72, y: 1.78, z: -1.16 }, 2.7, [maps, cup, coins, parcel(0xea7062, WHITE, 0.46, 0.34)]);
-  shelf(lit, { x: -0.72, y: 2.52, z: -1.16 }, 2.7, [parcel(0x71bf76, WHITE, 0.5, 0.36), jar(0x6bb7d3), tin(0x2a87d3), parcel(GOUD, 0xe65545, 0.46, 0.3)]);
+  shelf(lit, { x: -0.72, y: 2.52, z: -1.16 }, 2.7, [parcel(0x71bf76, WHITE, 0.5, 0.36), jar(0x6ba4d3), tin(0x2a87d3), parcel(GOUD, 0xe65545, 0.46, 0.3)]);
   // Door de patrijspoort kijkt een vis wat het allemaal kost.
-  const port = { x: 1.36, y: 2.2, z: -1.37 }; lit.slab(disc(0.54, 24), 0.07, 0x4ab0d5, port, 0.01); ring(lit, 0.56, 0.09, GOUD, { ...port, rx: Math.PI / 2 });
+  const port = { x: 1.36, y: 2.2, z: -1.37 }; lit.slab(disc(0.54, 24), 0.07, 0x4a96d5, port, 0.01); ring(lit, 0.56, 0.09, GOUD, { ...port, rx: Math.PI / 2 });
   lit.at({ ...port, z: -1.33, rz: 0.12 }, () => { const orange = () => new Color(0xe15647); lit.blob(V(-0.06, 0, 0), [0.31, 0.25, 0.07], orange, { n: 7, m: 12 }); for (const s of [-1, 1]) lit.blob(V(0.32, s * 0.12, 0), [0.14, 0.11, 0.03], orange, { n: 4, m: 7 }); lit.blob(V(-0.15, 0.06, 0.05), 0.1, () => new Color(WHITE), { n: 5, m: 9 }); lit.blob(V(-0.16, 0.05, 0.13), 0.052, () => new Color(0x22334e), { n: 4, m: 7 }); });
   counter(j, { hex: YELLOW, front: null }); canopy(lit, YELLOW);
   for (const s of [-1, 1]) pole(j, 2.5, { x: s * 2.2, y: 0.72, z: 0.8 }, 0.09, WHITE); lamp(b, { x: 2.52, y: 2.86, z: 0.86 }, 0x2a87d3);

@@ -14,7 +14,7 @@ export const NIGHTLIGHT = { x: AT.x - 0.4, y: 1.5, z: AT.z - 0.6 };
 
 /** In de grot is het altijd nacht, dus deze kokko slaapt al dagen. Zijn wekker weet wel beter. */
 export function buildSnooze(kit: Kit) {
-  const ground = kit.terrain.height(AT.x, AT.z), place = kit.place(AT.x + 0.5, AT.z, 2.4, { y: ground + 0.5 }), root = new Group(), j = new Joiner(), c = new Joiner(), lit = new Joiner(), sole = new Color(0x755d40), pad = new Color(0xed9a91), gold = new Color(0xe8cfa2); root.position.set(AT.x, ground - 0.02, AT.z); root.rotation.y = 0.12; place.add(root);
+  const ground = kit.terrain.height(AT.x, AT.z), place = kit.place(AT.x + 0.5, AT.z, 2.4, { y: ground + 0.5 }), root = new Group(), j = new Joiner(), c = new Joiner(), lit = new Joiner(), sole = new Color(0x755d40), pad = new Color(0xe65545), gold = new Color(0xe8cfa2); root.position.set(AT.x, ground - 0.02, AT.z); root.rotation.y = 0.12; place.add(root);
   // Bed: hoofdeinde achter, deken met een omgeslagen rand
   j.block(1.3, 0.3, 1.9, TIMBER, { y: 0.2 }, 0.06); j.block(1.18, 0.2, 1.78, WHITE, { y: 0.4 }, 0.08); j.block(1.44, 0.95, 0.18, LOG, { y: 0.48, z: -0.98 }, 0.08); j.block(1.44, 0.42, 0.16, LOG, { y: 0.26, z: 0.98 }, 0.06); j.block(0.86, 0.22, 0.46, CREAM, { y: 0.58, z: -0.66, rx: 0.3 }, 0.1);
   // Hij is gegroeid sinds hij ging slapen: zijn voeten steken eronderuit.

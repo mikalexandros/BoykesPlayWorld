@@ -10,7 +10,7 @@ import { Sculpt, TAU, V, tone, type Family, type Paint } from '../sculpt';
  */
 export const Y = V(0, 1, 0);
 /** Stammen: warm hout met een koele voet. */
-export const BARK: Family = [0x735753, 0xa68864, 0xd6b792], PALE: Family = [0x8a6864, 0xc5a782, 0xf1e8d9], DUSKY: Family = [0x3f4856, 0x846b67, 0xc19692];
+export const BARK: Family = [0x756049, 0xa68864, 0xd6b792], PALE: Family = [0x8c7660, 0xc5a782, 0xf1e8d9], DUSKY: Family = [0x3f4856, 0x857361, 0xc9b091];
 export const PALM: Family = [0x205b70, 0x55985e, 0x79c87a], JUNGLE: Family = [0x174555, 0x357943, 0x82c885], PINE: Family = [0x254854, 0x577f5c, 0x70b56f], MINT: Family = [0x1e586d, 0x4d955d, 0xb1dfb5], MEADOW: Family = [0x296276, 0x67a86e, 0x96d497];
 
 /** Richting op de kompasroos met een hellingshoek. */

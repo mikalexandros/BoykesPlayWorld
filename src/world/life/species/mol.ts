@@ -5,7 +5,7 @@ import { along, clip, ease, lower, P, type Pose } from '../pose';
 import { ROOT, type Kind } from '../rig';
 
 const { body, head, armL, armR, legL, legR, extraA: helmet, extraB: hill } = BONE;
-const FUR = 1, PINK = 2, SHELL = 3, BELLY = 4, LENS = 0xf4fbff, BRASS = 0xf7efe0, LAMP = 0xf5efe3, STEEL = 0x5a748a, CLAW = 0xfcf9f5, EARTH = 0x9a7c58, CLOD = 0x7e6547, INK = 0x172130;
+const FUR = 1, PINK = 2, SHELL = 3, BELLY = 4, LENS = 0xf4faff, BRASS = 0xf7efe0, LAMP = 0xf5efe3, STEEL = 0x5a748a, CLAW = 0xfcf9f5, EARTH = 0x9a7c58, CLOD = 0x7e6547, INK = 0x172130;
 const NECK: P3 = [0, 0.46, 0], CROWN: P3 = [0, 0.87, -0.02], GROUND: P3 = [0, 0, 0], WAIST: P3 = [0, 0.5, 0], BULB: P3 = [0, 0.99, 0.42];
 /** Zijn vel van onder naar boven: straal en hoogte. */
 const PELT = [[0, 0.05], [0.27, 0.06], [0.395, 0.18], [0.405, 0.34], [0.36, 0.52], [0.325, 0.68], [0.27, 0.83], [0.14, 0.91], [0, 0.93]] as const;

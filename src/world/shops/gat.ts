@@ -8,7 +8,7 @@ import { V } from '../sculpt';
 import { Joiner, type Fit } from '../stationKit';
 import { canopy, counter, crystal, FLOOR, inside, jar, shelf, skin, type Bench, type Thing, type Wall, type Works } from './front';
 
-const CYAN = 0x6abedc, PINK = 0xe8aca3, DIRT = 0x965a54;
+const CYAN = 0x6aa9dc, PINK = 0xd6e7f4, DIRT = 0x8a7257;
 /** Van zijn plek in de grot naar de heuvel erboven: daar staat hij zolang de kaart open is, want dan zit het dak dicht. */
 const HILL = V(3.6, 7.8, 1.2);
 

@@ -14,7 +14,7 @@ export const onDeck = (x: number, z: number): Vector3 => V(STAGE.x + x, DECK, ST
 export const OFFICE = onDeck(4.6, -4.15);
 
 const PLANKS = [0xf3e9dd, 0xebd3b5, 0xf8f3eb, 0xeed8bd], BEAM = 0xc7a47b, PILE = 0x9a7d5a;
-const WHITE = 0xfffaf0, CREAM = 0xfcf9f5, IRON = 0x3e6c91, RED = 0xe65545, YELLOW = 0xf7efe0, BLUE = 0x2a87d3, GREEN = 0x4e9b5b, TEAL = 0x2785a8, WOOD = 0xd3af82;
+const WHITE = 0xfffaf0, CREAM = 0xfcf9f5, IRON = 0x3e6c91, RED = 0xe65545, YELLOW = 0xf7efe0, BLUE = 0x2a87d3, TEAL = 0x276ea8, WOOD = 0xd3af82;
 
 const ROPE = new Color(CREAM), BUOY = new Color(RED), HANDLE = new Color(0x5f4a46);
 
@@ -79,7 +79,7 @@ const rope = (j: Joiner, a: Vector3, b: Vector3, sag: number) => { const at = (t
 /** Slinger met dikke vlaggetjes. */
 function bunting(j: Joiner, a: Vector3, b: Vector3, sag: number, n: number, first = 0) {
   const at = rope(j, a, b, sag), yaw = -Math.atan2(b.z - a.z, b.x - a.x);
-  for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, p = at(t), q = at(t + 0.01), tilt = Math.atan2(q.y - p.y, Math.hypot(q.x - p.x, q.z - p.z)); j.slab([[0.23, 0], [-0.23, 0], [0, -0.52]], 0.05, [RED, WHITE, YELLOW, BLUE, GREEN][(i + first) % 5], { x: p.x, y: p.y, z: p.z, ry: yaw, rz: tilt, rx: 0.08 }, 0.012, 0.1 * 4 * t * (1 - t) + 0.03); }
+  for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, p = at(t), q = at(t + 0.01), tilt = Math.atan2(q.y - p.y, Math.hypot(q.x - p.x, q.z - p.z)); j.slab([[0.23, 0], [-0.23, 0], [0, -0.52]], 0.05, [RED, WHITE, BLUE, WHITE, TEAL][(i + first) % 5], { x: p.x, y: p.y, z: p.z, ry: yaw, rz: tilt, rx: 0.08 }, 0.012, 0.1 * 4 * t * (1 - t) + 0.03); }
 }
 
 const post = (j: Joiner, h: number, f: Fit, r = 0.12) => j.turned([[r * 2.1, 0], [r * 2.1, 0.12], [r * 1.5, 0.2], [r * 1.25, 0.5], [r * 1.02, 0.56], [r * 0.9, h - 0.14], [r * 1.2, h - 0.1], [r * 1.2, h], [0, h + 0.02]], IRON, f);
@@ -137,8 +137,8 @@ function nameSign(j: Joiner, p: Print) {
 function bench(j: Joiner, f: Fit) {
   j.at(f, () => {
     for (const x of [-1.05, 1.05]) { j.block(0.16, 0.5, 0.66, IRON, { x, y: 0.25 }); j.block(0.16, 0.76, 0.16, IRON, { x, y: 0.84, z: -0.32, rx: -0.16 }); }
-    for (const z of [-0.2, 0.03, 0.26]) j.block(2.6, 0.1, 0.2, GREEN, { y: 0.54, z }, 0.035);
-    for (const y of [0.86, 1.12]) j.block(2.6, 0.2, 0.09, GREEN, { y, z: -0.28 - (y - 0.86) * 0.18, rx: -0.16 }, 0.035);
+    for (const z of [-0.2, 0.03, 0.26]) j.block(2.6, 0.1, 0.2, WHITE, { y: 0.54, z }, 0.035);
+    for (const y of [0.86, 1.12]) j.block(2.6, 0.2, 0.09, WHITE, { y, z: -0.28 - (y - 0.86) * 0.18, rx: -0.16 }, 0.035);
   });
 }
 

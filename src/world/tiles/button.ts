@@ -15,7 +15,7 @@ export const GAMES = [0xe55140, 0xfcf9f5, 0x2a87d3, 0xfcf9f5, 0x8dc1ec] as const
 const glsl = (hex: number) => `vec3(${new Color(hex).toArray().map((v) => v.toFixed(4))})`;
 
 /** De knop en de rand eromheen, los van elkaar zodat de knop erin kan zakken. De voet steekt diep in de grond. */
-const CAP = [[0, 0.272], [0.5, 0.266], [0.84, 0.252], [0.95, 0.232], [0.99, 0.185], [1, 0.1], [1, -0.1]];
+const CAP = [[0, 0.272], [0.84, 0.254], [0.95, 0.232], [1, 0.16], [1, -0.1]];
 const RING = [[0.92, -0.11], [1.05, -0.1], [1.05, 0.17], [1.11, 0.25], [1.23, 0.282], [1.36, 0.255], [1.45, 0.17], [EDGE, 0.05], [1.48, -0.14], [1.38, -0.6]];
 
 /** Eén vakje; de vertexkleur zegt wat bij de knop hoort (1) en wat bij de rand (0). */
@@ -72,7 +72,7 @@ export function buttonMaterial(atlas: ReturnType<typeof motifAtlas>): MeshToonMa
         rim = mix(rim, ink, crisp(f - .42));
       } else if (vLook.z > 1.5) rim = mix(cream, ink, crisp(sin(a*10.)*(r - 1.27)*9.));
       else if (vLook.z > .5) rim = mix(cream, ${glsl(GAMES[0])}, crisp(sin(a*7.)));
-      rim = mix(rim*vec3(.80, .72, .76), rim, smoothstep(.11, .275, vL.y));
+      rim = mix(rim*vec3(.74, .79, .87), rim, smoothstep(.11, .275, vL.y));
       rim = mix(rim, ${glsl(0xf7efe0)}, lit);
       rim = mix(rim, deep, step(1.3, r)*crisp(.13 - vL.y));
       rim = mix(rim, deep*.5, crisp(1.075 - r));

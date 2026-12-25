@@ -52,7 +52,7 @@ export function schaar(b: Bench): Works {
   for (let i = 0; i < 7; i++) skin(j, [-1 + i * 2 / 7, -1 + (i + 1) * 2 / 7 - 0.02], [0.64, 0.97], 1, 8, (u, t) => V(u * half(t) * 0.96, t * HIGH, rim(t) - 0.03), shade(WOOD, [1.06, 0.97, 1.1, 0.95, 1.04][i % 5]));
   // Roeibankjes als planken, vol kokosnoten met een nieuw kapsel.
   shelf(lit, { y: 1.78, z: -1.2 }, 4.3, [model('hanenkam'), model('kuif', 0.24), jar(YELLOW, WHITE, 1.3), model('bloempot'), model('woest', 0.24)]);
-  shelf(lit, { y: 2.56, z: -1.2 }, 4.1, [tin(RED), jar(0xe4c094), tin(BLUE), jar(TEAL), jar(0xedc0b9), tin(YELLOW)]);
+  shelf(lit, { y: 2.56, z: -1.2 }, 4.1, [tin(RED), jar(0xe4c094), tin(BLUE), jar(TEAL), jar(0xfcf9f5), tin(YELLOW)]);
   counter(j, { hex: RED, front: TEAL }); canopy(lit, RED);
   for (const s of [-1, 1]) { pole(j, 2.5, { x: s * 2.2, y: STEP, z: 0.8 }, 0.09, WHITE); lamp(b, { x: s * 2.52, y: 2.86, z: 0.86 }, TEAL); }
   // De luifel hangt aan een roeispaan.

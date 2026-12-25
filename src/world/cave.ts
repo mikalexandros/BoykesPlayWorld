@@ -99,7 +99,7 @@ function dress(kit: Kit, at: (t: number) => Vector3, heading: (t: number) => Vec
   // Weitje bovenop: vier bomen, struiken en bloementapijten
   const garden: [BufferGeometry, [number, number, number][]][] = [
     [F.blossomTree({ bloom: [0x669ac5, 0xdee7ef, 0xf3f7fa], accent: PAL.orchid, heart: PAL.rose }, 44), [[0.24, 0.52, 0.86], [0.66, 0.6, 1.0]]],
-    [F.blossomTree({ bloom: [0xb58179, 0xf7ebe9, 0xfcf2f1], accent: PAL.rose, heart: PAL.gold }, 45, 1), [[0.43, 0.55, 0.92], [0.82, 0.5, 0.74]]],
+    [F.blossomTree({ bloom: [0x9db9d0, 0xf0f5f9, 0xffffff], accent: PAL.rose, heart: PAL.gold }, 45, 1), [[0.43, 0.55, 0.92], [0.82, 0.5, 0.74]]],
     [F.hibiscus(0xe0eaf2, 0x7a97af, 18), [[0.32, 0.6, 1.1], [0.55, 0.5, 1.2], [0.74, 0.44, 0.9], [0.6, 0.72, 0.9], [0.3, 0.73, 0.85]]],
     [F.carpet(PAL.peri, PAL.apricot, 15), Array.from({ length: 16 }, () => [0.14 + r() * 0.72, 0.36 + r() * 0.3, 0.9 + r() * 0.5])],
   ];

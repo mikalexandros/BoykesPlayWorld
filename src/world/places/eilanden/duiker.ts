@@ -19,7 +19,7 @@ function helmet() {
   for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2; j.blob(V(Math.sin(a) * 0.69, 0.13, Math.cos(a) * 0.69), 0.055, () => low, { n: 4, m: 7 }); }
   // Patrijspoorten: een grote voor zijn gezicht, twee kleine opzij
   const port = (ry: number, r: number, inside: Color) => { j.turned([[r * 0.86, 0.06], [r * 0.98, 0.12], [r * 1.16, 0.12], [r * 1.24, 0.02], [r * 1.24, -0.12]], [BRASS_LOW, BRASS_LOW, BRASS, BRASS, BRASS_LOW], { x: Math.sin(ry) * 0.5, y: 0.64, z: Math.cos(ry) * 0.5, ry, rx: Math.PI / 2 }, 20); j.turned([[0, 0.05], [r * 0.9, 0.05]], inside.getHex(), { x: Math.sin(ry) * 0.5, y: 0.64, z: Math.cos(ry) * 0.5, ry, rx: Math.PI / 2 }, 20); };
-  port(0, 0.32, face); port(1.62, 0.17, new Color(0xa7d8ea)); port(-1.62, 0.17, new Color(0xa7d8ea));
+  port(0, 0.32, face); port(1.62, 0.17, new Color(0xa7ccea)); port(-1.62, 0.17, new Color(0xa7ccea));
   for (const s of [-1, 1]) { j.blob(V(s * 0.12, 0.66, 0.565), [0.052, 0.085, 0.02], () => ink, { n: 7, m: 10 }); j.blob(V(s * 0.12 - 0.015, 0.695, 0.583), [0.018, 0.022, 0.01], () => white, { n: 4, m: 6 }); }
   j.blob(V(0, 0.51, 0.565), [0.045, 0.036, 0.018], () => new Color(0x762f27), { n: 5, m: 8 }); j.turned([[0.13, 1.12], [0.13, 1.2], [0.09, 1.24], [0, 1.25]], [BRASS_LOW, BRASS, BRASS, BRASS], {}, 12);
   j.tube((t) => V(-0.66 - t * 0.28, 0.0 + t * 0.95, 0.08 + t * 0.06), (t) => 0.15 - t * 0.02, () => new Color(COBALT), 7, 10); j.blob(V(-0.95, 1.02, 0.14), 0.16, () => new Color(0x836642), { n: 7, m: 10 });
@@ -62,9 +62,9 @@ export function buildDuiker(kit: Kit) {
     }
     press *= Math.exp(-dt * 3.4); bellows.scale.y = 1 - press * 0.62 + Math.sin(press * 9) * 0.05 * press; pumper.position.y = 0.61 * bellows.scale.y;
     const drift = V(DIVE.x + Math.sin(time * 0.25) * 0.5, 0.06, DIVE.z + Math.cos(time * 0.31) * 0.3);
-    for (let i = 0; i < JUMPS * 2; i++) if (own.hit(0.95 + i * JUMP / 2)) kit.puffs.burst(drift, { count: i % 2 ? 2 : 4, size: 0.17, speed: 0.5, up: 0.5, life: 0.75, ring: 0.25, color: 0xf1f8fa });
+    for (let i = 0; i < JUMPS * 2; i++) if (own.hit(0.95 + i * JUMP / 2)) kit.puffs.burst(drift, { count: i % 2 ? 2 : 4, size: 0.17, speed: 0.5, up: 0.5, life: 0.75, ring: 0.25, color: 0xf1f6fa });
     if (own.hit(6.75)) pumper.emote('druppel', 1.6);
-    if (own.hit(SURFACE - 0.45)) kit.puffs.burst(drift, { count: 7, size: 0.3, speed: 0.7, up: 0.9, life: 0.7, ring: 0.3, color: 0xf1f8fa });
+    if (own.hit(SURFACE - 0.45)) kit.puffs.burst(drift, { count: 7, size: 0.3, speed: 0.7, up: 0.9, life: 0.7, ring: 0.3, color: 0xf1f6fa });
     if (own.hit(SURFACE)) { kit.puffs.burst(DIVE, { count: 9, size: 0.4, speed: 2.8, up: 2, life: 0.6, ring: 0.6 }); pumper.hop(0.3); }
     if (own.hit(THROW + 0.85)) clerk.hop(0.25);
     if (own.hit(UNDER)) kit.puffs.burst(DIVE, { count: 7, size: 0.32, speed: 1.8, up: 1.2, life: 0.55, ring: 0.5 });

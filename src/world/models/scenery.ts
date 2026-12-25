@@ -81,7 +81,7 @@ export const treasure = () => make((j) => {
   j.at({ y: 0.66, z: -0.56, rx: -1.15 }, () => { j.at({ z: 0.56, ry: PI / 2 }, () => j.slab([[-0.58, 0], [0.58, 0], [0.56, 0.24], [0.36, 0.46], [0, 0.56], [-0.36, 0.46], [-0.56, 0.24]], 1.9, WOOD, {}, 0.05)); for (const x of [-0.62, 0.62]) j.at({ x, z: 0.56, ry: PI / 2 }, () => j.slab([[-0.62, -0.02], [0.62, -0.02], [0.6, 0.26], [0.38, 0.5], [0, 0.61], [-0.38, 0.5], [-0.6, 0.26]], 0.22, YELLOW, {}, 0.04, GOLD)); });
   for (const x of [-0.62, 0.62]) j.block(0.22, 0.78, 1.24, YELLOW, { x, y: 0.3 }, 0.04); j.block(0.36, 0.4, 0.14, YELLOW, { y: 0.52, z: 0.6 }, 0.05); j.blob(V(0, 0.55, 0.7), 0.06, flat(NIGHT), { n: 5, m: 8 });
   j.blob(V(0, 0.62, 0), [0.78, 0.34, 0.42], flat(shade(COIN, 0.86)), { n: 6, m: 14, sway: GOLD }); for (const [x, y, z, rx, rz] of [[-0.46, 0.86, 0.12, 0.3, 0.3], [-0.1, 0.98, 0.1, 0.2, -0.1], [0.32, 0.92, 0.16, 0.3, -0.3], [0.05, 0.86, 0.34, 0.7, 0], [-0.3, 0.8, 0.34, 0.8, 0.2], [0.52, 0.82, -0.05, 0, -0.5], [1.25, 0.05, 0.7, 0.1, 0.1], [-1.2, 0.05, 0.62, -0.1, 0.05], [0.5, 0.05, 1.02, 0.1, 0]] as const) coin(x, y, z, rx, rz);
-  for (const [x, y, z, hex] of [[0.3, 1.02, -0.06, RED], [-0.38, 1, -0.08, 0x45a5c8]] as const) j.turned([[0, 0], [0.19, 0.17], [0.15, 0.28], [0, 0.29]], hex, { x, y: y - 0.1, z, rz: x * 0.6 }, 6);
+  for (const [x, y, z, hex] of [[0.3, 1.02, -0.06, RED], [-0.38, 1, -0.08, 0x458dc8]] as const) j.turned([[0, 0], [0.19, 0.17], [0.15, 0.28], [0, 0.29]], hex, { x, y: y - 0.1, z, rz: x * 0.6 }, 6);
 });
 
 /** Hangmat tussen twee dikke palen, met een kussen. Langs de x-as. */
@@ -97,5 +97,5 @@ export const hammock = () => make((j) => {
 /** Drijvende lelie: drie dikke bladen met een hap eruit, en één bloem. */
 export const waterLily = () => make((j) => {
   for (const [x, z, r, a, hex] of [[0, 0, 1, 0.6, GREEN], [1.36, 0.6, 0.72, 2.4, shade(GREEN, 1.14)], [-0.86, 1.2, 0.6, 4.2, shade(GREEN, 0.9)]] as const) j.slab([[r * 0.24, 0], ...Array.from({ length: 19 }, (_, i) => { const b = 0.3 + i / 18 * (TAU - 0.6); return [cos(b) * r, sin(b) * r] as const; })], 0.12, hex, { x, y: 0.02, z, rx: -PI / 2, ry: a }, 0.05);
-  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; j.at({ y: 0.1, ry: a }, () => j.at({ x: 0.26, rz: 0.55 }, () => j.blob(V(0.08, 0.06, 0), [0.28, 0.09, 0.17], flat(0xf3b2ab), { n: 6, m: 10 }))); } j.blob(V(0, 0.2, 0), [0.17, 0.14, 0.17], flat(YELLOW), { n: 6, m: 10 });
+  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; j.at({ y: 0.1, ry: a }, () => j.at({ x: 0.26, rz: 0.55 }, () => j.blob(V(0.08, 0.06, 0), [0.28, 0.09, 0.17], flat(0xffffff), { n: 6, m: 10 }))); } j.blob(V(0, 0.2, 0), [0.17, 0.14, 0.17], flat(YELLOW), { n: 6, m: 10 });
 });

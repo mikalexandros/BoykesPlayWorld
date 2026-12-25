@@ -42,7 +42,7 @@ export function buildHall(kit: Kit) {
   place.add(...pillars, new Mesh(gems.build(), CRYSTAL), glow.build(), wood, new Mesh(lit.build(), MAT.lamp), floor);
 
   // Twee echte lampen lopen mee: ze branden bij de mijnlampen die het dichtst bij de speler hangen, zodat ook de bewoners warm licht vangen.
-  const walkers = [0, 1].map((k) => { const l = new PointLight(0xe15647, 0, 10, 1.3); kit.scene.add(l); return { l, near: lamps.filter((_, i) => i % 2 === k) }; });
+  const walkers = [0, 1].map((k) => { const l = new PointLight(0xffe2bd, 0, 10, 1.3); kit.scene.add(l); return { l, near: lamps.filter((_, i) => i % 2 === k) }; });
   kit.animate(() => {
     const { x } = shared.uCut.value;
     for (const { l, near } of walkers) { const best = near.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a)); l.position.copy(best).z += 0.7; l.intensity = 1.5 * smoothstep(13, 6, Math.abs(best.x - x)) * kit.light.dim; }

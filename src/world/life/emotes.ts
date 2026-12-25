@@ -19,7 +19,7 @@ const DRAW: Record<Emote, (c: CanvasRenderingContext2D) => void> = {
     c.strokeStyle = '#2a87d3'; c.lineCap = c.lineJoin = 'round';
     for (const [x, y, s] of [[-36, 34, 27], [16, -2, 21], [50, -48, 14]]) { c.lineWidth = s * 0.72; c.beginPath(); c.moveTo(x - s, y - s); c.lineTo(x + s, y - s); c.lineTo(x - s, y + s); c.lineTo(x + s, y + s); c.stroke(); }
   },
-  druppel(c) { fill(c, '#4ab0d5', () => { c.moveTo(6, -80); c.bezierCurveTo(22, -34, 54, -8, 54, 26); c.bezierCurveTo(54, 86, -46, 86, -46, 26); c.bezierCurveTo(-46, -8, -10, -34, 6, -80); }); fill(c, '#ffffff', () => c.ellipse(-22, 28, 9, 17, 0.35, 0, 7)); },
+  druppel(c) { fill(c, '#4a96d5', () => { c.moveTo(6, -80); c.bezierCurveTo(22, -34, 54, -8, 54, 26); c.bezierCurveTo(54, 86, -46, 86, -46, 26); c.bezierCurveTo(-46, -8, -10, -34, 6, -80); }); fill(c, '#ffffff', () => c.ellipse(-22, 28, 9, 17, 0.35, 0, 7)); },
   ster(c) { fill(c, '#f7efe0', () => { for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 40 : 80; c.lineTo(Math.cos(a) * r, Math.sin(a) * r + 6); } c.closePath(); }, 16); },
   lach(c) {
     fill(c, '#f7efe0', () => c.arc(0, 0, 76, 0, 7)); c.strokeStyle = INK; c.lineWidth = 13; c.lineCap = 'round';

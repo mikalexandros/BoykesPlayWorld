@@ -50,7 +50,7 @@ export function buildDorp(kit: Kit) {
   const a = V(-43.35, DECK + 2.75, -16.5), b = V(-38.9, DECK + 2.75, -16.9), line = rope(cloth, a, b, 0.34, 0.035), ry = -Math.atan2(b.z - a.z, b.x - a.x);
   for (const q of [a, b]) { stilt(j, { x: q.x, z: q.z }, 0.6, 0.18); pole(j, q.y + 0.1, { x: q.x, z: q.z }, 0.13); j.block(0.7, 0.13, 0.13, BEAM, { x: q.x, y: q.y - 0.06, z: q.z, ry: ry + Math.PI / 2 }, 0.03); }
   smalls(cloth, line, ry);
-  barrel(j, { x: -40.3, y: DECK, z: -19.35 }, { r: 0.36, h: 0.8, hex: COBALT, hoop: WHITE }); bowl(j, { x: -43.0, y: DECK, z: -17.55 }, 0.5, CORAL, 0xf2fbff);
+  barrel(j, { x: -40.3, y: DECK, z: -19.35 }, { r: 0.36, h: 0.8, hex: COBALT, hoop: WHITE }); bowl(j, { x: -43.0, y: DECK, z: -17.55 }, 0.5, CORAL, 0xf2f9ff);
   // Lantaarns langs de loopplank naar het eiland
   const lamps = homes.map(([, lamp]) => lamp);
   for (const [x, z] of [[-39.7, -14.5], [-41.6, -14.9]]) { stilt(j, { x, z }, 0.6, 0.15); pole(j, DECK + 1.25, { x, z }, 0.11); lampion(cloth, lit, { x, y: DECK + 1.27, z: z + 0.02 }, YELLOW, 0.85); lamps.push(V(x, DECK + 0.85, z)); }

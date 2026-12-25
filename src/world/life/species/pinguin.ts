@@ -18,7 +18,7 @@ const wide = (y: number) => { let i = 1; while (i < LINE.length - 1 && LINE[i][1
  */
 export const pinguin: Kind = {
   tall: 1.18,
-  looks: [[0x406e93, 0xfcf9f5, 0xe15647, 0xf7efe0], [0x296276, 0xfcf9f5, 0xe15647, 0xe8d0a4], [0x5a6e7e, 0xfbf7f3, 0xe15647, 0xf7efe0], [0x5e4d4b, 0xfbf7f3, 0xe15647, 0xe15647]],
+  looks: [[0x406e93, 0xfcf9f5, 0xe15647, 0xf7efe0], [0x295376, 0xfcf9f5, 0xe15647, 0xe8d0a4], [0x5a6e7e, 0xfbf7f3, 0xe15647, 0xf7efe0], [0x5e4d4b, 0xfbf7f3, 0xe15647, 0xe15647]],
   eye: { on: head, at: [0, 0.87, 0], r: 0.334, yaw: 0.38, pitch: 0.12, w: 0.06, h: 0.09, roam: 0.42 },
   mouth: null,
   arm: { at: [0.32, 0.6, 0.02], hang: 0.5, hand: [0.51, 0.29, 0.06] },

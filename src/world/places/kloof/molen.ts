@@ -108,7 +108,7 @@ export function buildMill(kit: Kit) {
   root.add(spin, still, glow, toot, water, place.detail(foam, 120)); for (const m of [spin, still, toot]) m.castShadow = m.receiveShadow = true;
 
   // Water in de bakken: vol onder de goot, leeg zodra hij beneden is
-  const lump = new Sculpt(), wet = new Color(0x3ea5ca), white = new Color(0xf5fafc); lump.blob(V(0, 0, 0), [0.6, 0.36, 0.56], (t) => wet.clone().lerp(white, clamp(t * 4 - 2.9)), { n: 6, m: 10 });
+  const lump = new Sculpt(), wet = new Color(0x3e8bca), white = new Color(0xf5f9fc); lump.blob(V(0, 0, 0), [0.6, 0.36, 0.56], (t) => wet.clone().lerp(white, clamp(t * 4 - 2.9)), { n: 6, m: 10 });
   const load = new InstancedMesh(lump.build(), MAT.solid, BUCKETS), m4 = new Matrix4(); load.frustumCulled = false; root.add(place.detail(load, 90));
 
   // Wolken: één die groeit en wegdrijft, en één aan een touw waar iemand zich aan vasthoudt

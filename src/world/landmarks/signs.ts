@@ -6,7 +6,7 @@ import { disc, rounded, type Fit, type Joiner } from '../stationKit';
 import type { Letters } from './letters';
 
 /** Kleuren van de twee wegen bij een splitsing: de hoofdweg en de zijweg. */
-const WAYS = [0xe15647, 0x2785a8], WOOD = 0xa68864;
+const WAYS = [0xe15647, 0x276ea8], WOOD = 0xa68864;
 
 /** Stationsbord met de naam van een streek, en op de hoek het lijnmerk dat ook op de vakjes staat. Een smal bord heeft genoeg aan één paal. */
 export function nameSign(j: Joiner, letters: Letters, f: Fit, region: Region, name: string, w = 3.3) {

@@ -8,7 +8,7 @@ import { disc, rounded, type Fit, type Joiner } from '../../stationKit';
 import { arch, Decor, lamp, near, part, ring, Round, track } from '../strand/decor';
 import { core, kroon, stam } from './reus';
 
-const GLOW = 0xf7efe0, MAGENTA = 0xd28579, LEAF: readonly number[] = [0xe15647, 0xf7efe0, 0xe15647, 0x6bc06a];
+const GLOW = 0xf7efe0, MAGENTA = 0x73b3e8, LEAF: readonly number[] = [0xe15647, 0xf7efe0, 0xe15647, 0x6bc06a];
 /** Hoogte van het grote plankier, en van het terras aan de oostkant. */
 const HIGH = 10, EAST = 9.7;
 
@@ -96,7 +96,7 @@ export function boomhut(kit: Kit) {
   acorn(d, { x: 28.5, y: 12.75, z: 15.9 }, { r: 0.86, h: 1.15, cap: YELLOW, eyes: [0.1] });
   rail(small, lit, HIGH, [17.9, 16.8], [19.3, 16.85], [20.6, 16.85]); rail(small, lit, HIGH, [23.9, 18.1], [25.4, 18.15], [26.9, 18.15], [28.6, 18.05]); rail(small, lit, EAST, [29.1, 17.4], [30.6, 17.45], [32.2, 17.4], [32.25, 15.9]);
   // Deur in de stam met een warm raampje
-  const trunk = core(HIGH + 1); small.at({ x: trunk.x + 0.1, y: HIGH, z: trunk.z + 1.36 }, () => { const o = (w: number, h: number) => [[-w, 0], [w, 0], [w, h * 0.7], [w * 0.7, h * 0.92], [0, h], [-w * 0.7, h * 0.92], [-w, h * 0.7]] as const; small.slab(o(0.66, 1.78), 0.34, BEAM, {}, 0.05); small.slab(o(0.52, 1.6), 0.4, 0x257795, {}, 0.03); }); eye(small, lit, { x: trunk.x + 0.1, y: HIGH + 1.08, z: trunk.z + 1.56 }, 0.22);
+  const trunk = core(HIGH + 1); small.at({ x: trunk.x + 0.1, y: HIGH, z: trunk.z + 1.36 }, () => { const o = (w: number, h: number) => [[-w, 0], [w, 0], [w, h * 0.7], [w * 0.7, h * 0.92], [0, h], [-w * 0.7, h * 0.92], [-w, h * 0.7]] as const; small.slab(o(0.66, 1.78), 0.34, BEAM, {}, 0.05); small.slab(o(0.52, 1.6), 0.4, 0x256395, {}, 0.03); }); eye(small, lit, { x: trunk.x + 0.1, y: HIGH + 1.08, z: trunk.z + 1.56 }, 0.22);
 
   // Eén lijn lampionnen, van de stam naar het terras; de rest van het licht komt van de paaltjes
   lampions(small, lit, V(26.6, 13.1, 17.1), V(32.3, EAST + 2.6, 17.2), { sag: 0.6, n: 5, colors: [YELLOW, YELLOW, ORANGE] }); pole(small, 2.7, { x: 32.3, y: EAST - 0.05, z: 17.3 }, 0.12);

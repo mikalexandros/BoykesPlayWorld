@@ -58,7 +58,7 @@ export function pools(kit: Kit, lamps: readonly Vector3[]) {
     depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6, toneMapped: false, uniforms: { uDusk: shared.uDusk },
     blending: CustomBlending, blendSrc: OneMinusDstColorFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor,
     vertexShader: 'attribute float rim; varying float vR; void main(){ vR = rim; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }',
-    fragmentShader: 'varying float vR; uniform float uDusk; void main(){ gl_FragColor = vec4(1., .74, .32, .2)*pow(max(0., 1. - vR*vR), 1.5)*uDusk; }',
+    fragmentShader: 'varying float vR; uniform float uDusk; void main(){ gl_FragColor = vec4(1., .86, .62, .2)*pow(max(0., 1. - vR*vR), 1.5)*uDusk; }',
   }));
   mesh.renderOrder = 1; mesh.visible = false; kit.scene.add(mesh); kit.animate(() => { mesh.visible = shared.uDusk.value > 0.01; });
 }

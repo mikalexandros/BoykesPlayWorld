@@ -25,7 +25,7 @@ const PLOP = 0.46, GRAVITY = 15, DOWN = 0.72;
  */
 export const zeehond: Kind = {
   tall: 1.1,
-  looks: [[0x7696b1, 0xfbf7f3, 0x3a546a, 0xe55140], [0x939fa9, 0xfbf7f3, 0x435564, 0xf7efe0], [0x628e9e, 0xfbf7f3, 0x2c4265, 0xe15647], [0xae8f8c, 0xfbf7f3, 0x61514f, 0x2785a8]],
+  looks: [[0x7696b1, 0xfbf7f3, 0x3a546a, 0xe55140], [0x939fa9, 0xfbf7f3, 0x435564, 0xf7efe0], [0x628e9e, 0xfbf7f3, 0x2c4265, 0xe15647], [0xae8f8c, 0xfbf7f3, 0x61514f, 0x276ea8]],
   eye: { on: head, at: HEAD, r: 0.294, yaw: 0.68, pitch: 0.2, w: 0.068, h: 0.098, roam: 0.32 },
   mouth: { on: head, at: [0, 0.73, 0.345], r: 0.17, pitch: -0.3, w: 0.07, roam: 0.2 },
   arm: { at: [0.27, 0.42, 0.12], hang: 0.75, hand: [0.51, 0.13, 0.17] },

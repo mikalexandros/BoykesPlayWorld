@@ -1,10 +1,10 @@
 import { Color, Vector3 } from 'three';
 import type { Kit } from '../../kit';
-import { crate, GREEN, lampion, ORANGE, pole, ROPE, shade, WHITE, WOOD, YELLOW } from '../../props';
+import { BLUE, crate, lampion, ORANGE, pole, ROPE, shade, WHITE, WOOD, YELLOW } from '../../props';
 import { TAU, V } from '../../sculpt';
 import { Decor, part, ring, Round } from '../strand/decor';
 
-const FLAGS = [ORANGE, WHITE, 0xd28579, YELLOW, WHITE, GREEN] as const, N = 10;
+const FLAGS = [ORANGE, WHITE, BLUE, WHITE] as const, N = 10;
 
 /**
  * De slingerploeg. Eén van de drie zit met zijn voeten in de lijn en hangt ondersteboven. Zijn maat springt om hem eruit te tikken,
@@ -13,7 +13,7 @@ const FLAGS = [ORANGE, WHITE, 0xd28579, YELLOW, WHITE, GREEN] as const, N = 10;
 export function slingers(kit: Kit) {
   const X = 25.3, Z = 28.2, ground = (x: number, z: number) => kit.terrain.height(x, z), y = ground(X, Z), p = kit.place(X, Z, 6, { y: y + 2 }), d = new Decor(p), round = new Round(12, 1, 3), { big, small, lit } = d;
   const from = V(X - 2.75, ground(X - 2.75, Z) + 3.1, Z), to = V(X + 2.6, ground(X + 2.6, Z) + 3.15, Z - 0.1);
-  for (const [q, lean] of [[from, 0.05], [to, -0.04]] as const) { const g = ground(q.x, q.z); pole(big, q.y - g + 0.35, { x: q.x, y: g - 0.1, z: q.z, rz: lean }, 0.16); big.blob(V(q.x - Math.sin(lean) * 3.3, q.y + 0.34, q.z), 0.24, () => new Color(q === from ? ORANGE : 0xd28579), { n: 7, m: 12 }); }
+  for (const [q, lean] of [[from, 0.05], [to, -0.04]] as const) { const g = ground(q.x, q.z); pole(big, q.y - g + 0.35, { x: q.x, y: g - 0.1, z: q.z, rz: lean }, 0.16); big.blob(V(q.x - Math.sin(lean) * 3.3, q.y + 0.34, q.z), 0.24, () => new Color(q === from ? ORANGE : BLUE), { n: 7, m: 12 }); }
   // Trapladder bij de rechterpaal
   const lx = to.x - 0.62, lg = ground(lx, Z + 0.35), H = 1.72;
   big.at({ x: lx, y: lg, z: Z + 0.35 }, () => { for (const s of [-1, 1]) { big.block(0.14, H + 0.1, 0.14, YELLOW, { x: s * 0.4, y: H / 2, z: 0.42, rx: -0.2 }, 0.03); big.block(0.13, H + 0.1, 0.13, shade(YELLOW, 0.8), { x: s * 0.4, y: H / 2, z: -0.34, rx: 0.22 }, 0.03); } for (const k of [0.4, 0.82, 1.24]) big.block(0.86, 0.12, 0.2, WOOD, { y: k, z: 0.76 - k * 0.2 }, 0.03); big.block(1, 0.14, 0.66, WOOD, { y: H, z: 0.05 }, 0.04); });

@@ -5,7 +5,7 @@ import type { Fit, Joiner } from '../../stationKit';
 
 /** Wat er in het hart van een lichtplas met elke kleur gebeurt: lamplicht maakt rots warmer én minder blauw, dus sommige kanalen gaan omlaag. */
 export type Beam = readonly [r: number, g: number, b: number];
-export const AMBER: Beam = [2.7, 1.42, 0.5], TEAL: Beam = [0.72, 1.5, 1.45], PINK: Beam = [1.9, 0.86, 1.4], LILAC: Beam = [1.35, 1.2, 1.5];
+export const AMBER: Beam = [1.8, 1.52, 1.18], TEAL: Beam = [0.72, 1.25, 1.7], PINK: Beam = [1.15, 1.35, 1.6], LILAC: Beam = [0.95, 1.25, 1.65];
 
 /**
  * Lichtplassen op vloer en wand. Elke lamp krijgt een kopie van precies die driehoeken waar zijn licht op valt, dus zoveel lampen als je wilt

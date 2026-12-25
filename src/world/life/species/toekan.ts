@@ -5,7 +5,7 @@ import { chance, clip, ease, P } from '../pose';
 import type { Kind } from '../rig';
 
 const { body, head, armL, armR, legL, legR, extraA: tail, extraB: crest, mouth: jaw } = BONE;
-const COAT = 1, BIB = 2, BEAK = 3, TIP = 4, RING = 0xe0eff5, RIDGE = 0xf7efe0, CLAW = 0x86b5dc, INK = 0x172130;
+const COAT = 1, BIB = 2, BEAK = 3, TIP = 4, RING = 0xe0ecf5, RIDGE = 0xf7efe0, CLAW = 0x86b5dc, INK = 0x172130;
 const NECK: P3 = [0, 0.58, 0.03], FACE: P3 = [0, 0.8, 0.07], CHEST: P3 = [0, 0.42, 0.03], JAW: P3 = [0, 0.74, 0.2], RUMP: P3 = [0, 0.3, -0.24], TOP: P3 = [0, 1.0, -0.04];
 /** De snavel als een banaan van voorhoofd (0) tot haak (1): hoogte, plek en dikte. */
 const BILL = [[0.845, 0.2, 0.15], [0.882, 0.34, 0.15], [0.872, 0.48, 0.133], [0.82, 0.6, 0.108], [0.735, 0.685, 0.075], [0.64, 0.725, 0.034]] as const;
@@ -25,7 +25,7 @@ const GULP = clip(2.6, { upR: [0, 1.15, 0.14, 1.0, 0.34, 1.42, 0.95, 1.42, 1.35,
  */
 export const toekan: Kind = {
   tall: 1.08,
-  looks: [[0x344156, 0xf7efe0, 0xe15647, 0x2f3642], [0x216983, 0xfbf8f3, 0xf7efe0, 0xdf4938], [0xd35446, 0xf7f1e7, 0xf7efe0, 0x344156], [0x458851, 0xf7efe0, 0xe15647, 0x344156]],
+  looks: [[0x344156, 0xf7efe0, 0xe15647, 0x2f3642], [0x215783, 0xfbf8f3, 0xf7efe0, 0xdf4938], [0xd35446, 0xf7f1e7, 0xf7efe0, 0x344156], [0x458851, 0xf7efe0, 0xe15647, 0x344156]],
   eye: { on: head, at: FACE, r: 0.255, yaw: 0.78, pitch: 0.12, w: 0.056, h: 0.08, roam: 0.3 },
   mouth: null,
   arm: { at: [0.2, 0.54, 0], hang: 0.4, hand: [0.34, 0.22, 0] },

@@ -38,13 +38,13 @@ const outline = (k: number) => (a: number) => {
 };
 /** Kussentje met een vlakke voorkant en een ronde rand. */
 function cushion(k: number, depth: number) {
-  const g = pillow(outline(k), 1, 56, 4), p = g.attributes.position;
+  const g = pillow(outline(k), 1, 44, 3), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const z = p.getZ(i); p.setZ(i, Math.sign(z) * depth * (1 - (1 - Math.abs(z)) ** 2.2)); }
   return g;
 }
 /** De gamepad: een donkere romp met aan beide kanten een crème schild, een kruis en vier knoppen in de kleuren van de games. */
 function gamepad() {
-  const g = [part(cushion(1.62, 0.24), 0x1a273b, INK), part(cushion(1.42, 0.34), 0xf3ede3, CREAM)], j = new Joiner(), knob = (x: number, y: number, z: number, r: number, hex: number) => g.push(orb([x, y, z], [r, r, 0.09], hex, hex, 3));
+  const g = [part(cushion(1.62, 0.24), 0x1a273b, INK), part(cushion(1.42, 0.34), 0xf3ede3, CREAM)], j = new Joiner(), knob = (x: number, y: number, z: number, r: number, hex: number) => g.push(orb([x, y, z], [r, r, 0.09], hex, hex, 2));
   for (const s of [1, -1]) {
     for (const [w, h] of [[0.34, 0.12], [0.12, 0.34]]) j.block(w, h, 0.1, INK, { x: -0.38 * s, y: 0.05, z: 0.34 * s }, 0.03, 1);
     [[0, 1, 2], [1, 0, 0], [0, -1, 2], [-1, 0, 0]].forEach(([x, y, c]) => knob((0.38 + x * 0.135) * s, 0.05 + y * 0.135, 0.33 * s, 0.085, GAMES[c]));

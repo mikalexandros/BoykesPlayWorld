@@ -67,7 +67,7 @@ const PLOP = clip(3, { fear: [0, 0, 0.05, -0.4, 0.085, 1.08, 0.13, 0.97, 0.18, 1
  */
 export const slak: Kind = {
   tall: 1.18,
-  looks: [[0xf0f4f7, 0xe65545, 0xf7efe0, 0xb1c8da], [0xf7e0de, 0x2a87d3, 0xf7efe0, 0xeb9a91], [0xb3d9bb, 0x8dadc7, 0xe15647, 0x60a0b7], [0xecd7b1, 0x4a9957, 0xe65545, 0xe15647]],
+  looks: [[0xf0f4f7, 0xe65545, 0xf7efe0, 0xb1c8da], [0xf7e0de, 0x2a87d3, 0xf7efe0, 0xeb9a91], [0xb3d9bb, 0x8dadc7, 0xe15647, 0x6090b7], [0xecd7b1, 0x4a9957, 0xe65545, 0xe15647]],
   eye: { on: stalks, at: [0.145, 1.02, 0.4], r: 0.11, yaw: 0.02, pitch: 0.02, w: 0.064, h: 0.086, roam: 0.45 },
   mouth: { on: head, at: FACE, r: 0.23, pitch: -0.2, w: 0.1, roam: 0.25 },
   arm: { at: [0.16, 0.4, 0.31], hang: 0.75, hand: [0.36, 0.2, 0.39] },

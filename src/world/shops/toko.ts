@@ -31,7 +31,7 @@ export function toko(b: Bench): Works {
   for (const s of [-1, 1]) j.tube((t) => { const p = stump(0.97)(s * MOUTH, t * 3.72); return p.setZ(p.z - 0.25 * t * t); }, (t, a) => 0.3 + 0.16 * (1 - t) ** 3 + 0.03 * Math.sin(a * 3 + t * 9), (t) => new Color(shade(BARK, 1.05 + 0.12 * Math.sin(t * 17))), 14, 9);
   lit.block(4.3, 0.14, 1.9, 0xba905e, { y: FLOOR - 0.07, z: -0.95 });
   shelf(lit, { y: 1.78, z: -1.5 }, 3.7, [pineapple, melon, oranges, bananas, melon, pineapple]);
-  shelf(lit, { y: 2.5, z: -1.5 }, 3.5, [jar(0x6bb7d3), oranges, jar(ORANGE), bananas, jar(RED)]);
+  shelf(lit, { y: 2.5, z: -1.5 }, 3.5, [jar(0x6ba4d3), oranges, jar(ORANGE), bananas, jar(RED)]);
 
   counter(j, { hex: ORANGE, wood: 0xcca473, front: null });
   // De voorkant van de toonbank is een liggende stam met schors.
@@ -59,7 +59,7 @@ export function toko(b: Bench): Works {
   // Fruit tussen de wortels, en paddenstoelen
   bowl(j, { x: -3.3, y: 0, z: 1.15 }, 0.52, 0x427c4d); for (let i = 0; i < 6; i++) j.blob(V(-3.3 + Math.sin(i * 2.4) * 0.26, 0.42 + (i % 2) * 0.16, 1.15 + Math.cos(i * 2.4) * 0.26), 0.2, () => new Color([ORANGE, 0xf7efe0, 0xe86253][i % 3]), { n: 6, m: 10 });
   stool(j, { x: -4.05, z: 0.55 }, RED, 0.5);
-  for (const [x, z, r] of [[2.95, -0.35, 0.34], [3.35, -0.75, 0.24], [2.62, -0.05, 0.18]]) { j.turned([[r * 0.42, 0], [r * 0.34, r * 1.3], [0, r * 1.4]], 0xfcf9f5, { x, z }, 9); j.blob(V(x, r * 1.25, z), [r, r * 0.66, r], () => new Color(0xd57b6d), { n: 5, m: 12, to: 0.56 }); }
+  for (const [x, z, r] of [[2.95, -0.35, 0.34], [3.35, -0.75, 0.24], [2.62, -0.05, 0.18]]) { j.turned([[r * 0.42, 0], [r * 0.34, r * 1.3], [0, r * 1.4]], 0xfcf9f5, { x, z }, 9); j.blob(V(x, r * 1.25, z), [r, r * 0.66, r], () => new Color(0xe65545), { n: 5, m: 12, to: 0.56 }); }
 
   // De houten koekoek van de zaak is natuurlijk een toekan.
   const bird = new Toy(); const ink = matte(0x273346), sun = matte(0xf7efe0), bill = matte(0xe15647), cream = matte(0xfcf9f5);

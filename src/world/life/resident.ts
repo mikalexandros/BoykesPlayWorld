@@ -311,7 +311,7 @@ export class Dweller implements Resident {
 
   // --- houding: alleen voor wie in beeld is ---
   dye(look: number) {
-    const c = new Color(), { row } = this, own = [0xe55140, 0xf7efe0, 0x2a87d3, 0x4a9957, 0xe15647, 0x2785a8][Math.floor(Math.random() * 6)];
+    const c = new Color(), { row } = this, own = [0xe55140, 0xf7efe0, 0x2a87d3, 0x73b3e8, 0xe15647, 0x276ea8][Math.floor(Math.random() * 6)];
     [...this.kind.looks[((look % 4) + 4) % 4], own].forEach((hex, i) => c.setHex(hex).toArray(row, ROW.tint + i * 4));
   }
   /** Rekent de houding van dit moment uit en schrijft hem in `row`. */

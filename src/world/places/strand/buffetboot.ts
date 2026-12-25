@@ -22,7 +22,7 @@ export function buffetboot(kit: Kit) {
   const X = -17.3, Z = 27.0, p = kit.place(X, Z, 5, { y: 1 }), d = new Decor(p), round = new Round(11.6, 1, 7);
   const hull = d.part((j) => { boat(j, {}, { l: 4.6, w: 2.0, h: 1.1, hex: BLUE, trim: WHITE, seats: 0 }); j.block(3.4, 0.12, 1.3, WOOD, { y: 0.36 }, 0.03); lading(j); j.block(2.36, 0.42, 0.1, WHITE, { x: 0.02, y: 0.5, z: 1.0, rx: -0.16 }, 0.04); j.block(0.12, 1.2, 0.12, BEAM, { x: 1.85, y: 1.2 }, 0.03); }, { x: X, z: Z, ry: -0.16 });
   const pail = d.part((j) => { j.turned([[0.15, 0], [0.2, 0.3], [0.23, 0.31], [0.23, 0.35], [0.17, 0.34], [0.13, 0.1], [0, 0.1]], [YELLOW, YELLOW, WHITE, WHITE, IRON, IRON], {}, 12); }, {}, hull);
-  const slosh = d.part((j) => { for (const [x, y, r] of [[0, 0, 0.17], [0.2, 0.07, 0.12], [-0.16, 0.1, 0.1]]) j.blob(V(x, y, 0), r, () => new Color(0x9ed4e8), { n: 6, m: 10 }); }, {}, hull);
+  const slosh = d.part((j) => { for (const [x, y, r] of [[0, 0, 0.17], [0.2, 0.07, 0.12], [-0.16, 0.1, 0.1]]) j.blob(V(x, y, 0), r, () => new Color(0x9ec7e8), { n: 6, m: 10 }); }, {}, hull);
   d.part((j, lit) => { lit.turned([[0.1, 0], [0.19, 0.08], [0.19, 0.3], [0.1, 0.38]], YELLOW, {}, 12); j.turned([[0.2, 0.37], [0.13, 0.44], [0, 0.48]], IRON, {}, 12); }, { x: 1.85, y: 1.78 }, hull);
   d.letters(256, { naam: { w: 256, h: 46, draw: enamel('ZINKT NOOIT', '#fffaf0', '#2a87d3', '#fffaf0') } }); d.text('naam', rounded(2.26, 0.36, 0.05), { x: 0.02, y: 0.5, z: 1.055, rx: -0.16 }, hull);
   d.done();
@@ -37,7 +37,7 @@ export function buffetboot(kit: Kit) {
     slosh.scale.setScalar(throwing > 0 && throwing < 1 ? 1 - throwing * 0.35 : 0); slosh.position.set(-1.35, 1.2 + arch(throwing) * 0.5 - throwing * 0.7, 0.8 + throwing * 1.1);
     mate.act = busy ? 'work' : 'idle';
     if (round.hits(4.9)) mate.emote('uitroep', 1);
-    for (let i = 0; i < 4; i++) if (round.hits(5.5 + 0.62 * (i + 0.98))) kit.puffs.burst(spill.set(-1.35, 0.25, 1.95).applyMatrix4(hull.matrixWorld).setY(0.1), { count: 4, size: 0.2, speed: 1.2, up: 0.9, color: 0xedf6f9 });
+    for (let i = 0; i < 4; i++) if (round.hits(5.5 + 0.62 * (i + 0.98))) kit.puffs.burst(spill.set(-1.35, 0.25, 1.95).applyMatrix4(hull.matrixWorld).setY(0.1), { count: 4, size: 0.2, speed: 1.2, up: 0.9, color: 0xedf4f9 });
     if (round.hits(9)) mate.emote('druppel', 1.6);
     if (round.hits(2.4)) thief.emote('hart', 1.6);
   });

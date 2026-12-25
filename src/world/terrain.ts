@@ -312,30 +312,30 @@ export function landMaterial(cutaway = false): MeshToonMaterial {
       float hollow = clamp(vShape.z,0.,1.), lip = smoothstep(.05,.45,vShape.w);
       // Gras: brede banen in twee tonen, met een lichte rand waar het over een klif hangt.
       vec3 cc = mix(grassA, TONE(1), crisp(sin(q.x*.50+q.y*.27+swell*1.5)));
-      cc = mix(cc, cc*1.12+.02, lip*.7);
+      cc = mix(cc, cc*1.06+.01, lip*.7);
       // Zand: een enkele brede golf, nat langs de waterlijn.
       sand = mix(sand, sand*vec3(.955,.93,.90), crisp(swell+.25*lobe-.30));
       sand = mix(sand, sand*vec3(.83,.78,.76), 1.-crisp(y-.17-.05*lobe));
       float ge = y-vPlace.y+swell*.30+lobe*.12, gd = ge*px/max(fwidth(ge),1e-4), grass = crisp(ge);
       sand *= 1.-vec3(.16,.17,.10)*smoothstep(-.34,-.02,gd);
-      cc = mix(sand, mix(cc, cc*1.13+.02, 1.-crisp(gd-.16)), grass);
+      cc = mix(sand, mix(cc, cc*1.07+.01, 1.-crisp(gd-.16)), grass);
       // Rots begint een stukje onder de rand: het gras hangt er in ronde lappen overheen en werpt schaduw.
       float hang = .46+.42*lobe, re = min(vShape.x-hang, (vShape.y-.62-.12*lobe-1.1*(1.-smoothstep(.5,.9,y/vPlace.y)))*1.6), rock = crisp(re)*step(-.6,y);
-      cc = mix(cc, cc*vec3(1.14,1.12,1.04)+.015, smoothstep(-.34,-.24,re)*step(.05,vShape.x)*grass*smoothstep(.3,.8,vShape.y));
+      cc = mix(cc, cc*vec3(1.06,1.06,1.02)+.01, smoothstep(-.34,-.24,re)*step(.05,vShape.x)*grass*smoothstep(.3,.8,vShape.y));
       // Hoger op de berg worden de lagen dikker.
       vec3 stone = strata(vec3(q.x, y < 13. ? y : 13.+(y-13.)*.46, q.y), rockL, rockM, rockD);
-      stone *= mix(vec3(1.), vec3(.50,.46,.68), (1.-smoothstep(.0,.42,vShape.x-hang))*smoothstep(.5,1.1,vShape.y));
+      stone *= mix(vec3(1.), vec3(.56,.57,.62), (1.-smoothstep(.0,.42,vShape.x-hang))*smoothstep(.5,1.1,vShape.y));
       cc = mix(cc, stone, rock);
-      cc *= mix(vec3(1.), vec3(.70,.72,.90), hollow*.55);
+      cc *= mix(vec3(1.), vec3(.72,.78,.88), hollow*.55);
       // Vulkaan: een paar lavatongen van verschillende lengte over de rand
       vec2 mv = q-vec2(14.,-92.);
       if (y > 14. && dot(mv,mv) < 900.) {
         float ma = atan(mv.y,mv.x), tong = 2.2+10.5*pow(.5+.5*cos(ma-1.95),26.)+7.*pow(.5+.5*cos(ma-1.22),44.)+8.*pow(.5+.5*cos(ma-3.0),34.)+7.*pow(.5+.5*cos(ma+.35),36.)+9.*pow(.5+.5*cos(ma+1.7),18.);
         float flow = y-39.6+tong+.35*sin(ma*9.), fd = flow*px/max(fwidth(flow),1e-4), hot = crisp(flow);
-        vec3 lava = mix(vec3(.93,.16,.03), vec3(1.,.36,.03), crisp(fd-.35)); lava = mix(lava, vec3(1.,.66,.10), crisp(fd-1.1-.3*sin(y*1.3+uTime*.8)));
-        cc = mix(cc*(1.-vec3(.35,.45,.25)*smoothstep(-.9,-.1,fd)), lava*.55, hot); totalEmissiveRadiance += lava*hot*(.48+.42*uDusk);
+        vec3 lava = mix(vec3(.60,.05,.03), vec3(.80,.085,.055), crisp(fd-.35)); lava = mix(lava, vec3(.93,.15,.09), crisp(fd-1.1-.3*sin(y*1.3+uTime*.8)));
+        cc = mix(cc*(1.-vec3(.36,.38,.36)*smoothstep(-.9,-.1,fd)), lava*.55, hot); totalEmissiveRadiance += lava*hot*(.48+.42*uDusk);
       }
-      // Grot: violette vloer en wanden
+      // Grot: blauwe vloer en wanden
       float cave = vWay.z; cc = mix(cc, mix(strata(vWP, uTones[27], uTones[28], uTones[29]), mix(uTones[28], uTones[29], .25+.35*crisp(swell-.1)), smoothstep(.75,.45,vShape.y)), cave);
       // Pad: licht en rustig, met een rand van platte stenen in de kleur van het gebied.
       float d = vWay.y, along = vWay.x, calm = smoothstep(.25,.9,vWay.w), wet = 0.; vec2 pool;
@@ -347,16 +347,16 @@ export function landMaterial(cutaway = false): MeshToonMaterial {
       way = mix(way, way*vec3(.965,.945,.92), crisp(d-1.62+.10*lobe));
       if (wet > .5) {
         float rr = length(pool+vec2(0.,1.5)), ring = abs(fract(rr*.62-uTime*.45)-.5);
-        way = mix(vec3(.028,.63,.67), vec3(.20,.81,.70), smoothstep(1.2,2.0,d)); way = mix(way, vec3(1.), max(crisp(ring-.462)*smoothstep(3.6,1.6,rr), crisp(d-2.02-.05*sin(along*3.+uTime*1.6))));
+        way = mix(vec3(.03,.36,.74), vec3(.22,.62,.88), smoothstep(1.2,2.0,d)); way = mix(way, vec3(1.), max(crisp(ring-.462)*smoothstep(3.6,1.6,rr), crisp(d-2.02-.05*sin(along*3.+uTime*1.6))));
       }
       vec2 kq = abs(vec2((fract(seg)-.5)*1.24, d-2.33))-vec2(.585-.05*sh, .20+.03*sh)+.13; float kd = length(max(kq,0.))+min(max(kq.x,kq.y),0.)-.13;
       kd = mix(abs(d-2.33)-.2, kd, calm*(1.-smoothstep(.10,.22,px))); float stoneK = 1.-crisp(kd);
-      curb *= mix(.93, 1.06, sh); curb = mix(curb*vec3(.80,.79,.88), curb, 1.-crisp(kd+.075));
+      curb *= mix(.93, 1.06, sh); curb = mix(curb*vec3(.80,.82,.88), curb, 1.-crisp(kd+.075));
       cc *= 1.-vec3(.30,.30,.20)*onWay*(1.-smoothstep(2.42,2.80,d));
       cc = mix(cc, way, onWay*(1.-crisp(d-2.2))); cc = mix(cc, curb, onWay*stoneK);
       // In het donker blijft de route een warm lint: lampjes langs het pad verlichten ook de berm.
-      float lamps = uDusk*(1.-cave)*(1.-wet)*onWay*exp(-max(d-2.1,0.)*.62); cc *= mix(vec3(1.), vec3(1.04,.93,.52), lamps);
-      totalEmissiveRadiance += cc*vec3(.80,.66,.42)*lamps + curb*stoneK*onWay*cave*.25;
+      float lamps = uDusk*(1.-cave)*(1.-wet)*onWay*exp(-max(d-2.1,0.)*.62); cc *= mix(vec3(1.), vec3(1.04,.97,.80), lamps);
+      totalEmissiveRadiance += cc*vec3(.62,.56,.46)*lamps + curb*stoneK*onWay*cave*.25;
       // Onder water blijft het zand zichtbaar
       cc = mix(cc, sand*vec3(.86,1.02,1.), smoothstep(-.05,-.5,y));
       diffuseColor.rgb = cc;`,

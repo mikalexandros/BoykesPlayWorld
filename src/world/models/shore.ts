@@ -44,7 +44,7 @@ export function guardian(k: number): BufferGeometry {
 /** Lantaarn: een sierlijke krul met een glazen klokje waarin een lichtparel hangt. Licht hangt op LAMP. */
 export const LAMP: V3 = [0.66, 1.72, 0];
 /** Kraterlip van de vulkaan: zachte deegrand met brede lobben. */
-export const craterLip = () => lathe([[11.4, -4.2], [9.6, -1.6], [8.3, 1.0], [7.6, 2.7], [6.8, 3.3], [6.0, 2.9], [5.5, 1.6]], [0xa5afb8, 0x9ba9b4, PAL.rose[0], PAL.rose[1], PAL.coral[1], PAL.apricot[1], PAL.coral[0]], { seg: 84, rows: 20, lobes: 9, depth: 0.09, ribs: (v) => Math.sin(Math.min(1, v * 1.25) * Math.PI) });
+export const craterLip = () => lathe([[11.4, -4.2], [9.6, -1.6], [8.3, 1.0], [7.6, 2.7], [6.8, 3.3], [6.0, 2.9], [5.5, 1.6]], [0xc4b295, 0xddd0ba, 0xffffff, 0xffffff, 0xffffff, PAL.coral[1], PAL.coral[0]], { seg: 84, rows: 20, lobes: 9, depth: 0.09, ribs: (v) => Math.sin(Math.min(1, v * 1.25) * Math.PI) });
 
 /** Pluizig wolkje uit een paar bollen; pruimenlila van onderen, room van boven. */
 export function puffCloud(): BufferGeometry {

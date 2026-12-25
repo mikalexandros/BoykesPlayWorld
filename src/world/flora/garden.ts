@@ -37,7 +37,7 @@ const SOIL = { zee: [-1.1, 0.15], kust: [0.35, 1.3], zand: [0.6, 99], gras: [1.2
 
 const NIGHT: Family = [0x3b75a4, 0x4f9fe0, 0xb5dfee], DRY: Family = [0x486e49, 0x5c9e5b, 0xdac295], TEAL: Family = [0x255769, 0x397185, 0x9fd0a8], FOREST: Family = [0x1f5062, 0x4b8b56, 0x82c883];
 const petals = (deep: number, full: number, light: number): Family => [deep, full, light];
-const RED = petals(0xc14133, 0xe86557, 0xf09c93), WHITE = petals(0xedf2f6, 0xffffff, 0xffffff), ORANGE = petals(0xc28438, 0xe15647, 0xf7efe0), MAGENTA = petals(0xaf5446, 0xdd9084, 0xf7ebe9), BLUE = petals(0x3d86c2, 0x75b5e9, 0xe0ecf7), GOLD = petals(0xf7efe0, 0xf7efe0, 0xf2eadb);
+const RED = petals(0xc14133, 0xe65545, 0xf3b0a6), WHITE = petals(0xedf2f6, 0xffffff, 0xffffff), ORANGE = petals(0xca4a3c, 0xe65545, 0xf7efe0), MAGENTA = petals(0xc3d3e0, 0xf6f9fb, 0xffffff), BLUE = petals(0x3d86c2, 0x75b5e9, 0xe0ecf7), GOLD = petals(0xf7efe0, 0xf7efe0, 0xf2eadb);
 
 /** Alle soorten van het land. Bomen krijgen een grove uitvoering voor op de kaart, laag spul valt daar weg. */
 function kinds() {

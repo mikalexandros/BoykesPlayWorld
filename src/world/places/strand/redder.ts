@@ -38,7 +38,7 @@ export function redder(kit: Kit) {
     j.block(0.16, 1.0, 0.16, IRON, { x: 0, y: 0.5, z: 0.66 }, 0.04); j.block(0.6, 0.14, 0.2, IRON, { y: 0.06, z: 0.6 }, 0.04);
   }, { x: X, y: y + SEAT + 0.1, z: Z });
   const scope = d.part((j) => { j.turned([[0.13, -0.42], [0.17, -0.4], [0.17, -0.3], [0.2, -0.26], [0.24, 0.42], [0.28, 0.44], [0.28, 0.54], [0, 0.54]], [IRON, IRON, YELLOW, BLUE, BLUE, YELLOW, YELLOW, YELLOW], { rx: Math.PI / 2 }, 16); }, { y: 1.02, z: 0.66 }, chair);
-  const lens = d.part((j) => { j.turned([[0.21, -0.5], [0.21, 0.3], [0.38, 0.38], [0.42, 0.5], [0.36, 0.52], [0.34, 0.44]], [YELLOW, YELLOW, BLUE, YELLOW, YELLOW, INK], { rx: Math.PI / 2 }, 20); j.slab(disc(0.36, 22), 0.05, 0xe0eff5, { z: 0.42 }, 0.01); }, { z: 0.5 }, scope);
+  const lens = d.part((j) => { j.turned([[0.21, -0.5], [0.21, 0.3], [0.38, 0.38], [0.42, 0.5], [0.36, 0.52], [0.34, 0.44]], [YELLOW, YELLOW, BLUE, YELLOW, YELLOW, INK], { rx: Math.PI / 2 }, 20); j.slab(disc(0.36, 22), 0.05, 0xe0ecf5, { z: 0.42 }, 0.01); }, { z: 0.5 }, scope);
   const eye = d.part((j) => { j.blob(V(0, 0, 0), [0.29, 0.29, 0.07], () => new Color(WHITE), { n: 8, m: 18 }); j.blob(V(0, -0.01, 0.055), [0.13, 0.17, 0.035], () => new Color(INK), { n: 6, m: 14 }); j.blob(V(0.045, 0.06, 0.085), [0.04, 0.048, 0.02], () => new Color(WHITE), { n: 4, m: 8 }); }, { z: 0.47 }, lens);
   big.at(foot, () => big.block(0.7, 0.12, 0.12, WHITE, { x: -0.98, y: SEAT + 0.02, z: -0.5 }, 0.03)); lampion(d.small, d.lit, { x: X - 1.24, y: y + SEAT, z: Z - 0.3 }, YELLOW, 0.95);
   d.done();
