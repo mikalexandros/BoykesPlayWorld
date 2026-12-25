@@ -252,6 +252,12 @@ input[type=text]:focus-visible { outline: 4px solid var(--blauw); outline-offset
   .characters .voet { justify-content: flex-start; } .strip { width: auto; margin: 0; gap: 1.4rem; } .wie .bord { margin-top: 3.4rem; padding-block: 1.4rem 1.2rem; } .wie h2 { font-size: 6.6rem; } .vak { margin-top: 2.4rem; } .wie .koffer { margin-top: 1.8rem; } .wie > .btn { margin-top: 2rem; }
   .screen.settings > .board { width: 66rem; max-height: calc(100% - 2.6rem); } .settings .board-in { gap: 0; padding-block: .8rem 1rem; } .settings input[type=range] { height: 46px; } .settings .check { min-height: 44px; } .settings .board-head { padding-block: 11px 7px; outline-width: 2px; outline-offset: -5px; } .settings .board-head h2 { font-size: 3rem; } .field { grid-template-columns: 24rem 1fr; }
 }
+/* Kleine liggende telefoon: in de wachtkamer past naast de code alleen het deelteken, en krijgen namen de ruimte van de pijlen. */
+@media (max-height: 520px) and (min-aspect-ratio: 1.15) and (max-width: 760px) {
+  .room .mapkeuze, .roomcode header { display: none; } .roomcode .romp { padding: 0 1.4rem 0 1.8rem; } .roomcode .strook { padding-inline: 1.4rem 1.2rem; } .share { min-width: 46px; padding-inline: 8px; } .share .ic { margin: 0; } .share span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .room .btn.primary.vertrek { padding: 8px 12px 6px 8px; font-size: 19px; } .room .voet .note { max-width: 19rem; font-size: 13px; } .room .note .dots { display: none; }
+  .room .host { top: -3.4rem; left: -2.2rem; } .room .slot header { padding-inline: .4rem; } .room .slot strong { font-size: min(2.6rem, calc((var(--b) - 58px) / var(--w))); } .room .slot:has(.stap[hidden]) strong { font-size: min(2.6rem, calc((var(--b) - 2.6rem) / var(--w))); } .room .eerder { left: calc(var(--b) / -2 - 22px); } .room .later { right: calc(var(--b) / -2 - 22px); }
+}
 @media (prefers-reduced-motion: reduce) {
   .screen *, .board { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; } .screen { animation: fade .2s both; } * { transition-duration: .01s !important; } .wijzer i { animation: none; }
 }

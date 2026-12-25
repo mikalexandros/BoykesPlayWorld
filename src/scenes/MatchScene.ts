@@ -593,7 +593,7 @@ export class MatchScene {
     const f = this.engine.fit, { aspect } = this.engine.camera, tall = aspect < 1.15, side = tall ? 0 : aspect > 2 ? 7.2 : 4.8;
     void this.engine.fly(1.8, () => ({ pos: new Vector3(top.x + side - 1, top.y + 5.5 * f, top.z + 23 * f), look: new Vector3(top.x + side, top.y + (tall ? -4 : 1.6), top.z) }), 0, tl);
     for (let i = 0; i < 6; i++) { this.fx.confetti(top.clone().add(new Vector3((i % 3 - 1) * 3.4, 1, 1))); await tl.wait(0.45); }
-    this.hud.results(rank.map((i) => ({ player: i, def: this.actors[i].def, name: this.name(i), human: this.link.human(i), left: this.shown[i], spins: this.match.state.players[i].spins })), this.portraits, this.book.awards(winner, this.purses.map((p) => p.gems)), { label: this.link.online ? 'Terug naar de kamer' : 'Nog een race', run: () => this.exit(true) }, () => this.exit(false));
+    this.hud.results(rank.map((i) => ({ player: i, def: this.actors[i].def, name: this.name(i), human: this.link.human(i), left: this.shown[i], spins: this.match.state.players[i].spins })), this.portraits, this.book.awards(winner, this.purses.map((p) => p.gems)), { label: this.link.online ? 'Naar de kamer' : 'Nog een race', run: () => this.exit(true) }, () => this.exit(false));
   }
 
   update(dt: number, time: number) {

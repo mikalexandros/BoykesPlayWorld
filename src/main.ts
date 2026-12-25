@@ -13,7 +13,7 @@ import { MatchScene } from './scenes/MatchScene';
 import { MenuScene } from './scenes/MenuScene';
 import { makePortraits } from './scenes/portraits';
 import { reducedMotion, settings } from './core/settings';
-import { drawMinigame, rankMinigame, type GameId, type Mode } from './game/minigame-rules';
+import { drawMinigame, rankMinigame, type GameId, type MiniResult, type Mode } from './game/minigame-rules';
 import type { Flow } from './minigames/flow';
 import { openGame } from './minigames/open';
 import { practiceScreen } from './minigames/practice';
@@ -133,7 +133,12 @@ async function boot() {
     cover(true);
     // Nog een keer: het doek is nog dicht en blijft dat, zodat het menu er niet even tussendoor schemert.
     if (turn) void run.ui.cover(true);
-    const result = await run.play();
+    let result: MiniResult | null = null;
+    try { result = await run.play(); } catch (e) {
+      // De game wil niet laden: terug naar de lijst in plaats van een leeg scherm.
+      console.error(e); if (practice !== run) return;
+      leave(); live()?.dispatchEvent(new CustomEvent('melding', { detail: 'Deze minigame laadt niet. Controleer je verbinding en laad de pagina opnieuw.' }));
+    }
     if (!result || practice !== run) return;
     const next = await run.finale(rankMinigame(setup, result), () => cover(false));
     if (practice !== run) return;

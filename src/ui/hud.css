@@ -69,12 +69,12 @@
 /* Het bord hangt half over de bovenrand van het papier */
 .paper h2.kop { margin-top: -1.5em; font-size: 2.3em; }
 .hud .overlay { background: rgb(36 51 76 / .4); } .leave .paper { width: min(22em, 100%); text-align: center; } .leave p { margin-top: .1em; color: var(--ink-soft); } .leave small { font-size: .95em; color: var(--ink-soft); }
-.hud .overlay.results { place-items: center end; padding-right: max(4vw, 16px); background: none; } .results .paper { width: min(29em, 100%); gap: 1em; } .results h2.kop { white-space: nowrap; font-size: min(2.7em, calc((min(29em, 100vw - 32px) - 6em) / var(--w))); } .hud.done .players { display: none; }
+.hud .overlay.results { place-items: center end; padding-right: max(4vw, 16px); background: none; } .results .paper { grid-template-columns: minmax(0, 1fr); width: min(29em, 100%); gap: 1em; } .results h2.kop { white-space: nowrap; font-size: min(2.7em, calc((min(29em, 100vw - 32px) - 6em) / var(--w))); } .hud.done .players { display: none; }
 .results ol, .results ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .15em; }
 .results ol li { position: relative; display: grid; grid-template-columns: 1.3em auto 1fr auto; align-items: center; gap: .7em; padding: .35em .9em .35em 1em; border-radius: var(--round); animation: k-in .35s calc(.15s + .08s * var(--i)) both var(--soft); } .results ol b { font: 400 1.35em/1 var(--display); color: var(--ink-soft); } .results ol strong { font: 400 1.25em/1.1 var(--display); } .results ol span { color: var(--ink-soft); font-weight: 700; } .results ol .face { box-shadow: 0 0 0 .16em var(--c); }
 .results ol li:first-child { padding-block: .7em; background: var(--sea-pale); } .results ol li:first-child b { font-size: 2em; color: var(--ink); } .results ol li:first-child .face { width: 3.6em; height: 3.6em; } .results ol li:first-child strong { font-size: 1.7em; } .results ol li:first-child span { color: var(--ink); } .results ol span { translate: 0 .14em; }
 .results .prizes { grid-auto-flow: column; grid-auto-columns: 1fr; gap: .8em; padding-top: 1em; border-top: 2px solid var(--line); } .prizes li { display: grid; justify-items: center; align-content: start; gap: .35em; text-align: center; font-size: .9em; line-height: 1.2; } .prizes span { color: var(--ink-soft); } .prizes strong { display: block; color: var(--ink); font-weight: 800; }
-.results .btn { white-space: nowrap; } .results .actions { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: .8em; margin-top: .1em; }
+.results .btn { white-space: nowrap; } .results .actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .8em; margin-top: .1em; }
 
 @media (max-aspect-ratio: 23/20) {
   .players { right: var(--pad); width: auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .2em; }
@@ -82,7 +82,7 @@
   .tools { top: calc(var(--top) + 9.6em); } .hud .tools .btn.btn { width: 44px; padding: 0; } .tools .btn > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .toast { left: var(--pad); top: calc(var(--top) + 8.5em); max-width: calc(100% - 2 * var(--pad) - 96px - 1.4em); transform: translateY(-.8em); font-size: 1.15em; } .toast.on { transform: none; }
   .asks { font-size: 1.25em; } .routes { gap: 1.4em .8em; } .route { padding: 0 .6em .8em; line-height: 1.25; } .route .kop { font-size: 1.3em; }
-  .hud .overlay.results { place-items: end center; padding: 0 var(--pad) var(--low); } .results .paper { padding: 1.3em 1.1em 1.4em; } .prizes li { font-size: .85em; } .results .btn.btn { padding-inline: 1em; }
+  .hud .overlay.results { place-items: end center; padding: 0 var(--pad) var(--low); } .results .paper { padding: 1.3em 1.1em 1.4em; } .results ol li:first-child .face { width: 2.8em; height: 2.8em; } .results ol li:first-child strong { font-size: 1.4em; } .prizes li { font-size: .85em; } .results .btn.btn { padding-inline: 1em; }
 }
 @media (max-height: 460px) and (min-aspect-ratio: 23/20) {
   .hud .tools .btn.btn { width: 44px; padding: 0; } .tools .btn > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .action { padding-bottom: max(12px, env(safe-area-inset-bottom)); } .hud .roll.btn { font-size: 1.7em; min-height: 2.2em; }
