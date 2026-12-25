@@ -1,4 +1,4 @@
-import { Ambience } from './audioAmbience';
+import { Ambience, bedVoices } from './audioAmbience';
 import { EFFECT_VOICES, Effects, FIRST_VOICES } from './audioEffects';
 import { BANDS } from './music/bands';
 import { Bank } from './music/bank';
@@ -15,10 +15,12 @@ export type Sound = 'hover' | 'click' | 'hop' | 'hit' | 'boost' | 'slip' | 'win'
   | 'count' | 'go' | 'jump' | 'splash' | 'bonk' | 'catch' | 'gold' | 'fanfare'
   /** Schatschelp open, iemand komt de kamer binnen, iemand valt weg. */
   | 'chest' | 'join' | 'leave'
-  /** De golf tussen twee plekken, dicht en open; menu terug, titel valt op zijn plek, race begint (de muziek valt twee tellen later in). */
+  /** Overgang dicht en open (pitch: 0 iris, 1 golf, 2 blad, 3 stoom); menu terug, titel valt op zijn plek, race begint (de muziek valt twee tellen later in). */
   | 'wipe' | 'unwipe' | 'back' | 'title' | 'start'
-  /** Klap met een handschoen, schrikken (pitch 0-1 = met hoeveel), en één bewoner die iets zegt (pitch = soort, 0-9). */
-  | 'punch' | 'gasp' | 'chirp'
+  /** Zeetrein: fluit (pitch 0-1 = hoe ver weg) en stoompuf (pitch 0-1 = snelheid); kaartje knippen of een klap (pitch = de hoeveelste op rij). */
+  | 'whistle' | 'chug' | 'punch'
+  /** Juichen en schrikken (pitch 0-1 = met hoeveel), en één bewoner die iets zegt (pitch = soort, 0-9). */
+  | 'crowd' | 'gasp' | 'chirp'
   /** Voetstap (pitch: 0 zand, 1 gras, 2 hout, 3 steen), plop, vuurpijl en knal (pitch 0-1 = hoe ver weg), tromgeroffel (pitch = seconden). */
   | 'step' | 'pop' | 'rocket' | 'firework' | 'roll';
 
@@ -28,6 +30,8 @@ export type Place = 'strand' | 'jungle' | 'kloof' | 'grot' | 'eilanden' | 'top' 
 const FADE = 0.8;
 /** Muziek ligt op de standaardinstelling duidelijk onder de effecten, en het omgevingsgeluid ver onder allebei. */
 const MUSIC_LEVEL = 0.62, EFFECTS_LEVEL = 1, AMBIENCE_LEVEL = 0.3;
+/** Waar je vanuit een gebied naartoe loopt: dat bandje wordt alvast uitgerekend. */
+const NEXT: Partial<Record<Place, Place>> = { strand: 'jungle', jungle: 'kloof', kloof: 'grot', grot: 'eilanden', eilanden: 'top' };
 /** Waar het lied begint: in de aanloop, bij het thema, of bij het deel voor na afloop. */
 type Phase = 'aanloop' | 'thema' | 'rust';
 
@@ -92,6 +96,12 @@ class Audio {
     setTimeout(() => this.prepare(), 1500);
   }
 
+  /** Waar we op het bord zijn: dat bepaalt het omgevingsgeluid, en in welke klank het bordlied speelt. Mag elk beeld worden aangeroepen. */
+  place(where: Place) {
+    if (this.track !== 'board' || where === this.where) return;
+    this.where = where; if (this.awake) this.follow();
+  }
+
   /** Zet het rekenwerk klaar, het belangrijkste vooraan. */
   private prepare() {
     if (settings.effects > 0) { this.bank.want(EFFECT_VOICES, false, true); this.bank.want(FIRST_VOICES, true, true); }
@@ -110,8 +120,8 @@ class Audio {
         this.visits[want] = visit + 1; this.player = new Player(this.mixer, this.bank, song, pass, part);
       }
     } else if (want === 'board') this.player!.recast(this.song(), now);
-    // Het winlied moet meteen kunnen invallen.
-    if (want === 'board') this.bank.want(opening(SONGS.win), false);
+    // Het volgende gebied is nooit ver weg, en het winlied moet meteen kunnen invallen.
+    if (want === 'board') { const ahead = this.where && NEXT[this.where]; this.bank.want([...ahead ? [...opening(BANDS[ahead]), ...bedVoices(ahead)] : [], ...opening(SONGS.win)], false); }
     this.tick();
   }
   private tick() {

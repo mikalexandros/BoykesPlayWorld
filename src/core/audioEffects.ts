@@ -5,7 +5,7 @@ import { pentatonic } from './music/theory';
 import type { Sound } from './audio';
 
 /** Kleinste tijd tussen twee dezelfde effecten: bij snel tikken blijft het een ritme in plaats van een ratel. */
-const GAP: Partial<Record<Sound, number>> = { hover: 0.05, tick: 0.028, step: 0.05, chirp: 0.06, gasp: 0.25, firework: 0.05, rocket: 0.05 };
+const GAP: Partial<Record<Sound, number>> = { hover: 0.05, tick: 0.028, step: 0.05, chirp: 0.06, crowd: 0.25, gasp: 0.25, whistle: 0.4, chug: 0.06, firework: 0.05, rocket: 0.05 };
 const MAX_VOICES = 72;
 const CHIRPS = ['kokko', 'krab', 'pinguin', 'zeehond', 'zaadje', 'slak', 'schaap', 'mol', 'vonk', 'toekan'] as const;
 /** De eigen toonhoogte van elk stemmetje. */
@@ -16,10 +16,10 @@ const CHEERS = ['jee', 'jee', 'hoera', 'hoera', 'woe', 'joehoe', 'hee'] as const
 /** Wat er meteen moet zijn bij de allereerste tik, en alles wat de effecten verder nodig hebben. */
 export const FIRST_VOICES: [Voice, number][] = [['shell', 60], ['drop', 60], ...[60, 63, 66, 69, 72, 75].map((m): [Voice, number] => ['marimba', m])];
 export const EFFECT_VOICES: [Voice, number][] = [
-  ...(['shell', 'knock', 'drop', 'block', 'coconut', 'congaLow', 'congaHigh', 'whoosh', 'splash', 'shaker', 'clap', 'shimmer', 'crash', 'swell', 'applause', 'taiko', 'tom', 'snare', 'punch', 'plop', 'fizz', 'boom', 'roffel', 'hap', 'oh', ...CHIRPS, ...GROUND, ...new Set(CHEERS)] as const).map((v): [Voice, number] => [v, 60]),
+  ...(['shell', 'knock', 'drop', 'block', 'coconut', 'congaLow', 'congaHigh', 'whoosh', 'splash', 'shaker', 'clap', 'shimmer', 'crash', 'swell', 'applause', 'taiko', 'tom', 'rim', 'snare', 'leaves', 'steam', 'puff', 'punch', 'plop', 'fizz', 'boom', 'roffel', 'hap', 'oh', 'giggle', ...CHIRPS, ...GROUND, ...new Set(CHEERS)] as const).map((v): [Voice, number] => [v, 60]),
   ...(['marimba', 'kalimba', 'pan'] as const).flatMap((v) => Array.from({ length: 12 }, (_, i): [Voice, number] => [v, 60 + i * 3])),
   ...[84, 87, 90, 93, 96, 99, 102, 105].map((m): [Voice, number] => ['bell', m]), ...[72, 75, 78, 81, 84].map((m): [Voice, number] => ['flute', m]),
-  ...[55, 58, 61, 64, 67, 70, 73, 76, 79, 82].map((m): [Voice, number] => ['brass', m]), ...[36, 39, 42, 45].map((m): [Voice, number] => ['timp', m]),
+  ...[55, 58, 61, 64, 67, 70, 73, 76, 79, 82].map((m): [Voice, number] => ['brass', m]), ...[60, 63, 66, 69, 72, 75, 78, 81].map((m): [Voice, number] => ['toot', m]), ...[36, 39, 42, 45].map((m): [Voice, number] => ['timp', m]),
 ];
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a), pick = <T>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
@@ -37,7 +37,7 @@ export class Effects {
     const { mixer, bank } = this, tone = (step: number, low = 60) => pentatonic(key, step, low), sway = Math.sin(this.alternate * 2.4);
     // Geen twee keer precies hetzelfde: hout en water verschillen elke keer een beetje van toon, instrumenten alleen van aanslag.
     const hit = (voice: Voice, vel: number, delay = 0, p: Partial<Play> = {}) => {
-      const loose = tuned(voice) ? rnd(-0.04, 0.04) : rnd(-0.35, 0.35);
+      const loose = tuned(voice) || voice === 'toot' ? rnd(-0.04, 0.04) : rnd(-0.35, 0.35);
       if (sound(mixer.ctx, bank, voice, { at: now + delay, vel: vel * rnd(0.92, 1.08), room: 0.15, ...p, midi: (p.midi ?? 60) + loose }, mixer.effects, mixer.effectsRoom, () => this.voices--)) this.voices++;
     };
     const run = (steps: readonly number[], act: (step: number, i: number) => void) => steps.forEach(act);
@@ -89,7 +89,8 @@ export class Effects {
       // Overgang: het beeld loopt dicht met een klank die omhoog wil en niet afmaakt; pas bij het openen valt hij op zijn plek.
       case 'wipe': case 'unwipe': {
         const open = name === 'unwipe';
-        hit('whoosh', open ? 0.24 : 0.38, 0, { midi: open ? 53 : 57 }); hit('splash', open ? 0.2 : 0.32, open ? 0.05 : 0.14, { midi: open ? 63 : 55 }); run([0, 1, 2, 3], (_, i) => hit('drop', 0.2, 0.12 + i * 0.07, { midi: open ? 66 - i * 3 : 54 + i * 4, pan: i * 0.4 - 0.6, room: 0.3 }));
+        if (pitch === 1) { hit('whoosh', open ? 0.24 : 0.38, 0, { midi: open ? 53 : 57 }); hit('splash', open ? 0.2 : 0.32, open ? 0.05 : 0.14, { midi: open ? 63 : 55 }); run([0, 1, 2, 3], (_, i) => hit('drop', 0.2, 0.12 + i * 0.07, { midi: open ? 66 - i * 3 : 54 + i * 4, pan: i * 0.4 - 0.6, room: 0.3 })); }
+        else { hit('steam', open ? 0.3 : 0.4, 0, { midi: open ? 63 : 57 }); hit('puff', 0.4, 0, { midi: open ? 63 : 59 }); if (!open) hit('puff', 0.3, 0.2, { midi: 61 }); }
         run(open ? [5, 3, 2, 0] : [0, 1, 2, 4], (s, i) => hit('kalimba', 0.17 + i * 0.03, 0.06 + i * 0.065, { midi: tone(s), pan: (open ? -1 : 1) * (i * 0.2 - 0.3), room: 0.4 }));
         break;
       }
@@ -111,8 +112,19 @@ export class Effects {
         break;
       }
 
+      // Drie pijpen tegelijk: een korte stoot en een lange die wegzakt. Pitch = hoe ver weg (0-1).
+      case 'whistle': {
+        const far = unit(pitch), g = 0.36 * (1 - far * 0.7), p = { room: 0.2 + far * 0.6, bright: 5200 - far * 3400 };
+        if (far < 0.5) mixer.dip(now, 1, 0.6);
+        run([0, 2, 3, 5], (s, i) => { const pan = i * 0.24 - 0.36; hit('toot', g * (1 - i * 0.12), 0, { midi: tone(s), len: 0.16, release: 0.12, pan, ...p }); hit('toot', g * (1 - i * 0.12), 0.3, { midi: tone(s), len: 0.72, release: 0.3, bend: 0.965, pan, ...p }); });
+        break;
+      }
+      // Om de vier een zware slag: tsjoeke-tsjoeke. Pitch = snelheid (0-1).
+      case 'chug': { const heavy = this.alternate % 4 === 0; hit('puff', heavy ? 0.42 : 0.26, 0, { midi: 58 + unit(pitch) * 6 + (heavy ? -2 : 0), pan: sway * 0.1, room: 0.1 }); hit('rim', 0.06, 0.03, { midi: 54, room: 0.05 }); break; }
       case 'punch': hit('punch', 0.42, 0, { room: 0.08 }); hit('marimba', 0.28, 0.05, { midi: tone(3 + wheel(pitch, 4)), len: 0.12 }); break;
 
+      // Hoe groter de pitch, hoe voller het plein. Handgeklap en een enkele fluiter doen pas mee als het echt feest is.
+      case 'crowd': { const size = unit(pitch); voices(CHEERS, 7 + Math.round(size * 13), 0.72 + size * 0.5, 0.35 + size * 0.35, 62); if (size > 0.3) hit('applause', 0.18 + size * 0.24, 0.06, { len: 0.7 + size * 1.3, release: 0.7, room: 0.25, bright: 4200 }); if (size > 0.7) hit('giggle', 0.16, 0.7, { midi: 74, pan: -0.5, room: 0.3 }); break; }
       // Eerst zuigt iedereen lucht naar binnen, dan pas komt het geluid.
       case 'gasp': { const n = 6 + Math.round(unit(pitch) * 7); voices(['hap'], n, 0.56, 0.05, 63, 0, 4200); voices(['oh'], n, 0.9, 0.07, 65, 0.16, 4600); break; }
       case 'chirp': { const who = CHIRPS[wheel(pitch, 10)], midi = PITCH[who] + rnd(-1.3, 1.3), pan = sway * 0.35; hit(who, 0.42, 0, { midi, pan, room: 0.16 }); if (Math.random() < 0.3) hit(who, 0.3, rnd(0.36, 0.5), { midi: midi + rnd(0.6, 2), pan, room: 0.2 }); break; }
