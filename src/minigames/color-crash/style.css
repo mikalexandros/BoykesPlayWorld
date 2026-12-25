@@ -13,5 +13,7 @@
 .cc-word { position: absolute; left: 50%; top: 39%; translate: -50%; font: 400 clamp(26px, 5.4vmin, 60px)/1 var(--display); color: #fff; paint-order: stroke fill; -webkit-text-stroke: .2em var(--ink); opacity: 0; }
 .cc-word.on { animation: cc-word 1.3s both cubic-bezier(.2, .8, .3, 1); }
 @keyframes cc-word { from { opacity: 0; transform: translateY(.6em); } 14%, 70% { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-.4em); } }
-/* Dwars door de wolken is alles even wit. */
-.cc-mist { position: absolute; inset: 0; background: #fdf6ec; opacity: 0; }
+/* Onder water is alles even blauw. */
+.cc-mist { position: absolute; inset: 0; background: color-mix(in srgb, var(--sea) 82%, #fff); opacity: 0; }
+.cc-mist::before { content: ''; position: absolute; left: 50%; top: 55%; width: 3vmin; height: 3vmin; border-radius: 50%; color: #fff; background: currentColor; opacity: .75; box-shadow: -14vmin 9vmin 0 -.4vmin, 17vmin 4vmin 0 .5vmin, 8vmin 22vmin 0 -.8vmin, -26vmin -12vmin 0 -.6vmin, 29vmin -17vmin 0 -.3vmin, -7vmin -20vmin 0 -.9vmin, -36vmin 17vmin 0 .3vmin; animation: cc-bubble 1.4s linear infinite; }
+@keyframes cc-bubble { from { translate: 0 16vmin; } to { translate: 0 -16vmin; } }

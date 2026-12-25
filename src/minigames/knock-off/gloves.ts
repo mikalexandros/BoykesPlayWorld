@@ -1,26 +1,22 @@
-import { BufferAttribute, Bone, Color, CylinderGeometry, Group, Mesh, MeshLambertMaterial, Quaternion, SphereGeometry, Vector3, type BufferGeometry, type Object3D } from 'three';
+import { BufferAttribute, Bone, CylinderGeometry, Group, Mesh, Quaternion, SphereGeometry, Vector3, type BufferGeometry, type Material, type Object3D } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { HUE } from './bay';
+import { clay } from '../../world/materials';
 import { HIT_AT, HOOK, HOOK_AT, JAB, type Boxer } from './sim';
 
 /** Bokshandschoen die naar -z stoot, met de duim aan de binnenkant van de linkerhand. Straal ongeveer 1 per 4 decimeter. */
 export function gloveGeometry() {
-  const paint = (g: BufferGeometry, own: boolean) => { const c = new Color(own ? '#ffffff' : HUE.cream), a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) c.toArray(a, i); g.setAttribute('color', new BufferAttribute(a, 3)); g.setAttribute('own', new BufferAttribute(new Float32Array(a.length / 3).fill(own ? 1 : 0), 1)); g.deleteAttribute('uv'); return g; };
+  // Zwart betekent: hier zit de manchet.
+  const paint = (g: BufferGeometry, own: boolean) => { g.setAttribute('color', new BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(own ? 1 : 0), 3)); g.deleteAttribute('uv'); return g; };
   return mergeGeometries([
-    paint(new SphereGeometry(0.22, 20, 14).scale(1, 0.94, 1.12), true),
-    paint(new SphereGeometry(0.17, 16, 10).scale(1, 0.95, 1.1).translate(0, 0.015, 0.17), true),
-    paint(new SphereGeometry(0.085, 12, 8).scale(0.9, 0.9, 1.7).rotateY(-0.25).translate(0.175, 0.05, 0.02), true),
+    paint(new SphereGeometry(0.22, 18, 11).scale(1, 0.94, 1.12), true),
+    paint(new SphereGeometry(0.17, 14, 7).scale(1, 0.95, 1.1).translate(0, 0.015, 0.17), true),
+    paint(new SphereGeometry(0.085, 10, 6).scale(0.9, 0.9, 1.7).rotateY(-0.25).translate(0.175, 0.05, 0.02), true),
     paint(new CylinderGeometry(0.15, 0.165, 0.15, 18).rotateX(Math.PI / 2).translate(0, 0.01, 0.34), false),
   ]);
 }
-/** Eén materiaal per kleur: de manchet blijft altijd crème. */
+/** Eén materiaal per kleur: de manchet blijft altijd wit. */
 export function gloveMaterial(color: string) {
-  const m = new MeshLambertMaterial({ vertexColors: true }), own = { value: new Color(color) };
-  m.onBeforeCompile = (s) => {
-    s.uniforms.uOwn = own; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float own; varying float vOwn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOwn = own;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uOwn; varying float vOwn;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, uOwn, vOwn);');
-  };
-  return m;
+  const m = clay({ rim: 0.3, colorGLSL: 'diffuseColor.rgb = vColor.b < .5 ? vec3(1., .98, .94) : diffuse;' }); m.color.set(color); return m;
 }
 
 /** Hoe ver een vuist uitgestrekt is: 0 = dekking, 1 = raak, onder nul = naar achteren getrokken. */
@@ -38,7 +34,7 @@ export class Fists extends Group {
   private hands: Group[]; private drop = 0; private sway = 0; private bob = 0; private step = 0; private lastYaw = 0; private jolt = 0;
   /** Blijft even staan op het moment dat hij raakt. */
   private stop = 0; private late = 0;
-  constructor(glove: BufferGeometry, material: MeshLambertMaterial, sleeve: MeshLambertMaterial, arm: BufferGeometry) {
+  constructor(glove: BufferGeometry, material: Material, sleeve: Material, arm: BufferGeometry) {
     super();
     this.hands = [-1, 1].map((side) => { const g = new Group(), m = new Mesh(glove, material), a = new Mesh(arm, sleeve); m.scale.x = -side; g.add(m, a); this.add(g); return g; });
   }

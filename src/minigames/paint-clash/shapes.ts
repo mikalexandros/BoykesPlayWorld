@@ -1,4 +1,5 @@
-import { BufferAttribute, CapsuleGeometry, Color, CylinderGeometry, Euler, Matrix4, Mesh, MeshLambertMaterial, Quaternion, SphereGeometry, Vector3, type BufferGeometry } from 'three';
+import { BufferAttribute, CapsuleGeometry, Color, CylinderGeometry, Euler, Matrix4, Mesh, Quaternion, SphereGeometry, Vector3, type BufferGeometry } from 'three';
+import { clay } from '../../world/materials';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -15,7 +16,7 @@ export function tint(g: BufferGeometry, color: string, at: Spot = [0, 0, 0], tur
 export function merge(parts: BufferGeometry[]) { const g = mergeGeometries(parts)!; parts.forEach((p) => p.dispose()); return g; }
 export const slab = (w: number, h: number, d: number, r = 0.05) => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.1, h / 2.1, d / 2.1));
 
-const CREAM = '#fbf4e6', INK = '#22304a';
+const CREAM = '#ffffff', INK = '#24334c';
 /** Verfpistool: een mollig stuk speelgoed met een bol vol verf erop. Wijst naar -z; de greep zit in de oorsprong. */
 export function gunShape(color: string) {
   return [
@@ -30,5 +31,5 @@ export const heldShape = (color: string, sleeve: string) => merge([...gunShape(c
   tint(new SphereGeometry(0.1, 16, 12), sleeve, [0, -0.03, 0.05], [0.2, 0, 0], [0.95, 1.1, 1.05]), tint(new CapsuleGeometry(0.036, 0.09, 4, 8), sleeve, [-0.075, 0.03, -0.03], [1.35, 0, 0.1]),
   tint(new CylinderGeometry(0.075, 0.13, 1.3, 16), sleeve, [0.15, -0.64, 0.3], [-0.4, 0, 0.2]),
 ]);
-export const painted = () => new MeshLambertMaterial({ vertexColors: true });
+export const painted = () => clay({ rim: 0.3 });
 export const solid = (g: BufferGeometry) => new Mesh(g, painted());

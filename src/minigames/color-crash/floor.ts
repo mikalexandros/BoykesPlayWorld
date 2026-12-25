@@ -1,12 +1,14 @@
-import { BufferGeometry, Color, DynamicDrawUsage, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, Shape, ShapeGeometry } from 'three';
+import { BufferGeometry, Color, DynamicDrawUsage, Group, InstancedMesh, Matrix4, MeshBasicMaterial, Object3D, Shape, ShapeGeometry, type Material } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { ease } from '../../core/tween';
+import { clay } from '../../world/materials';
+import { white } from '../fp/shore';
 import { marks, TINTS } from './palette';
 import { HALF, SIZE, SOLID, TILE, tileX, tileY, type CrashState } from './sim';
 
-const COUNT = SIZE * SIZE, THICK = 0.5, SIGNS = 4, PAPER = new Color('#fffaf1'), clamp = (v: number) => Math.min(1, Math.max(0, v));
+const COUNT = SIZE * SIZE, THICK = 0.5, SIGNS = 4, PAPER = new Color('#fffaf0'), clamp = (v: number) => Math.min(1, Math.max(0, v));
 
-/** Het plein: tegels met hun teken, een smalle rand, en aan elke kant een grote tegel die de geroepen kleur laat zien. */
+/** De tegels van het plein met hun teken, en aan elke kant een grote tegel die op zijn bord de geroepen kleur laat zien. Rand, palen en borden staan in `bay.ts`. */
 export class Floor extends Group {
   private body: InstancedMesh; private marks: InstancedMesh[]; private slab: InstancedMesh; private face: InstancedMesh; private icons: InstancedMesh[];
   private tints = TINTS.map((t) => new Color(t.hex)); private tint = new Color(); private spot = new Object3D(); private none = new Matrix4().makeScale(0, 0, 0);
@@ -18,18 +20,15 @@ export class Floor extends Group {
 
   constructor() {
     super(); this.add(this.air);
-    const inst = (g: BufferGeometry, m: MeshStandardMaterial | MeshBasicMaterial, n: number, shadow = true) => { const i = new InstancedMesh(g, m, n); i.instanceMatrix.setUsage(DynamicDrawUsage); i.frustumCulled = false; i.receiveShadow = shadow; (shadow ? this : this.air).add(i); return i; };
-    const matte = () => new MeshStandardMaterial({ roughness: 0.85 });
-    this.body = inst(new RoundedBoxGeometry(TILE - 0.1, THICK, TILE - 0.1, 3, 0.13), matte(), COUNT);
+    const inst = (g: BufferGeometry, m: Material, n: number, shadow = true) => { const i = new InstancedMesh(g, m, n); i.instanceMatrix.setUsage(DynamicDrawUsage); i.frustumCulled = false; i.receiveShadow = shadow; (shadow ? this : this.air).add(i); return i; };
+    this.body = inst(white(new RoundedBoxGeometry(TILE - 0.1, THICK, TILE - 0.1, 3, 0.13)), clay({ rim: 0.2 }), COUNT);
     // De grote tegels geven zelf licht: ze moeten van elke kant even goed te lezen zijn.
     const flat = () => new MeshBasicMaterial({ toneMapped: false, fog: false }), square = new Shape(), q = 2.3, r = 0.5;
     square.moveTo(-q + r, -q); square.lineTo(q - r, -q); square.quadraticCurveTo(q, -q, q, -q + r); square.lineTo(q, q - r); square.quadraticCurveTo(q, q, q - r, q); square.lineTo(-q + r, q); square.quadraticCurveTo(-q, q, -q, q - r); square.lineTo(-q, -q + r); square.quadraticCurveTo(-q, -q, -q + r, -q);
-    this.slab = inst(new RoundedBoxGeometry(5.2, 5.2, 0.5, 3, 0.25), new MeshStandardMaterial({ color: '#fffaf1', emissive: '#fff3df', emissiveIntensity: 0.35, roughness: 0.9 }), SIGNS, false); this.face = inst(new ShapeGeometry(square, 8), flat(), SIGNS, false);
+    this.slab = inst(white(new RoundedBoxGeometry(5.2, 5.2, 0.5, 3, 0.25)), clay({ glow: 0.4 }), SIGNS, false); this.face = inst(new ShapeGeometry(square, 8), flat(), SIGNS, false);
     for (let i = 0; i < COUNT; i++) this.body.setColorAt(i, PAPER); for (let i = 0; i < SIGNS; i++) this.face.setColorAt(i, PAPER);
     this.icons = marks().map((s, k) => { const m = flat(); m.color.set(TINTS[k].mark); return inst(new ShapeGeometry(s, 24), m, SIGNS, false); });
-    this.marks = marks().map((s, k) => { const g = new ShapeGeometry(s, 20); g.rotateX(-Math.PI / 2); return inst(g, new MeshStandardMaterial({ color: TINTS[k].mark, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), COUNT); });
-    const rim = new MeshStandardMaterial({ color: '#fbf4e6', roughness: 0.9 }), side = new RoundedBoxGeometry(HALF * 2 + 0.9, 0.4, 0.36, 2, 0.12);
-    for (let k = 0; k < 4; k++) { const m = new Mesh(side, rim), a = k * Math.PI / 2; m.position.set(Math.sin(a) * (HALF + 0.27), -0.12, Math.cos(a) * (HALF + 0.27)); m.rotation.y = a; m.receiveShadow = true; this.add(m); }
+    this.marks = marks().map((s, k) => { const g = new ShapeGeometry(s, 20); g.rotateX(-Math.PI / 2); const m = clay({ rim: 0 }); m.color.set(TINTS[k].mark); m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -1; return inst(white(g), m, COUNT); });
   }
 
   /** `calm` = het slotbeeld: alles ligt er weer. */
