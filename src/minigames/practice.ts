@@ -44,9 +44,11 @@ export function practiceScreen(go: (s: Screen) => void, portraits: Portraits, st
     return { seat, show };
   }), shows = seats.map((s) => s.show);
   shows.forEach((f) => f());
-  return h('section', { class: 'screen practice' }, sign('blauw', h('h2', {}, 'Minigames')), h('div', { class: 'mg-hall' }, wall,
+  const screen = h('section', { class: 'screen practice' }, sign('blauw', h('h2', {}, 'Minigames')), h('div', { class: 'mg-hall' }, wall,
     h('div', { class: 'mg-desk' }, now, modes.el, levels.el,
       h('div', { class: 'mg-choice', role: 'group', 'aria-label': 'Wie spelen er op dit apparaat?' }, h('small', {}, 'Wie spelen er?'), h('div', { class: 'mg-crew' }, ...seats.map((s) => s.seat))),
       h('div', { class: 'mg-go' }, button('Speel', () => start(game, way()), 'primary large', { 'data-start': true, 'data-focus': true })))),
     h('div', { class: 'voet' }, backButton('Terug', () => go('menu'))));
+  screen.addEventListener('melding', (e) => { goal.textContent = (e as CustomEvent<string>).detail; });
+  return screen;
 }

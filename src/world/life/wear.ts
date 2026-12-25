@@ -130,8 +130,10 @@ export const HOLDS: Record<Exclude<Hold, 'geen'>, Ware> = {
   } },
 };
 
-/** Boetseert alle hoeden en spullen; `fine` zoals bij `Body`. */
+const made = new Map<number, Closet>();
+/** Boetseert alle hoeden en spullen; `fine` zoals bij `Body`. Eén keer: de wereld en elke minigame delen dezelfde kast. */
 export function closet(fine = 1): Closet {
+  const kept = made.get(fine); if (kept) return kept;
   const soup: number[] = [], slots = new Map<string, readonly [start: number, size: number]>();
   for (const [name, { build }] of [...Object.entries(HATS), ...Object.entries(HOLDS)]) {
     const b = new Body(fine), start = soup.length / 12; build(b);
@@ -139,5 +141,5 @@ export function closet(fine = 1): Closet {
     for (const i of index!.array) soup.push(p.getX(i), p.getY(i), p.getZ(i), s.getX(i), n.getX(i), n.getY(i), n.getZ(i), s.getZ(i), c.getX(i), c.getY(i), c.getZ(i), s.getY(i) + s.getW(i) * 16 + spec.getY(i) * 0.9);
     slots.set(name, [start, soup.length / 12 - start]);
   }
-  return shelve(soup, slots);
+  const own = shelve(soup, slots); made.set(fine, own); return own;
 }
