@@ -5,10 +5,10 @@ import type { Region } from './islandMap';
 import type { Kit } from './kit';
 import { fork, LINE, MOTIFS, motifAtlas } from './tileMotifs';
 import { buttonMaterial, buttonShape, DECK, EDGE, GROW, RIM } from './tiles/button';
-import { lean, settle, wire, type Button } from './tiles/feel';
+import { lean, settle, wire, type Button, type Suit } from './tiles/feel';
 import { buildPavers } from './tiles/pavers';
 
-export { dress, glow, press, sink, tread } from './tiles/feel';
+export { dress, glow, press, sink, tread, type Suit } from './tiles/feel';
 
 /** Hoe een vakje eruitziet. `sides`, `edge` en `turn` maken er een veelhoek van, `fit` houdt die even groot als een rond vakje; `grow` is hoeveel het op de kaart groeit. */
 interface Look { tone: number; motif: string; rim?: number; size?: number; sides?: number; edge?: number; turn?: number; fit?: number; grow?: number }
@@ -21,7 +21,11 @@ const SPECIAL: Record<Exclude<Tile['kind'], 'normal'>, Look> = {
   boost: { tone: 0x4a9fe0, motif: 'boost3', size: 1.08, sides: 3, edge: 2.1, turn: FORWARD + Math.PI / 3, fit: 0.75, grow: 0.36 },
   slip: { tone: 0xe55140, motif: 'slip3', size: 1.08, sides: 3, edge: 2.1, turn: FORWARD, fit: 0.75, grow: 0.36 },
 };
-const ARCADE: Look = { tone: 0x22334e, motif: 'mini', rim: RIM.arcade, grow: 0.36 };
+const SUITS: Record<Suit, Look> = {
+  mini: { tone: 0x22334e, motif: 'mini', rim: RIM.arcade, grow: 0.36 },
+  goud: { tone: 0xd99a22, motif: 'goud', rim: RIM.gold, grow: 0.36 },
+  rood: { tone: 0xca4a3c, motif: 'rood', rim: RIM.red, grow: 0.36 },
+};
 
 const look = (t: Tile, region: Region): Look => {
   if (t.kind === 'normal') return t.gems ? { tone: LINE[region], motif: 'gem', sides: 6, edge: 9, turn: 0, fit: 0.97, grow: 0.12 } : { tone: LINE[region], motif: region, grow: 0.12 };
@@ -62,7 +66,7 @@ export function buildTiles(kit: Kit) {
     aTone.needsUpdate = aLook.needsUpdate = aShape.needsUpdate = true;
   };
   buttons.sort((a, b) => a.tile.id - b.tile.id).forEach((b) => paint(b, lookOf(b.tile)));
-  wire(buttons, (b, arcade) => paint(b, arcade ? ARCADE : lookOf(b.tile)));
+  wire(buttons, (b, suit) => paint(b, suit ? SUITS[suit] : lookOf(b.tile)));
   kit.scene.add(shadows(kit, deck));
   buildPavers(kit, buttons.map((b) => b.reach / 1.3 * EDGE));
   kit.animate(settle);

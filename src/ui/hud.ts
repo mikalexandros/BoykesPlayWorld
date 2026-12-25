@@ -3,6 +3,7 @@ import { audio } from '../core/audio';
 import { reducedMotion } from '../core/settings';
 import type { Award } from '../game/awards';
 import { itemInfo, type ItemId } from '../game/items';
+import type { WheelKind } from '../game/wheel';
 import type { GoodsIcons } from '../world/goods';
 import { button, h, svg } from './dom';
 import './kit.css';
@@ -96,9 +97,9 @@ export class Hud {
     clearTimeout(this.toastTimer); this.toastTimer = window.setTimeout(() => this.toast.classList.remove('on'), ms);
   }
 
-  /** `translate` en niet `transform`: anders schaalt de animatie van het getal zijn plek op het scherm mee. */
-  setCount(n: number | null, x = 0, y = 0) {
-    this.count.classList.toggle('on', n !== null);
+  /** `translate` en niet `transform`: anders schaalt de animatie van het getal zijn plek op het scherm mee. De kleur is die van het rad waar de stappen vandaan komen. */
+  setCount(n: number | null, x = 0, y = 0, wheel: WheelKind = 'blauw') {
+    this.count.className = `count ${wheel}${n === null ? '' : ' on'}`;
     if (n !== null) {
       if (this.count.textContent !== String(n)) { this.count.textContent = String(n); if (!reducedMotion()) this.count.animate([{ scale: 1.25 }, { scale: 1 }], { duration: 220, easing: 'ease-out' }); }
       this.count.style.translate = `calc(${x}px - 50%) calc(${y}px - 100% - 8px)`;
@@ -133,10 +134,10 @@ export class Hud {
   }
 
   /**
-   * Begin van een beurt: draaien, of eerst iets uit de tas. `rivals` geeft per voorwerp wie je ermee kunt pakken, `numbers` zijn de getallen op het rad.
+   * Begin van een beurt: draaien, of eerst iets uit de tas. `wheel` is het rad dat er hangt: de knop krijgt dezelfde kleur. `rivals` geeft per voorwerp wie je ermee kunt pakken, `numbers` zijn de getallen op het rad.
    * De knop heet altijd 'Draaien'; `label` noemt voor hulptechnologie ook wie er aan de beurt is.
    */
-  waitTurn(label: string, bag: BagItem[], rivals: (id: ItemId) => Contender[], numbers: readonly number[]): Promise<TurnChoice> {
+  waitTurn(label: string, wheel: WheelKind, bag: BagItem[], rivals: (id: ItemId) => Contender[], numbers: readonly number[]): Promise<TurnChoice> {
     return new Promise((done) => {
       const choose = (c: TurnChoice) => { audio.play('click'); this.clear(); done(c); };
       const open = (id: ItemId) => {
@@ -146,7 +147,7 @@ export class Hud {
           : ask === 'speler' ? rivals(id).map((c) => this.pick(c, () => choose({ item: id, target: c.player })))
           : [button('Gebruik', () => choose({ item: id }), 'primary')], start));
       };
-      const start = () => this.ask(h('div', { class: 'turn' }, button('Draaien', () => { this.clear(); done(null); }, 'primary roll', { 'aria-label': label, 'data-first': true }), bag.length ? bagRow(this.icons, bag, open) : null));
+      const start = () => this.ask(h('div', { class: 'turn' }, button('Draaien', () => { this.clear(); done(null); }, `primary roll ${wheel}`, { 'aria-label': label, 'data-first': true }), bag.length ? bagRow(this.icons, bag, open) : null));
       start();
     });
   }

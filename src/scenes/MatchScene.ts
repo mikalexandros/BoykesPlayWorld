@@ -12,7 +12,7 @@ import { LEVELS } from '../game/difficulty';
 import { BAG, gemCount, GIFT, itemInfo, LOOT, START_GEMS, type ItemId } from '../game/items';
 import { Match, type Command, type GameEvent } from '../game/match';
 import type { MiniResult, MinigameSetup, Outcome } from '../game/minigame-rules';
-import { TREASURE } from '../game/wheel';
+import { TREASURE, WHEELS } from '../game/wheel';
 import { CATALOG, preloadGames } from '../minigames/catalog';
 import type { Flow } from '../minigames/flow';
 import { openGame } from '../minigames/open';
@@ -28,16 +28,17 @@ import { PAL } from '../world/palette';
 import type { Shop } from '../world/shops';
 import type { World } from '../world/World';
 import { ItemShow } from './ItemShow';
-import { MinigameTiles } from './MinigameTiles';
 import { Particles, SHAPE, SoftSprites } from './Particles';
 import { bud, paint, sweep, TAU } from './shapes';
-import { awardLine, standings, steps } from './story';
+import { SpecialTiles } from './SpecialTiles';
+import { awardLine, spunLine, standings, wheelLine } from './story';
 import { Wheel } from './Wheel';
+import { UI } from './wheel/icons';
 
 type Bonus = Extract<GameEvent, { type: 'bonus' }>;
 
 /** De hoofdkleuren in tekst en ringen: rood en blauw voor de twee wegen. */
-const RED = '#e55140', BLUE = '#2a87d3', ROUTE_COLORS = [RED, BLUE];
+const RED = '#e55140', BLUE = '#2a87d3', GOLD = '#f2b633', ROUTE_COLORS = [RED, BLUE];
 /** Kleur van de landingsrimpel per streek. */
 const RIPPLE: Record<Region, number> = { strand: PAL.apricot[2], jungle: PAL.moss[2], kloof: PAL.coral[2], grot: PAL.lagoon[2], eilanden: PAL.sky[2], top: PAL.orchid[2] };
 const FLAT = new Quaternion().setFromEuler(new Euler(-Math.PI / 2, 0, 0)), UP = new Vector3(0, 1, 0), TURNED = new Quaternion();
@@ -73,7 +74,7 @@ export class MatchScene {
   private actors: Actor[];
   private group = new Group();
   private wheel: Wheel;
-  private spots: MinigameTiles; /** De minigame die nu bezig is. */ private big: Flow | null = null; private rounds = 0;
+  private spots: SpecialTiles; /** De minigame die nu bezig is. */ private big: Flow | null = null; private rounds = 0;
   private fx = new Particles();
   private arrows: Group[]; private auras: SoftSprites; private ground = 0; private glow = 0;
   private overview = false; private pan = new Vector3(-6, 0, -14); private drag: { x: number; y: number } | null = null;
@@ -93,6 +94,8 @@ export class MatchScene {
   private purses: { gems: number; bag: ItemId[] }[] = [];
   /** Speler naar wie de camera even kijkt, en de eigen camerastand van een voorwerp dat zijn kunstje doet. */
   private watched: number | null = null; private shot: (() => Pose) | null = null;
+  /** Loopt er iemand op het gouden rad? Dan gaat het harder, met sterren erachteraan. */
+  private golden = false; /** En loopt er iemand terug van het rode rad? */ private backing = false;
   /** Winkel waar de speler voor de toonbank staat. */
   private shop: Shop | null = null;
 
@@ -103,7 +106,7 @@ export class MatchScene {
     this.shown = seats.map(() => this.match.dist[board.start]); this.goals = seats.map(() => null); this.auras = new SoftSprites(GOAL + seats.length);
     this.arrows = routePointers().map(([glass, gold]) => { const g = new Group(); g.add(new Mesh(glass, SEAGLASS), new Mesh(gold, MAT.gold)); g.children.forEach((m) => { m.castShadow = true; }); g.visible = false; return g; });
     ROUTE_COLORS.forEach((c, i) => this.auras.tint(ROUTE + i, c));
-    this.wheel = new Wheel(this.match.wheel);
+    this.wheel = new Wheel(WHEELS[link.config.difficulty]);
     this.wheel.onTick = (force) => audio.play('tick', force);
     engine.camera.add(this.wheel); this.wheel.layout(engine.camera);
     const fit = () => this.wheel.layout(engine.camera);
@@ -113,7 +116,7 @@ export class MatchScene {
     audio.scene('board'); preloadGames();
     this.actors.forEach((a, i) => { a.position.copy(this.slot(i)); a.rotation.y = 1.2; });
     world.gems.heroes = this.actors;
-    this.spots = new MinigameTiles(this.match.state.spots, world.map.positions, reducedMotion());
+    this.spots = new SpecialTiles({ mini: this.match.state.spots, ...this.match.state.wheels }, world.map.positions, reducedMotion());
     this.group.add(...this.actors, this.auras, this.fx, this.spots, ...this.arrows);
     world.scene.add(this.group);
     this.hud = new Hud(this.actors.map((a, i) => ({ def: a.def, name: seats[i].name, human: seats[i].human })), portraits, icons, { map: () => this.toggleMap(), leave: () => this.exit(false) }, `${world.map.def.name} · ${LEVELS[link.config.difficulty].name}`);
@@ -190,7 +193,7 @@ export class MatchScene {
     const { engine, tl } = this, end = this.world.tilePos(this.world.map.board.finish), at = (x: number, y: number, z: number, lx: number, ly: number, lz: number) => () => ({ pos: new Vector3(x, y, z), look: new Vector3(lx, ly, lz) });
     this.actors.forEach((a) => { a.mood = 'cheer'; });
     this.hud.waitSkip(() => { tl.speed = 14; });
-    this.hud.say('Wie bereikt als eerste de gouden kokosnoot?', BLUE, 3400);
+    this.hud.say('Wie bereikt als eerste de gouden beker?', BLUE, 3400);
     if (!reducedMotion()) {
       await engine.fly(3, at(end.x + 4, end.y + 9, end.z + 24, end.x, end.y + 4, end.z - 4), 12, tl);
       await tl.wait(1);
@@ -211,8 +214,10 @@ export class MatchScene {
     const { state } = this.match;
     this.watched = null;
     if (state.phase === 'spin') {
+      // Op een vakje met een rad: dezelfde speler draait meteen door, aan dat rad.
+      if (state.wheel !== 'blauw') { audio.play('whoosh', 1); await this.wheel.appear(this.tl, state.wheel); this.zoom = 1; }
       // Na een krab, raket of wissel staat iedereen ergens anders: eerst de kaartjes en plekken goed, dan pas verder.
-      if (state.used) { this.active = state.current; this.refresh(); await Promise.all([this.settle(), this.wheel.appear(this.tl)]); } else await this.beginTurn();
+      else if (state.used) { this.active = state.current; this.refresh(); await Promise.all([this.settle(), this.wheel.appear(this.tl)]); } else await this.beginTurn();
     } else if (state.phase === 'choose') await this.settle();
     if (!this.alive) return;
     const cmd = await this.decide();
@@ -282,7 +287,7 @@ export class MatchScene {
     const { state } = this.match, player = state.current, { hud } = this;
     switch (state.phase) {
       case 'spin': {
-        const { bag } = state.players[player], choice = await hud.waitTurn(`Draai, ${this.name(player)}!`, state.used ? [] : bag.map((id) => ({ id, usable: this.match.usable(id) })), (id) => this.match.targets(id).map((i) => this.contender(i, id)), this.match.wheel);
+        const { bag } = state.players[player], choice = await hud.waitTurn(`Draai, ${this.name(player)}!`, state.wheel, state.used || state.wheel !== 'blauw' ? [] : bag.map((id) => ({ id, usable: this.match.usable(id) })), (id) => this.match.targets(id).map((i) => this.contender(i, id)), this.match.wheel);
         return choice ? { type: 'use', player, ...choice } : { type: 'spin', player };
       }
       case 'shop': {
@@ -313,12 +318,31 @@ export class MatchScene {
         case 'spun': {
           audio.play('whoosh');
           await this.wheel.spin(tl, e.slot);
-          audio.play('land'); this.hud.say(`${steps(e.steps)} vooruit`, actor.def.color, 2200);
-          await tl.wait(0.55);
+          const back = events.find((o) => o.type === 'back'), gold = e.wheel === 'goud';
+          audio.play('land'); this.hud.say(spunLine(e.wheel, e.steps, back?.path.length), back ? RED : actor.def.color, 2200);
+          if (gold) { audio.play('boost'); audio.play('crowd', 0.6); actor.mood = 'cheer'; this.fx.confetti(actor.position.clone()); } else if (back) { audio.play('gasp'); actor.mood = 'scared'; }
+          await tl.wait(gold ? 0.9 : 0.55);
           await this.wheel.hide(tl);
-          actor.mood = 'idle'; this.counting = e.steps;
+          if (!back) actor.mood = 'idle';
+          this.golden = gold; this.counting = back?.path.length ?? e.steps;
           break;
         }
+        case 'wheel': {
+          const gold = e.wheel === 'goud';
+          await this.strike(e.player);
+          this.hud.say(wheelLine(e.wheel, this.match.numbers), gold ? GOLD : RED, 2800); audio.play(gold ? 'chest' : 'slip');
+          actor.mood = gold ? 'cheer' : 'scared'; this.golden = false;
+          await tl.wait(0.55);
+          break;
+        }
+        case 'back':
+          // Beteuterd achteruit over het eigen pad, met het gezicht nog naar voren.
+          audio.play('slip'); this.backing = true;
+          for (const [i, to] of e.path.entries()) { await this.backUp(e.player, to); this.reach(e.player, to); this.counting = e.path.length - i - 1 || null; audio.play('hop', 0); }
+          this.counting = null; this.backing = false; actor.mood = 'sad';
+          await tl.wait(0.7);
+          actor.mood = 'idle';
+          break;
         case 'minigame':
           if (e.setup.prize === 'steps') await this.strike(e.player);
           await this.playMini(e.setup);
@@ -359,7 +383,7 @@ export class MatchScene {
           actor.mood = 'idle';
           break;
         }
-        case 'used': this.pay(e.player, 0, null, e.item); if (e.item !== 'slinger') void this.wheel.hide(tl); await this.items.play(e); this.counting = e.item === 'raket' ? this.match.reach : null; break;
+        case 'used': this.golden = false; this.pay(e.player, 0, null, e.item); if (e.item !== 'slinger') void this.wheel.hide(tl); await this.items.play(e); this.counting = e.item === 'raket' ? this.match.reach : null; break;
         case 'chased': case 'robbed': await this.items.play(e); break;
         case 'swapped': await this.items.play(e); for (const i of [e.player, e.by]) this.reach(i, this.match.state.players[i].tile, this.active); break;
         case 'stuck': this.counting = null; await this.items.play(e); break;
@@ -372,7 +396,7 @@ export class MatchScene {
           break;
         case 'left': await this.exitShop(e.player); break;
         case 'turn': {
-          this.counting = null;
+          this.counting = null; this.golden = false;
           await Promise.all([this.settle(), tl.wait(0.5)]);
           break;
         }
@@ -414,8 +438,9 @@ export class MatchScene {
     const a = this.actors[player], from = a.position.clone(), end = this.spot(player, to), yaw0 = a.rotation.y;
     const yaw = Math.atan2(end.x - from.x, end.z - from.z), turn = Math.atan2(Math.sin(yaw - yaw0), Math.cos(yaw - yaw0));
     a.gait = 'run';
-    await this.tl.tween(0.42, (t) => { this.along(a.position, from, end, t); a.rotation.y = yaw0 + turn * Math.min(1, t * 2.5); }, ease.linear);
+    await this.tl.tween(this.golden ? 0.3 : 0.42, (t) => { this.along(a.position, from, end, t); a.rotation.y = yaw0 + turn * Math.min(1, t * 2.5); }, ease.linear);
     a.gait = 'none'; this.land(end);
+    if (this.golden) this.fx.burst(end, [UI.gold, UI.honey, UI.white], { count: 9, speed: 2.6, up: 6, size: 0.55, life: 0.9, gravity: 9, spread: 0.5, shapes: [SHAPE.star, SHAPE.glint] });
   }
 
   private async hop(player: number, to: number, air: number, height: number, crouch = 0.12, boost = false) {
@@ -423,6 +448,15 @@ export class MatchScene {
     void this.tl.tween(crouch + air, (t) => { this.ground = lerp(y0, end.y, t); });
     await a.leap(this.tl, { to: end, height, air, crouch, yaw: Math.atan2(end.x - a.position.x, end.z - a.position.z) });
     if (boost) this.fx.swirl(end); else this.land(end);
+  }
+
+  /** Een sip hupje achteruit, met de rug naar waar het heen gaat. */
+  private async backUp(player: number, to: number) {
+    const a = this.actors[player], end = this.spot(player, to), y0 = a.position.y;
+    a.mood = 'sad';
+    void this.tl.tween(0.36, (t) => { this.ground = lerp(y0, end.y, t); });
+    await a.leap(this.tl, { to: end, height: 0.42, crouch: 0.08, air: 0.28, yaw: Math.atan2(a.position.x - end.x, a.position.z - end.z) });
+    this.land(end);
   }
 
   /** Achteruit wegglijden, met het gezicht nog naar voren. */
@@ -467,7 +501,7 @@ export class MatchScene {
     this.choosing = true;
   }
 
-  /** De speler springt tegen de gamepad boven het vakje. Die barst open, en dan begint de loting. */
+  /** De speler springt tegen de gamepad of het radje boven het vakje. Dat barst open, en dan begint het. */
   private async strike(player: number) {
     const { tl } = this, actor = this.actors[player];
     this.counting = null; if (!reducedMotion()) this.zoom = 0.78;
@@ -619,7 +653,7 @@ export class MatchScene {
 
     if (this.counting !== null && !this.overview && !this.choosing) {
       const v = this.tmp.copy(p).setY(p.y + (this.actors[this.active].mood === 'sit' ? 3.3 : 2.5)).project(this.engine.camera);
-      this.hud.setCount(this.counting, (v.x * 0.5 + 0.5) * innerWidth, (-v.y * 0.5 + 0.5) * innerHeight);
+      this.hud.setCount(this.counting, (v.x * 0.5 + 0.5) * innerWidth, (-v.y * 0.5 + 0.5) * innerHeight, this.backing ? 'rood' : this.golden ? 'goud' : 'blauw');
     } else this.hud.setCount(null);
     this.hud.setMarkers(this.overview ? this.actors.map((a) => { const v = this.tmp.copy(a.position).project(this.engine.camera); return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight }; }) : null, this.active);
   }
