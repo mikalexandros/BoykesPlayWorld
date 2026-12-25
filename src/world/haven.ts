@@ -19,17 +19,17 @@ export const BAR = onDeck(4.6, -4.15);
 
 const PLANKS = [0xf3e9dd, 0xebd3b5, 0xf8f3eb, 0xeed8bd], GOLD = 0xe8b13c;
 const PAINT = clay({ sway: true, rim: 0.28, colorGLSL: '' });
-const INK = '#22334e', FACE = '"Cherry Bomb One", "Arial Rounded MT Bold", sans-serif', SLICES = 10, SLICE = TAU / SLICES;
+const FACE = '"Cherry Bomb One", "Arial Rounded MT Bold", sans-serif', SLICES = 10, SLICE = TAU / SLICES;
 
 const SHEET = {
   name: { x: 0, y: 0, w: 1024, h: 256, draw: (g, w, h) => {
     enamel('', '#2a87d3')(g, w, h); g.fillStyle = '#fffaf0'; g.font = `196px ${FACE}`; g.fillText('Boykes', 0, 8);
   } },
-  // Het schijfblad: blauw en wit om en om, met één rood vak en één gouden
+  // Het schijfblad: blauw en wit om en om, met de tien in het rood, net als het rad in de race
   wheel: { x: 0, y: 256, w: 640, h: 640, draw: (g, w) => {
     const r = w / 2;
     for (let i = 0; i < SLICES; i++) {
-      const a = i * SLICE - Math.PI / 2, [fill, ink] = i === 4 ? ['#e65545', '#fffaf0'] : i === 9 ? ['#e8b13c', INK] : i % 2 ? ['#fffaf0', '#2a87d3'] : ['#2a87d3', '#fffaf0'];
+      const a = i * SLICE - Math.PI / 2, [fill, ink] = i === 9 ? ['#e65545', '#fffaf0'] : i % 2 ? ['#fffaf0', '#2a87d3'] : ['#2a87d3', '#fffaf0'];
       g.fillStyle = fill; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r, a - SLICE / 2, a + SLICE / 2); g.fill(); g.strokeStyle = '#fffaf0'; g.lineWidth = 7; g.stroke();
       g.save(); g.rotate(i * SLICE); g.fillStyle = ink; g.font = `${i === 9 ? 104 : 122}px ${FACE}`; g.fillText(`${i + 1}`, 0, -r * 0.7); g.restore();
     }
@@ -137,7 +137,7 @@ function wheel(kit: Kit, j: Joiner, p: Plates) {
   for (const s of [-1, 1]) { j.block(0.3, 2.9, 0.3, WHITE, { x: x + s * 0.62, y: 1.4, z: z - 0.2, rz: s * 0.2 }, 0.06); j.block(0.36, 0.5, 0.36, RED, { x: x + s * 0.81, y: 0.5, z: z - 0.2, rz: s * 0.2 }, 0.06); }
   j.block(2.5, 0.26, 0.9, BLUE, { x, y: 0.13, z: z - 0.1 }, 0.07); j.block(1.1, 0.24, 0.26, BLUE, { x, y: 1.5, z: z - 0.2 }, 0.05);
   j.at({ x, y, z }, () => {
-    j.slab(disc(HOOP + 0.09, 48), 0.2, 0x24334c, { z: -0.24 }, 0.05); j.slab(disc(HOOP, 48), 0.36, RED, { z: -0.04 }, 0.1); j.slab(disc(RIM + 0.06, 48), 0.38, WHITE, { z: -0.03 }, 0.03);
+    j.slab(disc(HOOP + 0.09, 48), 0.2, 0x24334c, { z: -0.24 }, 0.05); j.slab(disc(HOOP, 48), 0.36, BLUE, { z: -0.04 }, 0.1); j.slab(disc(RIM + 0.06, 48), 0.38, WHITE, { z: -0.03 }, 0.03);
     j.slab(disc(RIM, 40), 0.1, BLUE, { z: -0.36 }, 0.04); j.slab(disc(0.5, 24), 0.16, WHITE, { z: -0.4 }, 0.05);
     j.block(0.7, 0.22, 0.5, WHITE, { y: HOOP + 0.12, z: -0.05 }, 0.06); cup(j, { y: HOOP + 0.22, z: -0.05 }, 0.72);
   });
