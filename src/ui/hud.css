@@ -1,4 +1,5 @@
 /* Alles wat tijdens de race over het bord ligt. Kleuren uit tokens.css, knoppen en maten uit kit.css. */
+.hud.hud { --u: clamp(14px, min(1.25vw, 2.22vh), 22px); }
 .face { display: block; width: 2.3em; height: 2.3em; flex: none; border-radius: 50%; object-fit: cover; }
 .good { width: 1.5em; height: 1.5em; object-fit: contain; }
 
@@ -6,7 +7,7 @@
 .players { position: absolute; left: var(--pad); top: var(--top); width: 17em; padding: .3em; background: var(--cream); border-radius: var(--round); box-shadow: var(--lift); }
 .pcard { position: relative; display: flex; align-items: center; gap: .6em; height: 2.95em; padding: 0 .7em 0 .75em; border-radius: calc(var(--round) - .3em); transition: background .25s, color .25s; }
 .pcard::before { content: ''; position: absolute; left: .2em; top: .55em; bottom: .55em; width: .25em; border-radius: 1em; background: var(--c); }
-.pcard .who { flex: 1; min-width: 0; display: grid; line-height: 1.15; } .pcard strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 1.12em/1.2 var(--display); } .pcard small { font-size: .88em; color: var(--ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; } .pcard em { font-style: normal; } .pcard em:not(:empty)::before { content: ' · '; }
+.pcard .who { flex: 1; min-width: 0; display: grid; line-height: 1.15; } .pcard strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 1.12em/1.2 var(--display); } .pcard small { font-size: .94em; color: var(--ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; } .pcard em { font-style: normal; } .pcard em:not(:empty)::before { content: ' · '; }
 .pcard .purse { display: flex; align-items: center; gap: .1em; } .purse .good { width: 1.2em; height: 1.2em; } .pcard .gems { min-width: 2.7em; justify-content: flex-end; }
 .pcard.active { color: var(--cream); background: var(--ink); } .pcard.active small { color: #c3cbdc; }
 
@@ -54,7 +55,7 @@
 
 /* Vensters: pauze en eindstand */
 .hud.asking { z-index: 2; } .paper { display: grid; justify-items: stretch; gap: .8em; pointer-events: auto; padding: 1.7em 1.9em 1.8em; background: var(--cream); border-radius: var(--round-l); box-shadow: var(--lift); animation: k-in .3s both var(--soft); } .paper h2 { margin: 0; text-align: center; font: 400 2.6em/1.05 var(--display); color: var(--ink); } .paper p { margin: 0; }
-.hud .overlay { background: rgb(34 48 74 / .45); } .leave .paper { width: min(22em, 100%); text-align: center; } .leave p { margin-top: -.5em; color: var(--ink-soft); } .leave small { font-size: .92em; color: var(--ink-soft); }
+.hud .overlay { background: rgb(34 48 74 / .45); } .leave .paper { width: min(22em, 100%); text-align: center; } .leave p { margin-top: -.5em; color: var(--ink-soft); } .leave small { font-size: .95em; color: var(--ink-soft); }
 .hud .overlay.results { place-items: center end; padding-right: max(4vw, 16px); background: none; } .results .paper { width: min(29em, 100%); gap: 1em; } .results h2 { white-space: nowrap; font-size: min(3.1em, calc((min(29em, 100vw - 32px) - 4em) / var(--w))); } .hud.done .players { display: none; }
 .results ol, .results ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .15em; }
 .results ol li { position: relative; display: grid; grid-template-columns: 1.3em auto 1fr auto; align-items: center; gap: .7em; padding: .35em .9em .35em 1em; border-radius: var(--round); animation: k-in .35s calc(.15s + .08s * var(--i)) both var(--soft); } .results ol b { font: 400 1.35em/1 var(--display); color: var(--ink-soft); } .results ol strong { font: 400 1.25em/1.1 var(--display); } .results ol span { color: var(--ink-soft); font-weight: 700; } .results ol .face { box-shadow: 0 0 0 .16em var(--c); }

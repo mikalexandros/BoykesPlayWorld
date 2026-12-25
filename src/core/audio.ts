@@ -1,4 +1,4 @@
-import { Ambience, bedVoices } from './audioAmbience';
+import { Ambience } from './audioAmbience';
 import { EFFECT_VOICES, Effects, FIRST_VOICES } from './audioEffects';
 import { BANDS } from './music/bands';
 import { Bank } from './music/bank';
@@ -8,23 +8,19 @@ import { SONGS } from './music/songs';
 import { onSettings, settings } from './settings';
 
 export type Track = 'menu' | 'board' | 'win';
-export type Sound = 'hover' | 'click' | 'hop' | 'dice' | 'hit' | 'boost' | 'slip' | 'win' | 'letter' | 'turn'
+export type Sound = 'hover' | 'click' | 'hop' | 'hit' | 'boost' | 'slip' | 'win' | 'letter' | 'turn'
   /** Rad: aanzwengelen, een pin die langs de wijzer tikt, stilvallen op een vak. */
   | 'whoosh' | 'tick' | 'land'
-  /** Minigames: aftellen, start (de muziek valt in), sprong, plons, klimtik (pitch 0-1 = hoogte), dreun, gemikt (pitch 0-3 = punten), gevangen, goud, uitslag. */
-  | 'count' | 'go' | 'jump' | 'splash' | 'climb' | 'bonk' | 'aim' | 'catch' | 'gold' | 'fanfare'
+  /** Aftellen, start, sprong, plons, dreun, gevangen, goud, uitslag. */
+  | 'count' | 'go' | 'jump' | 'splash' | 'bonk' | 'catch' | 'gold' | 'fanfare'
   /** Schatschelp open, iemand komt de kamer binnen, iemand valt weg. */
   | 'chest' | 'join' | 'leave'
-  /** Overgang dicht en open (pitch: 0 iris, 1 golf, 2 blad, 3 stoom), menu terug, titel valt op zijn plek, race begint (de muziek valt twee tellen later in), naambord van een nieuw gebied. */
-  | 'wipe' | 'unwipe' | 'back' | 'title' | 'start' | 'region'
-  /** Zeetrein: fluit (pitch 0-1 = hoe ver weg) en stoompuf (pitch 0-1 = snelheid); kaartje knippen (pitch = de hoeveelste op rij). */
-  | 'whistle' | 'chug' | 'punch'
-  /** Publiek (pitch 0-1 = hoe groot): juichen, teleurgesteld, schrikken; en één bewoner die iets zegt (pitch = soort, 0-9). */
-  | 'crowd' | 'aww' | 'gasp' | 'chirp'
-  /** Voetstap (pitch: 0 zand, 1 gras, 2 hout, 3 steen), ballonnetje, vuurpijl en knal (pitch 0-1 = hoe ver weg), tromgeroffel (pitch = seconden), trede van het podium (pitch: 0 derde, 1 tweede, 2 winnaar). */
-  | 'step' | 'pop' | 'rocket' | 'firework' | 'roll' | 'podium'
-  /** Laatste seconden (pitch: 0 = waarschuwing, 5 tot 1 = aftellen), en het eindsein van een minigame (de muziek stopt). */
-  | 'hurry' | 'finish';
+  /** De golf tussen twee plekken, dicht en open; menu terug, titel valt op zijn plek, race begint (de muziek valt twee tellen later in). */
+  | 'wipe' | 'unwipe' | 'back' | 'title' | 'start'
+  /** Klap met een handschoen, schrikken (pitch 0-1 = met hoeveel), en één bewoner die iets zegt (pitch = soort, 0-9). */
+  | 'punch' | 'gasp' | 'chirp'
+  /** Voetstap (pitch: 0 zand, 1 gras, 2 hout, 3 steen), plop, vuurpijl en knal (pitch 0-1 = hoe ver weg), tromgeroffel (pitch = seconden). */
+  | 'step' | 'pop' | 'rocket' | 'firework' | 'roll';
 
 /** Een plek: bepaalt het omgevingsgeluid, en met welke instrumenten het bordlied speelt. */
 export type Place = 'strand' | 'jungle' | 'kloof' | 'grot' | 'eilanden' | 'top' | 'onderwater' | 'feest';
@@ -32,8 +28,6 @@ export type Place = 'strand' | 'jungle' | 'kloof' | 'grot' | 'eilanden' | 'top' 
 const FADE = 0.8;
 /** Muziek ligt op de standaardinstelling duidelijk onder de effecten, en het omgevingsgeluid ver onder allebei. */
 const MUSIC_LEVEL = 0.62, EFFECTS_LEVEL = 1, AMBIENCE_LEVEL = 0.3;
-/** Waar je vanuit een gebied naartoe loopt: dat bandje wordt alvast uitgerekend. */
-const NEXT: Partial<Record<Place, Place>> = { strand: 'jungle', jungle: 'kloof', kloof: 'grot', grot: 'eilanden', eilanden: 'top' };
 /** Waar het lied begint: in de aanloop, bij het thema, of bij het deel voor na afloop. */
 type Phase = 'aanloop' | 'thema' | 'rust';
 
@@ -43,8 +37,8 @@ class Audio {
   private bank = new Bank(); private player: Player | null = null; private awake = false; private woken = 0;
   private track: Track | null = null; private phase: Phase = 'aanloop'; private playing: string | null = null;
   private visits: Record<string, number> = {}; private mark = { pass: 0, part: 0 };
-  /** Waar we zijn, waar we op het bord waren, en wat er het laatst is gevraagd. */
-  private where: Place | null = 'strand'; private home: Place | null = 'strand'; private asked: Place | null = null; private cave = false;
+  /** Waar we zijn, en waar we op het bord waren. */
+  private where: Place | null = 'strand'; private home: Place | null = 'strand'; private cave = false;
   /** Een grote minigame speelt zijn eigen muziek: dan zwijgt de wereld, en gaan zijn klanken door `live`. */
   private held = false; private live: { ctx: AudioContext; music: GainNode; fx: GainNode; noise: AudioBuffer } | null = null;
 
@@ -90,24 +84,12 @@ class Audio {
     if (this.track === 'board') this.home = this.where;
     if (track === 'menu') { this.home = 'strand'; this.mark = { pass: 0, part: 0 }; }
     this.track = track; this.phase = 'aanloop';
-    // Elke scène begint op zijn eigen plek; wie het anders wil, zegt het daarna met `place`. Wie dat elk beeld doet, verandert pas iets bij een andere plek.
-    if (track === 'menu' || track === 'board') this.asked = null;
     this.where = track === 'win' ? 'feest' : this.home;
     if (this.awake) return this.follow();
     // Voor de eerste aanraking kan er al gerekend worden: de eerste klik meteen, de rest pas na de laadanimatie, zodat die soepel blijft.
     if (settings.music + settings.effects > 0) this.open();
     if (settings.effects > 0) this.bank.want(FIRST_VOICES, true, true);
     setTimeout(() => this.prepare(), 1500);
-  }
-  /** Waar we zijn: golfjes, krekels, druppels of een feestende menigte, en het bordlied in de klank van dat gebied. Mag elk beeld worden aangeroepen. */
-  place(where: Place | null) {
-    if (where === this.asked) return;
-    this.asked = where; if (where === this.where) return;
-    this.where = where; if (this.awake) this.follow();
-  }
-  /** Oplopende spanning, van 0 tot 1: meer slagwerk, dan sneller, dan een halve toon hoger. Mag elk beeld worden aangeroepen. */
-  tension(level: number) {
-    this.player?.tension(this.phase === 'rust' ? 0 : Math.min(1, Math.max(0, level)));
   }
 
   /** Zet het rekenwerk klaar, het belangrijkste vooraan. */
@@ -128,8 +110,8 @@ class Audio {
         this.visits[want] = visit + 1; this.player = new Player(this.mixer, this.bank, song, pass, part);
       }
     } else if (want === 'board') this.player!.recast(this.song(), now);
-    // Het volgende gebied is nooit ver weg, en het winlied moet meteen kunnen invallen.
-    if (want === 'board') { const ahead = this.where && NEXT[this.where]; this.bank.want([...ahead ? [...opening(BANDS[ahead]), ...bedVoices(ahead)] : [], ...opening(SONGS.win)], false); }
+    // Het winlied moet meteen kunnen invallen.
+    if (want === 'board') this.bank.want(opening(SONGS.win), false);
     this.tick();
   }
   private tick() {
@@ -151,14 +133,14 @@ class Audio {
   }
 
   play(name: Sound, pitch = 0) {
-    const c = this.ctx, now = c?.currentTime ?? 0, key = name === 'win' ? 5 : this.key(now), sign = this.song().sign ?? 'marimba';
+    const c = this.ctx, now = c?.currentTime ?? 0, key = name === 'win' ? 5 : this.key(now);
     // Sommige seinen sturen de muziek: die moeten ook aankomen als de effecten uit staan.
     if (name === 'start' && this.track === 'board') this.turn('thema', 1.25);
     if (!c || !this.awake || settings.effects === 0) return;
     // De allereerste tik wekt de context; die ene klank mag vast klaarstaan.
     if (c.state !== 'running' && (document.hidden || performance.now() - this.woken > 400)) return;
     // De winklank start net voor het winlied en speelt daarom alvast in de toonsoort daarvan (F).
-    this.effects.play(name, pitch, now, key, sign);
+    this.effects.play(name, pitch, now, key);
   }
 }
 export const audio = new Audio();

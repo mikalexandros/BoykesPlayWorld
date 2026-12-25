@@ -3,7 +3,7 @@ import { audio } from '../core/audio';
 import { changeSettings, settings } from '../core/settings';
 import { DIFFICULTIES, LEVELS } from '../game/difficulty';
 import type { GameId, Mode } from '../game/minigame-rules';
-import { button, h } from '../ui/dom';
+import { backButton, button, h } from '../ui/dom';
 import '../ui/kit.css';
 import type { Portraits, Screen } from '../ui/screens';
 import { CATALOG, MODE_NAME, preloadGames, type Meta } from './catalog';
@@ -27,7 +27,7 @@ export function practiceScreen(go: (s: Screen) => void, portraits: Portraits, st
   const card = (m: Meta) => h('button', { type: 'button', class: 'mg-pick', 'data-id': m.id, 'aria-label': `${m.title}: ${m.goal}`, onclick: () => { game = m.id; audio.play('click'); draw(); } }, poster(m));
   const group = (name: string, list: Meta[]) => h('div', { class: 'mg-kind', style: `--n:${list.length}` }, h('h3', {}, name), h('div', { class: 'mg-picks' }, ...list.map((m) => { const el = card(m); picks.push(el); return el; })));
   const picks: HTMLElement[] = [], wall = h('div', { class: 'mg-wall', role: 'group', 'aria-label': 'Minigame' }, group('3D', all.filter((m) => m.kind === '3d')), group('Snel 2D', all.filter((m) => m.kind !== '3d')));
-  const title = h('h2', {}), goal = h('p', { 'aria-live': 'polite' }), now = h('header', { class: 'mg-now' }, title, goal);
+  const title = h('h3', {}), goal = h('p', { 'aria-live': 'polite' }), now = h('header', { class: 'mg-now' }, title, goal);
   const modes = choice('Speelvorm', Object.entries(MODE_NAME) as [Mode, string][], (m) => { mode = m; draw(); });
   const levels = choice('Moeilijkheid', DIFFICULTIES.map((d) => [d, LEVELS[d].name] as const), (d) => { changeSettings({ difficulty: d }); draw(); });
   const draw = () => {
@@ -44,8 +44,8 @@ export function practiceScreen(go: (s: Screen) => void, portraits: Portraits, st
     return { seat, show };
   }), shows = seats.map((s) => s.show);
   shows.forEach((f) => f());
-  return h('section', { class: 'screen center practice' }, h('div', { class: 'mg-hall' }, wall,
+  return h('section', { class: 'screen practice' }, h('header', { class: 'bovenrand' }, backButton('Terug', () => go('menu')), h('h2', {}, 'Minigames')), h('div', { class: 'mg-hall' }, wall,
     h('div', { class: 'mg-desk' }, now, modes.el, levels.el,
       h('div', { class: 'mg-choice', role: 'group', 'aria-label': 'Wie spelen er op dit apparaat?' }, h('small', {}, 'Wie spelen er?'), h('div', { class: 'mg-crew' }, ...seats.map((s) => s.seat))),
-      h('div', { class: 'mg-go' }, button('Terug', () => go('menu'), '', { 'data-back': true }), button('Speel', () => start(game, way()), 'primary large', { 'data-start': true, 'data-focus': true })))));
+      h('div', { class: 'mg-go' }, button('Speel', () => start(game, way()), 'primary large', { 'data-start': true, 'data-focus': true })))));
 }

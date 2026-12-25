@@ -61,7 +61,7 @@ const BOTS: Record<Difficulty, string> = { easy: 'De bots zijn zwak.', normal: '
 function rules(now: () => RaceRules, set: (rules: Partial<RaceRules>) => void, edit = true) {
   const level = segments<Difficulty>('Moeilijkheid', DIFFICULTIES.map((d) => [d, LEVELS[d].name] as const), () => now().difficulty, (difficulty) => { set({ difficulty }); show(); });
   const about = h('p', { 'aria-live': 'polite' }), minigames = toggle('Minigames', now().minigames, (on) => set({ minigames: on })), effects = toggle('Vakje-effecten', now().tileEffects, (on) => set({ tileEffects: on }));
-  const show = () => { const r = now(), { min, max } = LEVELS[r.difficulty]; level.show(); about.textContent = `Je gooit ${min} tot ${max}. ${BOTS[r.difficulty]}`; minigames.box.checked = r.minigames; effects.box.checked = r.tileEffects; };
+  const show = () => { const r = now(), { min, max } = LEVELS[r.difficulty]; level.show(); about.textContent = `Je draait ${min} tot ${max}. ${BOTS[r.difficulty]}`; minigames.box.checked = r.minigames; effects.box.checked = r.tileEffects; };
   if (!edit) for (const el of [...level.buttons, minigames.box, effects.box]) el.disabled = true;
   show();
   return { show, level: h('div', { class: 'level' }, level.el, about), extra: h('div', { class: 'checks' }, minigames.el, effects.el) };
