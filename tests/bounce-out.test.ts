@@ -48,6 +48,8 @@ describe('bounce-out: veld', () => {
       const c = court(n), turn = outlook(c, who);
       for (const s of who) { const e = c.edges.find((q) => q.seat === s)!; expect(Math.abs(e.tx * Math.cos(turn) - e.ty * Math.sin(turn))).toBeGreaterThan(0.29); }
     }
+    // Tegenover elkaar: speler 1 recht onderaan, speler 2 bovenaan.
+    const duel = court(2); expect(Math.sin(outlook(duel, [0, 1]))).toBeCloseTo(0); expect(Math.cos(outlook(duel, [0, 1]))).toBeCloseTo(1);
     // Speler 1 zit linksonder en speler 2 rechtsonder, net als hun toetsen.
     const c = court(4), turn = outlook(c, [0, 1]), at = (s: number) => { const e = c.edges.find((q) => q.seat === s)!; return Math.atan2(-e.ny, -e.nx) + turn; };
     expect(Math.cos(at(0))).toBeLessThan(0); expect(Math.sin(at(0))).toBeLessThan(0); expect(Math.cos(at(1))).toBeGreaterThan(0); expect(Math.sin(at(1))).toBeLessThan(0);

@@ -35,8 +35,8 @@ export function outlook({ edges, sides }: Court, humans: number[]) {
   for (let i = 0; i < sides * 2; i++) {
     const r = i * Math.PI / sides, on = out.map((e) => at(e) + r);
     if (on.some((a) => Math.abs(Math.sin(a)) < 0.3)) continue;
-    // Bij gelijke hoogte komt de eerste speler linksonder, net als zijn toetsen.
-    const height = on.reduce((n, a) => n + Math.sin(a), 0) / on.length + Math.cos(on[0]) * 0.01 + Math.sin(on[0]) * 0.005;
+    // Kan iedereen recht onder of boven zitten, dan gaat dat voor. Bij gelijke hoogte komt de eerste speler linksonder, net als zijn toetsen.
+    const height = on.reduce((n, a) => n + Math.sin(a), 0) / on.length + Math.cos(on[0]) * 0.01 + Math.sin(on[0]) * 0.005 - +on.every((a) => Math.abs(Math.sin(a)) > 0.99) * 2;
     if (height < low - 1e-9) { low = height; best = r; }
   }
   return best;
