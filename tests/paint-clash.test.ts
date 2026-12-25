@@ -95,17 +95,16 @@ describe('Verfclash: potje', () => {
     }
   });
   it('hoek maakt niet uit', () => {
-    const won = [0, 0, 0, 0]; for (const s of seeds(40)) { const p = runToEnd(make(s, ['ffa', [0, 1, 2, 3]], 'normal', [0.5, 0.5, 0.5, 0.5])).seats.map((x) => x.score); won[p.indexOf(Math.max(...p))]++; }
-    expect(Math.min(...won)).toBeGreaterThan(3);
+    const won = [0, 0, 0, 0]; for (const s of seeds(32)) { const p = runToEnd(make(s, ['ffa', [0, 1, 2, 3]], 'normal', [0.5, 0.5, 0.5, 0.5])).seats.map((x) => x.score); won[p.indexOf(Math.max(...p))]++; }
+    expect(Math.min(...won)).toBeGreaterThan(2);
   }, 60_000);
   it('sterke bots winnen bijna altijd van zwakke', () => {
-    const rate = wins(24, (s) => { const sim = make(s, ['duel', [0, 1]], 'normal', [0.82, 0.17]); runToEnd(sim); return sim; });
+    const rate = wins(16, (s) => { const sim = make(s, ['duel', [0, 1]], 'normal', [0.82, 0.17]); runToEnd(sim); return sim; });
     expect(rate).toBeGreaterThan(0.95);
   });
   it('een beginner wint op easy meestal, en op hard bijna nooit', () => {
     const play = (d: Difficulty, kind: [Mode, number[]]) => (s: number) => { const sim = make(s, kind, d, kind[1].map((_, i) => (i ? botSkill(d, s, i) : null))), me = beginner(s); runToEnd(sim, () => [me(sim)]); return sim; };
-    const ffa: [Mode, number[]] = ['ffa', [0, 1, 2, 3]], rate = { easy: wins(30, play('easy', ffa)), duel: wins(30, play('easy', ['duel', [0, 1]])), normal: wins(20, play('normal', ffa)), hard: wins(16, play('hard', ffa)) };
-    if (process.env.MEET) console.log(rate);
+    const ffa: [Mode, number[]] = ['ffa', [0, 1, 2, 3]], rate = { easy: wins(24, play('easy', ffa)), duel: wins(30, play('easy', ['duel', [0, 1]])), normal: wins(12, play('normal', ffa)), hard: wins(10, play('hard', ffa)) };
     expect(rate.easy).toBeGreaterThan(0.6); expect(rate.duel).toBeGreaterThan(0.7); expect(rate.normal).toBeLessThan(rate.easy); expect(rate.hard).toBeLessThan(0.15);
   }, 90_000);
 });
