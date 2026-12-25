@@ -1,0 +1,13 @@
+/* Wat er geroepen is: kleur, teken en een balk die leegloopt, boven in elk vak. */
+.cc-call { position: absolute; left: 50%; top: max(10px, env(safe-area-inset-top)); translate: -50%; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .1em .6em; min-width: 9.6em; padding: .4em .9em .5em .5em; font: 400 clamp(17px, min(1.9vw, 3.4vh), 32px)/1.1 var(--display); color: var(--ink); background: var(--cream); border-radius: var(--round); box-shadow: var(--lift); opacity: 0; transition: opacity .2s, scale .3s; scale: .9; }
+.cc-call.on { opacity: 1; scale: 1; }
+.cc-call svg { grid-row: span 2; width: 2.1em; height: 2.1em; padding: .4em; box-sizing: border-box; color: var(--mark); background: var(--tile); border-radius: .5em; box-shadow: inset 0 0 0 1.5px rgb(34 48 74 / .14); }
+.cc-call b { font-weight: 400; }
+.cc-call i { display: block; height: .34em; border-radius: 1em; background: var(--line); overflow: hidden; } .cc-call i::before { content: ''; display: block; height: 100%; border-radius: inherit; background: var(--ink); transform-origin: 0; scale: var(--left, 1) 1; }
+.cc-call.low i::before { background: var(--coral); }
+.mg-layer:not([data-eyes="1"], [data-eyes="0"]) .cc-call { font-size: clamp(14px, min(1.6vw, 3vh), 26px); }
+.cc-word { position: absolute; left: 50%; top: 39%; translate: -50%; font: 400 clamp(26px, 5.4vmin, 60px)/1 var(--display); color: #fff; paint-order: stroke fill; -webkit-text-stroke: .2em var(--ink); opacity: 0; }
+.cc-word.on { animation: cc-word 1.3s both cubic-bezier(.2, .8, .3, 1); }
+@keyframes cc-word { from { opacity: 0; transform: translateY(.6em); } 14%, 70% { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-.4em); } }
+/* Dwars door de wolken is alles even wit. */
+.cc-mist { position: absolute; inset: 0; background: #fdf6ec; opacity: 0; }

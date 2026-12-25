@@ -1,3 +1,6 @@
-import { stub } from '../stub';
+import type { GameModule } from '../types';
+import { createSim, type ColorCrashSim } from './sim';
+import { ColorCrashView } from './view';
 
-export default stub;
+const game: GameModule<ColorCrashSim> = { createSim, createView: (ctx) => new ColorCrashView(ctx) };
+export default game;
