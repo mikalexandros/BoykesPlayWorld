@@ -36,7 +36,7 @@ export class MinigameRun extends Flow {
     this.cast.forEach((c) => { if (c.human) this.pads.aim(c.seat, this.sim.facing(c.seat)); });
     this.feed = startPlay(this.sim, link?.online ? { link, key, players: setup.players } : undefined);
     setup.players.forEach((p, i) => { if (this.sim.config.bots[i] === null && !players[p].human) this.seatLost(p); });
-    this.view = this.game.createView({ sim: this.sim, setup, cast: this.cast, camera: this.camera, renderer: engine.renderer, synth: this.synth, quality: settings.quality, still: reducedMotion(), layer: this.ui.layer, look: (seat) => (CATALOG[setup.game].controls.look ? this.pads.view(seat) : null), say: (t, c, ms) => this.ui.say(t, c, ms) });
+    this.view = this.game.createView({ sim: this.sim, setup, cast: this.cast, camera: this.camera, renderer: engine.renderer, synth: this.synth, quality: settings.quality, still: reducedMotion(), layer: this.ui.layer, portraits: this.o.portraits, look: (seat) => (CATALOG[setup.game].controls.look ? this.pads.view(seat) : null), say: (t, c, ms) => this.ui.say(t, c, ms) });
     engine.show({ scene: this.view.scene, camera: this.camera, toneMapping: this.view.toneMapping, exposure: this.view.exposure, update: (dt, time) => this.update(dt, time), panes: () => this.view.panes?.() ?? null });
   }
 
@@ -63,7 +63,7 @@ export class MinigameRun extends Flow {
     shared.uTime.value = time;
     const step = this.tick(dt);
     if (this.phase === 'play') {
-      for (const e of this.feed.advance(step, () => this.pads.read(step))) {
+      for (const e of this.feed.advance(step, () => { const now = this.pads.read(step); return this.view.steer?.(now) ?? now; })) {
         if (e.type === 'face' && e.seat !== undefined && this.cast[e.seat].human) this.pads.aim(e.seat, e.yaw as number);
         this.view.handle(e);
       }
