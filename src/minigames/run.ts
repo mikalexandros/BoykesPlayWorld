@@ -36,7 +36,7 @@ export class MinigameRun extends Flow {
     this.cast.forEach((c) => { if (c.human) this.pads.aim(c.seat, this.sim.facing(c.seat)); });
     this.feed = startPlay(this.sim, link?.online ? { link, key, players: setup.players } : undefined);
     setup.players.forEach((p, i) => { if (this.sim.config.bots[i] === null && !players[p].human) this.seatLost(p); });
-    this.view = this.game.createView({ sim: this.sim, setup, cast: this.cast, camera: this.camera, renderer: engine.renderer, synth: this.synth, quality: settings.quality, still: reducedMotion(), layer: this.ui.layer, look: (seat) => (CATALOG[setup.game].controls.look ? this.pads.view(seat) : null), say: (t, c, ms) => this.ui.say(t, c, ms) });
+    this.view = this.game.createView({ sim: this.sim, setup, cast: this.cast, camera: this.camera, renderer: engine.renderer, synth: this.synth, portraits: this.o.portraits, quality: settings.quality, still: reducedMotion(), layer: this.ui.layer, look: (seat) => (CATALOG[setup.game].controls.look ? this.pads.view(seat) : null), say: (t, c, ms) => this.ui.say(t, c, ms) });
     engine.show({ scene: this.view.scene, camera: this.camera, toneMapping: this.view.toneMapping, exposure: this.view.exposure, update: (dt, time) => this.update(dt, time), panes: () => this.view.panes?.() ?? null });
   }
 

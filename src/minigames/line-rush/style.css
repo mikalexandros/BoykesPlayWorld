@@ -1,0 +1,10 @@
+/* Het blad is crème en het veld inkt: de HUD hoeft alleen op het blad te liggen. */
+.mg[data-game='line-rush'] { --mg-ink: var(--ink); --mg-edge: var(--line); --mg-glow: none; }
+.mg[data-game='line-rush'] .lr-sheet { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* De rondeteller schuift naar de kant, want het veld vult de hele hoogte. */
+@media (min-aspect-ratio: 1.15) {
+  .mg[data-game='line-rush'] .mg-mid { grid-area: 1 / 3; justify-self: end; margin-right: 60px; min-height: 44px; align-content: center; }
+  .mg[data-game='line-rush'] .mg-tools { grid-area: 1 / 3; }
+}
+/* Met toetsen heb je geen knoppen op het beeld nodig: de ring om je kop laat zien of je kunt springen. */
+.mg[data-game='line-rush'] .mg-pads:not(.touch) { display: none; }
