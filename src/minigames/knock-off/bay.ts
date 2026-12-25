@@ -28,7 +28,7 @@ export class Bay extends Shore {
     const R = rings[0] + 3.4, posts = [0, 1, 2, 3].map((i) => V(Math.sin(Math.PI / 4 + i * Math.PI / 2) * R, 0, Math.cos(Math.PI / 4 + i * Math.PI / 2) * R)), y = -WATER;
     super(scene, {
       quality, sea: WATER, shade: 10, shoal: 10, lands: [{ x: -4, z: -31, r: 10, top: 0.9 }, { x: 25, z: 22, r: 6.5, top: 1, green: true }, { x: -27, z: 17, r: 7, top: 1.1, green: true }],
-      sign: { text: 'Bokseiland', at: { y: 5.6, z: -18.5 }, w: 6.6, h: 1.6 },
+      sign: { text: 'Bokseiland', at: { y: 7, z: -18.5 }, w: 6.6, h: 1.6 },
       build({ j, palm }) {
         posts.forEach((p, i) => { striped(j, { x: p.x, y: -2, z: p.z }, 6 + y, 0.22, i % 2 ? BLUE : RED, WHITE, 8); j.turned([[0.5, -2], [0.46, 0.4]], WHITE, { x: p.x, z: p.z }, 12); });
         const side = (ry: number, far: number, w: number, hex: number) => j.at({ ry }, () => {
@@ -39,6 +39,7 @@ export class Bay extends Shore {
           // Reddingsboei aan de leuning.
           j.tube((t) => V(Math.cos(t * 6.2832) * 0.42, 1.45 + Math.sin(t * 6.2832) * 0.42, -far - 0.02), () => 0.13, (t) => new Color(Math.floor(t * 8) % 2 ? WHITE : RED), 24, 7);
         });
+        for (const x of [-2.4, 2.4]) j.turned([[0.12, 4.4], [0.12, 7]], WHITE, { x, z: -18.65 }, 7); // Het naambord staat boven de luifel en het bovenste touw uit, ook gezien vanuit de ring
         side(0, 14, 14, BLUE); side(Math.PI / 2, 15, 8, RED); side(-Math.PI / 2, 15, 8, RED); pier(j, { x: -4, y: 1.2, z: -21.5, ry: Math.PI / 2 }, 7, 2.2, 3.4);
         palm(-9, 0.6, -30, 1.35); palm(-12, 0.3, -32, 1.1, false); palm(3, 0.4, -30, 1.3, false); palm(25, 0.9, 22, 1.3, false); palm(28, 0.6, 20, 1.05, false); palm(-27, 1, 17, 1.3, false); palm(-24, 0.7, 19, 1.05, false);
       },

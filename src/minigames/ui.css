@@ -72,7 +72,7 @@
 .auto .mg-start::after { content: ''; position: absolute; inset: auto 0 0; height: .22em; background: currentColor; opacity: .7; transform-origin: 0; animation: mg-load 3.6s linear both; } @keyframes mg-load { from { scale: 0 1; } }
 
 /* Uitslag: van achter naar voren verschijnen de regels, de winnaar als laatste en het grootst */
-.mg-results h2 { text-align: center; } .mg-results:not(.told, .mg-pause) h2 { visibility: hidden; }
+.mg-results h2 { text-align: center; } .mg-results:not(.told, .mg-pause) h2 { color: transparent; }
 .mg-results ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .15em; }
 .mg-results li { display: grid; grid-template-columns: 1.2em auto minmax(0, 1fr) auto auto; align-items: center; gap: .7em; padding: .4em .8em; border-radius: var(--round); transition: background .3s; } .mg-results li:not(.in) { visibility: hidden; } .mg-results li.in { animation: k-in .3s both var(--soft); }
 .mg-place { font: 400 1.35em/1 var(--mg-num); font-style: normal; opacity: .6; text-align: center; } .mg-results li img { display: block; width: 2.4em; height: 2.4em; border-radius: 50%; box-shadow: 0 0 0 .16em var(--t); }

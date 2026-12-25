@@ -9,7 +9,7 @@ import { blocks, canopy, counter, inside, jar, lamp, parcel, ring, shelf, skin, 
 
 const SKY = 0x4097df, WICKER = 0xcba476;
 /** De ballon: een platgedrukt kussen van banen, vlak boven de luifel. `a` = 0 is de voorkant, `t` loopt van onder naar boven. */
-const MID = V(0, 5.02, -0.75), puff = (a: number, t: number) => { const q = t * Math.PI, k = Math.sin(q) ** 0.8 * (1 + 0.035 * Math.abs(Math.sin(a * 7))); return V(MID.x + Math.sin(a) * 3.05 * k, MID.y - Math.cos(q) * 1.42, MID.z + Math.cos(a) * 2.25 * k); };
+const MID = V(0, 4.85, -0.7), puff = (a: number, t: number) => { const q = t * Math.PI, k = Math.sin(q) ** 0.8 * (1 + 0.035 * Math.abs(Math.sin(a * 7))); return V(MID.x + Math.sin(a) * 2.75 * k, MID.y - Math.cos(q) * 1.18, MID.z + Math.cos(a) * 2 * k); };
 
 /** Kasteeltoren van riet met een dak als een punthoed en een wimpel. */
 function tower(b: Bench, x: number, z: number, h: number, hex: number) {
@@ -26,8 +26,8 @@ const flyer = (hex: number): Thing => (j, f) => j.at(f, () => { tin(hex, WHITE, 
 
 /** Kasteel in de lucht: een rieten mand met torens en kantelen onder een gestreepte ballon, vastgeknoopt aan de touwbrug. */
 export function ballon(b: Bench): Works {
-  // Een eind van de touwbrug af, zodat niemand op het pad achter de ballon verdwijnt.
-  const { j, lit, root, kit } = b, gores = 14; root.position.x -= 1.2;
+  // Een eind van de touwbrug af,, en laag genoeg, zodat niemand op het pad achter de ballon verdwijnt.
+  const { j, lit, root, kit } = b, gores = 14; root.position.x -= 2.9; root.position.z += 0.9;
   for (let i = 0; i < gores; i++) { const a = (i - 0.5) / gores * TAU; skin(j, [a, a + TAU / gores], [0.02, 0.985], 3, 14, puff, i % 2 ? 0xfffaf0 : SKY); }
   // Buikband met lussen, en touwen naar de hoeken van de mand
   for (let i = 0; i < 28; i++) { const a = i / 28 * TAU, p = puff(a, 0.42), q = puff(a + TAU / 28, 0.42), m = puff(a + TAU / 56, 0.36); j.tube((t) => (t < 0.5 ? p.clone().lerp(m, t * 2) : m.clone().lerp(q, t * 2 - 1)).add(V(Math.sin(a) * 0.05, 0, Math.cos(a) * 0.05)), () => 0.075, () => new Color(YELLOW), 4, 6); }
@@ -50,8 +50,8 @@ export function ballon(b: Bench): Works {
   // Ballast, waar niemand aan mag komen
   for (const [x, hex, size] of [[-1.12, 0xe2d2b5, 0.66], [0, 0xf0e9dd, 0.74], [1.14, 0xe2d2b5, 0.62]]) { sack(j, { x, y: -0.95, z: 1.62 }, hex, size); j.tube((t) => V(x, -0.4 + t * 0.75, 1.62 - t * 0.05), () => 0.035, () => new Color(0xf2ece1), 2, 5); }
   // Ophaalbrug naar de touwbrug
-  for (let i = 0; i < 10; i++) j.block(0.42, 0.12, 1.5, shade(WOOD, [1.05, 0.95, 1.1][i % 3]), { x: 2.62 + i * 0.44, y: -0.06, z: 1.15, rz: 0.01 * (i % 3 - 1) }, 0.03);
-  for (const z of [0.42, 1.88]) { j.block(4.4, 0.12, 0.12, shade(WOOD, 0.84), { x: 4.6, y: -0.16, z }, 0.03); }
+  for (let i = 0; i < 15; i++) j.block(0.42, 0.12, 1.5, shade(WOOD, [1.05, 0.95, 1.1][i % 3]), { x: 2.62 + i * 0.44, y: -0.06, z: 1.15, rz: 0.01 * (i % 3 - 1) }, 0.03);
+  for (const z of [0.42, 1.88]) { j.block(6.6, 0.12, 0.12, shade(WOOD, 0.84), { x: 5.7, y: -0.16, z }, 0.03); }
   b.note('denk om het\nafstapje', { x: 3.75, y: 0.95, z: 0.36, rz: -0.04 }, 1.1, 0.56, YELLOW); pole(j, 1.2, { x: 3.75, z: 0.3 }, 0.055, WHITE);
 
   // Windmolentje opzij: dat geeft de ballon een zetje.
