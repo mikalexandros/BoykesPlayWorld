@@ -9,9 +9,9 @@ import { RAIL, type Line } from './line';
 /** Bovenkant van het perronnetje bij START, en hoe ver het van het spoor af ligt. */
 export const START_DECK = 1.5;
 const EDGE = 1.74, DEEP = 2.8, LONG = 10;
-const SIGN = { name: { x: 0, y: 0, w: 512, h: 160, draw: enamel('Start', '#1789e6') }, two: { x: 0, y: 160, w: 128, h: 128, draw: enamel('2', '#1789e6') } } satisfies Record<string, Label>;
+const SIGN = { name: { x: 0, y: 0, w: 512, h: 160, draw: enamel('Start', '#2a87d3') }, two: { x: 0, y: 160, w: 128, h: 128, draw: enamel('2', '#2a87d3') } } satisfies Record<string, Label>;
 
-const MILK = new Color(0xfff3d6);
+const MILK = new Color(0xfcf9f5);
 
 /** Armsein: de arm staat dwars tot de trein mag. Geeft terug hoe je hem omzet. */
 function signal(place: Place, j: Joiner, lit: Joiner, x: number, y: number, z: number, ry: number, h: number) {
@@ -24,7 +24,7 @@ function signal(place: Place, j: Joiner, lit: Joiner, x: number, y: number, z: n
   const arm = new Joiner(), pivot = new Object3D();
   arm.slab([[1.32, 0.2], [-0.2, 0.17], [-0.2, -0.17], [1.32, -0.2]], 0.14, RED, {}, 0.05); arm.slab(disc(0.33, 20), 0.15, RED, { x: 1.36 }, 0.05); arm.slab(disc(0.2, 18), 0.17, WHITE, { x: 1.36 }, 0.02); arm.slab([[0.72, 0.18], [0.5, 0.17], [0.5, -0.17], [0.72, -0.18]], 0.15, WHITE, {}, 0.02); arm.slab(disc(0.17, 14), 0.22, YELLOW, {}, 0.04);
   const m = new Mesh(arm.build(), MAT.prop); m.castShadow = true; m.position.z = 0.24; pivot.position.set(x, y + h - 0.5, z); pivot.rotation.y = ry; pivot.add(m); place.detail(pivot, 120);
-  lit.at({ x, y, z, ry }, () => lit.turned([[0, -0.1], [0.16, -0.06], [0.16, 0.06], [0, 0.1]], 0xffd98a, { y: h - 1.02, z: 0.16, rx: Math.PI / 2 }, 14)); j.at({ x, y, z, ry }, () => j.slab(disc(0.23, 16), 0.12, IRON, { y: h - 1.02, z: 0.1 }, 0.03));
+  lit.at({ x, y, z, ry }, () => lit.turned([[0, -0.1], [0.16, -0.06], [0.16, 0.06], [0, 0.1]], 0xecd7b1, { y: h - 1.02, z: 0.16, rx: Math.PI / 2 }, 14)); j.at({ x, y, z, ry }, () => j.slab(disc(0.23, 16), 0.12, IRON, { y: h - 1.02, z: 0.1 }, 0.03));
   let at = 0, v = 0;
   return (dt: number, free: boolean) => { for (let k = 0; k < 2; k++) { v += (((free ? 0.8 : 0) - at) * 90 - v * 7) * dt / 2; at += v * dt / 2; } if (at < 0) { at = 0; v *= -0.35; } m.rotation.z = at; };
 }
@@ -60,7 +60,7 @@ export function buildHalts(kit: Kit, line: Line, middle: number, open: { station
     post(j, 2.5, { x: -4.5, z: -DEEP / 2 + 0.4 }, 0.11); j.turned([[0.12, 0], [0.24, 0.05], [0.27, 0.12], [0.16, 0.16]], IRON, { x: -4.5, y: 2.5, z: -DEEP / 2 + 0.4 }); j.turned([[0.2, 0], [0.17, 0.07], [0.05, 0.16], [0, 0.2]], RED, { x: -4.5, y: 3.14, z: -DEEP / 2 + 0.4 });
     lit.at(base, () => lit.blob(new Vector3(-4.5, 2.92, -DEEP / 2 + 0.4), 0.28, () => MILK, { n: 8, m: 14 }));
     // Trapje naar het strand
-    for (const [i, y] of [[0, -0.32], [1, -0.66]] as const) j.block(2.6, 0.2, 0.62, i ? 0xf0c98f : 0xf9dcae, { x: 2.6, y, z: -DEEP / 2 - 0.3 - i * 0.56 }, 0.05);
+    for (const [i, y] of [[0, -0.32], [1, -0.66]] as const) j.block(2.6, 0.2, 0.62, i ? 0xe6caa8 : 0xf3e9dd, { x: 2.6, y, z: -DEEP / 2 - 0.3 - i * 0.56 }, 0.05);
     for (const x of [1.24, 3.96]) j.block(0.18, 0.24, 1.5, STONE, { x, y: -0.62, z: -DEEP / 2 - 0.62, rx: -0.52 }, 0.05);
   });
   for (const s of [-1, 1]) print.put(SIGN.name, rounded(3.1, 0.94, 0.15), spot(base, { x: 0.4, y: 2.3, z: -DEEP / 2 + 0.24 + s * 0.086, ry: s < 0 ? Math.PI : 0 }));

@@ -2,12 +2,12 @@ import { Color, Quaternion } from 'three';
 import { reducedMotion } from '../../../core/settings';
 import type { Kit } from '../../kit';
 import { MAT } from '../../materials';
-import { BLUE, bowl, cart, crate, CREAM, DARK, deck, GREEN, IRON, ladder, lampion, ORANGE, pole, RED, ROPE, shade, TEAL, WHITE, YELLOW } from '../../props';
+import { BLUE, bowl, cart, crate, CREAM, DARK, deck, IRON, ladder, lampion, ORANGE, pole, RED, ROPE, shade, TEAL, WHITE, YELLOW } from '../../props';
 import { V } from '../../sculpt';
 import { disc, Joiner, type Fit } from '../../stationKit';
 import { bench, Cycle, during, ease, nook, part, raise, track, wobble } from './bench';
 
-const GOLD = 0xffc431;
+const GOLD = 0xf7efe0;
 /** Eén ronde: springen op de knop, de vonk loopt langs het lont, trillen, omhoog, gesputter, en de proefpijl komt terug waar niemand hem wil. */
 const ROUND = 14, PRESS = 2.6, LIFT = 6.4, PEAK = 7.5, CRASH = 8.7, BACK = 11, HOME = 11.8;
 
@@ -24,14 +24,14 @@ export function buildCrew(kit: Kit) {
   // De grote pijl op zijn lanceerplatform, met een kokosnoot als embleem
   const pad = V(1.5, 0.35, -0.7); deck(j, { x: pad.x, y: pad.y, z: pad.z }, 2.7, 2.5, 2.6); j.turned([[0.95, 0], [0.95, 0.16], [0.7, 0.24], [0.66, 0.42]], [IRON, shade(IRON, 1.2), IRON], { x: pad.x, y: pad.y, z: pad.z }, 20);
   const big: Fit = { x: pad.x, y: pad.y + 0.55, z: pad.z }; rocket(j, gold, 2.75, 0.68, CREAM, RED, BLUE, GOLD, big);
-  j.at({ ...big, y: big.y! + 1.72, z: pad.z + 0.66 }, () => { j.slab(disc(0.42, 24), 0.12, RED, {}, 0.04); j.slab(disc(0.33, 24), 0.18, 0xb8682f, {}, 0.05); for (const [x, y, r] of [[-0.12, 0.07, 0.055], [0.12, 0.07, 0.055], [0, -0.1, 0.075]]) j.slab(disc(r, 12), 0.05, 0x3d2140, { x, y, z: 0.09 }, 0.015); });
+  j.at({ ...big, y: big.y! + 1.72, z: pad.z + 0.66 }, () => { j.slab(disc(0.42, 24), 0.12, RED, {}, 0.04); j.slab(disc(0.33, 24), 0.18, 0xab7d45, {}, 0.05); for (const [x, y, r] of [[-0.12, 0.07, 0.055], [0.12, 0.07, 0.055], [0, -0.1, 0.075]]) j.slab(disc(r, 12), 0.05, 0x2c323d, { x, y, z: 0.09 }, 0.015); });
   ladder(j, { x: pad.x - 1.02, y: pad.y, z: pad.z + 0.1, rz: -0.13 }, 2.5, 0.5);
   pole(j, 2.5, { x: pad.x + 1.2, y: pad.y, z: pad.z + 1.05 }, 0.1, WHITE); j.block(0.5, 0.1, 0.1, WHITE, { x: pad.x + 1, y: pad.y + 2.36, z: pad.z + 1.05 }, 0.03); lampion(j, lit, { x: pad.x + 0.82, y: pad.y + 2.32, z: pad.z + 1.05 }, YELLOW, 1.1);
   // Kar vol kleintjes
-  const load = on(-2.5, -1.5); j.at({ x: load.x, y: load.y, z: load.z, ry: 0.35 }, () => { cart(j, {}, 1.7, GREEN); [[-0.52, RED, YELLOW], [-0.16, YELLOW, RED], [0.2, TEAL, WHITE], [0.54, ORANGE, BLUE]].forEach(([x, hex, nose], i) => rocket(j, j, 0.72, 0.15, hex, WHITE, shade(nose, 0.94), nose, { x, y: 0.7, z: (i % 2) * 0.26 - 0.13, rz: (i - 1.5) * -0.09 })); });
+  const load = on(-2.5, -1.5); j.at({ x: load.x, y: load.y, z: load.z, ry: 0.35 }, () => { cart(j, {}, 1.7, BLUE); [[-0.52, RED, YELLOW], [-0.16, YELLOW, RED], [0.2, TEAL, WHITE], [0.54, ORANGE, BLUE]].forEach(([x, hex, nose], i) => rocket(j, j, 0.72, 0.15, hex, WHITE, shade(nose, 0.94), nose, { x, y: 0.7, z: (i % 2) * 0.26 - 0.13, rz: (i - 1.5) * -0.09 })); });
   // Doos met de grote rode knop, en een emmer voor de proefpijl
   const box = on(-1.75, 1.05), pot = on(0.95, 1.55), hole = on(-0.35, 2.15); j.at({ x: box.x, y: box.y, z: box.z, ry: 0.25 }, () => { j.block(0.98, 0.52, 0.8, YELLOW, { y: 0.24 }, 0.08); j.block(1.06, 0.12, 0.88, IRON, { y: 0.5 }, 0.05); for (const x of [-0.34, 0, 0.34]) j.slab([[-0.09, -0.2], [0.05, -0.2], [0.13, 0.12], [-0.01, 0.12]], 0.03, IRON, { x, y: 0.26, z: 0.41 }, 0.01); });
-  bowl(j, { x: pot.x, y: pot.y - 0.05, z: pot.z }, 0.42, TEAL, 0xe8cf9c); const shelter = on(-3.1, 0.35); crate(j, { x: shelter.x, y: shelter.y - 0.06, z: shelter.z, ry: 0.3 }, { w: 1.05, h: 0.72, d: 0.6 });
+  bowl(j, { x: pot.x, y: pot.y - 0.05, z: pot.z }, 0.42, TEAL, 0xe2d2b5); const shelter = on(-3.1, 0.35); crate(j, { x: shelter.x, y: shelter.y - 0.06, z: shelter.z, ry: 0.3 }, { w: 1.05, h: 0.72, d: 0.6 });
   const fuse = (t: number) => { const x = box.x + 0.5 + (pot.x - box.x - 0.72) * t, z = box.z + 0.1 + (pot.z - box.z) * t + 0.42 * Math.sin(t * Math.PI * 2) * (1 - t * 0.3); return on(x, z, 0.06 + Math.max(0, t - 0.9) * 2.6); };
   j.tube(fuse, () => 0.055, (t) => new Color(Math.floor(t * 22) % 2 ? ROPE : RED), 44, 7); raise(set, b, o);
 
@@ -47,14 +47,14 @@ export function buildCrew(kit: Kit) {
     button.position.copy(top); button.position.y -= 0.11 * (during(t, land - 0.03, land + 0.02) - during(t, 4.35, 4.6));
     if (clock.at(1.4)) { boss.emote('uitroep', 1); boss.act = 'wave'; } if (clock.at(PRESS - 0.05)) boss.act = 'cheer'; if (clock.at(land + 0.3)) boss.act = 'idle'; if (clock.at(land)) puffs.burst(top, { count: 5, size: 0.14, speed: 1.8, up: 0.4, ring: 0.3, life: 0.4 });
 
-    spark.visible = burn > 0 && burn < 1; if (spark.visible) { spark.position.copy(fuse(burn)).add(o); spark.scale.setScalar(0.85 + 0.35 * Math.sin(time * 31)); spark.rotation.z = time * 7; if ((trail -= dt) < 0) { trail = 0.16; puffs.burst(spark.position, { count: 1, size: 0.11, speed: 0.3, up: 0.8, ring: 0.02, life: 0.5, color: 0xffe28a }); } }
+    spark.visible = burn > 0 && burn < 1; if (spark.visible) { spark.position.copy(fuse(burn)).add(o); spark.scale.setScalar(0.85 + 0.35 * Math.sin(time * 31)); spark.rotation.z = time * 7; if ((trail -= dt) < 0) { trail = 0.16; puffs.burst(spark.position, { count: 1, size: 0.11, speed: 0.3, up: 0.8, ring: 0.02, life: 0.5, color: 0xecd7b1 }); } }
     // Omhoog, sputteren, en met zijn neus naar beneden terug: precies op de plek van de tweede mol
     const up = during(t, LIFT, PEAK), fall = during(t, PEAK + 0.15, CRASH), toss = during(t, BACK, HOME), tremble = shake > 0 && shake < 1 && !calm ? Math.sin(time * 58) * 0.035 * shake : 0;
     if (t < CRASH) pijl.position.lerpVectors(nest, high, 1 - (1 - up) ** 2.4); if (fall) pijl.position.lerpVectors(high, down, fall).setY(high.y + (down.y - high.y) * fall * fall); if (toss) pijl.position.lerpVectors(down, nest, ease(toss)).y += Math.sin(Math.PI * toss) * 1.5;
     if (t >= HOME || t < LIFT) pijl.position.copy(nest); pijl.position.x += tremble; pijl.position.y += Math.abs(tremble) * 0.6; if (calm) pijl.position.copy(nest);
     const lean = calm ? 0 : t < PEAK ? 0 : t < CRASH ? ease(during(t, PEAK - 0.1, PEAK + 0.55)) * (Math.PI + 0.25) : t < BACK ? Math.PI + 0.25 + wobble(t - CRASH, 26, 5) * 0.3 : (Math.PI + 0.25) * (1 - toss) + wobble(t - HOME, 15, 4) * 0.2; pijl.quaternion.copy(turn.setFromAxisAngle(axis, lean));
     if (shake > 0 && t < PEAK && (trail -= dt) < 0) { trail = t < LIFT ? 0.3 : 0.07; puffs.burst(at.copy(pijl.position).setY(pijl.position.y - 0.15), { count: t < LIFT ? 3 : 2, size: t < LIFT ? 0.14 : 0.2, speed: t < LIFT ? 1.5 : 0.4, up: 0.2, ring: 0.12, life: 0.7, drag: 2 }); }
-    if (clock.at(LIFT)) puffs.burst(nest, { count: 8, size: 0.26, speed: 2.8, up: 0.5, ring: 0.3, life: 0.6 }); if (clock.at(PEAK) || clock.at(PEAK + 0.25)) puffs.burst(high, { count: 3, size: 0.16, speed: 0.7, up: 0.3, ring: 0.1, life: 0.7, color: 0xb9b4d6, drag: 2 }); if (clock.at(CRASH)) puffs.burst(at.copy(hole).add(o), { count: 7, size: 0.22, speed: 2.4, up: 0.8, ring: 0.3, life: 0.5, color: 0xf0dcb8 });
+    if (clock.at(LIFT)) puffs.burst(nest, { count: 8, size: 0.26, speed: 2.8, up: 0.5, ring: 0.3, life: 0.6 }); if (clock.at(PEAK) || clock.at(PEAK + 0.25)) puffs.burst(high, { count: 3, size: 0.16, speed: 0.7, up: 0.3, ring: 0.1, life: 0.7, color: 0xb7c6d3, drag: 2 }); if (clock.at(CRASH)) puffs.burst(at.copy(hole).add(o), { count: 7, size: 0.22, speed: 2.4, up: 0.8, ring: 0.3, life: 0.5, color: 0xf2ece2 });
 
     mate.visible = calm || t < CRASH - 0.45 || t > BACK - 0.12; if (clock.at(PEAK + 0.1)) mate.emote('uitroep', 0.7); if (clock.at(BACK + 0.1)) mate.act = 'cheer'; if (clock.at(HOME + 0.2)) mate.act = 'idle'; if (clock.at(HOME + 0.35)) mate.emote('druppel', 1.3);
     if (clock.at(CRASH + 0.7)) boss.emote('druppel', 1.3); if (clock.at(CRASH + 1)) timid.emote('lach', 1.4);
@@ -63,4 +63,4 @@ export function buildCrew(kit: Kit) {
   });
 }
 /** Het vonkje aan het lont: een ster van drie dikke ruiten. */
-function sparkle() { const j = new Joiner(); for (let i = 0; i < 3; i++) j.slab([[0.32, 0], [0, 0.1], [-0.32, 0], [0, -0.1]], 0.08, i ? ORANGE : 0xfff0a0, { rz: i * Math.PI / 3, z: i ? 0 : 0.03 }, 0.015); return j.build(); }
+function sparkle() { const j = new Joiner(); for (let i = 0; i < 3; i++) j.slab([[0.32, 0], [0, 0.1], [-0.32, 0], [0, -0.1]], 0.08, i ? ORANGE : 0xf2eadb, { rz: i * Math.PI / 3, z: i ? 0 : 0.03 }, 0.015); return j.build(); }

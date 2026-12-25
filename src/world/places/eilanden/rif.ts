@@ -8,14 +8,14 @@ import { along } from './ritme';
 import { Shaper, type Skin } from './shaper';
 import { wet } from './wet';
 
-const FISH = 16, INK = new Color(0x141a33);
+const FISH = 16, INK = new Color(0x172130);
 
 /**
  * School die in een liggende acht onder de steiger door zwemt, met de kruising precies onder de planken. Elke vis is van boven gezien breed en plat:
  * vanaf het pad zie je alleen zijn rug. Het nummer van de vis zit in `sway`.
  */
 function school() {
-  const j = new Shaper(), white = new Color(WHITE), fin = new Color(CORAL), own = [new Color(YELLOW), new Color(0xff9a3c)];
+  const j = new Shaper(), white = new Color(WHITE), fin = new Color(CORAL), own = [new Color(YELLOW), new Color(0xe15647)];
   const wide = (s: number) => 0.27 * Math.sin(Math.PI * Math.min(1, s ** 0.72)) ** 0.8, body: Skin = (s, a) => V(Math.cos(a) * wide(s), Math.sin(a) * wide(s) * 0.7, 0.5 - s);
   for (let n = 0; n < FISH; n++) {
     j.limb = () => n; const c = own[n % 2];
@@ -34,7 +34,7 @@ const SWIM = `float n = sway, r1 = fract(n*.618+.13), r2 = fract(n*.371+.41), f 
 
 /** Rog: een vliegend tapijt met een lachende buik, die je alleen ziet als hij uit het water springt. In `sway` zit hoe ver een punt op de vleugel zit. */
 function ray() {
-  const j = new Shaper(), back = new Color(0x2a4fb0), pale = new Color(0x9cc8ff), belly = new Color(0xfff6e6); j.limb = (p) => Math.min(1, Math.max(0, (Math.abs(p.x) - 0.35) / 1.25));
+  const j = new Shaper(), back = new Color(0x3672a4), pale = new Color(0xaad1f1), belly = new Color(0xfcf9f5); j.limb = (p) => Math.min(1, Math.max(0, (Math.abs(p.x) - 0.35) / 1.25));
   // Breedte langs het lijf: een spitse neus, wijde vleugels en een smalle stuit
   const reach = (s: number) => 1.62 * Math.sin(Math.PI * s ** 0.8) ** 1.35 + 0.16 * Math.sin(Math.PI * s), half = (up: number): Skin => (s, a) => { const x = -Math.cos(a), k = reach(s), t = Math.sqrt(Math.max(0, 1 - x * x)); return V(x * k, up * (0.05 + 0.26 * t ** 1.4 * Math.exp(-((x * k) ** 2) * 1.6)) * Math.min(1, Math.sin(Math.PI * s) * 3) * t, 0.95 - s * 1.9 - Math.abs(x * k) * 0.28); };
   j.skin(half(1), 16, 22, back, { arc: [0, Math.PI], side: -1 }); j.skin(half(-1), 16, 22, belly, { arc: [0, Math.PI], side: 1 });

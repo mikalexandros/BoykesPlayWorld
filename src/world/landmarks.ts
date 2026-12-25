@@ -1,6 +1,5 @@
 import { InstancedMesh, Mesh, MeshBasicMaterial, Object3D, type Vector3 } from 'three';
-import type { Region } from '../game/board';
-import type { WorldMap } from './islandMap';
+import type { Region, WorldMap } from './islandMap';
 import type { Kit } from './kit';
 import { eyelids, guardian } from './landmarks/guardian';
 import { startGate } from './landmarks/gate';
@@ -21,9 +20,9 @@ const LAMPS = [2, 8, 19, 45, 52, 57, 61, 63, 65, 69, 84, 86, 91, 93], ASIDE = 2.
 const GATE = { x: -51.7, z: 36.9, ry: 0.07 };
 const GUARDS = [[5.5, 27.6], [18.5, 30], [35.2, 27], [-47, -41]] as const;
 
-const lamps = ({ board, positions }: WorldMap) => LAMPS.map((id) => {
+const lamps = ({ board, positions, regions }: WorldMap) => LAMPS.map((id) => {
   const t = board.tiles[id], p = positions[id], a = positions[t.prev[0]], b = positions[t.next[0]], long = Math.hypot(b.x - a.x, b.z - a.z), k = (b.x < a.x ? -1 : 1) * ASIDE / long;
-  return { region: t.region, x: p.x + (b.z - a.z) * k, z: p.z - (b.x - a.x) * k, toward: p };
+  return { region: regions[id], x: p.x + (b.z - a.z) * k, z: p.z - (b.x - a.x) * k, toward: p };
 });
 const posts = ({ def, board, positions }: WorldMap) => def.branches.map((b) => { const p = positions[b.from], [dx, dz] = POSTS[b.id]; return { b, x: p.x + dx, z: p.z + dz, next: board.tiles[b.from].next }; });
 
@@ -81,6 +80,6 @@ function volcano(kit: Kit) {
     }
     smoke.instanceMatrix.needsUpdate = true;
   });
-  buildStage(kit, glow);
+  buildStage(kit);
   glow.addTo(kit.scene);
 }

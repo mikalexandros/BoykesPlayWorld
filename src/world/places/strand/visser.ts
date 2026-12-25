@@ -5,7 +5,7 @@ import { V } from '../../sculpt';
 import { rounded } from '../../stationKit';
 import { arch, Decor, part, ring, Round, track } from './decor';
 
-const UP = new Vector3(0, 1, 0), INK = 0x141a33, SPRAY = 0xd9f6ff;
+const UP = new Vector3(0, 1, 0), INK = 0x172130, SPRAY = 0xedf4f9;
 
 /**
  * De visser vangt er telkens een. Dat het steeds dezelfde is, ziet iedereen behalve hij: terwijl hij juicht, springt de vis
@@ -19,19 +19,19 @@ export function visser(kit: Kit) {
   stool(big, { x: X - 0.1, y, z: Z - 0.2 }, RED, 0.42);
   // Bord met de vangst van vandaag, netjes geturfd
   d.letters(128, { turf: { w: 128, h: 88, draw: (g, w, h) => {
-    g.fillStyle = '#2f5b6b'; g.fillRect(-w / 2, -h / 2, w, h); g.strokeStyle = '#fffaf0'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath();
+    g.fillStyle = '#354f65'; g.fillRect(-w / 2, -h / 2, w, h); g.strokeStyle = '#fffaf0'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath();
     for (let k = 0; k < 6; k++) { const x = -46 + (k % 3) * 36, yy = k < 3 ? -20 : 20; for (let i = 0; i < 4; i++) { g.moveTo(x + i * 6, yy - 12); g.lineTo(x + i * 6 - 1, yy + 12); } if (k < 5) { g.moveTo(x - 5, yy + 9); g.lineTo(x + 23, yy - 9); } } g.stroke();
   } } });
   const tally = { x: X + 0.62, y: y + 1.24, z: Z - 0.86, ry: -0.12, rz: -0.05 }; big.block(0.14, 1.5, 0.14, DARK, { x: X + 0.62, y: y + 0.6, z: Z - 0.93 }, 0.04); big.at(tally, () => big.slab(rounded(1.12, 0.8, 0.08), 0.12, YELLOW, {}, 0.03)); d.text('turf', rounded(0.98, 0.66, 0.05), [tally, { z: 0.066 }]);
   big.block(0.14, 1.9, 0.14, DARK, { x: X - 1.0, y: y + 0.75, z: Z - 0.62, rz: 0.06 }, 0.04); lampion(small, d.lit, { x: X - 1.28, y: y + 1.6, z: Z - 0.56 }, YELLOW, 0.9);
 
-  const pail = d.part((j) => { j.turned([[0.24, 0], [0.34, 0.5], [0.38, 0.51], [0.38, 0.58], [0.31, 0.57], [0.28, 0.4], [0, 0.4]], [BLUE, BLUE, WHITE, WHITE, shade(BLUE, 0.5), 0x8fe4f7, 0x8fe4f7], {}, 16); j.tube((t) => V(Math.cos(t * Math.PI) * 0.37, 0.52 - Math.sin(t * Math.PI) * 0.2, 0.18 + Math.sin(t * Math.PI) * 0.22), () => 0.03, () => new Color(CREAM), 8, 6); }, { x: X + 0.86, y, z: Z + 0.34 });
+  const pail = d.part((j) => { j.turned([[0.24, 0], [0.34, 0.5], [0.38, 0.51], [0.38, 0.58], [0.31, 0.57], [0.28, 0.4], [0, 0.4]], [BLUE, BLUE, WHITE, WHITE, shade(BLUE, 0.5), 0x9ec7e8, 0x9ec7e8], {}, 16); j.tube((t) => V(Math.cos(t * Math.PI) * 0.37, 0.52 - Math.sin(t * Math.PI) * 0.2, 0.18 + Math.sin(t * Math.PI) * 0.22), () => 0.03, () => new Color(CREAM), 8, 6); }, { x: X + 0.86, y, z: Z + 0.34 });
   const fish = d.part((j) => {
     const skin = (_: number, q: Vector3) => new Color(Math.abs(q.x - 0.28) < 0.13 || Math.abs(q.x + 0.42) < 0.12 ? WHITE : ORANGE);
     j.blob(V(0, 0, 0), [0.44, 0.31, 0.2], skin, { n: 10, m: 20 }); j.slab([[-0.3, -0.09], [-0.3, 0.09], [-0.74, 0.36], [-0.84, 0.27], [-0.84, -0.27], [-0.74, -0.36]], 0.12, shade(ORANGE, 0.94), {}, 0.04); for (const s of [-1, 1]) { j.blob(V(0.27, 0.1, s * 0.15), 0.085, () => new Color(WHITE), { n: 5, m: 10 }); j.blob(V(0.3, 0.1, s * 0.205), 0.05, () => new Color(INK), { n: 4, m: 8 }); }
     j.slab([[0.16, 0.24], [-0.12, 0.5], [-0.24, 0.24]], 0.09, shade(ORANGE, 0.86), {}, 0.03); j.blob(V(0.42, -0.06, 0), [0.07, 0.05, 0.08], () => new Color(shade(ORANGE, 0.8)), { n: 4, m: 8 });
   });
-  const rod = d.part((j) => { const c = (t: number) => V(0, Math.sin(t * 1.15) * 1.9, (1 - Math.cos(t * 1.15)) * 2.5 + t * 0.5); j.tube((t) => c(t), (t) => 0.06 - t * 0.032, (t) => new Color(t < 0.16 ? DARK : t < 0.2 || (t > 0.55 && t < 0.6) ? RED : 0xf2cf86), 12, 7); j.turned([[0.09, -0.05], [0.12, 0], [0.09, 0.05], [0, 0.05]], RED, { x: 0.09, y: 0.32, z: 0.16, rz: Math.PI / 2 }, 10); }, { x: X - 0.34, y: y + 0.82, z: Z + 0.12 }), tip = V(0, Math.sin(1.15) * 1.9, (1 - Math.cos(1.15)) * 2.5 + 0.5);
+  const rod = d.part((j) => { const c = (t: number) => V(0, Math.sin(t * 1.15) * 1.9, (1 - Math.cos(t * 1.15)) * 2.5 + t * 0.5); j.tube((t) => c(t), (t) => 0.06 - t * 0.032, (t) => new Color(t < 0.16 ? DARK : t < 0.2 || (t > 0.55 && t < 0.6) ? RED : 0xe6cfa5), 12, 7); j.turned([[0.09, -0.05], [0.12, 0], [0.09, 0.05], [0, 0.05]], RED, { x: 0.09, y: 0.32, z: 0.16, rz: Math.PI / 2 }, 10); }, { x: X - 0.34, y: y + 0.82, z: Z + 0.12 }), tip = V(0, Math.sin(1.15) * 1.9, (1 - Math.cos(1.15)) * 2.5 + 0.5);
   const bob = d.part((j) => { j.turned([[0, -0.16], [0.11, -0.08], [0.14, 0.02]], WHITE, {}, 12); j.turned([[0.14, 0.02], [0.11, 0.11], [0.03, 0.17], [0.03, 0.27], [0, 0.27]], RED, {}, 12); }), line = d.part((j) => j.turned([[0.014, 0], [0.014, 1]], [WHITE, WHITE], {}, 5));
   d.done();
 

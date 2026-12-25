@@ -3,12 +3,8 @@ import { reducedMotion } from '../core/settings';
 import { h, svg } from './dom';
 import './wipe.css';
 
-/** Overgangen, elk met een reden: `iris` = op één plek dicht en open, `golf` = de zee spoelt over, `blad` = junglebladeren, `stoom` = rook van de zeetrein. */
-export type WipeKind = 'iris' | 'golf' | 'blad' | 'stoom';
-export interface WipeOptions {
-  /** Middelpunt van een iris op het scherm, van 0 tot 1. */
-  x?: number; y?: number;
-}
+/** Overgangen, elk met een reden: `golf` = de zee spoelt over, `stoom` = rook van de zeetrein. */
+export type WipeKind = 'golf' | 'stoom';
 
 type Point = [x: number, y: number];
 type Dot = [x: number, y: number, r: number];
@@ -17,11 +13,11 @@ interface Stage { root: HTMLElement; w: number; h: number; /** Dikte van de inkt
 interface Kind {
   /** Kleur waarmee het scherm echt dicht is; vangt kiertjes en een gedraaide telefoon op. */
   tint: string;
-  close(s: Stage, o: WipeOptions): Animation[];
-  open(s: Stage, o: WipeOptions): Animation[];
+  close(s: Stage): Animation[];
+  open(s: Stage): Animation[];
 }
 
-const INK = '#1d2b53', WHITE = '#fff', YELLOW = '#ffc61a', AMBER = '#d99a00';
+const INK = '#24334c', WHITE = '#fff';
 const TAU = Math.PI * 2;
 const range = <T>(n: number, make: (i: number) => T) => Array.from({ length: n }, (_, i) => make(i));
 /** Vast toeval: elke keer dezelfde, uitgezochte vormen. */
@@ -34,37 +30,6 @@ const curve = (p: Point[], n = 12): Point[] => [p[0], ...p.slice(1).flatMap((c, 
   const a = p[i - 1] ?? p[i], b = p[i], d = p[i + 2] ?? c;
   return range(n, (k): Point => { const t = (k + 1) / n, at = (j: 0 | 1) => b[j] + ((c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3) / 2; return [at(0), at(1)]; });
 })];
-
-/** Rondje dat dichttrekt, vlak voor het einde even aarzelt en dan dichtklapt. */
-const iris: Kind = {
-  tint: INK,
-  close: ({ root, w, h: high }, { x = 0.5, y = 0.5 }) => {
-    const { rings, far, size } = hole(root, w, high, x, y);
-    const star = svg('-50 -50 100 100', 'ster', `<path d="M0 -46 C5 -12 12 -5 46 0 C12 5 5 12 0 46 C-5 12 -12 5 -46 0 C-12 -5 -5 -12 0 -46Z" fill="${YELLOW}"/><path d="M0 -20 C2.500 -5 5 -2.500 20 0 C5 2.500 2.500 5 0 20 C-2.500 5 -5 2.500 -20 0 C-5 -2.500 -2.500 -5 0 -20Z" fill="${WHITE}"/>`);
-    star.style.cssText = `left:${x * 100}%;top:${y * 100}%`;
-    root.append(star);
-    play(star, [{ transform: 'scale(0) rotate(-50deg)', easing: 'ease-out' }, { transform: 'scale(1) rotate(10deg)', offset: 0.45, easing: 'ease-in' }, { transform: 'scale(0) rotate(80deg)' }], 260, 425);
-    return rings([[0, far, 1, 'cubic-bezier(.3,.1,.25,1)'], [0.56, size * 0.94, 1.1, 'ease-in-out'], [0.78, size * 1.12, 1.2, 'cubic-bezier(.7,0,.9,.6)'], [1, 0, 0, 'linear']], 445);
-  },
-  open: ({ root, w, h: high }, { x = 0.5, y = 0.5 }) => {
-    root.replaceChildren();
-    const { rings, far, size } = hole(root, w, high, x, y);
-    return rings([[0, 0, 0, 'cubic-bezier(.2,.8,.3,1)'], [0.26, size * 1.1, 1.25, 'ease-in-out'], [0.42, size, 1.1, 'cubic-bezier(.6,.02,.75,.6)'], [1, far, 1, 'linear']], 470);
-  },
-};
-/** Gat in een inktvlak met een witte en een gele rand. `rings` animeert: [moment, straal van het gat, dikte van de randen, verloop]. */
-function hole(root: HTMLElement, w: number, high: number, x: number, y: number) {
-  const u = Math.min(w, high) / 100, white = Math.max(7, u * 2.1), yellow = Math.max(14, u * 4.6), cx = x * w, cy = y * high;
-  const far = Math.hypot(Math.max(x, 1 - x) * w, Math.max(y, 1 - y) * high) + 2, wide = far * 2;
-  const bands: [color: string, inner: number, width: number, drop: number][] = [[INK, white, 0, 0], [AMBER, white, yellow, u * 1.1], [YELLOW, white - 1, yellow, 0], [WHITE, 0, white, 0]];
-  const el = svg(`0 0 ${w} ${high}`, 'vol', bands.map(([c, , , drop]) => `<circle cx="${cx}" cy="${cy + drop}" r="${wide}" fill="none" stroke="${c}"/>`).join(''));
-  root.append(el);
-  const rings = (steps: [at: number, radius: number, thick: number, easing: string][], ms: number) => bands.map(([, inner, width], i) => play(el.children[i], steps.map(([offset, radius, k, easing]) => {
-    const band = i ? width * k : wide;
-    return { offset, easing, r: `${Math.max(0, radius + inner * k + band / 2 - (i ? 0 : 1)).toFixed(1)}px`, strokeWidth: `${band.toFixed(1)}px` };
-  }), ms));
-  return { rings, far, size: 12 * u };
-}
 
 /** Lijn op afstand van een andere lijn (buiten het water is plus); de afstand mag onderweg veranderen. */
 const beside = (line: Point[], away: (t: number) => number): Point[] => line.map(([x, y], i) => {
@@ -84,8 +49,8 @@ function foam(line: Point[], size: (t: number) => number, seed = 0) {
 const blobs = (dots: Dot[], dy = 0) => dots.map(([x, y, r]) => circle(x, y + dy * r, r)).join('');
 
 /** Drie golven na elkaar: licht, helder, diep. Ze rollen van links over het scherm en lopen er daarna onderuit weg. */
-const SEA: [body: string, shade: string, light: string][] = [['#74d6fa', '#47b3e4', '#c2f1ff'], ['#38abf4', '#1c88d8', '#93dbff'], ['#1789e6', '#0f68c0', '#58baf8']];
-const MIST = '#c3e9fd';
+const SEA: [body: string, shade: string, light: string][] = [['#a9d2f0', '#7dbbe6', '#e6f1f9'], ['#4a9ee2', '#2d82c7', '#b9dcf4'], ['#2a87d3', '#1f6fb0', '#69aee7']];
+const MIST = '#dfecf6';
 /** Omtrek van een omkrullende golf rond het hart van de krul: van hoog achterop, over de kam, de holte in en naar de voet. */
 const CURL: Point[] = [[-2.7, -7], [-2.5, -4], [-2.05, -2.5], [-1.25, -1.86], [-0.2, -1.76], [0.75, -1.3], [1.3, -0.5], [1.34, 0.1], [1.1, 0.24], [0.9, -0.12], [0.55, -0.72], [-0.05, -0.98], [-0.68, -0.72], [-1, -0.05], [-0.86, 0.62], [-0.25, 1.12], [0.8, 1.42], [2, 1.6], [2.75, 1.95], [3, 2.7], [2.9, 5], [2.9, 9]];
 /** Eén laag water: inktrand om water en schuim samen, dan het water, zijn tekening en het schuim. */
@@ -121,64 +86,6 @@ const golf: Kind = {
   },
 };
 
-/** Drie soorten blad van (0,0) naar (100,0): een gatenplant, een palmtak en een bananenblad. Per kant een vorm, plus de nerven. */
-const MONSTERA: Point[] = [[0, 0], [-10, 9], [-9, 26], [8, 41], [33, 45], [58, 37], [80, 21], [94, 6], [100, 0]], BANANA: Point[] = [[0, 0], [7, 10], [24, 19], [48, 22], [73, 18], [91, 8], [100, 0]];
-/** Bladrand met inkepingen die schuin naar de nerf lopen: [plek langs de rand, diepte]. */
-function cut(rim: Point[], slits: [at: number, deep: number][], wide: number) {
-  const line = curve(rim, 14), side: Point[] = [], ends = slits.map(([t]) => Math.round(t * line.length)); let from = 0;
-  slits.forEach(([, deep], i) => {
-    const k = ends[i], [x, y] = line[k], root = x - y * 0.55, end: Point = [root + (x - root) * (1 - deep), y * (1 - deep)];
-    side.push(...line.slice(from, k - wide), [end[0] - 1, end[1] + 0.6], end, [end[0] + 1.4, end[1] + 0.4]); from = k + wide;
-  });
-  side.push(...line.slice(from));
-  return { rim: line, side, veins: [0, ...ends].map((k, i) => { const [x, y] = line[Math.round((k + (ends[i] ?? line.length * 0.93)) / 2)]; return [[Math.max(4, x - y * 0.62), 0.5], [x - y * 0.16, y * 0.74]] as Point[]; }) };
-}
-const flip = (p: Point[], s: number): Point[] => p.map(([x, y]) => [x, y * s]);
-/** Palmtak: losse slippen die naar de punt toe korter worden en naar voren vallen. */
-const PALM = range(8, (i): Point[] => {
-  const t = i / 7, x = 7 + 81 * t, a = (80 - 50 * t) * TAU / 360, len = 50 * Math.sin(Math.PI * (0.24 + 0.62 * t)) ** 0.8, c = Math.cos(a), d = Math.sin(a), fat = 5.6 * d;
-  return curve([[-3, 0], [len * 0.3, -fat], [len * 0.72, -fat * 0.5], [len, fat * 0.8], [len * 0.62, fat], [len * 0.25, fat * 0.85], [-3, 0]], 6).map(([u, v]): Point => [x + u * c + v * d, u * d - v * c]);
-});
-/** `rim` is de hele omtrek: die ligt in inkt onder het blad, zodat de inkepingen dikke inktlijnen worden. */
-const LEAVES = [cut(MONSTERA, [[0.36, 0.52], [0.5, 0.6], [0.63, 0.58], [0.76, 0.5]], 2), null, cut(BANANA, [[0.3, 0.42], [0.56, 0.55], [0.74, 0.4]], 1)].map((l) => {
-  const half = (side: Point[] | undefined, s: number) => side ? `<path d="${path(flip(side, s))}Z"/>` : PALM.map((p) => `<path d="${path(flip(p, s))}Z"/>`).join('');
-  return { rim: half(l?.rim, -1) + half(l?.rim, 1), up: half(l?.side, -1), down: half(l?.side, 1), veins: (l?.veins ?? []).map((v) => `<path d="${path(flip(v, -1))}"/><path d="${path(flip(v, 1))}"/>`).join('') };
-});
-const GREENS: [light: string, dark: string, rib: string][] = [['#38bd5c', '#26934a', '#a9eb78'], ['#1d9c6b', '#157552', '#77dfa0'], ['#7ad04a', '#54ab3b', '#e2f7a0'], ['#1aa79a', '#127c78', '#8ae9d2']];
-const DEEP = '#0f5a48', MAGENTA = '#ff4f93';
-const FLOWER = `<g stroke="${INK}" stroke-width="5" stroke-linejoin="round" fill="${MAGENTA}">${range(5, (i) => `<path transform="rotate(${i * 72 + 8})" d="M0 0C-12 -7 -29 -24 -21 -41C-15 -51 -5 -46 0 -43C5 -46 15 -51 21 -41C29 -24 12 -7 0 0Z"/>`).join('')}</g>
-  <g fill="none" stroke="#c22a6c" stroke-width="4" stroke-linecap="round">${range(5, (i) => `<path transform="rotate(${i * 72 + 8})" d="M0 -12V-29"/>`).join('')}</g><circle r="11.500" fill="${YELLOW}" stroke="${INK}" stroke-width="4.500"/>`;
-/** Bladeren zwaaien van alle kanten naar binnen als een sluiter, veren na en zwiepen weer weg. */
-const blad: Kind = {
-  tint: DEEP,
-  close: ({ root, w, h: high, line }) => {
-    const halves = [-1, 1].map((side) => {
-      const x = (v: number) => ((side < 0 ? v : 1 - v) * w).toFixed(1), el = svg(`0 0 ${w} ${high}`, 'vol', `<path d="M${x(-0.5)} ${-high * 0.3}L${x(0.42)} ${-high * 0.3}Q${x(0.7)} ${high * 0.5} ${x(0.42)} ${high * 1.3}L${x(-0.5)} ${high * 1.3}Z" fill="${DEEP}" stroke="${INK}" stroke-width="${line * 2}"/>`);
-      root.append(el);
-      return play(el, [{ transform: `translateX(${side * 72}%)`, easing: 'cubic-bezier(.3,.2,.3,1)' }, { transform: `translateX(${-side * 3}%)`, offset: 0.82, easing: 'ease-in-out' }, { transform: 'none' }], 370, 50);
-    });
-    const count = 10, leaves = range(count, (i) => {
-      // Om en om rond het scherm, zodat buren nooit na elkaar komen en elk blad over twee andere heen valt.
-      const k = (i * 3) % count, a = (k / count) * TAU + 0.5, cos = Math.cos(a), sin = Math.sin(a), far = 1 / Math.max(Math.abs(cos) / w, Math.abs(sin) / high) / 2;
-      const size = far * 1.12 + Math.min(w, high) * 0.16, turn = a * 360 / TAU + 180 + 15 + (chance(k + 3) - 0.5) * 16, out = size * 0.55;
-      const el = leaf(LEAVES[[0, 1, 0, 2, 1][i % 5]], GREENS[[1, 3, 0, 2, 1, 0, 3, 2, 0, 2][i]], line * 100 / size, turn, 3.2);
-      el.style.cssText = `left:${w / 2 + cos * far * 1.12}px;top:${high / 2 + sin * far * 1.12}px;width:${size}px;--turn:${turn}deg;--x:${cos * out}px;--y:${sin * out}px`; root.append(el);
-      return play(el, [{ transform: 'translate(var(--x), var(--y)) rotate(calc(var(--turn) + 78deg)) scale(.8)', easing: 'cubic-bezier(.4,.3,.45,1)' }, { transform: 'translate(0, 0) rotate(calc(var(--turn) - 9deg)) scale(1.03)', offset: 0.76, easing: 'ease-in-out' }, { transform: 'translate(0, 0) rotate(var(--turn)) scale(1)' }], 335, i * 12);
-    });
-    const flower = svg('-55 -55 110 110', 'bloem', FLOWER); root.append(flower);
-    return [...halves, ...leaves, play(flower, [{ transform: 'scale(0) rotate(-90deg)', easing: 'cubic-bezier(.3,.6,.4,1)' }, { transform: 'scale(1.16) rotate(12deg)', offset: 0.6, easing: 'ease-in-out' }, { transform: 'scale(1) rotate(0deg)' }], 165, 285)];
-  },
-  open: ({ root }) => [...root.children].map((el, i) => i < 2 ? play(el, [{ transform: 'none', easing: 'cubic-bezier(.4,.05,.7,.7)' }, { transform: `translateX(${i ? 80 : -80}%)` }], 330, 20)
-    : el.matches('.bloem') ? play(el, [{ transform: 'scale(1) rotate(0deg)', easing: 'ease-out' }, { transform: 'scale(1.15) rotate(-12deg)', offset: 0.3, easing: 'ease-in' }, { transform: 'scale(0) rotate(140deg)' }], 160)
-    : play(el, [{ transform: 'translate(0, 0) rotate(var(--turn)) scale(1)', easing: 'ease-out' }, { transform: 'translate(0, 0) rotate(calc(var(--turn) - 6deg)) scale(1.04)', offset: 0.12, easing: 'cubic-bezier(.4,.05,.8,.75)' }, { transform: 'translate(var(--x), var(--y)) rotate(calc(var(--turn) + 85deg)) scale(.8)' }], 360, ((i * 7) % 10) * 13)),
-};
-/** Blad met inktrand, een tint donkerder onder de nerf en een harde schaduw op wat eronder ligt. */
-function leaf({ rim, up, down, veins }: typeof LEAVES[number], [light, dark, rib]: typeof GREENS[number], line: number, turn: number, shade: number) {
-  const a = -turn * TAU / 360, dx = shade * (Math.cos(a) * 0.5 - Math.sin(a)), dy = shade * (Math.sin(a) * 0.5 + Math.cos(a)), stem = 'M-16 -1.700L94 -.5L94 .5L-16 1.700Z';
-  return svg('0 -50 100 100', 'blad', `<g fill="#0b3d3f" fill-opacity=".38" stroke="none" transform="translate(${dx.toFixed(1)} ${dy.toFixed(1)})">${rim}</g><g fill="${INK}" stroke="${INK}" stroke-width="${line * 2}" stroke-linejoin="round"><path d="${stem}"/>${rim}</g>
-    <g fill="${light}">${up}</g><g fill="${dark}">${down}</g><g fill="none" stroke="${rib}" stroke-width="1.300" stroke-linecap="round">${veins}</g><path d="${stem}" fill="${rib}" stroke="${rib}" stroke-width="1.200" stroke-linejoin="round"/>`);
-}
-
 /** De zeetrein komt langs: dikke stoomwolken bollen van linksonder over het scherm en waaien in plukjes uiteen. */
 const stoom: Kind = {
   tint: '#f2faff',
@@ -204,7 +111,7 @@ function steam({ root, w, h: high, line }: Stage) {
   }), ms, delay)) }));
 }
 
-const KINDS: Record<WipeKind, Kind> = { iris, golf, blad, stoom };
+const KINDS: Record<WipeKind, Kind> = { golf, stoom };
 /** Wie minder beweging wil, krijgt een korte overvloeiing. */
 const calm: Kind = {
   tint: INK,
@@ -216,29 +123,21 @@ const after = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const played = (acts: Animation[], ms: number) => Promise.race([Promise.all(acts.map((a) => a.finished.catch(() => {}))), after(ms)]);
 
 /** Bedekt het scherm. Klaar zodra er niets meer te zien is; roep de teruggegeven functie aan om weer te openen (die is klaar als alles weg is). */
-export async function wipe(kind: WipeKind = 'golf', o: WipeOptions = {}): Promise<(o?: WipeOptions) => Promise<void>> {
+export async function wipe(kind: WipeKind): Promise<() => Promise<void>> {
   const root = h('div', { class: 'wipe', 'aria-hidden': 'true' }), act = reducedMotion() ? calm : KINDS[kind];
   const stage = (): Stage => ({ root, w: innerWidth, h: innerHeight, line: Math.max(3, Math.min(innerWidth, innerHeight) * 0.008) });
   document.body.append(root);
   if (act === calm) root.style.background = act.tint;
-  audio.play('wipe');
-  await played(act.close(stage(), o), 700);
+  audio.play('wipe', kind === 'golf' ? 1 : 3);
+  await played(act.close(stage()), 700);
   root.style.background = act.tint;
   let opened: Promise<void> | undefined;
-  return (to = {}) => opened ??= (async () => {
+  return () => opened ??= (async () => {
     // Eerst twee beelden wachten: de nieuwe plek tekent zijn eerste, trage beeld dan nog achter de dichte overgang.
     await Promise.race([new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), after(120)]);
     root.classList.add('open'); if (act !== calm) root.style.background = '';
-    audio.play('unwipe');
-    await played(act.open(stage(), to), 750);
+    audio.play('unwipe', kind === 'golf' ? 1 : 3);
+    await played(act.open(stage()), 750);
     root.remove();
   })();
-}
-
-/** Zwarte balken boven en onder voor een filmmoment: over de 3D-wereld, onder alle knoppen en kaarten. */
-export function cinema(on: boolean) {
-  let bars = document.querySelector<HTMLElement>('.cinema');
-  if (!bars) { if (!on) return; bars = h('div', { class: 'cinema', 'aria-hidden': 'true' }, h('i'), h('i')); document.querySelector('#ui')!.before(bars); }
-  void bars.offsetWidth;
-  bars.classList.toggle('aan', on);
 }

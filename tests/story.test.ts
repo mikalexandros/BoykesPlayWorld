@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Match } from '../src/game/match';
 import { awardLine, standings, steps } from '../src/scenes/story';
-import { buildWorldMap } from '../src/world/islandMap';
+import { worldMap } from '../src/world/maps';
 
-const { board } = buildWorldMap(), plain = (s: string) => s.replaceAll('\u00a0', ' ');
+const { board } = worldMap('kokos'), plain = (s: string) => s.replaceAll('\u00a0', ' ');
 
 describe('wat het bord vertelt', () => {
   it('telt stappen in goed Nederlands en breekt niet af na het getal', () => {

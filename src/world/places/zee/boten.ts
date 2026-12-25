@@ -66,9 +66,9 @@ export function boats(kit: Kit, w: Works, foam: Foam): Bone[] {
 export function bottle(kit: Kit, w: Works, foam: Foam, x: number, z: number, yaw: number): Bone {
   const root = new Bone(), rim = foam.rim(0.75, 1.3); rim.x = x; rim.z = z; rim.wide = 0.06;
   w.on(root).at({ rx: 1.06 }, () => {
-    w.turned([[0, -0.78], [0.34, -0.76], [0.42, -0.62], [0.42, 0.12], [0.3, 0.4], [0.17, 0.52], [0.17, 0.76], [0.23, 0.78], [0.23, 0.9], [0.14, 0.92]], [0x1f9d6b, 0x25b27a, 0x2cc487, 0x2cc487, 0x4bd69c, 0x4bd69c, 0x4bd69c, 0x7be8b8, 0x7be8b8], {}, 16);
-    w.turned([[0.426, -0.44], [0.434, -0.42], [0.434, 0], [0.426, 0.02]], 0xfff1d4, {}, 16);
-    w.turned([[0.12, 0.8], [0.12, 1.34], [0.05, 1.34], [0.04, 1.28]], [0xfff1d4, 0xfff1d4, 0xe3c998], {}, 12); w.turned([[0.12, 1.06], [0.155, 1.08], [0.155, 1.16], [0.12, 1.18]], RED, {}, 12);
+    w.turned([[0, -0.78], [0.34, -0.76], [0.42, -0.62], [0.42, 0.12], [0.3, 0.4], [0.17, 0.52], [0.17, 0.76], [0.23, 0.78], [0.23, 0.9], [0.14, 0.92]], [0x388448, 0x419653, 0x4aa65e, 0x4aa65e, 0x67ba78, 0x67ba78, 0x67ba78, 0x91d29e, 0x91d29e], {}, 16);
+    w.turned([[0.426, -0.44], [0.434, -0.42], [0.434, 0], [0.426, 0.02]], 0xfcf9f5, {}, 16);
+    w.turned([[0.12, 0.8], [0.12, 1.34], [0.05, 1.34], [0.04, 1.28]], [0xfcf9f5, 0xfcf9f5, 0xddceb1], {}, 12); w.turned([[0.12, 1.06], [0.155, 1.08], [0.155, 1.16], [0.12, 1.18]], RED, {}, 12);
   });
   kit.animate((_, time) => { root.position.set(x, 0.1 + 0.06 * Math.sin(time * 1.3 + x), z); root.rotation.set(0.12 * Math.sin(time * 1.1 + z), yaw + 0.3 * Math.sin(time * 0.21), 0.14 * Math.sin(time * 0.8 + x), 'YXZ'); rim.yaw = root.rotation.y; });
   return root;

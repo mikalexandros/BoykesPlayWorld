@@ -8,7 +8,7 @@ import { COBALT, CORAL } from './huis';
 import { along, Rhythm } from './ritme';
 import { wet } from './wet';
 
-const BRASS = 0xe2a23c, BRASS_LOW = 0xb87428, FACE = 0xffedcf, INK = 0x141a33;
+const BRASS = 0xcd9a5c, BRASS_LOW = 0xaa7a3f, FACE = 0xfbf8f3, INK = 0x172130;
 /** Per ronde: zoveel keer op de blaasbalg springen, uitblazen, en dan heeft de duiker geen lucht meer. */
 const CYCLE = 14, JUMP = 1.05, JUMPS = 6, SURFACE = 7.5, THROW = 9.5, UNDER = 11.4;
 
@@ -19,10 +19,10 @@ function helmet() {
   for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2; j.blob(V(Math.sin(a) * 0.69, 0.13, Math.cos(a) * 0.69), 0.055, () => low, { n: 4, m: 7 }); }
   // Patrijspoorten: een grote voor zijn gezicht, twee kleine opzij
   const port = (ry: number, r: number, inside: Color) => { j.turned([[r * 0.86, 0.06], [r * 0.98, 0.12], [r * 1.16, 0.12], [r * 1.24, 0.02], [r * 1.24, -0.12]], [BRASS_LOW, BRASS_LOW, BRASS, BRASS, BRASS_LOW], { x: Math.sin(ry) * 0.5, y: 0.64, z: Math.cos(ry) * 0.5, ry, rx: Math.PI / 2 }, 20); j.turned([[0, 0.05], [r * 0.9, 0.05]], inside.getHex(), { x: Math.sin(ry) * 0.5, y: 0.64, z: Math.cos(ry) * 0.5, ry, rx: Math.PI / 2 }, 20); };
-  port(0, 0.32, face); port(1.62, 0.17, new Color(0x9fe4f2)); port(-1.62, 0.17, new Color(0x9fe4f2));
+  port(0, 0.32, face); port(1.62, 0.17, new Color(0xa7ccea)); port(-1.62, 0.17, new Color(0xa7ccea));
   for (const s of [-1, 1]) { j.blob(V(s * 0.12, 0.66, 0.565), [0.052, 0.085, 0.02], () => ink, { n: 7, m: 10 }); j.blob(V(s * 0.12 - 0.015, 0.695, 0.583), [0.018, 0.022, 0.01], () => white, { n: 4, m: 6 }); }
-  j.blob(V(0, 0.51, 0.565), [0.045, 0.036, 0.018], () => new Color(0x7a2333), { n: 5, m: 8 }); j.turned([[0.13, 1.12], [0.13, 1.2], [0.09, 1.24], [0, 1.25]], [BRASS_LOW, BRASS, BRASS, BRASS], {}, 12);
-  j.tube((t) => V(-0.66 - t * 0.28, 0.0 + t * 0.95, 0.08 + t * 0.06), (t) => 0.15 - t * 0.02, () => new Color(COBALT), 7, 10); j.blob(V(-0.95, 1.02, 0.14), 0.16, () => new Color(0x8a5233), { n: 7, m: 10 });
+  j.blob(V(0, 0.51, 0.565), [0.045, 0.036, 0.018], () => new Color(0x762f27), { n: 5, m: 8 }); j.turned([[0.13, 1.12], [0.13, 1.2], [0.09, 1.24], [0, 1.25]], [BRASS_LOW, BRASS, BRASS, BRASS], {}, 12);
+  j.tube((t) => V(-0.66 - t * 0.28, 0.0 + t * 0.95, 0.08 + t * 0.06), (t) => 0.15 - t * 0.02, () => new Color(COBALT), 7, 10); j.blob(V(-0.95, 1.02, 0.14), 0.16, () => new Color(0x836642), { n: 7, m: 10 });
   return j.build();
 }
 /** Rubberlaars, met de neus naar +z en de zool op y = 0. */
@@ -43,7 +43,7 @@ export function buildDuiker(kit: Kit) {
   j.tube((t) => V(-0.95 - t * 1.5, 0.12 + Math.sin(Math.min(1, t * 1.6) * Math.PI) * 0.34 - t * 0.75, 0.3 - t * 0.2), () => 0.065, (t) => new Color(Math.floor(t * 14) % 2 ? CORAL : WHITE), 28, 8);
   const deck = new Mesh(j.build(), sea); deck.castShadow = deck.receiveShadow = true; raft.add(deck);
   // De blaasbalg is geboetseerd op volle hoogte en zakt in elkaar als er iemand op landt
-  const b = new Joiner(), folds = [[0, 0], [0.5, 0], [0.5, 0.05]] as [number, number][]; for (let i = 0; i < 4; i++) folds.push([0.4, 0.09 + i * 0.11], [0.5, 0.145 + i * 0.11]); b.turned([...folds, [0.42, 0.52]], [WOOD, WOOD, WOOD, ...folds.slice(3).map((_, i) => (i % 2 ? CORAL : 0xc8502a)), CORAL], {}, 20); b.turned([[0.42, 0.5], [0.52, 0.52], [0.52, 0.58], [0.48, 0.61], [0, 0.61]], [WOOD, WOOD, WOOD, PLANK, PLANK], {}, 20);
+  const b = new Joiner(), folds = [[0, 0], [0.5, 0], [0.5, 0.05]] as [number, number][]; for (let i = 0; i < 4; i++) folds.push([0.4, 0.09 + i * 0.11], [0.5, 0.145 + i * 0.11]); b.turned([...folds, [0.42, 0.52]], [WOOD, WOOD, WOOD, ...folds.slice(3).map((_, i) => (i % 2 ? CORAL : 0xc04032)), CORAL], {}, 20); b.turned([[0.42, 0.5], [0.52, 0.52], [0.52, 0.58], [0.48, 0.61], [0, 0.61]], [WOOD, WOOD, WOOD, PLANK, PLANK], {}, 20);
   const bellows = new Mesh(b.build(), sea); bellows.castShadow = bellows.receiveShadow = true; bellows.position.set(-0.5, 0, 0.12); raft.add(bellows);
   const moor = new Joiner(); rope(moor, V(-23.9, 0.5, 11.1), V(-24.2, 1.0, 9.8), 0.2, 0.04); p.detail(new Mesh(moor.build(), sea), 45);
 
@@ -62,9 +62,9 @@ export function buildDuiker(kit: Kit) {
     }
     press *= Math.exp(-dt * 3.4); bellows.scale.y = 1 - press * 0.62 + Math.sin(press * 9) * 0.05 * press; pumper.position.y = 0.61 * bellows.scale.y;
     const drift = V(DIVE.x + Math.sin(time * 0.25) * 0.5, 0.06, DIVE.z + Math.cos(time * 0.31) * 0.3);
-    for (let i = 0; i < JUMPS * 2; i++) if (own.hit(0.95 + i * JUMP / 2)) kit.puffs.burst(drift, { count: i % 2 ? 2 : 4, size: 0.17, speed: 0.5, up: 0.5, life: 0.75, ring: 0.25, color: 0xe2fbff });
+    for (let i = 0; i < JUMPS * 2; i++) if (own.hit(0.95 + i * JUMP / 2)) kit.puffs.burst(drift, { count: i % 2 ? 2 : 4, size: 0.17, speed: 0.5, up: 0.5, life: 0.75, ring: 0.25, color: 0xf1f6fa });
     if (own.hit(6.75)) pumper.emote('druppel', 1.6);
-    if (own.hit(SURFACE - 0.45)) kit.puffs.burst(drift, { count: 7, size: 0.3, speed: 0.7, up: 0.9, life: 0.7, ring: 0.3, color: 0xe2fbff });
+    if (own.hit(SURFACE - 0.45)) kit.puffs.burst(drift, { count: 7, size: 0.3, speed: 0.7, up: 0.9, life: 0.7, ring: 0.3, color: 0xf1f6fa });
     if (own.hit(SURFACE)) { kit.puffs.burst(DIVE, { count: 9, size: 0.4, speed: 2.8, up: 2, life: 0.6, ring: 0.6 }); pumper.hop(0.3); }
     if (own.hit(THROW + 0.85)) clerk.hop(0.25);
     if (own.hit(UNDER)) kit.puffs.burst(DIVE, { count: 7, size: 0.32, speed: 1.8, up: 1.2, life: 0.55, ring: 0.5 });

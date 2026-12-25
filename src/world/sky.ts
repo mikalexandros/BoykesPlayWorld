@@ -38,7 +38,7 @@ export class Sky extends Group {
           }
           if (uMoon.y > -.12) {
             vec3 r = normalize(cross(vec3(0.,1.,0.),uMoon)), u = cross(uMoon,r); vec2 q = vec2(dot(d,r),dot(d,u))/.085; float m = length(q), on = step(0.,dot(d,uMoon));
-            c = mix(c, vec3(.72,.74,1.), on*.22*exp(-max(m-1.,0.)*2.2));
+            c = mix(c, vec3(.68,.80,1.), on*.22*exp(-max(m-1.,0.)*2.2));
             float pit = max(max(cut(.26-length(q-vec2(.30,.34))), cut(.17-length(q-vec2(-.42,.10)))), max(cut(.30-length(q-vec2(.02,-.44))), cut(.10-length(q-vec2(.58,-.18)))));
             vec3 face = mix(vec3(1.,.97,.86), vec3(.93,.86,.74), pit*.75); face = mix(face, face*vec3(.80,.79,.95), .75*cut(length(q-vec2(-.20,.22))-.96));
             c = mix(c, face, on*cut(1.-m));

@@ -9,7 +9,7 @@ import { globe } from './lantern';
 import type { Letters } from './letters';
 
 type Point = [x: number, y: number];
-const STEM = 0x4fae4a, LEAF = new Color(STEM), HALF = 3.15, SIGN = { w: 5.3, h: 1.4, rise: 0.62, y: 2.98, z: 0.38 };
+const STEM = 0x5e9a64, LEAF = new Color(STEM), HALF = 3.15, SIGN = { w: 5.3, h: 1.4, rise: 0.62, y: 2.98, z: 0.38 };
 
 /** Bord met een bolle bovenrand en ronde hoeken onder: `h` hoog aan de zijkant, in het midden `rise` hoger. Staat op y = 0. */
 function arch(w: number, h: number, rise: number, r: number): Point[] {
@@ -25,7 +25,7 @@ function spaced(line: readonly Point[], n: number): Point[] {
 /** Ton met tulpen. */
 function tulips(j: Joiner, f: Fit, colors: readonly number[]) {
   j.at(f, () => {
-    j.turned([[0.4, 0], [0.5, 0.12], [0.53, 0.44], [0.48, 0.5], [0.42, 0.4], [0, 0.4]], [WHITE, WHITE, WHITE, WHITE, 0x6b4630, 0x6b4630], {}, 14);
+    j.turned([[0.4, 0], [0.5, 0.12], [0.53, 0.44], [0.48, 0.5], [0.42, 0.4], [0, 0.4]], [WHITE, WHITE, WHITE, WHITE, 0x67533b, 0x67533b], {}, 14);
     for (const y of [0.12, 0.36]) j.turned([[0.47, y - 0.05], [0.55, y - 0.03], [0.55, y + 0.03], [0.47, y + 0.05]], RED, {}, 14);
     for (let i = 0; i < 7; i++) {
       const a = i * 2.4, r = i ? 0.3 : 0, h = 0.86 + (i * 5 % 3) * 0.09 - r * 0.3;
@@ -42,7 +42,7 @@ function tulips(j: Joiner, f: Fit, colors: readonly number[]) {
 function checkIn(j: Joiner, lit: Joiner, f: Fit) {
   const head: Fit = { y: 1.16, z: 0.04, rx: -0.5 };
   j.at(f, () => { j.block(0.5, 0.12, 0.42, IRON, { y: 0.06 }, 0.04); j.block(0.36, 1.05, 0.26, YELLOW, { y: 0.6 }, 0.06); j.at(head, () => j.block(0.56, 0.5, 0.18, BLUE, {}, 0.07)); });
-  lit.at(f, () => lit.at(head, () => { lit.slab(rounded(0.4, 0.32, 0.06), 0.04, 0x55d46a, { z: 0.09 }, 0.015); for (const [x, y, l, a] of [[-0.07, -0.03, 0.12, -0.8], [0.05, 0.01, 0.22, 0.85]]) lit.block(l, 0.055, 0.03, WHITE, { x, y, z: 0.125, rz: a }, 0.01); }));
+  lit.at(f, () => lit.at(head, () => { lit.slab(rounded(0.4, 0.32, 0.06), 0.04, 0x6ebb79, { z: 0.09 }, 0.015); for (const [x, y, l, a] of [[-0.07, -0.03, 0.12, -0.8], [0.05, 0.01, 0.22, 0.85]]) lit.block(l, 0.055, 0.03, WHITE, { x, y, z: 0.125, rz: a }, 0.01); }));
 }
 
 /** Kermislampjes die achter elkaar aan lopen, ook overdag. `sway` is hier de plek van het lampje in de rij: niets hieraan waait. */
@@ -56,7 +56,7 @@ const RUNNING = clay({
  * Alles staat rond `f`, met de voorkant naar +z. Geeft terug waar er iemand op de balk achter het bord kan staan.
  */
 export function startGate(kit: Kit, j: Joiner, lit: Joiner, letters: Letters, f: Fit): Vector3 {
-  const { w, h, rise, y, z } = SIGN, tilt: Fit = { y, z, rz: -0.018 }, led = new Joiner(), warm = new Color(0xffdf7e);
+  const { w, h, rise, y, z } = SIGN, tilt: Fit = { y, z, rz: -0.018 }, led = new Joiner(), warm = new Color(0xe9d2a7);
   lit.at(f, () => j.at(f, () => {
     deck(j, { y: 0.12, z: 0.7 }, 5.4, 2); j.block(1.9, 0.03, 2.04, RED, { y: 0.135, z: 0.7 }, 0.01); for (const s of [-1, 1]) j.block(0.14, 0.035, 2.05, YELLOW, { x: s * 0.84, y: 0.14, z: 0.7 }, 0.01);
     for (const s of [-1, 1]) {

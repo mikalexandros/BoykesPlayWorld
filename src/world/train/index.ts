@@ -26,7 +26,7 @@ const PIER = [3, 53.2] as const;
 /** Ruimte tussen twee wagens als ze rustig hangen, en hoeveel de koppeling kan geven. */
 const GAP = 0.14, SLACK = 0.09;
 /** Net geen wit: anders gloeit stoom als een lamp. */
-const STEAM = 0xe6edf8;
+const STEAM = 0xf1f5f8;
 const CRUISE = 8.4, STROLL = 4.8, PULL = 0.95, BRAKE = 1.25;
 
 /**

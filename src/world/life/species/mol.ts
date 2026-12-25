@@ -5,7 +5,7 @@ import { along, clip, ease, lower, P, type Pose } from '../pose';
 import { ROOT, type Kind } from '../rig';
 
 const { body, head, armL, armR, legL, legR, extraA: helmet, extraB: hill } = BONE;
-const FUR = 1, PINK = 2, SHELL = 3, BELLY = 4, LENS = 0xf4fbff, BRASS = 0xffc64a, LAMP = 0xffeeb0, STEEL = 0x55608f, CLAW = 0xfff2dc, EARTH = 0xa06b48, CLOD = 0x83533a, INK = 0x141a33;
+const FUR = 1, PINK = 2, SHELL = 3, BELLY = 4, LENS = 0xf4faff, BRASS = 0xf7efe0, LAMP = 0xf5efe3, STEEL = 0x5a748a, CLAW = 0xfcf9f5, EARTH = 0x9a7c58, CLOD = 0x7e6547, INK = 0x172130;
 const NECK: P3 = [0, 0.46, 0], CROWN: P3 = [0, 0.87, -0.02], GROUND: P3 = [0, 0, 0], WAIST: P3 = [0, 0.5, 0], BULB: P3 = [0, 0.99, 0.42];
 /** Zijn vel van onder naar boven: straal en hoogte. */
 const PELT = [[0, 0.05], [0.27, 0.06], [0.395, 0.18], [0.405, 0.34], [0.36, 0.52], [0.325, 0.68], [0.27, 0.83], [0.14, 0.91], [0, 0.93]] as const;
@@ -18,7 +18,7 @@ const EYE: P3 = [0.125, 0.715, 0.335], FOOT = { x: 0.16, z: 0.06 };
  */
 export const mol: Kind = {
   tall: 1.18,
-  looks: [[0x7a5468, 0xffb3a1, 0xffc61a, 0xb98a8c], [0x596799, 0xffb8a8, 0xff8a1f, 0x99a6cf], [0x9a6646, 0xffc0a8, 0xef3e36, 0xd9a878], [0x5f4a80, 0xffb3a1, 0x2fb457, 0x9f8cc0]],
+  looks: [[0x826864, 0xf4b3ac, 0xf7efe0, 0xb7918c], [0x5f7c93, 0xf5b9b2, 0xe15647, 0x9eb6ca], [0x947855, 0xf5b9b2, 0xe55140, 0xcfb28f], [0x5f6f7c, 0xf4b3ac, 0x4a9957, 0xa8b4be]],
   eye: { on: head, at: EYE, r: 0.09, yaw: 0, pitch: 0.04, w: 0.038, h: 0.054, roam: 0.45 },
   mouth: { on: head, at: [0, 0.53, 0.2], r: 0.235, pitch: -0.12, w: 0.074, roam: 0.12 },
   arm: { at: [0.33, 0.47, 0.06], hang: 0.5, hand: [0.55, 0.18, 0.16] },
@@ -60,7 +60,7 @@ export const mol: Kind = {
     const heap = [[0.68, -0.03], [0.62, 0.08], [0.49, 0.2], [0.49, 0.2], [0.38, 0.16], [0, 0.14]];
     b.skin(hill, EARTH, 5, 13, (t, a, v) => { const [q, y] = heap[Math.round(t * 5)], k = 1 + Math.sin(a * 4 + q * 3) * 0.06; v.set(Math.cos(a) * q * k, y * (1 + Math.sin(a * 3 + 1) * 0.12), Math.sin(a) * q * k); }, { open: 1, loose: true, paint: (t) => (t > 0.5 ? CLOD : EARTH) });
     if (b.fine === 1) for (let i = 0; i < 5; i++) { const a = i * 2.4, q = 0.42 + (i % 3) * 0.13; b.ball(hill, CLOD, [Math.cos(a) * q, 0.2 - (q - 0.42) * 0.55, Math.sin(a) * q], 0.05 + (i % 2) * 0.02, { m: 5, n: 4, loose: true }); }
-    b.eyes(INK); b.mouth(0x3a1830, 0xf4715f);
+    b.eyes(INK); b.mouth(0x3b2421, 0xea7669);
   },
 
   pose(r, p, m) {

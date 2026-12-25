@@ -5,7 +5,7 @@ import { clip, P } from '../pose';
 import type { Kind } from '../rig';
 
 const { body, head, armL, armR, legL: legs, legR: earL, extraA: wool, extraB: earR } = BONE;
-const WOOL = 1, FACE = 2, BLUSH = 3, OWN = 5, CREAM = 0xfff8ea, INK = 0x141a33;
+const WOOL = 1, FACE = 2, BLUSH = 3, OWN = 5, CREAM = 0xfcf9f5, INK = 0x172130;
 const MID: P3 = [0, 0.5, -0.1], NECK: P3 = [0, 0.56, 0.16], HEAD: P3 = [0, 0.7, 0.33], HIPS: P3 = [0, 0.3, -0.12], EAR: P3 = [0.17, 0.79, 0.29];
 /** Zo ver zweeft hij boven de grond (een handbreedte), hoe hoog hij stuitert, en waar de onderkant van zijn wolk vlak wordt. */
 const FLOAT = 0.24, BOUNCE = 0.1, FLAT = 0.24, SEAT = FLOAT + FLAT - 0.04;
@@ -16,7 +16,7 @@ const FLOAT = 0.24, BOUNCE = 0.1, FLAT = 0.24, SEAT = FLOAT + FLAT - 0.04;
  */
 export const schaap: Kind = {
   tall: 1.3,
-  looks: [[0xfff6e6, 0x54436e, 0xff9d9d, 0], [0xffe2a6, 0x6b4438, 0xff9d8a, 0], [0xcadcf6, 0x36497f, 0xffa3b0, 0], [0xc3baea, 0x43396f, 0xffa3b8, 0]],
+  looks: [[0xfcf9f5, 0x54616b, 0xf3b0a9, 0], [0xf4ecde, 0x683f3b, 0xf1a198, 0], [0xe1ecf4, 0x3d5d78, 0xf4b5ae, 0], [0xe9edf1, 0x4c5c69, 0xf4b5ae, 0]],
   eye: { on: head, at: [0.094, 0.765, 0.44], r: 0.1, yaw: 0.06, pitch: 0.06, w: 0.054, h: 0.076, roam: 0.46 },
   mouth: { on: head, at: [0, 0.6, 0.43], r: 0.143, pitch: -0.2, w: 0.062, roam: 0.2 },
   arm: { at: [0.28, 0.42, 0.2], hang: 0.32, hand: [0.4, 0.17, 0.28] },
@@ -52,7 +52,7 @@ export const schaap: Kind = {
     b.skin(body, OWN, 12, 6, (t, a, v) => { const f = t * Math.PI * 2, r = 0.2 + Math.cos(a) * 0.055, y = Math.sin(a) * 0.068; v.set(Math.cos(f) * r * 1.12, 0.52 - Math.sin(f) * r * 0.3 + y, 0.24 + Math.sin(f) * r * 0.92 + y * 0.35); }, { open: 2, loose: true });
     const knit = [[0, 0.8, 0], [0, 1, 0], [0.42, 1.05, 0], [0.42, 1.05, 1], [0.58, 1.05, 1], [0.58, 1.05, 0], [0.74, 1.05, 0], [0.74, 1.05, 1], [1, 1, 1], [1, 0.8, 1]] as const;
     b.skin(body, OWN, 9, 6, (t, a, v) => { const [k, w] = knit[Math.round(t * 9)]; v.set(0.12 + k * 0.05 + Math.cos(a) * w * 0.075, 0.48 - k * 0.25, 0.43 + k * 0.045 + Math.sin(a) * 0.032); }, { loose: true, paint: (t) => (knit[Math.round(t * 9)][2] ? CREAM : OWN) });
-    b.eyes(INK); b.mouth(0xf2a08c, 0xf4715f);
+    b.eyes(INK); b.mouth(0xed9a91, 0xea7669);
   },
 
   pose(r, p, m) {

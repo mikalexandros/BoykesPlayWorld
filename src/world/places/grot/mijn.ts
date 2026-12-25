@@ -30,7 +30,7 @@ export function buildMine(kit: Kit) {
   for (const dz of [-0.4, 0.4]) j.block(0.26, 0.85, 0.26, RED, { x: west + 0.02, y: rail(west) + 0.3, z: Z + dz }, 0.07); j.block(0.2, 0.26, 1.25, YELLOW, { x: west + 0.06, y: rail(west) + 0.5, z: Z }, 0.07);
   // Schacht: een portaal van zware balken waar het donker achter ligt
   j.at({ x: 17.35, y: rail(17.35), z: Z, ry: -Math.PI / 2 + 0.3 }, () => {
-    j.slab([[-0.78, -0.5], [0.78, -0.5], [0.78, 1.45], [0.4, 1.95], [-0.4, 1.95], [-0.78, 1.45]], 0.1, 0x1a1446, { z: -0.22 }, 0.02);
+    j.slab([[-0.78, -0.5], [0.78, -0.5], [0.78, 1.45], [0.4, 1.95], [-0.4, 1.95], [-0.78, 1.45]], 0.1, 0x182842, { z: -0.22 }, 0.02);
     for (const s of [-1, 1]) { j.block(0.4, 2.7, 0.46, TIMBER, { x: s * 0.86, y: 0.75, rz: s * -0.05 }, 0.09); j.block(0.26, 0.95, 0.3, TIMBER, { x: s * 0.52, y: 1.78, rz: s * 0.8 }, 0.06); }
     j.block(2.5, 0.46, 0.54, LOG, { y: 2.16 }, 0.1); j.block(0.5, 0.4, 0.16, shade(YELLOW, 0.95), { y: 2.16, z: 0.3, rz: 0.04 }, 0.05);
   });

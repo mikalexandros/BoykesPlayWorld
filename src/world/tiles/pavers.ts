@@ -37,7 +37,7 @@ export function buildPavers(kit: Kit, edge: readonly number[]) {
     dir.divideScalar(far);
     const p = a.clone().addScaledVector(dir, edge[t.id] + room / 2), { s } = kit.terrain.nearest(p.x, p.z)!, side = new Vector3(0, 1, 0).cross(dir).normalize(), size = Math.min(1, room / 0.85);
     p.y = s.style === 'ground' ? kit.terrain.height(p.x, p.z) : s.y + DECK;
-    rows.push({ m: new Matrix4().makeBasis(side.clone().multiplyScalar(-size), dir.clone().cross(side).multiplyScalar(size), dir.clone().multiplyScalar(-size)).setPosition(p), tone: new Color(LINE[board.tiles[n].region]), at: step.get(t.id)! });
+    rows.push({ m: new Matrix4().makeBasis(side.clone().multiplyScalar(-size), dir.clone().cross(side).multiplyScalar(size), dir.clone().multiplyScalar(-size)).setPosition(p), tone: new Color(LINE[kit.map.regions[n]]), at: step.get(t.id)! });
   }
   const g = arrowhead(), still = { value: 0 };
   g.setAttribute('aStep', new InstancedBufferAttribute(new Float32Array(rows.map((q) => q.at)), 1));

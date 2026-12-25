@@ -7,10 +7,10 @@ import { disc, rounded, type Fit, type Joiner } from './stationKit';
  * Alles staat met zijn voet op y = 0 van plek `f` en kijkt naar +z. Dik en mollig: niets is dunner dan een duim.
  * Lampen en ramen gaan in een aparte `lit`, want die krijgen `MAT.lamp` en gaan 's avonds vanzelf aan.
  */
-export const RED = 0xef4a3c, WHITE = 0xfffaf0, YELLOW = 0xffc61a, BLUE = 0x1789e6, GREEN = 0x35b45a, TEAL = 0x17b8b0, ORANGE = 0xff8a1f, VIOLET = 0x7a5be0, CREAM = 0xfff1d4;
-export const WOOD = 0xe0a868, PLANK = 0xf4d09c, BEAM = 0xd39a62, PILE = 0xa06f4b, DARK = 0x8a5733, ROPE = 0xf3dfb4, IRON = 0x35509a, STONE = 0xb9b4d6;
+export const RED = 0xe65545, WHITE = 0xfffaf0, YELLOW = 0xf7efe0, BLUE = 0x2a87d3, GREEN = 0x4e9b5b, TEAL = 0x276ea8, ORANGE = 0xe15647, VIOLET = 0x7fb6e4, CREAM = 0xfcf9f5;
+export const WOOD = 0xd3af82, PLANK = 0xebd3b5, BEAM = 0xc7a47b, PILE = 0x9a7d5a, DARK = 0x836642, ROPE = 0xf2ece1, IRON = 0x3e6c91, STONE = 0xb7c6d3;
 /** Feestkleuren op volgorde, voor vlaggetjes en lampionnen. */
-export const PARTY: readonly number[] = [RED, WHITE, YELLOW, BLUE, GREEN];
+export const PARTY: readonly number[] = [RED, WHITE, BLUE, WHITE, 0x73b3e8];
 
 const flat = (hex: number) => { const c = new Color(hex); return () => c; };
 /** Tint lichter (> 1) of donkerder (< 1), met behoud van de kleur zelf. */
@@ -68,7 +68,7 @@ export function barrel(j: Joiner, f: Fit, { r = 0.42, h = 1, hex = WOOD, hoop = 
   });
 }
 /** Volle zak met een strik. */
-export function sack(j: Joiner, f: Fit, hex = 0xe8cf9c, size = 1) {
+export function sack(j: Joiner, f: Fit, hex = 0xe2d2b5, size = 1) {
   j.at(f, () => { j.turned([[0.3, 0], [0.4, 0.08], [0.43, 0.26], [0.36, 0.46], [0.17, 0.58], [0.13, 0.64], [0.24, 0.76], [0, 0.72]].map(([r, h]) => [r * size, h * size] as [number, number]), [shade(hex, 0.86), hex, hex, hex, shade(hex, 0.8), hex, shade(hex, 1.1)], {}, 12); j.turned([[0.13, -0.03], [0.18, 0], [0.13, 0.03]].map(([r, h]) => [r * size, h * size] as [number, number]), RED, { y: 0.61 * size }, 10); });
 }
 /** Kom of teil, met iets erin als `fill` is gezet. */
@@ -80,7 +80,7 @@ export function table(j: Joiner, f: Fit, w = 1.8, d = 0.9, h = 0.78, hex = WOOD)
   j.at(f, () => { j.block(w, 0.14, d, hex, { y: h - 0.07 }, 0.05); for (const x of [-1, 1]) for (const z of [-1, 1]) j.block(0.16, h - 0.1, 0.16, shade(hex, 0.86), { x: x * (w / 2 - 0.2), y: (h - 0.1) / 2, z: z * (d / 2 - 0.16), rz: x * 0.07 }, 0.03); });
 }
 export const stool = (j: Joiner, f: Fit, hex = RED, h = 0.46) => j.at(f, () => { j.turned([[0.12, 0], [0.13, h - 0.12], [0.3, h - 0.1], [0.33, h - 0.04], [0.28, h], [0, h + 0.02]], [DARK, DARK, hex, hex, shade(hex, 1.1)], {}, 14); });
-export function bench(j: Joiner, f: Fit, w = 2, hex = GREEN) {
+export function bench(j: Joiner, f: Fit, w = 2, hex = WHITE) {
   j.at(f, () => {
     for (const x of [-1, 1]) { j.block(0.16, 0.5, 0.6, IRON, { x: x * (w / 2 - 0.25), y: 0.25 }); j.block(0.16, 0.74, 0.16, IRON, { x: x * (w / 2 - 0.25), y: 0.82, z: -0.28, rx: -0.16 }); }
     for (const z of [-0.17, 0.09]) j.block(w, 0.1, 0.22, hex, { y: 0.54, z }, 0.035);
@@ -143,7 +143,7 @@ export function wheel(j: Joiner, f: Fit, r = 0.36, hex = RED, hub = YELLOW) {
   j.at(f, () => { j.slab(disc(r, 20), 0.14, IRON, {}, 0.04); j.slab(disc(r * 0.78, 20), 0.17, hex, {}, 0.03); j.slab(disc(r * 0.3, 12), 0.24, hub, {}, 0.04); });
 }
 /** Handkar met een laadbak; de handvatten wijzen naar +x. */
-export function cart(j: Joiner, f: Fit, w = 1.7, hex = GREEN) {
+export function cart(j: Joiner, f: Fit, w = 1.7, hex = BLUE) {
   j.at(f, () => {
     j.block(w, 0.14, 1.05, WOOD, { y: 0.52 }, 0.04); for (const z of [-0.5, 0.5]) j.block(w, 0.34, 0.1, hex, { y: 0.74, z }, 0.04); for (const x of [-1, 1]) j.block(0.1, 0.34, 1, hex, { x: x * (w / 2 - 0.05), y: 0.74 }, 0.04);
     for (const z of [-0.62, 0.62]) { wheel(j, { x: -w * 0.18, y: 0.36, z }, 0.36); j.block(0.9, 0.1, 0.1, BEAM, { x: w / 2 + 0.36, y: 0.58, z: z * 0.72, rz: 0.12 }, 0.03); }
@@ -185,8 +185,8 @@ export function house(j: Joiner, lit: Joiner, f: Fit, { w = 2.2, d = 1.9, h = 1.
     j.block(0.68, 1.12, 0.14, trim, { x, y: 0.72, z }, 0.05); j.slab([...rounded(0.5, 0.94, 0.12)], 0.2, door, { x, y: 0.7, z }, 0.03); j.turned([[0.05, 0], [0.06, 0.05], [0, 0.08]], YELLOW, { x: x + 0.15, y: 0.68, z: z + 0.1, rx: Math.PI / 2 }, 8);
     j.block(0.86, 0.12, 0.4, STONE, { x, y: 0.12, z: z + 0.2 }, 0.04);
     const panes = side ? [[-side * w * 0.22, 1.02]] : [[-w * 0.33, 1.02], [w * 0.33, 1.02]];
-    for (const [px, py] of panes) { j.block(0.66, 0.66, 0.12, trim, { x: px, y: py, z: z + 0.02 }, 0.05); j.block(0.78, 0.12, 0.24, trim, { x: px, y: py - 0.36, z: z + 0.06 }, 0.04); lit.at(f, () => lit.slab(rounded(0.46, 0.46, 0.08), 0.1, 0xffe9a8, { x: px, y: py, z: z + 0.05 }, 0.02)); j.block(0.07, 0.48, 0.06, trim, { x: px, y: py, z: z + 0.12 }, 0.02); }
-    lit.at(f, () => lit.slab(disc(0.19, 16), 0.1, 0xffe9a8, { y: h + peak * 0.42, z: d * 0.53 - 0.02 }, 0.02)); j.tube((t) => V(Math.cos(t * 6.2832) * 0.21, h + peak * 0.42 + Math.sin(t * 6.2832) * 0.21, d * 0.53 + 0.03), () => 0.05, flat(trim), 18, 6);
+    for (const [px, py] of panes) { j.block(0.66, 0.66, 0.12, trim, { x: px, y: py, z: z + 0.02 }, 0.05); j.block(0.78, 0.12, 0.24, trim, { x: px, y: py - 0.36, z: z + 0.06 }, 0.04); lit.at(f, () => lit.slab(rounded(0.46, 0.46, 0.08), 0.1, 0xf4eddf, { x: px, y: py, z: z + 0.05 }, 0.02)); j.block(0.07, 0.48, 0.06, trim, { x: px, y: py, z: z + 0.12 }, 0.02); }
+    lit.at(f, () => lit.slab(disc(0.19, 16), 0.1, 0xf4eddf, { y: h + peak * 0.42, z: d * 0.53 - 0.02 }, 0.02)); j.tube((t) => V(Math.cos(t * 6.2832) * 0.21, h + peak * 0.42 + Math.sin(t * 6.2832) * 0.21, d * 0.53 + 0.03), () => 0.05, flat(trim), 18, 6);
     if (chimney) { j.block(0.42, 0.95, 0.42, walls, { x: -(side || 1) * w * 0.27, y: h + peak * 0.78, z: -d * 0.16 }, 0.05); j.block(0.56, 0.18, 0.56, trim, { x: -(side || 1) * w * 0.27, y: h + peak * 0.78 + 0.5, z: -d * 0.16 }, 0.05); }
   });
   return { x: -(side || 1) * w * 0.27, y: h + peak * 0.78 + 0.7, z: -d * 0.16 };

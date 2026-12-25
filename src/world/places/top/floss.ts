@@ -9,7 +9,7 @@ import { bench, Cycle, during, ease, nook, part, raise, sign, track } from './be
 /** De ketel, en hoe het schaap en zijn klanten eromheen staan. */
 const POT = { x: -0.42, z: 0.55 };
 const LINE = { x: 2.25, z: 0.95 };
-const PINK = 0xff94bd, BLUSH = 0xffc9dc, SKY = 0x9fd0fb, MIST = 0xd8ecff, GOLD = 0xffc431;
+const PINK = 0xf3f6f9, BLUSH = 0xffffff, SKY = 0xa9d1f1, MIST = 0xebf3fa, GOLD = 0xf7efe0;
 /** Eén ronde: spinnen, uitdelen, drie happen, en ondertussen likt de volgende klant aan het schaap. */
 const ROUND = 13, DONE = 5.6, GIVEN = 6.5, BITES = [7.4, 8.3, 9.2], LICK = 8.7, QUEUE = 11;
 
@@ -37,9 +37,9 @@ export function buildFloss(kit: Kit) {
   for (const [x, y, z, r, low, high] of [[0, 3.2, 0, 1.12, PINK, BLUSH], [-0.98, 2.92, 0.12, 0.66, SKY, MIST], [0.96, 2.98, 0.16, 0.7, PINK, BLUSH], [0.12, 2.76, 0.72, 0.62, PINK, BLUSH], [0.42, 4.02, 0.02, 0.76, SKY, MIST], [-0.42, 3.98, 0.1, 0.62, PINK, BLUSH], [0.12, 4.62, 0.02, 0.4, SKY, MIST]] as const) { const at = V(top.x + x, y, top.z + z); fluff(j, at, r, low, high, r > 1 ? 1.4 : 1); strand(j, at, r, -1.2, 0.9, 0.12, 0.5, high); if (r > 0.65) strand(j, at, r, 0.8, -0.9, -0.42, 0.02, high); }
   // Toonbank met de koperen ketel
   j.block(1.66, 0.62, 0.86, TEAL, { x: POT.x, y: 0.31, z: POT.z }, 0.07); j.block(1.82, 0.13, 1.02, CREAM, { x: POT.x, y: 0.66, z: POT.z }, 0.05);
-  gold.turned([[0.32, 0.7], [0.56, 0.78], [0.7, 0.98], [0.78, 1.04], [0.78, 1.1], [0.7, 1.11], [0.56, 0.95], [0.22, 0.88], [0, 0.88]], [GOLD, GOLD, GOLD, 0xffdc74, 0xffdc74, shade(GOLD, 0.7)], { x: POT.x, z: POT.z }, 32);
+  gold.turned([[0.32, 0.7], [0.56, 0.78], [0.7, 0.98], [0.78, 1.04], [0.78, 1.1], [0.7, 1.11], [0.56, 0.95], [0.22, 0.88], [0, 0.88]], [GOLD, GOLD, GOLD, 0xe7ce9f, 0xe7ce9f, shade(GOLD, 0.7)], { x: POT.x, z: POT.z }, 32);
   for (const [x, h, first] of [[1.6, 2.5, YELLOW], [-1.62, 2.1, RED]] as const) { const z = -1.05, s = Math.sign(x); pole(j, h, { x, z }, 0.1, WHITE); j.block(0.5, 0.1, 0.1, WHITE, { x: x - s * 0.2, y: h - 0.14, z }, 0.03); lampion(j, lit, { x: x - s * 0.38, y: h - 0.16, z }, first, 1.05); }
-  raise(set, b, o); sign(set, 'SUIKERSPIN', 1.52, 0.42, { x: POT.x, y: 0.32, z: POT.z + 0.44 }, '#17b8b0', o);
+  raise(set, b, o); sign(set, 'SUIKERSPIN', 1.52, 0.42, { x: POT.x, y: 0.32, z: POT.z + 0.44 }, '#276ea8', o);
 
   const mouth = V(POT.x, 0.97, POT.z).add(o), web = new Joiner(), pale = new Color(MIST), blue = new Color(SKY);
   web.tube((t) => V(Math.cos(t * Math.PI * 2) * 0.47, 0, Math.sin(t * Math.PI * 2) * 0.47), (t) => 0.115 + 0.05 * Math.sin(t * Math.PI * 10), (t) => blue.clone().lerp(pale, 0.5 + 0.5 * Math.sin(t * Math.PI * 10 + 1)), 40, 8); web.blob(V(0, 0, 0), [0.15, 0.13, 0.15], () => new Color(RED), { n: 5, m: 10 });
@@ -54,14 +54,14 @@ export function buildFloss(kit: Kit) {
     const eaten = BITES.reduce((k, bite, i) => k - (0.3 + i * 0.035) * ease(during(t, bite, bite + 0.12)), 1), size = Math.max(0, t < GIVEN ? grown : eaten);
     floss.visible = size > 0.03; floss.scale.setScalar(Math.max(0.01, size) * (1 + 0.16 * Math.sin(Math.PI * during(t, GIVEN, GIVEN + 0.25)))); floss.rotation.set(fly * -0.15, fly ? -time * 0.2 : -time * (calm ? 0.3 : 2.4), fly * 0.2);
     floss.position.lerpVectors(at.copy(mouth).setY(mouth.y + 0.18), hand, ease(fly)).y += Math.sin(Math.PI * fly) * 1.1;
-    if (t < DONE && (steam -= dt) < 0) { steam = 1.5; puffs.burst(at.copy(mouth), { count: 2, size: 0.13, speed: 0.5, up: 0.9, ring: 0.4, life: 0.9, drag: 1.2, color: 0xd8ecff }); }
+    if (t < DONE && (steam -= dt) < 0) { steam = 1.5; puffs.burst(at.copy(mouth), { count: 2, size: 0.13, speed: 0.5, up: 0.9, ring: 0.4, life: 0.9, drag: 1.2, color: 0xebf3fa }); }
     if (clock.at(DONE - 0.1)) { cook.hop(0.28); cook.emote('ster', 0.9); } if (clock.at(GIVEN)) { kid.hop(0.25); kid.emote('hart', 1.1); }
-    for (const bite of BITES) if (clock.at(bite)) puffs.burst(hand, { count: 4, size: 0.1, speed: 1.1, up: 0.8, ring: 0.15, life: 0.45, color: 0xd8ecff });
+    for (const bite of BITES) if (clock.at(bite)) puffs.burst(hand, { count: 4, size: 0.1, speed: 1.1, up: 0.8, ring: 0.15, life: 0.45, color: 0xebf3fa });
     kid.watch = t > DONE - 1.6 && t < GIVEN ? floss.position : null; kid.act = t > GIVEN + 0.4 && t < BITES[2] ? 'cheer' : 'idle';
     // De volgende klant kijkt van de ene blauwe wolk naar de andere, en vergist zich
     const near = track(t, [[6.4, 0], [7.3, 0.62], [LICK - 0.22, 0.55], [LICK, 1], [LICK + 0.3, 0.5], [QUEUE - 0.6, 0.5], [QUEUE + 0.4, 0]]);
     next.position.setX(o.x + LINE.x - near * 0.42); next.position.setZ(o.z + LINE.z - near * 0.2); next.yaw = near > 0.05 && t < QUEUE ? -1.9 : -0.4; next.watch = t < 6.6 ? floss.position : t < LICK + 1.4 ? cheek : null;
-    if (clock.at(LICK)) { puffs.burst(cheek, { count: 5, size: 0.12, speed: 1.3, up: 0.9, ring: 0.1, life: 0.5, color: 0xd8ecff }); cook.hop(0.42); cook.emote('uitroep', 1.1); } if (clock.at(LICK + 0.5)) next.emote('hart', 1.2); if (clock.at(LICK + 1.1)) kid.emote('lach', 1.3); if (clock.at(LICK + 1.5)) cook.emote('druppel', 1.2);
+    if (clock.at(LICK)) { puffs.burst(cheek, { count: 5, size: 0.12, speed: 1.3, up: 0.9, ring: 0.1, life: 0.5, color: 0xebf3fa }); cook.hop(0.42); cook.emote('uitroep', 1.1); } if (clock.at(LICK + 0.5)) next.emote('hart', 1.2); if (clock.at(LICK + 1.1)) kid.emote('lach', 1.3); if (clock.at(LICK + 1.5)) cook.emote('druppel', 1.2);
     cook.watch = t < DONE ? floss.position : t > LICK && t < LICK + 1.6 ? next.position : null; cook.yaw = t > LICK && t < LICK + 2 ? 0.25 : -0.35; cook.act = t > LICK + 0.1 && t < LICK + 0.5 ? 'cheer' : 'idle';
   });
 }

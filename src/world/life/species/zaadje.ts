@@ -4,7 +4,7 @@ import { clip, ease, P } from '../pose';
 import type { Kind } from '../rig';
 
 const { body, head, armL, armR, legL, legR, extraA: stem, extraB: leaf } = BONE;
-const SKIN = 1, LEAF = 2, PALE = 3, BOOT = 4, SOLE = 0xfff3dc, INK = 0x141a33;
+const SKIN = 1, LEAF = 2, PALE = 3, BOOT = 4, SOLE = 0xfcf9f5, INK = 0x172130;
 const NECK: P3 = [0, 0.42, 0], FACE: P3 = [0, 0.46, 0], TOP: P3 = [0, 0.8, -0.03], CROWN: P3 = [0, 0.98, -0.07];
 /** Silhouet van onder naar boven: een dikke pit met een puntje. */
 const LINE = [[0, 0.17], [0.15, 0.185], [0.268, 0.265], [0.315, 0.4], [0.295, 0.55], [0.21, 0.71], [0.09, 0.81], [0, 0.84]] as const;
@@ -20,7 +20,7 @@ const dome = (k: number, d: number) => -SAG * k * k + 0.03 * k * k * Math.cos(d 
  */
 export const zaadje: Kind = {
   tall: 1.04,
-  looks: [[0xc9f06c, 0x2fa04c, 0xb4e86e, 0xffd02b], [0xf7f07a, 0xf09a2b, 0xffdc7a, 0x1789e6], [0xaee8bb, 0x12908a, 0x9aeed0, 0xef4a3c], [0xdff07a, 0xc4495c, 0xffbba6, 0x2fb457]],
+  looks: [[0x8cd08c, 0x468950, 0x88ce89, 0xf7efe0], [0xe6cd9d, 0xe15647, 0xe8d0a4, 0x2a87d3], [0xbadcbf, 0x1f5683, 0xabddb6, 0xe65545], [0x97d496, 0xbe5a4f, 0xf4b7b1, 0x4a9957]],
   eye: { on: head, at: FACE, r: 0.3, yaw: 0.4, pitch: 0.08, w: 0.06, h: 0.092, roam: 0.6 },
   mouth: { on: head, at: FACE, r: 0.317, pitch: -0.27, w: 0.07, roam: 0.45 },
   arm: { at: [0.26, 0.46, 0.04], hang: 0.72, hand: [0.45, 0.27, 0.08] },
@@ -49,9 +49,9 @@ export const zaadje: Kind = {
       b.skin(leg, BOOT, 2, 10, (t, a, v) => { const i = Math.round(t * 2), r = [0.094, 0.108, 0][i]; v.set(s * 0.145 + Math.cos(a) * r, i ? 0.21 : 0.06, 0.01 + Math.sin(a) * r); }, { open: 1, loose: true });
       b.ball(leg, SOLE, [s * 0.145, 0.026, 0.07], [0.122, 0.03, 0.18], { m: 11, n: 4 });
       b.ball(leg, SOLE, [s * 0.145, 0.215, 0.012], [0.12, 0.026, 0.12], { m: 11, n: 4, loose: true });
-      b.spot(head, 0xff9d7a, { at: FACE, r: 0.316, yaw: 0.84, pitch: -0.16, w: 0.05, h: 0.034 }, s, 9);
+      b.spot(head, 0xef948a, { at: FACE, r: 0.316, yaw: 0.84, pitch: -0.16, w: 0.05, h: 0.034 }, s, 9);
     }
-    b.eyes(INK); b.mouth(0x4d5a25, 0xf4715f);
+    b.eyes(INK); b.mouth(0x304f30, 0xea7669);
   },
 
   own: {

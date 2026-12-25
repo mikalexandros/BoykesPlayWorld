@@ -13,7 +13,7 @@ import type { Foam } from './schuim';
 const AT = [-7.5, 23.4] as const, N = 8, R = 5.7, HUB = V(0, 8.35, 0), GROUND = 0.42, STEP = TAU / N;
 /** Diepte van het rad: voorste en achterste velg. */
 const RIM = 1.42, FLOOR = -1.72;
-const SIGN = { x: 0, y: 0, w: 512, h: 160, draw: enamel('Rondje?', '#ef3e36') } satisfies Label;
+const SIGN = { x: 0, y: 0, w: 512, h: 160, draw: enamel('Rondje?', '#e55140') } satisfies Label;
 
 /** Parasol met acht banen en een dikke rand; de punt zit op `f`. */
 function parasol(w: Works, f: Fit, r: number, h: number, hex: number) {
@@ -45,7 +45,7 @@ function gondola(w: Works, bone: Bone, hex: number) {
 function shore(w: Works, lit: Works, root: Bone) {
   const bank = (a: number, b: number) => Array.from({ length: 36 }, (_, i) => { const q = i / 36 * TAU, k = 1 + 0.05 * Math.sin(q * 3 + 1) + 0.03 * Math.sin(q * 5); return [Math.cos(q) * a * k, Math.sin(q) * b * k] as const; });
   w.on(root); lit.on(root);
-  w.slab(bank(5.7, 3.5), 1.4, 0xe6bd84, { y: -0.56, rx: -Math.PI / 2 }, 0.22); w.slab(bank(5.3, 3.1), 0.7, 0xfbdfa6, { y: GROUND - 0.35, rx: -Math.PI / 2 }, 0.2);
+  w.slab(bank(5.7, 3.5), 1.4, 0xdcbf9c, { y: -0.56, rx: -Math.PI / 2 }, 0.22); w.slab(bank(5.3, 3.1), 0.7, 0xf3ebdc, { y: GROUND - 0.35, rx: -Math.PI / 2 }, 0.2);
   // Eén stevige schraag achter het rad: zo blijft de voorkant vrij voor de bakjes
   const back = -2.3, lean = Math.atan2(3.2, HUB.y), long = Math.hypot(3.2, HUB.y);
   for (const s of [-1, 1]) { w.block(0.52, long, 0.5, BLUE, { x: s * 1.62, y: HUB.y / 2 + 0.2, z: back, rz: s * lean }, 0.1); w.block(1.1, 0.44, 1.1, IRON, { x: s * 3.24, y: GROUND + 0.18, z: back }, 0.1); w.block(0.3, 3.3, 0.3, BLUE, { x: s * 2.6, y: GROUND + 1.5, z: back - 0.62, rx: 0.36, rz: s * 0.16 }, 0.06); }
@@ -55,7 +55,7 @@ function shore(w: Works, lit: Works, root: Bone) {
   // Hendel in een blauw kastje, voor de krab
   w.block(0.6, 0.62, 0.5, BLUE, { x: -1.7, y: GROUND + 0.5, z: 2.5 }, 0.07); w.block(0.7, 0.1, 0.6, WHITE, { x: -1.7, y: GROUND + 0.84, z: 2.5 }, 0.03);
   post(w, 2.3, { x: 3.1, y: GROUND, z: 2.3 }, 0.1); post(w, 2.3, { x: 5.1 - 0.3, y: GROUND, z: 1.9 }, 0.1); board(w, { x: 3.95, y: GROUND + 1.72, z: 2.1, ry: 0.23 }, 2, 0.7, RED);
-  for (const [x, z] of [[-2.7, 2.3], [2.2, 2.7]]) { post(w, 1.5, { x, y: GROUND, z }, 0.09); lit.blob(V(x, GROUND + 1.72, z), 0.22, () => new Color(0xffe2a0), { n: 7, m: 12 }); w.turned([[0.16, 0], [0.14, 0.05], [0, 0.14]], IRON, { x, y: GROUND + 1.9, z }, 10); }
+  for (const [x, z] of [[-2.7, 2.3], [2.2, 2.7]]) { post(w, 1.5, { x, y: GROUND, z }, 0.09); lit.blob(V(x, GROUND + 1.72, z), 0.22, () => new Color(0xf2eadb), { n: 7, m: 12 }); w.turned([[0.16, 0], [0.14, 0.05], [0, 0.14]], IRON, { x, y: GROUND + 1.9, z }, 10); }
   boat(w, { x: -5.3, y: 0.12, z: 1.5, ry: 0.7, rz: 0.06 }, { hex: TEAL, l: 3, w: 1.35 });
 }
 
@@ -70,9 +70,9 @@ function ring(w: Works, lit: Works, wheel: Bone) {
     for (const k of [1, 2, 3]) { const b = a + k * STEP / 4; lit.blob(V(Math.sin(b) * R, -Math.cos(b) * R, RIM + 0.18), 0.13, () => LIGHTS[k % 2], { n: 6, m: 9 }); }
     w.slab([[0.36, 0.74], [0, 1.42], [-0.36, 0.74]], 0.16, YELLOW, { z: RIM - 0.1, rz: a + STEP / 2 }, 0.05);
   }
-  w.turned([[0.9, -0.12], [0.98, -0.04], [0.98, 0.08], [0.86, 0.18], [0.4, 0.26], [0, 0.28]], [YELLOW, YELLOW, YELLOW, YELLOW, 0xffd75e], { z: RIM - 0.06, rx: Math.PI / 2 }, 26); w.turned([[0.4, 0.2], [0.36, 0.32], [0, 0.36]], RED, { z: RIM - 0.06, rx: Math.PI / 2 }, 18);
+  w.turned([[0.9, -0.12], [0.98, -0.04], [0.98, 0.08], [0.86, 0.18], [0.4, 0.26], [0, 0.28]], [YELLOW, YELLOW, YELLOW, YELLOW, 0xf7efe0], { z: RIM - 0.06, rx: Math.PI / 2 }, 26); w.turned([[0.4, 0.2], [0.36, 0.32], [0, 0.36]], RED, { z: RIM - 0.06, rx: Math.PI / 2 }, 18);
 }
-const LIGHTS = [new Color(0xfff3cf), new Color(0xffc61a)];
+const LIGHTS = [new Color(0xfbf8f3), new Color(0xf7efe0)];
 
 /** Wie er in welk bakje zit, en wie boven juicht. De pinguïn heeft spijt, de zeehond is zwaar, en de toekan durft niet te vliegen. */
 const RIDERS: readonly (readonly [box: number, who: Species, look: number, joy: 'cheer' | 'wave' | 'idle', lean: number])[] = [[0, 'kokko', 0, 'cheer', 0], [1, 'pinguin', 2, 'idle', 0], [3, 'zeehond', 2, 'wave', 0.13], [4, 'zaadje', 1, 'cheer', 0], [6, 'toekan', 1, 'idle', 0], [7, 'schaap', 3, 'cheer', 0]];

@@ -1,25 +1,25 @@
-import type { Region } from '../game/board';
+import type { Region } from './islandMap';
 
 /**
  * Kleuren van de hele wereld: helder speelgoed. Elke familie heeft een diepe, een volle en een lichte toon,
- * zodat elk model van diep onderaan naar licht bovenaan kan verlopen. Nooit zwart of vlak grijs: donker is altijd blauw of violet.
+ * zodat elk model van diep onderaan naar licht bovenaan kan verlopen. Wit is de basis, blauw de hoofdkleur, rood het accent; groen, zand en hout alleen als natuur. Nooit zwart of vlak grijs: donker is altijd blauw.
  */
 export const PAL = {
-  plum: 0x38305f, pearl: 0xfffaf0, shell: 0xffeed4,
-  coral: [0xd23c34, 0xff6b4a, 0xffb48e], apricot: [0xe0702c, 0xffa448, 0xffd89a], gold: [0xdb8c12, 0xffc61a, 0xffec94],
-  mint: [0x17937a, 0x55d8ac, 0xc6f7de], lagoon: [0x0f6fa0, 0x17b8c8, 0x8ceeea], sky: [0x2b66d2, 0x5cacff, 0xc6e7ff],
-  peri: [0x4354c8, 0x7a92ff, 0xccd7ff], lilac: [0x6447c8, 0xab8df4, 0xe2d6ff], orchid: [0xb2308e, 0xf06cc0, 0xffc4e6], rose: [0xd1385f, 0xff809e, 0xffcfd8],
-  leaf: [0x17865a, 0x48c162, 0xb8ea74], moss: [0x3a9a4a, 0x88d656, 0xdef58c],
-  wood: [0x8c5238, 0xd2915c, 0xf5d19c], stone: [0x7a80b2, 0xbfc4de, 0xf3efe8],
+  plum: 0x414a5a, pearl: 0xfffaf0, shell: 0xfbf7f3,
+  coral: [0xca4a3c, 0xe96d60, 0xecd1b1], apricot: [0xc29d6e, 0xe65545, 0xf5e4c3], gold: [0xe15647, 0xf7efe0, 0xeedbba],
+  mint: [0x1c5d93, 0x5aa9e4, 0xe6f1fa], lagoon: [0x1c5d93, 0x2a87d3, 0x9acbef], sky: [0x3a85c3, 0x73b3e8, 0xe2eef7],
+  peri: [0x4f8bbc, 0x8dc1ec, 0xe5eff8], lilac: [0x7595b0, 0xbcd2e3, 0xf3f7fa], orchid: [0x6f9cc4, 0xb8d5ec, 0xf4f8fb], rose: [0xca4a3c, 0xe65545, 0xfbf1ec],
+  leaf: [0x2e6f3c, 0x60a96b, 0x8dd18f], moss: [0x4d8755, 0x70bc74, 0xa7dba6],
+  wood: [0x847158, 0xbaab98, 0xeeece8], stone: [0xb9aa97, 0xf2f0ed, 0xf8f7f5],
 } as const;
 
 /** Grond per gebied, zodat paden, borden en decor bij hun omgeving passen. Gras in twee tonen, rots van licht naar donker. */
 export interface LandTones { grass: readonly [number, number]; sand: number; rock: readonly [light: number, full: number, dark: number]; path: number; /** Platte stenen langs het pad. */ curb: number }
 export const LAND: Record<Region, LandTones> = {
-  strand: { grass: [0x78d351, 0x66c644], sand: 0xffe7b3, rock: [0xf8d09a, 0xeeb877, 0xd08f55], path: 0xfffaea, curb: 0xf3c48c },
-  jungle: { grass: [0x3fae5c, 0x31984f], sand: 0xf1dfa6, rock: [0xaebf9d, 0x8aa183, 0x5f7f68], path: 0xfbedc6, curb: 0xc6d2ae },
-  kloof: { grass: [0xbfd45a, 0xaac54a], sand: 0xffd9a0, rock: [0xf3a868, 0xe8794a, 0xbd4f3a], path: 0xffeccb, curb: 0xf6b585 },
-  grot: { grass: [0x4fbf9c, 0x3eab8d], sand: 0xe9dfe4, rock: [0x7d6fd6, 0x5a4bb8, 0x3a2f86], path: 0xd3cbff, curb: 0x8fdcf4 },
-  eilanden: { grass: [0x74d99e, 0x5fcb8c], sand: 0xfff1cf, rock: [0xfbf3dd, 0xf1e3c4, 0xcdb58c], path: 0xffffff, curb: 0xe2cda6 },
-  top: { grass: [0x92de6c, 0x7fd05b], sand: 0xffe9c4, rock: [0x9d8bb8, 0x7d6a9a, 0x5a4a7c], path: 0xfff3dc, curb: 0xbba9da },
+  strand: { grass: [0x6bb970, 0x5eac64], sand: 0xf5e4c3, rock: [0xedd4b5, 0xe0be93, 0xc29d6e], path: 0xfcf9f5, curb: 0xf0dcc0 },
+  jungle: { grass: [0x559860, 0x468350], sand: 0xebdcc1, rock: [0xe2d6bf, 0xccbc9d, 0xaa9673], path: 0xfbf8f2, curb: 0xeee4d0 },
+  kloof: { grass: [0x74bc72, 0x63ac63], sand: 0xf2e7d9, rock: [0xf3e2c6, 0xe5c89d, 0xc7a474], path: 0xfcf9f5, curb: 0xf0dcc0 },
+  grot: { grass: [0x5b94bd, 0x4a82ab], sand: 0xf6f4f4, rock: [0x78a7cd, 0x5586ae, 0x375e7e], path: 0xe4eff8, curb: 0xb9d9f0 },
+  eilanden: { grass: [0x7abd81, 0x69ae71], sand: 0xfbf8f3, rock: [0xfbf9f5, 0xf4f0e9, 0xc9bba1], path: 0xffffff, curb: 0xdfd3bc },
+  top: { grass: [0x72b878, 0x62a969], sand: 0xf9f5ed, rock: [0xddd0ba, 0xc4b295, 0x9f8b69], path: 0xf8f7f5, curb: 0xeae7e2 },
 };

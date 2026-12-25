@@ -1,0 +1,10 @@
+/* Wie er meedoen en hoeveel levens ze hebben staat op de tafel zelf; de klok staat in de hoek zodat het veld het hele beeld krijgt. */
+.mg[data-game='bounce-out'] .mg-seats { display: none; }
+.mg[data-game='bounce-out'] .mg-mid { grid-area: 1 / 1; justify-self: start; }
+.mg[data-game='bounce-out'] .mg-tools { grid-area: 1 / 3; }
+.mg[data-game='bounce-out'] .mg-clock { font-size: 2.2em; }
+.mg[data-game='bounce-out'] .mg-say { font-size: clamp(24px, min(3.6vw, 6.4vh), 54px); }
+/* Met toetsen heb je de knoppen op het scherm niet nodig, en hier zouden ze over je eigen kant liggen. */
+.mg[data-game='bounce-out'] .mg-pads.solo:not(.touch) { visibility: hidden; }
+.bo-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+@media (max-aspect-ratio: 1.15) { .mg[data-game='bounce-out'] .mg-tools { grid-area: 1 / 2; } }

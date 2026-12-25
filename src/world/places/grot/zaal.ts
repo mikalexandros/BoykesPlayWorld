@@ -27,11 +27,11 @@ export function buildHall(kit: Kit) {
   const glow = new Glow([...kit.terrain.mesh.children.map((m) => (m as Mesh).geometry), ...pillars.map((m) => m.geometry)], [kit.map.positions.slice(29, 44), [32, 83, 84].map((i) => kit.map.positions[i])], [-9, 34, -15, 1]);
   for (const [i, [x, z, h, look, side, beam, axis]] of HEROES.entries()) {
     const at = V(x, H(x, z) - 0.35, z); gems.cluster(at, h, look, i + 2, { axis: V(...axis), side }); glow.add(V(x, at.y + 1.7, z + 1.1), beam, 3.4);
-    for (const [dx, dz, s] of [[-1.25, 0.75, 1], [0.95, 0.95, 0.75], [1.5, 0.3, 0.9]]) stones.push(placed(rock(i + 2, 0x35298a, 0x6f60d2), [x + dx, H(x + dx, z + dz) - 0.2, z + dz], i * 2 + dx, s));
+    for (const [dx, dz, s] of [[-1.25, 0.75, 1], [0.95, 0.95, 0.75], [1.5, 0.3, 0.9]]) stones.push(placed(rock(i + 2, 0x325d81, 0x6a9ec8), [x + dx, H(x + dx, z + dz) - 0.2, z + dz], i * 2 + dx, s));
   }
   for (const [i, [x, z, h, look, beam]] of LOW.entries()) {
     const at = V(x, H(x, z) - 0.12, z); gems.cluster(at, h, look, i + 11, { n: 4, axis: V(i % 2 ? 0.2 : -0.2, 1, 0.1), wide: 0.21 }); glow.add(V(x, at.y + 0.7, z), beam, 2.1);
-    stones.push(placed(rock(i + 5, 0x35298a, 0x6f60d2), [x + 0.62, H(x + 0.62, z + 0.2) - 0.16, z + 0.2], i, 0.6));
+    stones.push(placed(rock(i + 5, 0x325d81, 0x6a9ec8), [x + 0.62, H(x + 0.62, z + 0.2) - 0.16, z + 0.2], i, 0.6));
   }
   // Aan elke zuil hangt een lamp
   for (const [x, z, w, seed, y] of PILLARS) {
@@ -42,7 +42,7 @@ export function buildHall(kit: Kit) {
   place.add(...pillars, new Mesh(gems.build(), CRYSTAL), glow.build(), wood, new Mesh(lit.build(), MAT.lamp), floor);
 
   // Twee echte lampen lopen mee: ze branden bij de mijnlampen die het dichtst bij de speler hangen, zodat ook de bewoners warm licht vangen.
-  const walkers = [0, 1].map((k) => { const l = new PointLight(0xffa23e, 0, 10, 1.3); kit.scene.add(l); return { l, near: lamps.filter((_, i) => i % 2 === k) }; });
+  const walkers = [0, 1].map((k) => { const l = new PointLight(0xffe2bd, 0, 10, 1.3); kit.scene.add(l); return { l, near: lamps.filter((_, i) => i % 2 === k) }; });
   kit.animate(() => {
     const { x } = shared.uCut.value;
     for (const { l, near } of walkers) { const best = near.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a)); l.position.copy(best).z += 0.7; l.intensity = 1.5 * smoothstep(13, 6, Math.abs(best.x - x)) * kit.light.dim; }

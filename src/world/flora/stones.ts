@@ -6,7 +6,7 @@ import { type Detail } from './leaf';
 /** Losse stenen en kristallen: dikke, afgeronde blokken met een lichte bovenkant en een koele voet. */
 
 /** Kleurloze steen: licht, vol en donker als vermenigvuldiging, zodat elke streek hem met één tint tot de eigen rots maakt. */
-export const PLAIN = [new Color(1.12, 1.24, 1.3), new Color(0.96, 0.96, 0.96), new Color(0.76, 0.66, 0.78)] as const;
+export const PLAIN = [new Color(1.12, 1.24, 1.3), new Color(0.96, 0.96, 0.96), new Color(0.72, 0.72, 0.74)] as const;
 type Shades = readonly [light: Color, full: Color, dark: Color];
 const shades = (dark: number, light: number): Shades => [new Color(light), new Color(dark).lerp(new Color(light), 0.45), new Color(dark)];
 
@@ -41,7 +41,7 @@ export function boulders(seed: number, ink: Shades = PLAIN, q: Detail = 1, bands
   return g.build();
 }
 /** Eén kei met een kleintje ernaast, voor los gebruik. */
-export function rock(seed: number, dark = 0x8d84b8, light = 0xe6e0f4) {
+export function rock(seed: number, dark = 0x9facb6, light = 0xf5f7f8) {
   const g = new Sculpt(), ink = shades(dark, light);
   stone(g, V(0, 0.32, 0), [0.86, 0.62, 0.72], ink, seed, { turn: seed, tilt: 0.1 });
   stone(g, V(Math.cos(seed) * 1.02, 0.08, Math.sin(seed) * 1.02), [0.34, 0.28, 0.3], ink, seed + 4, { turn: seed + 1 });

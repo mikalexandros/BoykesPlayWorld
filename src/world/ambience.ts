@@ -35,13 +35,13 @@ function fireflies(kit: Kit): Points {
 }
 
 /** Waar de vlinders wonen: naast deze vakjes, aan deze kant van het pad, in een pol bloemen van deze kleur. */
-const PATCHES: readonly (readonly [tile: number, side: number, petals: number, wings: number])[] = [[5, -1, WHITE, ORANGE], [17, 1, RED, YELLOW], [42, 1, YELLOW, 0x5aa9ff], [54, -1, WHITE, RED], [63, 1, YELLOW, TEAL]];
+const PATCHES: readonly (readonly [tile: number, side: number, petals: number, wings: number])[] = [[5, -1, WHITE, ORANGE], [17, 1, RED, YELLOW], [42, 1, YELLOW, 0x71b2e8], [54, -1, WHITE, RED], [63, 1, YELLOW, TEAL]];
 
 /** Pollen van vijf dikke bloemen, met drie vlinders die om de beurt van bloem wisselen en verder gewoon zitten. */
 function butterflies(kit: Kit) {
-  const beds = new Sculpt(), wing = new Sculpt(), n = PATCHES.length * 3, fold = new InstancedBufferAttribute(new Float32Array(n), 1), leaf = flat(shade(0x36b56a, 0.92)), heart = flat(0xffb01f);
-  wing.blob(V(0, 0, 0), [0.035, 0.035, 0.17], flat(0x2a2f55), { n: 5, m: 7 });
-  for (const s of [-1, 1]) { wing.blob(V(s * 0.21, 0, 0.1), [0.2, 0.022, 0.17], flat(0xffffff), { n: 4, m: 11, sway: 1 }); wing.blob(V(s * 0.16, 0, -0.13), [0.14, 0.022, 0.13], flat(0xd9d9d9), { n: 4, m: 10, sway: 1 }); wing.blob(V(s * 0.25, 0.012, 0.12), [0.07, 0.02, 0.065], flat(0xfff6e0), { n: 3, m: 8, sway: 1 }); }
+  const beds = new Sculpt(), wing = new Sculpt(), n = PATCHES.length * 3, fold = new InstancedBufferAttribute(new Float32Array(n), 1), leaf = flat(shade(0x4f9c5d, 0.92)), heart = flat(0xf7efe0);
+  wing.blob(V(0, 0, 0), [0.035, 0.035, 0.17], flat(0x2e3b51), { n: 5, m: 7 });
+  for (const s of [-1, 1]) { wing.blob(V(s * 0.21, 0, 0.1), [0.2, 0.022, 0.17], flat(0xffffff), { n: 4, m: 11, sway: 1 }); wing.blob(V(s * 0.16, 0, -0.13), [0.14, 0.022, 0.13], flat(0xd9d9d9), { n: 4, m: 10, sway: 1 }); wing.blob(V(s * 0.25, 0.012, 0.12), [0.07, 0.02, 0.065], flat(0xfcf9f5), { n: 3, m: 8, sway: 1 }); }
   // De vleugels vangen altijd licht van boven, ook dichtgevouwen: dan houden ze hun eigen kleur
   const geo = wing.build(), { sway, normal } = geo.attributes; for (let i = 0; i < sway.count; i++) if (sway.getX(i)) normal.setXYZ(i, 0, 1, 0);
   fold.setUsage(DynamicDrawUsage); geo.setAttribute('fold', fold);

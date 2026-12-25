@@ -8,7 +8,7 @@ import { Joiner, Print, rounded, type Label } from '../../stationKit';
 import { keys, visitor } from './ritme';
 
 const AT = { x: 51.2, z: 15.8, ry: 0.38 }, EVERY = 12, SCOOP = 0.62, FIRST = 5.4, SCOOPS = 5, DROPS = 5;
-const NAME: Label = { x: 0, y: 0, w: 512, h: 160, draw(g, w, h) { g.fillStyle = '#fffaf0'; g.fillRect(-w / 2, -h / 2, w, h); g.fillStyle = '#d8342c'; g.font = '112px "Cherry Bomb One", "Arial Rounded MT Bold", sans-serif'; g.fillText('DE LEK', 0, 8); } };
+const NAME: Label = { x: 0, y: 0, w: 512, h: 160, draw(g, w, h) { g.fillStyle = '#fffaf0'; g.fillRect(-w / 2, -h / 2, w, h); g.fillStyle = '#cf4435'; g.font = '112px "Cherry Bomb One", "Arial Rounded MT Bold", sans-serif'; g.fillText('DE LEK', 0, 8); } };
 
 /** Bootje DE LEK, met een kokko die hoost. Zodra hij even gaat zitten, begint het weer te zinken. */
 export function buildLeak(kit: Kit) {
@@ -16,8 +16,8 @@ export function buildLeak(kit: Kit) {
   boat(j, {}, { l: 3.4, w: 1.5, h: 0.8, hex: YELLOW, trim: RED, seats: 2 });
   // Naambord op de zijkant, en twee pleisters: hij is al vaker gemaakt
   const side = 0.84; j.block(1.36, 0.46, 0.08, RED, { y: 0.5, z: side }, 0.03); print.put(NAME, rounded(1.26, 0.38, 0.06), new Matrix4().makeTranslation(0, 0.5, side + 0.05));
-  for (const [x, rz] of [[-1.02, 0.5], [1.05, -0.4]]) { j.block(0.42, 0.15, 0.07, 0xffd7b0, { x, y: 0.36, z: side - 0.1, rz, ry: x > 0 ? 0.35 : -0.35 }, 0.03); j.block(0.42, 0.15, 0.07, 0xffc391, { x, y: 0.36, z: side - 0.09, rz: rz + 1.57, ry: x > 0 ? 0.35 : -0.35 }, 0.03); }
-  const water = new Joiner(), drop = new Joiner(), pail = new Joiner(), wet = new Color(0x3fc4ea); water.blob(V(0, 0, 0), [1.35, 0.05, 0.56], () => wet, { n: 5, m: 20 }); drop.blob(V(0, 0, 0), 0.17, (t) => wet.clone().lerp(new Color(WHITE), Math.max(0, t * 1.6 - 1)), { n: 6, m: 10 });
+  for (const [x, rz] of [[-1.02, 0.5], [1.05, -0.4]]) { j.block(0.42, 0.15, 0.07, 0xf5ece1, { x, y: 0.36, z: side - 0.1, rz, ry: x > 0 ? 0.35 : -0.35 }, 0.03); j.block(0.42, 0.15, 0.07, 0xecd3b4, { x, y: 0.36, z: side - 0.09, rz: rz + 1.57, ry: x > 0 ? 0.35 : -0.35 }, 0.03); }
+  const water = new Joiner(), drop = new Joiner(), pail = new Joiner(), wet = new Color(0x529bd7); water.blob(V(0, 0, 0), [1.35, 0.05, 0.56], () => wet, { n: 5, m: 20 }); drop.blob(V(0, 0, 0), 0.17, (t) => wet.clone().lerp(new Color(WHITE), Math.max(0, t * 1.6 - 1)), { n: 6, m: 10 });
   pail.turned([[0.15, 0], [0.22, 0.32], [0.24, 0.34], [0.18, 0.33], [0.14, 0.08], [0, 0.08]], [RED, RED, WHITE, shade(WOOD, 0.6), shade(WOOD, 0.6), wet.getHex()], {}, 14);
   const body = new Mesh(j.build(), MAT.prop), pool = new Mesh(water.build(), MAT.prop), bucket = new Mesh(pail.build(), MAT.prop), splash = new InstancedMesh(drop.build(), MAT.prop, DROPS), m = new Matrix4(), q = new Quaternion(), nil = V(0, 0, 0); splash.frustumCulled = false; body.castShadow = body.receiveShadow = bucket.castShadow = true;
   hull.add(body, new Mesh(print.build(), sign), place.detail(pool, 90), place.detail(bucket, 90)); root.add(place.detail(splash, 90));

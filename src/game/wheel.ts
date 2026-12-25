@@ -1,11 +1,14 @@
-/** Het rad: negen even grote vakken, dus op elk vak evenveel kans. De volgorde is die van het rad, met de klok mee. */
-export type WheelSlot = { kind: 'steps'; steps: number } | { kind: 'back' } | { kind: 'double' } | { kind: 'duel' } | { kind: 'party' };
+import { LEVELS, type Difficulty } from './difficulty';
 
-export const WHEEL: readonly WheelSlot[] = [
-  { kind: 'steps', steps: 1 }, { kind: 'double' }, { kind: 'steps', steps: 4 },
-  { kind: 'duel' }, { kind: 'steps', steps: 2 }, { kind: 'back' },
-  { kind: 'steps', steps: 5 }, { kind: 'party' }, { kind: 'steps', steps: 3 },
-];
+/** De getallen op het rad, met de klok mee. Elk vak is even groot en dus even waarschijnlijk; hoge en lage getallen staan om en om. */
+function numbers(min: number, max: number): number[] {
+  const low: number[] = [], high: number[] = [], half = Math.ceil((max - min + 1) / 2);
+  for (let n = min; n <= max; n++) (n - min < half ? low : high).push(n);
+  return low.flatMap((n, i) => (high[i] === undefined ? [n] : [n, high[i]]));
+}
+export const WHEELS: Record<Difficulty, readonly number[]> = {
+  easy: numbers(LEVELS.easy.min, LEVELS.easy.max), normal: numbers(LEVELS.normal.min, LEVELS.normal.max), hard: numbers(LEVELS.hard.min, LEVELS.hard.max),
+};
 
-/** Stappen in de drie schatschelpen na een gewonnen minigame; de volgorde wordt geschud. */
-export const TREASURE = { duel: [4, 6, 8], party: [6, 8, 10] } as const;
+/** Stappen in de drie schatschelpen na een gewonnen duel; de volgorde wordt geschud. */
+export const TREASURE = [4, 6, 8] as const;

@@ -40,7 +40,7 @@ export function buildFlock(kit: Kit) {
   const seat = V(58.95, TOP, 7.05); j.block(1.0, 0.44, 0.8, PILE, { ...seat, y: TOP + 0.22, ry: -0.3 }, 0.1); j.block(1.06, 0.1, 0.86, RED, { ...seat, y: TOP + 0.47, ry: -0.3 }, 0.05);
   const still = new Mesh(j.build(), MAT.prop), green = new Mesh(merge([
     ...([[53.6, 8.0, 1.1, 1], [57.6, 8.05, 1.25, 2], [55.5, 4.5, 1.3, 3], [59.4, 7.7, 1, 1]] as const).map(([x, z, s, k]) => placed(grassTuft(k), [x, TOP - 0.03, z], x, s)),
-    ...([[54.2, 4.9, 1.2, 0xffffff, 0xfff0c0], [58.0, 7.95, 1.1, 0xff7a5e, 0xffc0a0]] as const).map(([x, z, s, a, b], i) => placed(flowers([a, a, b], i + 4), [x, TOP - 0.03, z], x, s)), placed(rock(2, 0xb9563f, 0xf3a868), [53.75, TOP - 0.15, 5.4], 1, 0.75),
+    ...([[54.2, 4.9, 1.2, 0xffffff, 0xf8f4eb], [58.0, 7.95, 1.1, 0xec7e71, 0xf2e7d9]] as const).map(([x, z, s, a, b], i) => placed(flowers([a, a, b], i + 4), [x, TOP - 0.03, z], x, s)), placed(rock(2, 0xb35045, 0xe1b988), [53.75, TOP - 0.15, 5.4], 1, 0.75),
   ]), FLORA);
 
   // Telraam: boven vaste kralen, onder vier schaapjes die meetellen
@@ -48,7 +48,7 @@ export function buildFlock(kit: Kit) {
   for (const s of [-1, 1]) { f.block(0.2, 2.0, 0.22, WOOD, { x: s * w / 2, y: 0.95 }, 0.06); f.block(0.3, 0.16, 0.8, DARK, { x: s * w / 2, y: 0.08 }, 0.05); }
   f.block(w + 0.5, 0.24, 0.28, BEAM, { y: 2.0 }, 0.08); for (const y of [0.92, 1.52]) f.turned([[0.045, -w / 2], [0.045, w / 2]], shade(WHITE, 0.8), { y, rz: Math.PI / 2 }, 8);
   for (const [i, hex] of [RED, YELLOW, BLUE].entries()) f.turned([[0, -0.13], [0.15, -0.12], [0.24, 0], [0.15, 0.12], [0, 0.13]], hex, { x: -0.62 + i * 0.29, y: 1.52, rz: Math.PI / 2 }, 14);
-  bead.blob(V(0, 0, 0), [0.125, 0.26, 0.26], () => new Color(WHITE), { n: 8, m: 14 }); bead.blob(V(0, -0.02, 0.23), [0.085, 0.12, 0.07], () => new Color(0x54436e), { n: 6, m: 10 });
+  bead.blob(V(0, 0, 0), [0.125, 0.26, 0.26], () => new Color(WHITE), { n: 8, m: 14 }); bead.blob(V(0, -0.02, 0.23), [0.085, 0.12, 0.07], () => new Color(0x54616b), { n: 6, m: 10 });
   const beads = new InstancedMesh(bead.build(), MAT.prop, FLOCK), rack = new Mesh(f.build(), MAT.prop), slot = new Matrix4(); beads.frustumCulled = false; frame.add(rack, place.detail(beads, 110));
   for (const m of [still, rack, beads]) m.castShadow = m.receiveShadow = true; green.receiveShadow = true; place.add(still, frame, place.detail(green, 110));
 

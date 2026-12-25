@@ -5,7 +5,7 @@ import { P } from '../pose';
 import type { Kind } from '../rig';
 
 const { body, head, armL, armR, legL, legR, extraA: browL, extraB: browR, mouth: jaw } = BONE;
-const COAT = 1, BELLY = 2, ORANGE = 3, BROW = 4, INK = 0x141a33;
+const COAT = 1, BELLY = 2, ORANGE = 3, BROW = 4, INK = 0x172130;
 const NECK: P3 = [0, 0.66, 0], JAW: P3 = [0, 0.8, 0.27];
 /** Silhouet van onder naar boven: een zak meel met een hoofd erop. */
 const LINE = [[0, 0.075], [0.27, 0.08], [0.405, 0.2], [0.42, 0.38], [0.355, 0.58], [0.318, 0.7], [0.332, 0.86], [0.275, 1.02], [0.15, 1.115], [0, 1.14]] as const;
@@ -18,7 +18,7 @@ const wide = (y: number) => { let i = 1; while (i < LINE.length - 1 && LINE[i][1
  */
 export const pinguin: Kind = {
   tall: 1.18,
-  looks: [[0x37519c, 0xfff3dc, 0xff9a2e, 0xffd23f], [0x1f7580, 0xfff3dc, 0xff8a3d, 0xffe27a], [0x5d4286, 0xffeede, 0xffa03a, 0xffc95c], [0x5f4c4a, 0xfff0d8, 0xff9a2e, 0xffb84a]],
+  looks: [[0x406e93, 0xfcf9f5, 0xe15647, 0xf7efe0], [0x295376, 0xfcf9f5, 0xe15647, 0xe8d0a4], [0x5a6e7e, 0xfbf7f3, 0xe15647, 0xf7efe0], [0x5e4d4b, 0xfbf7f3, 0xe15647, 0xe15647]],
   eye: { on: head, at: [0, 0.87, 0], r: 0.334, yaw: 0.38, pitch: 0.12, w: 0.06, h: 0.09, roam: 0.42 },
   mouth: null,
   arm: { at: [0.32, 0.6, 0.02], hang: 0.5, hand: [0.51, 0.29, 0.06] },

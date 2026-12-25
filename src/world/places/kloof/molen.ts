@@ -36,7 +36,7 @@ function wheel() {
 
 /** Molenhuis op een toren van zware keien: witte muren in een houten raam, een hoog blauw dak en een rond raam onder de nok. */
 function house(j: Joiner, lit: Joiner, f: Fit) {
-  const w = 4, d = 2.6, base = 3.5, h = 3.3, peak = 3.2, eave = base + h, z = d / 2, warm = 0xffe9a8;
+  const w = 4, d = 2.6, base = 3.5, h = 3.3, peak = 3.2, eave = base + h, z = d / 2, warm = 0xf4eddf;
   j.at(f, () => {
     for (let r = 0; r < 5; r++) for (let i = 0; i < 5; i++) j.block(0.94, 1, d + 0.5 - r * 0.06, shade(STONE, [1, 0.9, 1.06, 0.95][(i * 3 + r * 5) % 4]), { x: (i - 2 + (r % 2 ? 0.24 : -0.24)) * 0.9, y: base - 0.45 - r * 0.97 }, 0.17);
     j.block(w + 0.5, 0.28, d + 0.5, DARK, { y: base + 0.1 }, 0.07); j.block(w, h, d, CREAM, { y: base + h / 2 + 0.1 }, 0.1, 0.92, 1.07);
@@ -66,7 +66,7 @@ const BULGE = { value: -1 }, BRASS = puppet({ uBulge: BULGE }, 'float bd = (sway
 function horn() {
   const g = new Sculpt(), at = [V(-1.0, 8.5, -3.2), V(-1.35, 9.75, -3.2), V(-2.35, 10.0, -2.9), V(-2.75, 9.0, -2.3), MOUTH], n = at.length - 1;
   const path = (t: number) => { const k = Math.min(n - 1, Math.floor(t * n)), f = t * n - k, p = (i: number) => at[Math.min(n, Math.max(0, i))], [a, b, c, d] = [p(k - 1), p(k), p(k + 1), p(k + 2)]; return V(0, 0, 0).set(...(['x', 'y', 'z'] as const).map((q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * f + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * f * f + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * f ** 3)) as [number, number, number]); };
-  const radius = (t: number) => 0.3 + 0.12 * t + 0.62 * ease((t - 0.72) / 0.28) ** 2, red = new Color(RED), gold = new Color(YELLOW), deep = new Color(0x7a1e2c);
+  const radius = (t: number) => 0.3 + 0.12 * t + 0.62 * ease((t - 0.72) / 0.28) ** 2, red = new Color(RED), gold = new Color(YELLOW), deep = new Color(0x752b23);
   g.tube(path, radius, (t) => (Math.abs(t - 0.3) < 0.03 || Math.abs(t - 0.62) < 0.03 || t > 0.95 ? gold : red), 40, 16, (_, t) => t);
   g.tube((t) => path(1 - t * 0.2), (t) => radius(1 - t * 0.2) * 0.9, () => deep, 6, 16, (_, t) => 1 - t * 0.2);
   g.tube((t) => { const a = t * TAU, d = path(1).sub(path(0.98)).normalize(), x = V(0, 1, 0).cross(d).normalize(), y = d.clone().cross(x); return path(1).addScaledVector(x, Math.cos(a) * 1.0).addScaledVector(y, Math.sin(a) * 1.0); }, () => 0.11, () => gold, 24, 7, () => 1);
@@ -108,7 +108,7 @@ export function buildMill(kit: Kit) {
   root.add(spin, still, glow, toot, water, place.detail(foam, 120)); for (const m of [spin, still, toot]) m.castShadow = m.receiveShadow = true;
 
   // Water in de bakken: vol onder de goot, leeg zodra hij beneden is
-  const lump = new Sculpt(), wet = new Color(0x2cc3dc), white = new Color(0xeafcff); lump.blob(V(0, 0, 0), [0.6, 0.36, 0.56], (t) => wet.clone().lerp(white, clamp(t * 4 - 2.9)), { n: 6, m: 10 });
+  const lump = new Sculpt(), wet = new Color(0x3e8bca), white = new Color(0xf5f9fc); lump.blob(V(0, 0, 0), [0.6, 0.36, 0.56], (t) => wet.clone().lerp(white, clamp(t * 4 - 2.9)), { n: 6, m: 10 });
   const load = new InstancedMesh(lump.build(), MAT.solid, BUCKETS), m4 = new Matrix4(); load.frustumCulled = false; root.add(place.detail(load, 90));
 
   // Wolken: één die groeit en wegdrijft, en één aan een touw waar iemand zich aan vasthoudt

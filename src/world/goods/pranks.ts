@@ -1,11 +1,11 @@
 import { Group, type Object3D } from 'three';
 import { bite, blob, brick, corners, CREAM, enamel, eye, flow, GOLD, INK, matte, melt, RED, rod, stroke, TAU, TEAL, Toy, track, WHITE, YELLOW, type Corner, type Field, type V3 } from './toy';
 
-const ORANGE = matte(0xff8a1f), VIOLET = matte(0x8a55e6), BERRY = matte(0xf0246e);
+const ORANGE = matte(0xe15647), VIOLET = matte(0x8badca), BERRY = matte(0xe65545);
 
 /** Plakkaramel: dikke karamel half uit zijn papiertje, die al een plasje maakt. `klont` is de karamel, `papier` de wikkel met de gedraaide oren. */
 export function karamel(): Object3D {
-  const block = new Toy(), paper = new Toy(), AMBER = enamel(0xf28a18), all = new Group();
+  const block = new Toy(), paper = new Toy(), AMBER = enamel(0xe15647), all = new Group();
   // Druipers: [kant (0 = voor), plek, onderkant, dikte]. Ze komen over de bovenrand, lopen over het papier naar buiten, en de langste maakt het plasje.
   const drips = ([[0, -0.165, -0.04, 0.066], [0, 0, -0.2, 0.07], [0, 0.165, 0, 0.058], [1, 0.05, -0.07, 0.07], [-1, 0, -0.05, 0.068]] as const).map(([side, at, y, r]) => {
     const line = ([[0.17, 0.32], [0.238, 0.24], [0.25, 0.08], [0.32, y]] as const).map(([out, h]): V3 => (side ? [side * out, h, at] : [at, h, out])); return { r, line };
@@ -34,7 +34,7 @@ export function karamel(): Object3D {
  * poten per kant (heen en weer om y), `sleutel` draait om zijn eigen y.
  */
 export function krab(): Object3D {
-  const body = new Toy(), TIN = enamel(0xef3e36), DEEP = matte(0xc42a34), all = new Group(), x0 = -0.1;
+  const body = new Toy(), TIN = enamel(0xe55140), DEEP = matte(0xbc4032), all = new Group(), x0 = -0.1;
   body.at({ p: [x0, -0.1, 0], s: [1, 1, 0.82] }, () => {
     body.turn(flow([[0, -0.19], [0.17, -0.165], [0.275, -0.05], [0.285, 0]], 5), CREAM, 24);
     body.turn(corners([[0.27, -0.035], [0.32, -0.035, 0.032], [0.32, 0.035, 0.032], [0.27, 0.035]], false, 0.8), DEEP, 24);
@@ -64,14 +64,14 @@ export function krab(): Object3D {
 
 /** Donderwolk: chagrijnig wolkje. `bliksem` hangt met zijn bovenkant in de wolk, `label` is het kofferlabel aan zijn touwtje en slingert om z. */
 export function wolk(): Object3D {
-  const t = new Toy(), bolt = new Toy(), tag = new Toy(), STORM = matte(0x7f93cf), all = new Group();
+  const t = new Toy(), bolt = new Toy(), tag = new Toy(), STORM = matte(0x86aac8), all = new Group();
   const lumps: readonly (readonly [number, number, number, number])[] = [[0, 0.1, 0, 0.26], [-0.25, 0.02, 0.02, 0.185], [0.26, 0.03, 0.01, 0.19], [-0.12, 0.24, -0.03, 0.185], [0.12, 0.22, -0.04, 0.17], [0, 0.02, 0.09, 0.2], [-0.41, -0.03, 0, 0.11], [0.42, -0.02, 0, 0.115]];
   const cloud = bite(0.1, melt(0.035, ...lumps.map(([x, y, z, r]) => blob([x, y, z], r))), (_, y) => y + 0.13);
   t.press(cloud, () => { for (const [x, y, z, r] of lumps) t.at({ p: [x, y, z] }, () => t.ball(r, STORM, 16, 9)); }, 0.075);
   for (const s of [-1, 1]) { eye(t, cloud, s * 0.1, 0.07, 0.043); stroke(t, cloud, [[s * 0.045, 0.135], [s * 0.115, 0.16], [s * 0.18, 0.2]], 0.025); }
   stroke(t, cloud, [[-0.06, -0.06], [0, -0.032], [0.06, -0.06]], 0.015, 5);
   bolt.cut(corners([[-0.07, 0.06], [-0.155, -0.19, 0.05], [-0.03, -0.19, 0.02], [-0.115, -0.49, 0.05], [0.175, -0.115, 0.05], [0.055, -0.115, 0.02], [0.13, 0.06]], true), 0.16, 0.045, YELLOW, YELLOW);
-  tag.sweep([[0, 0, 0], [0.01, -0.07, 0.03], [0, -0.13, 0.04]], 0.013, matte(0xb98a56), { n: 3, sides: 6, caps: 1 });
+  tag.sweep([[0, 0, 0], [0.01, -0.07, 0.03], [0, -0.13, 0.04]], 0.013, matte(0xaf906b), { n: 3, sides: 6, caps: 1 });
   tag.cut(corners([[-0.075, -0.36, 0.03], [0.075, -0.36, 0.03], [0.075, -0.17, 0.02], [0.03, -0.12, 0.02], [-0.03, -0.12, 0.02], [-0.075, -0.17, 0.02]], true), 0.05, 0.016, CREAM, CREAM);
   tag.at({ p: [0, -0.165, 0.022] }, () => tag.stud([0.024, 0.024, 0.014], GOLD)); tag.at({ p: [0, -0.27, 0.02] }, () => tag.cut(corners([[-0.045, -0.02, 0.018], [0.045, -0.02, 0.018], [0.045, 0.02, 0.018], [-0.045, 0.02, 0.018]], true), 0.03, 0.008, RED));
   const flash = bolt.mesh('bliksem'), label = tag.mesh('label'); flash.position.set(-0.02, -0.12, 0.02); label.position.set(0.32, -0.08, 0.05); label.rotation.z = 0.18;
@@ -81,7 +81,7 @@ export function wolk(): Object3D {
 
 /** Brutale meeuw: boefje met masker. `vleugel_l` en `vleugel_r` klapperen om z vanaf de schouder, `buit` is het knapzakje. */
 export function meeuw(): Object3D {
-  const t = new Toy(), GREY = matte(0x9db4e0), TIP = matte(0x2b3a78), MASK = matte(0x243064), SACK = matte(0xd9995a), all = new Group();
+  const t = new Toy(), GREY = matte(0xa3c1da), TIP = matte(0x325571), MASK = matte(0x2a3e5e), SACK = matte(0xcba475), all = new Group();
   const bird = melt(0.12, blob([0, -0.13, 0], [0.275, 0.25, 0.25]), blob([0, 0.2, 0.02], [0.205, 0.2, 0.2]));
   t.press(bird, () => t.at({ p: [0, 0.01, 0] }, () => t.ball([0.26, 0.4, 0.24], WHITE, 24, 15)), 9);
   // Het masker is een kussentje om de kop dat aan de randen in de veren wegduikt.
@@ -90,7 +90,7 @@ export function meeuw(): Object3D {
   for (const s of [-1, 1]) t.on(mask, s * 0.083, 0.228, () => { t.stud([0.054, 0.062, 0.02], WHITE, 16); t.at({ p: [0.004, -0.006, 0.014] }, () => t.stud([0.027, 0.036, 0.014], INK)); });
   stroke(t, bird, [[-0.135, 0.33], [-0.09, 0.335], [-0.045, 0.318]], 0.019); stroke(t, bird, [[0.045, 0.325], [0.09, 0.352], [0.13, 0.36]], 0.019);
   t.sweep([[0, 0.155, 0.16], [0, 0.15, 0.31], [0, 0.06, 0.4]], (u) => 0.082 - 0.055 * u * u, ORANGE, { n: 7, sides: 12 });
-  t.sweep([[0, 0.1, 0.16], [0, 0.065, 0.28]], (u) => 0.05 - 0.02 * u, matte(0xe0611a), { n: 2, sides: 9, caps: 2 });
+  t.sweep([[0, 0.1, 0.16], [0, 0.065, 0.28]], (u) => 0.05 - 0.02 * u, matte(0xc9893b), { n: 2, sides: 9, caps: 2 });
   for (const s of [-1, 1]) t.at({ p: [s * 0.11, -0.37, 0.06] }, () => t.ball([0.075, 0.035, 0.11], ORANGE, 13, 5));
   t.sweep([[0, -0.2, -0.18], [0, -0.17, -0.34]], 0.09, GREY, { n: 2, sides: 10, flat: 0.4, up: [0, 1, 0] });
   all.add(t.mesh());

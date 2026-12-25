@@ -5,7 +5,7 @@ import { V } from '../../sculpt';
 import { rounded, type Joiner } from '../../stationKit';
 import { arch, Decor, part, ring, Round, track } from './decor';
 
-const SAND = 0xf3cf8a;
+const SAND = 0xe7d1a9;
 
 /** Toren zoals hij uit een emmertje komt: vier kantelen op een stompe kegel. */
 function toren(j: Joiner) {
@@ -20,7 +20,7 @@ function toren(j: Joiner) {
 export function kasteel(kit: Kit) {
   const X = -10.4, Z = 42.9, h = (x: number, z: number) => kit.terrain.height(x, z), y = h(X, Z), p = kit.place(X, Z, 5), d = new Decor(p), round = new Round(13.4, 1, 5), { big, small } = d;
   d.letters(256, { plan: { w: 256, h: 196, draw: (g, w, k) => {
-    g.fillStyle = '#1789e6'; g.fillRect(-w / 2, -k / 2, w, k); g.rotate(Math.PI); g.strokeStyle = '#fffaf0'; g.lineWidth = 9; g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath();
+    g.fillStyle = '#2a87d3'; g.fillRect(-w / 2, -k / 2, w, k); g.rotate(Math.PI); g.strokeStyle = '#fffaf0'; g.lineWidth = 9; g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath();
     for (const [x, b, t] of [[-78, 44, -34], [-26, 52, -62], [34, 44, -20]]) { g.moveTo(x, 62); g.lineTo(x, t); for (let i = 0; i < 3; i++) { const s = b / 5; g.lineTo(x + s * (i * 2), t - 14); g.lineTo(x + s * (i * 2 + 1), t - 14); g.lineTo(x + s * (i * 2 + 1), t); if (i < 2) g.lineTo(x + s * (i * 2 + 2), t); } g.lineTo(x + b, 62); }
     g.moveTo(-96, 62); g.lineTo(96, 62); g.stroke();
   } } });
@@ -56,7 +56,7 @@ export function kasteel(kit: Kit) {
     kid.act = t < 1.6 || t > 12.7 ? 'work' : t > 2.5 && t < 5 ? 'cheer' : 'idle';
     if (round.hits(2.7)) kid.emote('ster', 1.2);
     if (round.hits(4.3)) boss.emote('vraag', 1.3);
-    if (round.hits(6.95)) { kit.puffs.burst(site.setY(y + 0.1), { count: 8, size: 0.3, speed: 2.2, up: 0.8, color: 0xffe9b8 }); site.setY(y + 0.4); kit.life.react('bad', site, 2.4); }
+    if (round.hits(6.95)) { kit.puffs.burst(site.setY(y + 0.1), { count: 8, size: 0.3, speed: 2.2, up: 0.8, color: 0xf7f1e7 }); site.setY(y + 0.4); kit.life.react('bad', site, 2.4); }
     if (round.hits(9.8)) boss.emote('ster', 1.3);
     if (round.hits(7.6)) pal.emote('lach', 1.5);
   });

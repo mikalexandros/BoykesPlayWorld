@@ -8,7 +8,7 @@ import { fence, house, PILE, RED, ROPE, TEAL, WHITE, WOOD, YELLOW } from '../../
 import { TAU, V } from '../../sculpt';
 import { Joiner, type Fit } from '../../stationKit';
 
-const GRASS = 0x67c94f, LAWN = 0x86dc5e, ROCK = [0xbda9d6, 0xa592c2, 0x8f7cae] as const, STREAM = 0x5fd3ee, LEAF = 0x36b56a, BLOOM = 0xff9fb2;
+const GRASS = 0x67b16e, LAWN = 0x77c37c, ROCK = [0xe8dac2, 0xd2bf9f, 0xb09a77] as const, STREAM = 0x70acdd, LEAF = 0x4f9c5d, BLOOM = 0xf6f9fb;
 const flat = (hex: number) => { const c = new Color(hex); return () => c; };
 
 /** Een beekje op zo'n eilandje: welke kant het op loopt (`a`), hoe breed het is en hoe diep het valt. */
@@ -80,7 +80,7 @@ export function islets(kit: Kit) {
     place.animate((dt, time) => {
       // Elk in zijn eigen tempo, en zo weinig dat je het pas ziet als je blijft kijken
       if (!reducedMotion()) root.position.y = y + 0.35 * Math.sin(time * 0.23 + seed);
-      if (flue && (puff -= dt) < 0) { puff = 1.5; kit.puffs.burst(root.localToWorld(v.set(flue.x ?? 0, flue.y ?? 0, flue.z ?? 0)), { count: 1, size: 0.55, speed: 0.1, up: 1, life: 2.6, ring: 0.05, drag: 0.4, color: 0xe6edf8 }); }
+      if (flue && (puff -= dt) < 0) { puff = 1.5; kit.puffs.burst(root.localToWorld(v.set(flue.x ?? 0, flue.y ?? 0, flue.z ?? 0)), { count: 1, size: 0.55, speed: 0.1, up: 1, life: 2.6, ring: 0.05, drag: 0.4, color: 0xf1f5f8 }); }
     });
   };
 

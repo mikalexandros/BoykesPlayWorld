@@ -29,13 +29,13 @@ export const meeuw: Act = async (s, { player, target, blocked }) => {
   if (blocked) {
     const bubble = s.bubbles[target!];
     await fly(top, q.clone().add(new Vector3(side * 1.75, 2.3, 0.3)), -1, 0.3, rush);
-    hud.say(`De zeepbel redt ${name(target!)}!`, '#7db8ff', 1800); audio.play('bonk'); bubble.poke(1.8);
+    hud.say(`De zeepbel redt ${name(target!)}!`, '#8fc3ed', 1800); audio.play('bonk'); bubble.poke(1.8);
     await s.tween(0.12, (t) => squash(t, 0.25));
     // Een snavel vol sop: proesten, hoofd schudden, en beledigd vertrekken.
     bubble.pop(s); you.mood = 'cheer'; void you.face(0, 0.3);
     const suds = new Mesh(foam(), TOY), at = p.clone(); suds.position.set(0, 0.08, 0.36); suds.scale.setScalar(0.62); gull.add(suds); wide = 0.8;
     await s.tween(0.5, (t) => { p.set(at.x + side * 0.9 * out(t), at.y + 0.5 * out(t), at.z + 0.3); gull.rotation.set(0.1, lerp(face, 0, out(t)) + Math.sin(t * 34) * 0.4 * (1 - t), 0); });
-    audio.play('splash'); s.drops.splash(s.p.copy(p).setZ(p.z + 0.8), { count: 8, color: 0xf4fbff, size: 0.14, speed: 3, up: 2 }); flap = 34;
+    audio.play('splash'); s.drops.splash(s.p.copy(p).setZ(p.z + 0.8), { count: 8, color: 0xf4faff, size: 0.14, speed: 3, up: 2 }); flap = 34;
     await fly(p.clone(), p.clone().add(new Vector3(side * 9, 5, -2)), 0, 0.42, rush);
     stop(); gull.removeFromParent(); you.mood = 'idle';
     return;
@@ -49,7 +49,7 @@ export const meeuw: Act = async (s, { player, target, blocked }) => {
     const beet = p.clone();
     await s.tween(0.34, (t) => { const k = out(t), jerk = Math.sin(t * 38) * 0.12; p.set(beet.x + side * (0.35 * k + jerk), beet.y + 0.35 * k + jerk, beet.z); gull.rotation.set(-0.35, face, side * jerk); you.rotation.z = -side * (0.16 * k + jerk * 0.4); });
     you.rotation.z = 0; s.hit(bag, 1.2, 4); audio.play('pop', 2); pay(target!, -e.gems, null, e.item);
-    hud.say(e.item ? `Gepikt! De ${itemInfo(e.item).name} van ${name(target!)}` : e.gems ? `Gepikt! ${gemCount(e.gems)} van ${name(target!)}` : `Bij ${name(target!)} valt niets te halen`, '#7db8ff', 2200);
+    hud.say(e.item ? `Gepikt! De ${itemInfo(e.item).name} van ${name(target!)}` : e.gems ? `Gepikt! ${gemCount(e.gems)} van ${name(target!)}` : `Bij ${name(target!)} valt niets te halen`, '#8fc3ed', 2200);
     if (e.item) loot = s.prop(e.item, 1.15); else if (e.gems) sack.scale.setScalar(1.7);
     void you.leap(tl, { height: 0.7, crouch: 0.02, air: 0.4, spin: s.calm ? 0 : side, yaw: 0 }).then(() => { you.mood = 'sad'; });
     const loose = p.clone(), laugh = loose.clone().add(new Vector3(side * 0.7, 1.5, 0.2)); flap = 26;

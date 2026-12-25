@@ -20,6 +20,8 @@ const STAR = [-0.4, 2.2], BEHIND = [[0.9, -1.7, -0.7], [2.3, -2.1, -0.95], [0.55
 const QUEUE = [[4, -2.7, 2.5], [1.8, -3.1, -0.4], [3.1, -3.8, -0.5], [4.3, -0.5, -0.8]];
 /** Rond de klok, waar je aan de knoppen draait. */
 const CLOCK = [[-5.3, -5, 0.3], [-4.05, -4.2, 0.12], [-2.8, -5, -0.12], [-1.65, -4.3, -0.3]];
+/** Bij de kaartkeuze: aan weerszijden van de kaart. */
+const ASIDE = [[-4.25, 1.75, 0.34], [-3.05, 2.6, 0.24], [3.05, 2.6, -0.24], [4.25, 1.75, -0.34]];
 /** Waar iedereen zich mee bezighoudt op het perron: één held tegelijk, dan weer rust. */
 const PASTIME: [Mood, number][] = [['wave', 1.7], ['think', 2.6], ['dance', 2.4], ['clap', 1.5], ['wave', 1.7]];
 
@@ -48,7 +50,7 @@ export class MenuScene implements Stage {
 
   constructor(private engine: Engine, private world: World) {
     this.cast = ROSTER.map((d) => new Actor(d));
-    this.light = new Mesh(new CircleGeometry(1.15, 48).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 0xfff6d8, transparent: true, opacity: 0.6, toneMapped: false, depthWrite: false }));
+    this.light = new Mesh(new CircleGeometry(1.15, 48).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 0xfcf9f5, transparent: true, opacity: 0.6, toneMapped: false, depthWrite: false }));
     this.light.scale.setScalar(0.001);
     this.group.add(...this.cast, this.puffs, this.light);
     world.scene.add(this.group);
@@ -97,7 +99,7 @@ export class MenuScene implements Stage {
       case 'characters': return this.shot({ at: onDeck(STAR[0], STAR[1]), yaw: 1, ...(tall ? { x: 0.5, y: 0.585, size: H * 0.315 / HERO, pitch: 3 } : { x: low ? 0.3 : 0.33, y: low ? 0.77 : 0.85, size: H * (low ? 0.57 : 0.6) / HERO, pitch: -1 }) });
       case 'online': return this.shot({ at: OFFICE, yaw: 0.7, ...(tall ? W < 620 ? { x: 0.5, y: 0.272, size: H * 0.19 / 4.2, pitch: 7 } : { x: 0.5, y: 0.47, size: H * 0.3 / 4.2, pitch: 5 } : { x: 0.265, y: 0.66, size: H * 0.54 / 4.2, pitch: 2 }) });
       case 'settings': return this.shot({ at: onDeck(-4.75, -6.9), yaw: -0.12, ...(tall ? { x: 0.5, y: 0.4, size: H * 0.05, pitch: -2 } : { x: 0.2, y: 0.84, size: H * 0.72 / 5.6, pitch: -9 }) });
-      default: { const { size } = this.row(); return this.shot({ at: onDeck(0, 2.35), x: 0.5, y: tall ? (H < 720 ? 0.455 : 0.52) : low ? 0.565 : 0.56, size, pitch: tall ? 4 : 13 }); }
+      default: { const { size } = this.row(); return this.shot({ at: onDeck(0, 2.35), x: 0.5, y: tall ? (this.screen === 'setup' ? 0.85 : H < 720 ? 0.36 : this.screen === 'room' ? 0.39 : 0.43) : low ? (this.screen === 'setup' ? 0.565 : 0.53) : this.screen === 'setup' ? 0.56 : 0.54, size, pitch: tall ? 4 : 13 }); }
     }
   };
 
@@ -115,7 +117,7 @@ export class MenuScene implements Stage {
     if (from === 'title' && screen === 'menu') this.title.bounce(tl);
     // Iedereen kijkt omhoog zolang er letters uit de lucht vallen
     if (screen === 'title') { this.cast.forEach((a) => a.watch(onDeck(0, 6).setY(DECK + 9))); void tl.wait(2).then(() => this.cast.forEach((a) => a.watch(null))); }
-    this.fresh = screen === 'setup' || screen === 'room';
+    this.fresh = screen === 'crew' || screen === 'room';
     if (!this.fresh) { this.order = [...settings.characters]; this.arrange('loop'); }
     // Boven de hoofden langs als het doel achter de helden ligt
     const deep = (s: Screen) => s === 'settings' || s === 'online';
@@ -129,7 +131,8 @@ export class MenuScene implements Stage {
     if (this.screen === 'characters') return id === this.star ? [STAR[0], STAR[1], this.tall ? -1 : -0.84] : (this.tall ? BEHIND_TALL : BEHIND)[this.order.filter((o) => o !== this.star).indexOf(id)];
     if (this.screen === 'online') return QUEUE[i];
     if (this.screen === 'settings') return CLOCK[i];
-    if (this.screen === 'setup' || this.screen === 'room') return [(i - 1.5) * this.row().gap, 2.35, (1.5 - i) * 0.09];
+    if (this.screen === 'setup' && !this.tall) return ASIDE[i];
+    if (this.screen === 'crew' || this.screen === 'room') return [(i - 1.5) * this.row().gap, 2.35, (1.5 - i) * 0.09];
     return (this.tall ? SMALL : PHOTO)[i];
   }
 

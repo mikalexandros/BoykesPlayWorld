@@ -63,7 +63,7 @@ export const raket: Act = async (s, { player }) => {
     const sky = new Vector3(end.x + (Math.sin(course) < 0 ? -3.4 : 3.4), end.y + 5, end.z - 3), leave = foot.clone(), color = a.def.color;
     void tl.tween(0.62, (t) => { s.arc(foot, leave, sky, 0, t); foot.x += Math.sin(t * 9) * 0.7 * hill(t); }, inOut).then(() => {
       stop(); rocket.removeFromParent(); audio.play('firework', 0); fx.ripple(r, color, 6, 0.5, true);
-      for (const [n, speed, size, c] of [[14, 8.5, 0.24, color], [9, 5, 0.2, 0xffd34d], [6, 2.4, 0.17, 0xffffff]] as const) s.drops.splash(r, { count: n, color: c, size, speed, up: 1, life: 0.85, fall: 7, drag: 2.4, flower: engine.camera.quaternion });
+      for (const [n, speed, size, c] of [[14, 8.5, 0.24, color], [9, 5, 0.2, 0xf7efe0], [6, 2.4, 0.17, 0xffffff]] as const) s.drops.splash(r, { count: n, color: c, size, speed, up: 1, life: 0.85, fall: 7, drag: 2.4, flower: engine.camera.quaternion });
     });
     const land = spot(player, e.to); void s.shoot(0.5, player, [{ position: land }, { position: sky, tall: 0.6 }]);
     await a.leap(tl, { to: land, height: 1.5, crouch: 0.01, air: 0.5, flip: s.calm ? 0 : 1, yaw: 0.2 });

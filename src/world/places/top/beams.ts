@@ -20,14 +20,14 @@ const cone = (from: number, to: number, long: number) => new CylinderGeometry(to
 
 /** Vaste schijnwerpers, van lens naar doel. Samen één tekenopdracht. */
 export function spots(list: readonly (readonly [from: Vector3, to: Vector3])[]) {
-  const m = new Mesh(merge(list.map(([a, b]) => { const d = b.clone().sub(a), long = d.length(); return cone(0.3, 0.95, long * 1.15).applyQuaternion(new Quaternion().setFromUnitVectors(UP, d.normalize())).translate(a.x, a.y, a.z); })), light(0xffcf73, 0.34));
+  const m = new Mesh(merge(list.map(([a, b]) => { const d = b.clone().sub(a), long = d.length(); return cone(0.3, 0.95, long * 1.15).applyQuaternion(new Quaternion().setFromUnitVectors(UP, d.normalize())).translate(a.x, a.y, a.z); })), light(0xe7cd9e, 0.34));
   m.renderOrder = 3; return m;
 }
 
 /** Zoeklichten die tijdens het feest langs de hemel zwaaien. */
 export class Search extends InstancedMesh {
   private readonly m = new Matrix4(); private readonly q = new Quaternion(); private readonly d = new Vector3(); private readonly one = V(1, 1, 1);
-  constructor(private readonly feet: readonly Vector3[]) { super(cone(0.45, 4.2, 60), light(0x9fc4ff, 0.5), feet.length); this.frustumCulled = false; this.visible = false; this.renderOrder = 3; }
+  constructor(private readonly feet: readonly Vector3[]) { super(cone(0.45, 4.2, 60), light(0xacd2f2, 0.5), feet.length); this.frustumCulled = false; this.visible = false; this.renderOrder = 3; }
   sweep(t: number) {
     this.feet.forEach((p, i) => { const s = i % 2 ? 1 : -1, a = s * (0.28 + 0.34 * Math.sin(t * 0.7 + (i >> 1) * 1.9)); this.setMatrixAt(i, this.m.compose(p, this.q.setFromUnitVectors(UP, this.d.set(Math.sin(a), Math.cos(a), -0.3).normalize()), this.one)); });
     this.instanceMatrix.needsUpdate = true;

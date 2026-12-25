@@ -1,34 +1,34 @@
 import { BufferAttribute, type BufferGeometry, type Mesh } from 'three';
-import { WHEEL } from '../../game/wheel';
 import { merge } from '../../world/geo';
 import { goods } from '../../world/goods';
 import { corners, enamel, GOLD, HALF, matte, TAU, Toy, type Corner, type Paint } from '../../world/goods/toy';
-import { DASH_AT, DASHES, FLAP, HUB, INNER, LAMP_AT, LAMPS, MID, PART, PEG, PIN, RIM, SLOT, tag } from './enamel';
-import { block, grow, icon, INK, round, SNOW, UI, word } from './icons';
+import { DASH_AT, DASHES, FLAP, HUB, INNER, LAMP_AT, LAMPS, MID, PART, PEG, PIN, RIM, tag } from './enamel';
+import { block, digit, grow, DEEP, INK, round, SNOW, UI, word } from './icons';
 
-const WOOD = matte(0xe0a868), BEAM = matte(0xc98a4c), RED = enamel(UI.red);
-/** Kleur per vak: de getallen koel en rustig, de bijzondere vakken elk hun eigen kleur. */
-const TONES = [UI.blue, UI.yellow, UI.teal, UI.red, UI.blue, UI.violet, UI.teal, UI.orange, UI.green].map(matte);
+const WOOD = matte(0xd3af82), BEAM = matte(0xbb9465), RED = enamel(UI.red);
+const FIELDS = { red: [matte(UI.red), SNOW, matte(0xca4a3c)], blue: [matte(UI.blue), SNOW, DEEP], white: [SNOW, DEEP, undefined] } as const;
+/** Vlak, cijfer en rand per vak: het hoogste getal is rood, en vanaf daar liggen blauw en wit om en om. */
+function field(i: number, numbers: readonly number[]) { const n = numbers.length, k = (i - numbers.indexOf(Math.max(...numbers)) + n) % n; return FIELDS[!k ? 'red' : k % 2 ? 'blue' : 'white']; }
 
 const made = (build: (t: Toy) => void, part: number): BufferGeometry => { const t = new Toy(); build(t); return tag(t.mesh().geometry, part); };
 /** Draaiwerk dat naar je toe kijkt: de punten lopen van achter-buiten naar voren en naar binnen. */
 const facing = (t: Toy, line: readonly Corner[], paint: Paint, seg: number, fine?: number) => t.at({ r: [HALF, 0, 0] }, () => t.turn(corners(line, false, fine), paint, seg));
 
 /** Omtrek van een vak, `inset` van de grens met de buren. */
-function wedge(inset: number, outer: number, inner: number) {
-  const a = SLOT / 2, edge = (r: number) => a - Math.asin(inset / r), at = (r: number, q: number, round = 0): Corner => [Math.sin(q) * r, Math.cos(q) * r, round], far = edge(outer), near = edge(inner), n = 10;
+function wedge(slice: number, inset: number, outer: number, inner: number) {
+  const a = slice / 2, edge = (r: number) => a - Math.asin(inset / r), at = (r: number, q: number, round = 0): Corner => [Math.sin(q) * r, Math.cos(q) * r, round], far = edge(outer), near = edge(inner), n = 10;
   return corners([at(outer, far, 0.05), ...Array.from({ length: n - 1 }, (_, i) => at(outer, far - 2 * far * (i + 1) / n)), at(outer, -far, 0.05), at(inner, -near, 0.02), at(inner, 0), at(inner, near, 0.02)], true, 0.3);
 }
 
 /** De schijf: vakken als losse platen emaille op een witte ondergrond, zodat er overal een witte lijn tussen zit. */
-function disc(): BufferGeometry {
-  const all = WHEEL.map((s, i) => made((t) => t.at({ r: [0, 0, -i * SLOT] }, () => {
-    t.at({ p: [0, 0, 0.02] }, () => t.cut(wedge(0.014, 0.945, 0.19), 0.04, 0.012, TONES[i])); icon(t, s);
+function disc(numbers: readonly number[]): BufferGeometry {
+  const n = numbers.length, slice = TAU / n, all = numbers.map((v, i) => made((t) => t.at({ r: [0, 0, -i * slice] }, () => {
+    const [face, paint, edge] = field(i, numbers); t.at({ p: [0, 0, 0.02] }, () => t.cut(wedge(slice, 0.014, 0.945, 0.19), 0.04, 0.012, face)); digit(t, v, paint, 0.9 * slice * 0.6, edge);
   }), i + 1));
   return merge([made((t) => {
     facing(t, [[INNER, 0], [0, 0]], SNOW, 72);
   }, PART.disc), ...all, made((t) => {
-    WHEEL.forEach((_, i) => { const a = (i + 0.5) * SLOT; t.at({ p: [Math.sin(a) * PIN, Math.cos(a) * PIN, 0] }, () => facing(t, [[PEG, 0], [PEG, 0.18, 0.024], [0, 0.185]], GOLD, 16)); });
+    numbers.forEach((_, i) => { const a = (i + 0.5) * slice; t.at({ p: [Math.sin(a) * PIN, Math.cos(a) * PIN, 0] }, () => facing(t, [[PEG, 0], [PEG, 0.18, 0.024], [0, 0.185]], GOLD, 16)); });
     // Naaf: gedraaid hout in een messing band, met de vierkante moer waar de slinger op past
     facing(t, [[HUB + 0.02, 0.0], [HUB + 0.02, 0.05, 0.015], [HUB - 0.01, 0.05]], INK, 44);
     facing(t, [[HUB, 0.0], [HUB, 0.1, 0.03], [HUB - 0.045, 0.1, 0.02], [HUB - 0.045, 0.07]], GOLD, 44);
@@ -61,8 +61,8 @@ function frame(): BufferGeometry {
     leaf(0.85, 0.17, 0.055); leaf(-0.85, 0.17, 0.055); leaf(0, 0.17, 0.06);
     t.at({ p: [0, 1.275, 0.0] }, () => t.cut(round(0.172, 32), 0.3, 0.02, INK, INK));
     t.at({ p: [0, 1.275, 0.21] }, () => {
-      t.ball([0.145, 0.145, 0.12], matte(0xa8622f), 30, 20);
-      for (const [x, y] of [[-0.05, 0.03], [0.05, 0.03], [0, -0.052]]) t.at({ p: [x, y, 0.1] }, () => t.stud([0.024, 0.029, 0.016], matte(0x3b1a12), 12));
+      t.ball([0.145, 0.145, 0.12], matte(0x9d7442), 30, 20);
+      for (const [x, y] of [[-0.05, 0.03], [0.05, 0.03], [0, -0.052]]) t.at({ p: [x, y, 0.1] }, () => t.stud([0.024, 0.029, 0.016], matte(0x391814), 12));
     });
   }, PART.fixed);
   return merge([hoop, ...lamps, stand]);
@@ -73,16 +73,16 @@ function flap(): BufferGeometry {
   const n = 12, half = (u: number) => 0.055 + 0.075 * Math.sin(Math.PI * Math.min(1, u * 1.15) ** 0.8) - 0.045 * u, side = (s: number) => Array.from({ length: n }, (_, i): Corner => [s * half(i / n), -(FLAP - 0.02) * i / n]);
   const rim = corners([...side(-1), [0, -FLAP, 0.02], ...side(1).reverse()], true, 0.3), rib = corners([[-0.014, -0.06, 0.01], ...Array.from({ length: 5 }, (_, i): Corner => [-0.012 + i * 0.001, -0.1 - i * 0.045]), [0, -FLAP + 0.05, 0.004], ...Array.from({ length: 5 }, (_, i): Corner => [0.008 + i * 0.001, -0.28 + i * 0.045]), [0.014, -0.06, 0.01]], true, 0.3);
   return made((t) => {
-    t.at({ p: [0, 0, 0.185] }, () => t.cut(grow(rim, 0.028), 0.05, 0.014, INK, INK)); t.at({ p: [0, 0, 0.205] }, () => t.cut(rim, 0.07, 0.024, matte(UI.green))); t.at({ p: [0, 0, 0.242] }, () => t.cut(rib, 0.012, 0.004, matte(0x8be06a)));
+    t.at({ p: [0, 0, 0.185] }, () => t.cut(grow(rim, 0.028), 0.05, 0.014, INK, INK)); t.at({ p: [0, 0, 0.205] }, () => t.cut(rim, 0.07, 0.024, matte(UI.green))); t.at({ p: [0, 0, 0.242] }, () => t.cut(rib, 0.012, 0.004, matte(0x82c887)));
   }, PART.flap);
 }
 
 /** Lijst om het winnende vak, de ster erachter en de strepen die wegschieten als de stempel valt. Rechtop getekend. */
-function prize(): BufferGeometry {
-  const rim = wedge(0.014, 0.945, 0.19), spikes = 11, star = corners(Array.from({ length: spikes * 2 }, (_, i): Corner => { const a = i / spikes * Math.PI, c = Math.cos(a), r = (i % 2 ? 0.43 : 0.62) * (1 + 0.3 * Math.min(0, c)); return [-Math.sin(a) * r, MID + 0.02 + c * r * 0.9, i % 2 ? 0.01 : 0.03]; }), true, 0.5);
+function prize(slice: number): BufferGeometry {
+  const rim = wedge(slice, 0.014, 0.945, 0.19), spikes = 11, star = corners(Array.from({ length: spikes * 2 }, (_, i): Corner => { const a = i / spikes * Math.PI, c = Math.cos(a), r = (i % 2 ? 0.43 : 0.62) * (1 + 0.3 * Math.min(0, c)); return [-Math.sin(a) * r, MID + 0.02 + c * r * 0.9, i % 2 ? 0.01 : 0.03]; }), true, 0.5);
   return merge([
     made((t) => { t.at({ p: [0, 0, 0.0] }, () => t.cut(grow(rim, 0.055), 0.05, 0.014, INK)); t.at({ p: [0, 0, 0.012] }, () => t.cut(grow(rim, 0.03), 0.05, 0.014, SNOW)); }, PART.frame),
-    made((t) => { t.at({ p: [0, 0, 0.2] }, () => t.cut(grow(star, 0.03), 0.02, 0.006, INK)); t.at({ p: [0, 0, 0.207] }, () => t.cut(star, 0.02, 0.006, enamel(UI.yellow))); }, PART.star),
+    made((t) => { t.at({ p: [0, 0, 0.2] }, () => t.cut(grow(star, 0.03), 0.02, 0.006, INK)); t.at({ p: [0, 0, 0.207] }, () => t.cut(star, 0.02, 0.006, enamel(UI.cream))); }, PART.star),
     made((t) => { for (let i = 0; i < DASHES; i++) { const a = (i + 0.5) / DASHES * TAU; t.at({ p: [Math.sin(a) * DASH_AT, MID + Math.cos(a) * DASH_AT, 0.22], r: [0, 0, -a] }, () => { const dash = block(0.03, 0.078, 0.028); t.cut(grow(dash, 0.022), 0.03, 0.01, INK); t.at({ p: [0, 0, 0.012] }, () => t.cut(dash, 0.03, 0.01, SNOW)); }); } }, PART.dash),
   ]);
 }
@@ -97,6 +97,12 @@ function crank(): BufferGeometry {
   })]);
 }
 
-let built: Record<'disc' | 'frame' | 'flap' | 'prize' | 'crank', BufferGeometry> | undefined;
-/** Eén keer gebouwd en daarna door elke wedstrijd hergebruikt. */
-export const wheelModel = () => (built ??= { disc: disc(), frame: frame(), flap: flap(), prize: prize(), crank: crank() });
+const once = () => ({ frame: frame(), flap: flap(), crank: crank() });
+let fixed: ReturnType<typeof once> | undefined;
+const discs = new Map<string, { disc: BufferGeometry; prize: BufferGeometry }>();
+/** Eén keer gebouwd per rij getallen, en daarna door elke wedstrijd hergebruikt. */
+export function wheelModel(numbers: readonly number[]) {
+  const key = numbers.join(); let own = discs.get(key);
+  if (!own) discs.set(key, own = { disc: disc(numbers), prize: prize(TAU / numbers.length) });
+  return { ...(fixed ??= once()), ...own };
+}

@@ -9,12 +9,12 @@ import { DECK } from './tiles/button';
 
 /** Kleuren van één brug: planken om en om, balken, palen, de geschilderde kop met zijn band, en wat er hangt. */
 interface Look { planks: readonly number[]; beam: number; pile: number; head: number; band: number; build: 'pier' | 'hang' | 'trestle' }
-const SAND = [0xf4d09c, 0xfadcae, 0xedc48c], PALE = [0xfff0d2, 0xf8e4bf, 0xfff6e2], RUST = [0xe2a869, 0xeebb7e, 0xd69a5c], MOSS = [0xe3c287, 0xd6b377, 0xecd09a];
-const LAGOON: Look = { planks: SAND, beam: 0xc98f5c, pile: 0xb07a50, head: WHITE, band: RED, build: 'pier' };
-const ISLAND: Look = { planks: PALE, beam: 0xd6b68a, pile: 0xc9a67c, head: WHITE, band: 0x2b62e0, build: 'pier' };
-const REEF: Look = { ...ISLAND, head: 0xff7a4d, band: WHITE };
-const GORGE: Look = { planks: RUST, beam: 0x9c6440, pile: 0x8a5733, head: 0x9c6440, band: YELLOW, build: 'hang' };
-const TREETOP: Look = { planks: MOSS, beam: 0x8f6644, pile: 0x86603f, head: 0x86603f, band: 0x9fe06a, build: 'trestle' };
+const SAND = [0xebd3b5, 0xf3eade, 0xe3c7a5], PALE = [0xfbf9f5, 0xf6f1e8, 0xfcf9f5], RUST = [0xd4b084, 0xe2c199, 0xc8a376], MOSS = [0xdac7a2, 0xcdb891, 0xe5d4b5];
+const LAGOON: Look = { planks: SAND, beam: 0xbd9c73, pile: 0xa68864, head: WHITE, band: RED, build: 'pier' };
+const ISLAND: Look = { planks: PALE, beam: 0xd0ba9e, pile: 0xc3ac8f, head: WHITE, band: 0x3b8dd0, build: 'pier' };
+const REEF: Look = { ...ISLAND, head: 0xea7062, band: WHITE };
+const GORGE: Look = { planks: RUST, beam: 0x957650, pile: 0x836642, head: 0x957650, band: YELLOW, build: 'hang' };
+const TREETOP: Look = { planks: MOSS, beam: 0x8a7152, pile: 0x81694c, head: 0x81694c, band: 0x82c885, build: 'trestle' };
 const lookOf = (s: PathSample) => (s.style === 'rope' ? GORGE : s.style === 'canopy' ? TREETOP : s.route === 'lagune' ? LAGOON : s.route === 'rif' ? REEF : ISLAND);
 
 const HALF = 1.86, TIE = 0.8, SEA = -4;
@@ -113,7 +113,7 @@ function hang(j: Joiner, lit: Joiner, look: Look, frame: Frame, len: number, off
         for (const y of [high - 0.62, high - 0.48, high - 0.34]) j.turned([[0.29, y - 0.08], [0.38, y], [0.29, y + 0.08]], ROPE, {}, 10);
         j.turned([[0.3, high - 0.06], [0.39, high], [0.39, high + 0.1], [0.26, high + 0.16]], look.band, {}, 10); j.turned([[0.29, high + 0.56], [0.24, high + 0.64], [0.08, high + 0.76], [0, high + 0.78]], RED, {}, 10);
       });
-      lit.at(f, () => lit.turned([[0.18, high + 0.14], [0.26, high + 0.24], [0.27, high + 0.42], [0.2, high + 0.6]], 0xffe9a8, {}, 10));
+      lit.at(f, () => lit.turned([[0.18, high + 0.14], [0.26, high + 0.24], [0.27, high + 0.42], [0.2, high + 0.6]], 0xf4eddf, {}, 10));
     }
     const strands = [new Color(ROPE), new Color(shade(ROPE, 0.74))], n = Math.round(len / 0.5);
     j.tube((u) => edge(u, swing(u)), () => 0.11, (t) => strands[Math.round(t * n) % 2], n, 6);

@@ -22,16 +22,16 @@ function labels() {
   if (look) return look;
   const cv = document.createElement('canvas'), g = cv.getContext('2d')!, W = 90, H = 120, face = '"Cherry Bomb One", "Arial Rounded MT Bold", sans-serif'; cv.width = W * CELLS; cv.height = H;
   const map = new CanvasTexture(cv); map.colorSpace = SRGBColorSpace; map.anisotropy = 8;
-  const gem = (x: number, y: number, r: number) => { g.fillStyle = '#e8285f'; g.beginPath(); for (const [a, b] of [[-1, -0.25], [-0.58, -0.75], [0.58, -0.75], [1, -0.25], [0, 0.9]]) g.lineTo(x + a * r, y + b * r); g.fill(); g.fillStyle = '#ff9db8'; g.beginPath(); for (const [a, b] of [[-0.75, -0.28], [-0.45, -0.6], [-0.05, -0.6], [-0.3, -0.28]]) g.lineTo(x + a * r, y + b * r); g.fill(); };
+  const gem = (x: number, y: number, r: number) => { g.fillStyle = '#d26e5e'; g.beginPath(); for (const [a, b] of [[-1, -0.25], [-0.58, -0.75], [0.58, -0.75], [1, -0.25], [0, 0.9]]) g.lineTo(x + a * r, y + b * r); g.fill(); g.fillStyle = '#f7eae8'; g.beginPath(); for (const [a, b] of [[-0.75, -0.28], [-0.45, -0.6], [-0.05, -0.6], [-0.3, -0.28]]) g.lineTo(x + a * r, y + b * r); g.fill(); };
   const draw = () => {
     g.textAlign = 'center'; g.textBaseline = 'middle';
     for (let i = 0; i < CELLS; i++) {
-      g.save(); g.translate(i * W, 0); g.fillStyle = '#fff6e0'; g.fillRect(0, 0, W, H);
+      g.save(); g.translate(i * W, 0); g.fillStyle = '#fcf9f5'; g.fillRect(0, 0, W, H);
       // De afgeknipte hoek is vrij en geeft het touwtje zijn kleur.
-      g.fillStyle = '#c9985c'; g.fillRect(0, 0, 12, 12); g.strokeStyle = '#e2b877'; g.lineWidth = 4; g.beginPath(); for (const [x, y] of [[7, H - 7], [W - 7, H - 7], [W - 7, 34], [W - 27, 8], [27, 8], [7, 34]]) g.lineTo(x, y); g.closePath(); g.stroke();
-      g.fillStyle = '#ef3e36'; g.beginPath(); g.arc(W / 2, 21, 11, 0, 7); g.fill(); g.fillStyle = '#4a3a5c'; g.beginPath(); g.arc(W / 2, 21, 5, 0, 7); g.fill();
-      if (i === SHUT) gem(W / 2, 74, 27); else if (i === SOLD) { g.fillStyle = '#ef3e36'; g.font = `54px ${face}`; g.fillText('op', W / 2, 72); }
-      else { g.fillStyle = '#1d2b53'; g.font = `50px ${face}`; g.fillText(String(ITEMS[i].price), W / 2, 60); gem(W / 2, 98, 12); }
+      g.fillStyle = '#bd9c73'; g.fillRect(0, 0, 12, 12); g.strokeStyle = '#d7b790'; g.lineWidth = 4; g.beginPath(); for (const [x, y] of [[7, H - 7], [W - 7, H - 7], [W - 7, 34], [W - 27, 8], [27, 8], [7, 34]]) g.lineTo(x, y); g.closePath(); g.stroke();
+      g.fillStyle = '#e55140'; g.beginPath(); g.arc(W / 2, 21, 11, 0, 7); g.fill(); g.fillStyle = '#484f5a'; g.beginPath(); g.arc(W / 2, 21, 5, 0, 7); g.fill();
+      if (i === SHUT) gem(W / 2, 74, 27); else if (i === SOLD) { g.fillStyle = '#e55140'; g.font = `54px ${face}`; g.fillText('op', W / 2, 72); }
+      else { g.fillStyle = '#22334e'; g.font = `50px ${face}`; g.fillText(String(ITEMS[i].price), W / 2, 60); gem(W / 2, 98, 12); }
       g.restore();
     }
     map.needsUpdate = true;

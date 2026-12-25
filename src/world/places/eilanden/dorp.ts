@@ -15,7 +15,7 @@ const DECK = 1.15;
 function onStilts(j: Joiner, lit: Joiner, [x, z, ry]: readonly [number, number, number], look: Cottage) {
   const { w = 2.2, d = 1.9 } = look, W = w + 0.7, D = d + 1.3, f: Fit = { x, y: DECK, z, ry }; let spots: Fit[] = [];
   j.at(f, () => {
-    const n = Math.round(W / 0.46); for (let i = 0; i < n; i++) j.block(W / n - 0.045, 0.14, D + (i * 5 % 3) * 0.07, shade(0xf4d09c, [1, 0.95, 1.03, 0.98][i * 3 % 4]), { x: (i + 0.5) * W / n - W / 2, y: -0.07, z: 0.25 }, 0.035);
+    const n = Math.round(W / 0.46); for (let i = 0; i < n; i++) j.block(W / n - 0.045, 0.14, D + (i * 5 % 3) * 0.07, shade(0xebd3b5, [1, 0.95, 1.03, 0.98][i * 3 % 4]), { x: (i + 0.5) * W / n - W / 2, y: -0.07, z: 0.25 }, 0.035);
     for (const s of [-1, 1]) { j.block(W, 0.22, 0.2, shade(WOOD, 0.8), { y: -0.25, z: 0.25 + s * (D / 2 - 0.3) }, 0.04); j.block(0.14, 0.14, 1.5, BEAM, { x: s * (W / 2 - 0.18), y: -0.66, z: 0.25, rx: s * 0.62 }, 0.03); for (const t of [-1, 1]) stilt(j, { x: s * (W / 2 - 0.2), y: -DECK, z: 0.25 + t * (D / 2 - 0.3) }, DECK - 0.1); }
     lit.at(f, () => { const { smoke, lamp } = cottage(j, lit, {}, look); spots = [smoke, { ...lamp, y: lamp.y! - 0.1, z: lamp.z! + 0.15 }]; });
   });
@@ -50,7 +50,7 @@ export function buildDorp(kit: Kit) {
   const a = V(-43.35, DECK + 2.75, -16.5), b = V(-38.9, DECK + 2.75, -16.9), line = rope(cloth, a, b, 0.34, 0.035), ry = -Math.atan2(b.z - a.z, b.x - a.x);
   for (const q of [a, b]) { stilt(j, { x: q.x, z: q.z }, 0.6, 0.18); pole(j, q.y + 0.1, { x: q.x, z: q.z }, 0.13); j.block(0.7, 0.13, 0.13, BEAM, { x: q.x, y: q.y - 0.06, z: q.z, ry: ry + Math.PI / 2 }, 0.03); }
   smalls(cloth, line, ry);
-  barrel(j, { x: -40.3, y: DECK, z: -19.35 }, { r: 0.36, h: 0.8, hex: COBALT, hoop: WHITE }); bowl(j, { x: -43.0, y: DECK, z: -17.55 }, 0.5, CORAL, 0xf2fbff);
+  barrel(j, { x: -40.3, y: DECK, z: -19.35 }, { r: 0.36, h: 0.8, hex: COBALT, hoop: WHITE }); bowl(j, { x: -43.0, y: DECK, z: -17.55 }, 0.5, CORAL, 0xf2f9ff);
   // Lantaarns langs de loopplank naar het eiland
   const lamps = homes.map(([, lamp]) => lamp);
   for (const [x, z] of [[-39.7, -14.5], [-41.6, -14.9]]) { stilt(j, { x, z }, 0.6, 0.15); pole(j, DECK + 1.25, { x, z }, 0.11); lampion(cloth, lit, { x, y: DECK + 1.27, z: z + 0.02 }, YELLOW, 0.85); lamps.push(V(x, DECK + 0.85, z)); }

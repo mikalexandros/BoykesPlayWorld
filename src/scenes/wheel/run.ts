@@ -1,7 +1,5 @@
 import { clamp, lerp, smoothstep } from '../../core/noise';
-import { WHEEL } from '../../game/wheel';
 import { TAU } from '../../world/goods/toy';
-import { PIN, SLOT } from './enamel';
 
 /**
  * De beweging van de schijf, in vakken (oplopend met de klok mee; op een heel getal staat een vak recht onder de klepel).
@@ -9,8 +7,8 @@ import { PIN, SLOT } from './enamel';
  * maar op het laatst klimt de schijf er tegenop, aarzelt op de top, kiept erover en schommelt uit in het dal.
  */
 const HILL = 5, DRAG = 3.4, STEP = 1 / 240;
-/** Afstand tussen twee pinnen. Hoe ver voorbij het midden de top van de drempel ligt, en iets verder schiet de pin onder de klepel uit (in vakken). */
-export const PITCH = PIN * SLOT, SNAP = 0.1;
+/** Hoe ver voorbij het midden een pin onder de klepel uit schiet, in vakken; iets daarvoor ligt de top van de drempel. */
+export const SNAP = 0.1;
 const CREST = 0.064;
 /** Kracht van klepel en pinnen op de schijf. Het dal ligt precies midden in het vak. */
 const pull = (x: number) => { const a = TAU * x; return -HILL * Math.PI * Math.sin(TAU * (x - CREST * (1 - Math.cos(a)) / 2)) * (1 - CREST * Math.PI * Math.sin(a)); };
@@ -30,9 +28,9 @@ export class Spring {
   rest() { this.x = this.v = 0; }
 }
 
-/** Eerste stand na minstens `least` vakken waarop vak `slot` onder de klepel staat. */
-export function landing(from: number, slot: number, least: number): number {
-  const n = WHEEL.length, low = Math.ceil(from + least);
+/** Eerste stand na minstens `least` vakken waarop vak `slot` van de `n` onder de klepel staat. */
+export function landing(from: number, slot: number, least: number, n: number): number {
+  const low = Math.ceil(from + least);
   return low + ((-slot - low) % n + n) % n;
 }
 
@@ -68,8 +66,8 @@ export function journey(from: number, to: number, almost: boolean): (t: number) 
 
 /** Met de slinger: eerst haalt de arm uit (deel `GRIP` van de tijd), dan rustige, gelijke slagen die sneller gaan als hij naar beneden komt, en een korte, zekere stop. */
 export const CRANK = 3, GRIP = 0.15;
-export function cranked(from: number, to: number): (t: number) => number {
-  const way = to - from, n = WHEEL.length, brake = 0.93;
+export function cranked(from: number, to: number, n: number): (t: number) => number {
+  const way = to - from, brake = 0.93;
   return (t) => {
     if (t < GRIP) return from - 0.28 * smoothstep(0, GRIP, t);
     // Zachte start en een korte rem; daartussen een vaste gang

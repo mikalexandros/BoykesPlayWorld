@@ -31,9 +31,9 @@ export const gemModel = (): Object3D => gem();
 
 /** Stand op het plaatje, de kleur van de contour en de maat; een compacte vorm oogt groter dan een grillige. */
 const POSE: Record<ItemId | 'gem', Omit<Shot, 'model'>> = {
-  slinger: { pose: [0, 0.2, 0], line: 0x6b2f1c }, raket: { pose: [-0.15, 0.1, 0], line: 0x4a1420 }, bel: { pose: [0, 0.12, 0], line: 0x0c4668 }, duel: { pose: [-0.25, 0.2, 0.1], line: 0x101f66 },
-  karamel: { pose: [-0.42, 0.42, 0], line: 0x55204a }, krab: { pose: [-0.3, 0.2, 0], line: 0x5c0f24 }, wolk: { pose: [-0.25, 0.12, 0], line: 0x202a63 }, meeuw: { pose: [-0.42, 0.15, 0], line: 0x1b2456 },
-  wissel: { pose: [-0.12, 0.05, -0.25], line: 0x40204f }, gem: { pose: [0.3, 0.32, 0], line: 0x73063c, size: 0.92 },
+  slinger: { pose: [0, 0.2, 0], line: 0x672720 }, raket: { pose: [-0.15, 0.1, 0], line: 0x471c17 }, bel: { pose: [0, 0.12, 0], line: 0x143160 }, duel: { pose: [-0.25, 0.2, 0.1], line: 0x18335e },
+  karamel: { pose: [-0.42, 0.42, 0], line: 0x56322d }, krab: { pose: [-0.3, 0.2, 0], line: 0x5a261e }, wolk: { pose: [-0.25, 0.12, 0], line: 0x263b5d }, meeuw: { pose: [-0.42, 0.15, 0], line: 0x203351 },
+  wissel: { pose: [-0.12, 0.05, -0.25], line: 0x2f3949 }, gem: { pose: [0.3, 0.32, 0], line: 0x6c261b, size: 0.92 },
 };
 /** Tekent alle plaatjes één keer, bij het opstarten. */
 export function makeGoodsIcons(renderer: WebGLRenderer): GoodsIcons {

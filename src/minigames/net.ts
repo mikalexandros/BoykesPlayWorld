@@ -22,6 +22,8 @@ export interface Play {
 export interface Online { link: Link; key: string; /** Spelernummer per seat. */ players: number[] }
 
 const SEND_STATE = 0.1, SEND_INPUT = 1 / 30;
+/** Zo kort na de vorige stand mag er al een nieuwe weg, als er iets gebeurde wat een gast snel moet weten (zie `Sim.urgent`). */
+const SEND_SOON = 0.03;
 /** Zoveel tijdstappen speling hoort de invoer van een gast te hebben als die bij de host aankomt. Een gast raadt nooit verder dan `AHEAD` vooruit: blijft het langer stil, dan staat zijn beeld stil. */
 const MARGIN = 2, AHEAD = 150;
 /** Een druk die nog later aankomt telt niet meer: op een heel ander moment pompen of loslaten is erger dan niets doen. */
@@ -34,7 +36,7 @@ const SAME = 48;
 const OLD = 1 / STEP;
 
 /** Wijziging in de invoer van een speler, met een oplopend nummer. */
-type Change = [n: number, tick: number, x: number, y: number, buttons: number];
+type Change = [n: number, tick: number, x: number, y: number, buttons: number, yaw: number, pitch: number];
 /** Alle invoer vanaf tijdstap `from`; wat daarvoor gebeurde is al verstuurd. */
 interface FromGuest { from: number; c: Change[] }
 interface FromHost { n: number; s: Record<string, unknown>; e: [number, SimEvent][]; /** Per seat: de laatste wijziging die verwerkt is, en hoe ruim de invoer op tijd was. */ a: number[]; m: (number | null)[]; end: boolean }
@@ -43,7 +45,7 @@ interface FromHost { n: number; s: Record<string, unknown>; e: [number, SimEvent
 const moving = (sim: Sim) => sim.movers().map(({ id, at, keys, leap }) => ({ id, keys, leap, at: at as Record<string, number> }));
 const buttons = (i: PlayerInput) => +i.a + 2 * +i.b;
 /** De host en de gast rekenen met precies dezelfde getallen; `x` en `y` zijn samen nooit langer dan 1. */
-const toInput = ([, , x, y, b]: Change): PlayerInput => { const d = Math.max(1, Math.hypot(x, y)); return { x: x / d, y: y / d, a: !!(b & 1), b: !!(b & 2) }; };
+const toInput = ([, , x, y, b, yaw, pitch]: Change): PlayerInput => { const d = Math.max(1, Math.hypot(x, y)); return { x: x / d, y: y / d, a: !!(b & 1), b: !!(b & 2), yaw, pitch: clamp(pitch, -1.5, 1.5) }; };
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /** Wijzigingen in de invoer van één speler. Wat iets te laat komt telt alsnog, één wijziging per tijdstap, zodat een korte druk niet verdwijnt. */
@@ -70,7 +72,7 @@ export class Feed {
 /** De echte simulatie, met of zonder gasten. */
 export class HostPlay implements Play {
   readonly quiet = 0; readonly late = false;
-  private acc = 0; private wait = SEND_STATE; private told = false;
+  private acc = 0; private wait = SEND_STATE; private told = false; private rush = false;
   private feeds = new Map<number, { feed: Feed; margin: number | null; heard: number }>(); private log: [number, SimEvent][] = [];
   constructor(private sim: Sim, private net?: Online) {
     if (!net) return;
@@ -87,12 +89,12 @@ export class HostPlay implements Play {
       while (this.acc >= STEP && !sim.done) {
         for (const [seat, f] of this.feeds) { const i = f.feed.at(sim.ticks + 1); inputs[seat] = sim.ticks - f.heard > SILENT ? NO_INPUT : i; }
         sim.step(inputs); this.acc -= STEP;
-        for (const e of sim.events) { out.push(e); if (net) this.log.push([sim.ticks, e]); }
+        for (const e of sim.events) { out.push(e); if (net) { this.log.push([sim.ticks, e]); this.rush ||= sim.urgent(e); } }
         sim.events.length = 0;
       }
     }
     this.wait += dt;
-    if (net && !this.told && (this.wait >= SEND_STATE || sim.done)) { this.wait = 0; this.told = sim.done; this.tell(net); }
+    if (net && !this.told && (this.wait >= (this.rush ? SEND_SOON : SEND_STATE) || sim.done)) { this.wait = 0; this.rush = false; this.told = sim.done; this.tell(net); }
     return out;
   }
   draw(paint: () => void) { paint(); }
@@ -107,7 +109,7 @@ export class HostPlay implements Play {
   private receive({ key, player, data }: SyncMessage) {
     const { net, sim } = this, f = this.feeds.get(net!.players.indexOf(player)), { from, c } = (data ?? {}) as FromGuest;
     if (key !== net!.key || !f || !Number.isFinite(from) || !Array.isArray(c)) return;
-    f.feed.push(c.filter((v) => Array.isArray(v) && v.length === 5 && v.every(Number.isFinite))); f.heard = sim.ticks; f.margin = Math.min(f.margin ?? Infinity, from - sim.ticks);
+    f.feed.push(c.filter((v) => Array.isArray(v) && v.length === 7 && v.every(Number.isFinite))); f.heard = sim.ticks; f.margin = Math.min(f.margin ?? Infinity, from - sim.ticks);
   }
 }
 
@@ -169,7 +171,7 @@ export class GuestPlay implements Play {
   private acc = 0; private time = 0; private wait = 0; private urgent = false;
   /** Eigen plek, of -1 voor wie alleen kijkt. */
   private seat: number;
-  private last: Change = [0, 0, 0, 0, 0]; private mine: Change[] = []; private post: Change[] = []; private sent = 0;
+  private last: Change = [0, 0, 0, 0, 0, 0, 0]; private mine: Change[] = []; private post: Change[] = []; private sent = 0;
   /** Tot hier mag hij vooruit rekenen; zonder stand van de host dus nog helemaal niet. */
   private limit = 0;
   private inbox: FromHost[] = []; private pace: Pace; private once = new Once();
@@ -195,7 +197,7 @@ export class GuestPlay implements Play {
     // Staat het beeld stil, dan telt er ook geen invoer.
     if (sim.ticks >= end) return out;
     if (seat >= 0) {
-      const { last } = this, c: Change = [last[0] + 1, sim.ticks + 1, Math.round(now.x * 50) / 50, Math.round(now.y * 50) / 50, buttons(now)];
+      const { last } = this, c: Change = [last[0] + 1, sim.ticks + 1, Math.round(now.x * 50) / 50, Math.round(now.y * 50) / 50, buttons(now), Math.round((now.yaw ?? 0) * 1000) / 1000, Math.round((now.pitch ?? 0) * 1000) / 1000];
       if (c.some((v, i) => i > 1 && v !== last[i])) { this.urgent ||= c[4] !== last[4]; this.last = c; this.mine.push(c); this.post.push(c); }
     }
     while (sim.ticks < end && !sim.done) this.step(toInput(this.last), out);

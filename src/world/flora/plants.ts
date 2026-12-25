@@ -55,7 +55,7 @@ export function fern(seed: number, look: Family = JUNGLE) {
 }
 
 /** Agave: een roos van dikke, spitse goten met een lichte zoom. */
-export function agave(seed: number, look: Family = [0x14706a, 0x36a383, 0xd8f39a]) {
+export function agave(seed: number, look: Family = [0x2b6b52, 0x58a077, 0xb4dfae]) {
   const g = new Sculpt(), r = makeRandom(seed * 7 + 9);
   for (const [n, el, len] of [[7, 0.3, 0.98], [5, 0.74, 0.9], [3, 1.18, 0.74]] as const) for (let i = 0; i < n; i++) {
     const a = (i + el * 1.7 + r() * 0.2) / n * TAU, L = len * (0.92 + r() * 0.16), d = aim(a, el), u = aim(a, el + Math.PI / 2), side = d.clone().cross(u); let last = -1;
@@ -106,7 +106,7 @@ function daisy(g: Sculpt, o: Vector3, axis: Vector3, r: number, petal: Family, h
 /** Hibiscus: bloeiende struik. De eerste twee kleuren zijn hart en rand van de bloem. */
 export const hibiscus = (petal: number, tip: number, seed: number, leafs: Family = MEADOW) => bush(leafs, seed, { petal: [tip, petal, 0xffffff] });
 
-const LAWN: Family = [0x137058, 0x36a850, 0xc4ec74];
+const LAWN: Family = [0x1c5367, 0x4d9157, 0x8fd18f];
 /** Dikke grasspriet: een hoorn met een vouw in het midden, onderaan smal, halverwege op zijn breedst en met een ronde punt. */
 function horn(g: Sculpt, o: Vector3, a: number, el: number, len: number, wide: number, bend: number, look: Family, give: number) {
   const d = aim(a, el), u = aim(a, el + Math.PI / 2), side = d.clone().cross(u); let last = -1;
@@ -177,8 +177,8 @@ export function bloom(look: Family, inner: Family, seed: number) {
 export const carpet = (petal: Family, heart: Family, seed: number) => flowers(petal, seed, { heart, n: 7, tall: 0.24, size: 0.15 });
 
 /** Trosje paddenstoelen: één grote met twee kinderen. */
-export function mushroom(cap: number, capTop: number, dots = 0xfff6e0) {
-  const g = new Sculpt(), look: Family = [cap, cap, capTop], stem: Family = [0xc9b6c8, 0xfff1dc, 0xffffff];
+export function mushroom(cap: number, capTop: number, dots = 0xfcf9f5) {
+  const g = new Sculpt(), look: Family = [cap, cap, capTop], stem: Family = [0xe7e3e2, 0xfbf7f3, 0xffffff];
   for (const [x, z, h, r, tilt] of [[0, 0, 0.58, 0.34, 0.05], [0.42, 0.14, 0.34, 0.22, 0.3], [-0.3, 0.26, 0.24, 0.17, -0.25]] as const) {
     const top = V(x + tilt * 0.3, h, z), axis = V(tilt * 0.6, 1, 0.08).normalize();
     g.tube(arc(V(x, -0.04, z), V(x, h * 0.6, z), top), (t) => r * (0.36 - 0.1 * t), (t) => tone(stem, 0.25 + t * 0.5), 4, 8);
@@ -193,7 +193,7 @@ export function mushroom(cap: number, capTop: number, dots = 0xfff6e0) {
 }
 
 /** Zeegras: lange golvende linten vanaf de bodem. */
-export const seagrass = (seed: number) => grassTuft(seed, [0x0d6f74, 0x1fa88f, 0x8be3b4], { n: 5, tall: 1.05, lean: 0.34, wide: 0.1 });
+export const seagrass = (seed: number) => grassTuft(seed, [0x195368, 0x2d7d9a, 0x9dd1a7], { n: 5, tall: 1.05, lean: 0.34, wide: 0.1 });
 
 /** Hangende rank met bladen om en om; hangt vanaf de oorsprong omlaag. */
 export function vine(length: number, seed: number, flower: Family | null = null) {
@@ -209,7 +209,7 @@ export function vine(length: number, seed: number, flower: Family | null = null)
 
 /** Zeester met dikke armen. */
 export function starfish() {
-  const g = new Sculpt(), look: Family = [0xd8562e, 0xff8a3c, 0xffd08a];
+  const g = new Sculpt(), look: Family = [0xd04636, 0xe15647, 0xebcfae];
   g.blob(V(0, 0.03, 0), [0.16, 0.12, 0.16], (t) => tone(look, 0.3 + t * 0.5), { n: 4, m: 10 });
   for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + 0.2; g.tube((t) => V(Math.cos(a + t * 0.16) * t * 0.4, 0.05 - t * 0.02, Math.sin(a + t * 0.16) * t * 0.4), (t) => 0.115 * Math.sqrt(1 - t ** 2.6), (t) => tone(look, 0.66 - t * 0.3), 6, 8); }
   return g.build();

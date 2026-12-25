@@ -5,7 +5,7 @@ import type { Fit, Joiner } from '../../stationKit';
 
 /** Wat er in het hart van een lichtplas met elke kleur gebeurt: lamplicht maakt rots warmer én minder blauw, dus sommige kanalen gaan omlaag. */
 export type Beam = readonly [r: number, g: number, b: number];
-export const AMBER: Beam = [2.7, 1.42, 0.5], TEAL: Beam = [0.72, 1.5, 1.45], PINK: Beam = [1.9, 0.86, 1.4], LILAC: Beam = [1.35, 1.2, 1.5];
+export const AMBER: Beam = [1.8, 1.52, 1.18], TEAL: Beam = [0.72, 1.25, 1.7], PINK: Beam = [1.15, 1.35, 1.6], LILAC: Beam = [0.95, 1.25, 1.65];
 
 /**
  * Lichtplassen op vloer en wand. Elke lamp krijgt een kopie van precies die driehoeken waar zijn licht op valt, dus zoveel lampen als je wilt
@@ -49,7 +49,7 @@ export class Glow {
 }
 
 /** Hout van de mijnwerkers: verzadigder dan buiten, want het blauwe licht hier haalt er warmte uit. */
-export const TIMBER = 0xc96f35, LOG = 0xdd8a44, BOARD = 0xf2b468;
+export const TIMBER = 0xb88951, LOG = 0xca9b62, BOARD = 0xe15647;
 
 /** Mijnlamp: dikke ijzeren kap en voet, vier spijlen en een bol van amber. Hangt met zijn oog op y = 0. */
 export function minersLamp(j: Joiner, lit: Joiner, f: Fit, size = 1) {
@@ -59,7 +59,7 @@ export function minersLamp(j: Joiner, lit: Joiner, f: Fit, size = 1) {
     j.turned([[0, -0.8 * s], [0.22 * s, -0.8 * s], [0.27 * s, -0.86 * s], [0.27 * s, -0.94 * s], [0, -0.96 * s]], [dark, IRON, IRON, dark, dark], {}, 14);
     for (let i = 0; i < 4; i++) { const a = (i + 0.5) / 4 * Math.PI * 2; j.block(0.05 * s, 0.46 * s, 0.05 * s, dark, { x: Math.cos(a) * 0.23 * s, y: -0.6 * s, z: Math.sin(a) * 0.23 * s }, 0.01); }
   });
-  lit.at(f, () => lit.turned([[0, -0.38 * s], [0.12 * s, -0.4 * s], [0.2 * s, -0.52 * s], [0.2 * s, -0.68 * s], [0.12 * s, -0.8 * s], [0, -0.82 * s]], [0xffd27a, 0xffd27a, 0xffb84a, 0xffb84a, 0xffd27a, 0xffd27a], {}, 12));
+  lit.at(f, () => lit.turned([[0, -0.38 * s], [0.12 * s, -0.4 * s], [0.2 * s, -0.52 * s], [0.2 * s, -0.68 * s], [0.12 * s, -0.8 * s], [0, -0.82 * s]], [0xe8d0a4, 0xe8d0a4, 0xe15647, 0xe15647, 0xe8d0a4, 0xe8d0a4], {}, 12));
 }
 /** Balk die uit de rots steekt met een lamp eraan, naar voren (+z). Geeft de plek van het licht. */
 export function bracket(j: Joiner, lit: Joiner, at: Vector3, ry = 0, size = 1.5): Vector3 {

@@ -1,6 +1,7 @@
 import { BufferGeometry, Color, DynamicDrawUsage, Float32BufferAttribute, InstancedBufferAttribute, InstancedMesh, Mesh, MeshBasicMaterial, Object3D, Vector2, Vector3, type BufferAttribute } from 'three';
 import { makeRandom } from '../core/rng';
-import type { Region, Tile } from '../game/board';
+import type { Tile } from '../game/board';
+import type { Region } from './islandMap';
 import type { Kit } from './kit';
 import { fork, LINE, MOTIFS, motifAtlas } from './tileMotifs';
 import { buttonMaterial, buttonShape, DECK, EDGE, GROW, RIM } from './tiles/button';
@@ -13,30 +14,30 @@ export { dress, glow, press, sink, tread } from './tiles/feel';
 interface Look { tone: number; motif: string; rim?: number; size?: number; sides?: number; edge?: number; turn?: number; fit?: number; grow?: number }
 const FORWARD = -Math.PI / 2;
 const SPECIAL: Record<Exclude<Tile['kind'], 'normal'>, Look> = {
-  start: { tone: 0x2fb457, motif: 'start', size: 1.5 },
-  finish: { tone: 0xffc61a, motif: 'finish', rim: RIM.flag, size: 1.5 },
-  split: { tone: 0x6a4bd8, motif: 'split', size: 1.12, sides: 4, edge: 4.2, turn: Math.PI / 4, fit: 0.9, grow: 0.3 },
-  shop: { tone: 0xffc61a, motif: 'shop', rim: RIM.awning, sides: 4, edge: 7, turn: 0, fit: 0.94, grow: 0.22 },
-  boost: { tone: 0x2fb457, motif: 'boost3', size: 1.08, sides: 3, edge: 2.1, turn: FORWARD + Math.PI / 3, fit: 0.75, grow: 0.36 },
-  slip: { tone: 0xef3e36, motif: 'slip3', size: 1.08, sides: 3, edge: 2.1, turn: FORWARD, fit: 0.75, grow: 0.36 },
+  start: { tone: 0x4a9957, motif: 'start', size: 1.5 },
+  finish: { tone: 0xf7efe0, motif: 'finish', rim: RIM.flag, size: 1.5 },
+  split: { tone: 0x7ea0bd, motif: 'split', size: 1.12, sides: 4, edge: 4.2, turn: Math.PI / 4, fit: 0.9, grow: 0.3 },
+  shop: { tone: 0xf7efe0, motif: 'shop', rim: RIM.awning, sides: 4, edge: 7, turn: 0, fit: 0.94, grow: 0.22 },
+  boost: { tone: 0x4a9fe0, motif: 'boost3', size: 1.08, sides: 3, edge: 2.1, turn: FORWARD + Math.PI / 3, fit: 0.75, grow: 0.36 },
+  slip: { tone: 0xe55140, motif: 'slip3', size: 1.08, sides: 3, edge: 2.1, turn: FORWARD, fit: 0.75, grow: 0.36 },
 };
-const ARCADE: Look = { tone: 0x1d2b53, motif: 'mini', rim: RIM.arcade, grow: 0.36 };
+const ARCADE: Look = { tone: 0x22334e, motif: 'mini', rim: RIM.arcade, grow: 0.36 };
 
-const lookOf = (t: Tile): Look => {
-  if (t.kind === 'normal') return t.gems ? { tone: LINE[t.region], motif: 'gem', sides: 6, edge: 9, turn: 0, fit: 0.97, grow: 0.12 } : { tone: LINE[t.region], motif: t.region, grow: 0.12 };
-  const look = SPECIAL[t.kind];
-  return t.kind === 'split' ? { ...look, motif: `split${t.id}` } : t.amount ? { ...look, motif: t.kind + Math.abs(t.amount) } : look;
+const look = (t: Tile, region: Region): Look => {
+  if (t.kind === 'normal') return t.gems ? { tone: LINE[region], motif: 'gem', sides: 6, edge: 9, turn: 0, fit: 0.97, grow: 0.12 } : { tone: LINE[region], motif: region, grow: 0.12 };
+  const own = SPECIAL[t.kind];
+  return t.kind === 'split' ? { ...own, motif: `split${t.id}` } : t.amount ? { ...own, motif: t.kind + Math.abs(t.amount) } : own;
 };
 
 /** Alle vakjes van het bord, per gebied gebundeld zodat wat buiten beeld ligt niets kost. */
 export function buildTiles(kit: Kit) {
-  const { board, positions } = kit.map, r = makeRandom(9), o = new Object3D(), c = new Color(), up = new Vector3(0, 1, 0), motifs = new Map(Object.entries(MOTIFS));
+  const { board, positions, regions } = kit.map, lookOf = (t: Tile) => look(t, regions[t.id]), r = makeRandom(9), o = new Object3D(), c = new Color(), up = new Vector3(0, 1, 0), motifs = new Map(Object.entries(MOTIFS));
   const forward = (t: Tile) => { const p = positions[t.id], to = new Vector2(); for (const n of t.next) to.add(new Vector2(positions[n].x - p.x, positions[n].z - p.z).normalize()); return Math.atan2(-to.x, -to.y); };
   for (const t of board.tiles) if (t.kind === 'split') { const p = positions[t.id], yaw = forward(t); motifs.set(`split${t.id}`, fork(t.next.map((n) => yaw - Math.atan2(p.x - positions[n].x, p.z - positions[n].z)))); }
   const atlas = motifAtlas(motifs), mat = buttonMaterial(atlas), shape = buttonShape();
 
   const groups = new Map<Region, Tile[]>();
-  for (const t of board.tiles) groups.get(t.region)?.push(t) ?? groups.set(t.region, [t]);
+  for (const t of board.tiles) { const region = regions[t.id], own = groups.get(region); if (own) own.push(t); else groups.set(region, [t]); }
   const buttons: Button[] = [], shapes = new Map<number, BufferGeometry>();
   for (const tiles of groups.values()) {
     const n = tiles.length, g = shape.clone(), mesh = new InstancedMesh(g, mat, n);
@@ -69,9 +70,9 @@ export function buildTiles(kit: Kit) {
 
 /** Zachte schaduw rond de voet van elk vakje, die met de grond mee golft. */
 function shadows(kit: Kit, deck: (t: Tile) => boolean) {
-  const pos: number[] = [], col: number[] = [], mid: number[] = [], idx: number[] = [], n = 28, tone = new Color(0x2a2468);
+  const pos: number[] = [], col: number[] = [], mid: number[] = [], idx: number[] = [], n = 28, tone = new Color(0x2a3f62);
   for (const t of kit.map.board.tiles) {
-    const p = kit.map.positions[t.id], { size = 1, grow = 0 } = lookOf(t), flat = deck(t), first = pos.length / 3;
+    const p = kit.map.positions[t.id], { size = 1, grow = 0 } = look(t, kit.map.regions[t.id]), flat = deck(t), first = pos.length / 3;
     for (let j = 0; j < n; j++) for (const [r, a] of flat ? [[1.3, 0.4], [1.5, 0.36], [1.64, 0]] : [[1.3, 0.44], [1.58, 0.3], [1.95, 0]]) {
       const w = j / n * Math.PI * 2, x = p.x + Math.cos(w) * r * size, z = p.z + Math.sin(w) * r * size;
       pos.push(x, flat ? p.y + DECK + 0.005 : kit.terrain.height(x, z) + 0.02, z); col.push(tone.r, tone.g, tone.b, a); mid.push(p.x, p.z, grow);

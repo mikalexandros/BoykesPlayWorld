@@ -13,7 +13,7 @@ const hull = (k: number) => (a: number, t: number) => V(half(t) * k * Math.sin(a
 
 /** Kokosnoot van de kapper: drie kiemgaatjes als gezicht, en haar naar keuze. */
 function nut(j: Joiner, f: Fit, r: number, hair: 'woest' | 'kuif' | 'hanenkam' | 'bloempot') {
-  const shell = new Color(hair === 'woest' ? 0x9a6238 : 0xb9794a), fur = new Color(0xc4793a), dark = new Color(0x4a2a1c), green = new Color(0x2fb457);
+  const shell = new Color(hair === 'woest' ? 0x927149 : 0xad8b60), fur = new Color(0xb48954), dark = new Color(0x463724), green = new Color(0x4a9957);
   j.at(f, () => {
     j.blob(V(0, r, 0), r, () => shell, { n: 9, m: 14 });
     for (const [x, y] of [[-0.36, 0.2], [0.36, 0.2], [0, -0.16]]) j.blob(V(x * r, r + y * r, r * 0.92), [r * 0.13, r * (y > 0 ? 0.18 : 0.12), r * 0.1], () => dark, { n: 4, m: 8 });
@@ -45,14 +45,14 @@ export function schaar(b: Bench): Works {
   const { j, lit } = b, white = new Color(WHITE);
   // Overnaadse gangen, van binnen warm hout; de rand loopt om de luifel heen.
   for (let i = 0; i < 8; i++) { const a = -Math.PI / 2 + i * Math.PI / 8; skin(j, [a, a + Math.PI / 8 + 0.02], [0, 1], 2, 14, hull(1 - (i % 2) * 0.012), i % 7 ? shade(TEAL, i % 2 ? 1 : 0.92) : WHITE); }
-  for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + i * Math.PI / 6; skin(lit, [a, a + Math.PI / 6 - 0.02], [0.08, 0.68], 2, 8, hull(0.94), shade(0xf0a95c, [1, 0.92, 1.06][i % 3]), -1); }
+  for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + i * Math.PI / 6; skin(lit, [a, a + Math.PI / 6 - 0.02], [0.08, 0.68], 2, 8, hull(0.94), shade(0xe15647, [1, 0.92, 1.06][i % 3]), -1); }
   for (const s of [-1, 1]) j.tube((t) => V(half(t) * s * 0.99, t * HIGH, rim(t)), () => 0.16, () => white, 30, 8);
-  lit.block(4.3, 0.14, 1.5, 0xc98544, { y: FLOOR - 0.07, z: -0.72 });
+  lit.block(4.3, 0.14, 1.5, 0xba905e, { y: FLOOR - 0.07, z: -0.72 });
   // Het voordek sluit de boot boven de luifel.
   for (let i = 0; i < 7; i++) skin(j, [-1 + i * 2 / 7, -1 + (i + 1) * 2 / 7 - 0.02], [0.64, 0.97], 1, 8, (u, t) => V(u * half(t) * 0.96, t * HIGH, rim(t) - 0.03), shade(WOOD, [1.06, 0.97, 1.1, 0.95, 1.04][i % 5]));
   // Roeibankjes als planken, vol kokosnoten met een nieuw kapsel.
   shelf(lit, { y: 1.78, z: -1.2 }, 4.3, [model('hanenkam'), model('kuif', 0.24), jar(YELLOW, WHITE, 1.3), model('bloempot'), model('woest', 0.24)]);
-  shelf(lit, { y: 2.56, z: -1.2 }, 4.1, [tin(RED), jar(0xff9a6b), tin(BLUE), jar(TEAL), jar(0xff7ab0), tin(YELLOW)]);
+  shelf(lit, { y: 2.56, z: -1.2 }, 4.1, [tin(RED), jar(0xe4c094), tin(BLUE), jar(TEAL), jar(0xfcf9f5), tin(YELLOW)]);
   counter(j, { hex: RED, front: TEAL }); canopy(lit, RED);
   for (const s of [-1, 1]) { pole(j, 2.5, { x: s * 2.2, y: STEP, z: 0.8 }, 0.09, WHITE); lamp(b, { x: s * 2.52, y: 2.86, z: 0.86 }, TEAL); }
   // De luifel hangt aan een roeispaan.
@@ -66,7 +66,7 @@ export function schaar(b: Bench): Works {
   // Achter de boot vandaan knijpt een reuzenkrab in de gem: een rode arm met een gouden schaar. Duim en vinger zijn hetzelfde gietsel.
   const wrist = V(2.85, 4.02, -0.55), red = new Color(shade(RED, 0.98)), swell = (t: number) => 0.2 + 0.18 * Math.sin(t * Math.PI) ** 0.8, bone = (...p: [number, number, number][]) => { const [a, m, c] = p.map((q) => V(...q)); j.tube((t) => a.clone().lerp(m, t).lerp(m.clone().lerp(c, t), t), swell, () => red, 12, 12); };
   bone([3.5, -0.3, -1.3], [4.35, 1, -1.2], [3.98, 2.3, -1]); bone([3.98, 2.2, -1], [3.7, 3.7, -0.8], [2.9, 4.1, -0.58]); j.blob(V(3.98, 2.26, -1), 0.24, () => red, { n: 6, m: 10 }); j.blob(V(2.85, 4.36, -0.55), [0.62, 0.52, 0.42], () => red, { n: 10, m: 16 });
-  for (const [x, y] of [[2.55, 4.62], [2.85, 4.72], [3.15, 4.6]]) j.blob(V(x, y - 0.12, -0.18), 0.09, () => new Color(0xff8a6b), { n: 4, m: 7 });
+  for (const [x, y] of [[2.55, 4.62], [2.85, 4.72], [3.15, 4.6]]) j.blob(V(x, y - 0.12, -0.18), 0.09, () => new Color(0xed887d), { n: 4, m: 7 });
   const pincer = new Toy(); pincer.ball(0.25, GOLD, 14, 8).sweep([[0, 0, 0], [0.44, 0.34, 0], [0.56, 0.88, 0], [0.28, 1.36, 0]], (t) => 0.29 - 0.22 * t ** 1.5, GOLD, { n: 14, sides: 12, flat: 0.75 }); for (const [x, y, r] of [[0.28, 0.62, 0.1], [0.3, 0.88, 0.09], [0.22, 1.12, 0.07]]) pincer.at({ p: [x, y, 0] }, () => pincer.ball(r, GOLD, 10, 6));
   const claw = new InstancedMesh(pincer.mesh().geometry, TOY, 2), pose = new Object3D(); claw.castShadow = true; b.gem.position.copy(wrist).add(V(0.02, 0.84, 0.04)); let last = 0;
   return {

@@ -5,7 +5,7 @@ import { V } from '../../sculpt';
 import { rounded, type Joiner } from '../../stationKit';
 import { arch, Decor, part, Round, track } from './decor';
 
-const FRY = 0xffdc5e, STEEL = 0xb4cbe4;
+const FRY = 0xf7efe0, STEEL = 0xb8cee0;
 /** Zakje friet, zo groot als een huis: voorkant lager dan achterkant, en van boven wijder. */
 function zak(j: Joiner) {
   const W = 1.22, D = 0.62, H = 2.35, wide = 1.34;
@@ -14,13 +14,13 @@ function zak(j: Joiner) {
   j.block(W * 2 * wide + 0.1, 0.26, 0.14, WHITE, { y: H - 0.06, z: D * wide - 0.02 }, 0.05); for (const x of [-1, 1]) j.block(0.14, 0.26, D * 2 * wide, WHITE, { x: x * W * wide, y: H + 0.02 }, 0.05);
   j.block(W * 2 * wide + 0.1, 0.62, 0.14, WHITE, { y: H + 0.14, z: -D * wide }, 0.05); j.block(W * 2 * wide - 0.16, 0.1, D * 2 * wide - 0.16, shade(RED, 0.62), { y: H + 0.01 }, 0.02);
   const sticks = [[-1.32, 0.1, 1.15, 0.3], [-0.98, -0.45, 1.75, 0.2], [-0.72, 0.42, 1.2, 0.14], [-0.5, -0.1, 1.95, 0.08], [-0.12, 0.4, 1.35, -0.03], [0.02, -0.5, 2.25, 0.05], [0.36, 0.02, 1.7, -0.07], [0.62, 0.48, 1.1, -0.17], [0.76, -0.42, 1.95, -0.14], [1.1, 0.18, 1.4, -0.26], [1.36, -0.3, 1.2, -0.36]];
-  sticks.forEach(([x, z, h, tilt], i) => j.block(0.3, h, 0.3, i % 3 ? FRY : 0xffea94, { x, y: H + h / 2 - 0.1, z, rz: tilt, rx: z * -0.24, ry: i * 0.7 }, 0.06, 0.86));
+  sticks.forEach(([x, z, h, tilt], i) => j.block(0.3, h, 0.3, i % 3 ? FRY : 0xeedbba, { x, y: H + h / 2 - 0.1, z, rz: tilt, rx: z * -0.24, ry: i * 0.7 }, 0.06, 0.86));
 }
 
 /** Frietkraam: de krab bakt voor drie, maar één zeehond eet met iedereen mee. */
 export function friet(kit: Kit) {
   const X = -31.5, Z = 31.1, y = 1.44, p = kit.place(X, Z, 6, { y: y + 2 }), d = new Decor(p), round = new Round(10.4, 1), { big, small, lit } = d;
-  d.letters(512, { naam: { w: 512, h: 190, draw: (g, w, h) => { let px = h * 0.98; g.font = `${px}px "Cherry Bomb One", "Arial Rounded MT Bold", sans-serif`; px *= Math.min(1, w * 0.96 / g.measureText('FRIET').width); g.font = `${px}px "Cherry Bomb One", "Arial Rounded MT Bold", sans-serif`; g.fillStyle = '#ef4a3c'; g.fillRect(-w / 2, -h / 2, w, h); g.fillStyle = '#fffaf0'; g.fillText('FRIET', 0, h * 0.03); } } });
+  d.letters(512, { naam: { w: 512, h: 190, draw: (g, w, h) => { let px = h * 0.98; g.font = `${px}px "Cherry Bomb One", "Arial Rounded MT Bold", sans-serif`; px *= Math.min(1, w * 0.96 / g.measureText('FRIET').width); g.font = `${px}px "Cherry Bomb One", "Arial Rounded MT Bold", sans-serif`; g.fillStyle = '#e65545'; g.fillRect(-w / 2, -h / 2, w, h); g.fillStyle = '#fffaf0'; g.fillText('FRIET', 0, h * 0.03); } } });
 
   deck(big, { x: X, y, z: Z }, 5.4, 3, 2.7);
   big.at({ x: X - 0.1, y, z: Z - 0.72, rz: 0.02 }, () => zak(big)); d.text('naam', rounded(2.5, 0.86, 0.1), [{ x: X - 0.1, y, z: Z - 0.72, rz: 0.02 }, { y: 1.62, z: 0.795, rx: 0.09 }]);
@@ -28,7 +28,7 @@ export function friet(kit: Kit) {
   const front = Z + 0.98;
   for (let i = 0; i < 6; i++) big.block(0.5, 0.86, 0.6, i % 2 ? CREAM : WHITE, { x: X - 1.5 + i * 0.52, y: y + 0.43, z: front }, 0.05); big.block(3.3, 0.16, 0.86, WOOD, { x: X - 0.2, y: y + 0.92, z: front }, 0.06);
   big.block(1.3, 0.56, 0.8, WOOD, { x: X - 0.1, y: y + 0.28, z: Z + 0.22 }, 0.05);
-  const pan = { x: X + 0.82, z: front - 0.06 }; big.block(1.02, 0.4, 0.74, STEEL, { ...pan, y: y + 1.16 }, 0.07); big.block(0.84, 0.05, 0.56, 0xffb52e, { ...pan, y: y + 1.36 }, 0.02);
+  const pan = { x: X + 0.82, z: front - 0.06 }; big.block(1.02, 0.4, 0.74, STEEL, { ...pan, y: y + 1.16 }, 0.07); big.block(0.84, 0.05, 0.56, 0xf7efe0, { ...pan, y: y + 1.36 }, 0.02);
   for (const [x, hex, h] of [[-1.5, RED, 0.62], [-1.16, CREAM, 0.7]]) small.turned([[0.13, 0], [0.16, 0.06], [0.16, h * 0.62], [0.06, h * 0.78], [0.05, h], [0, h + 0.02]], hex, { x: X + x, y: y + 1, z: front + 0.08 }, 12);
   // Lampionnen van de hoeken van de zak naar twee palen
   for (const s of [-1, 1]) { pole(big, 3, { x: X + s * 2.55, y: y - 0.3, z: Z + 0.1, rz: s * -0.05 }, 0.12); lampions(small, lit, V(X + s * 1.75, y + 2.72, Z - 0.1), V(X + s * 2.63, y + 2.6, Z + 0.1), { n: 1, sag: 0.12, colors: [s > 0 ? YELLOW : RED] }); }

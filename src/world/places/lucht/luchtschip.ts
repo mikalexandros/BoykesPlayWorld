@@ -13,7 +13,7 @@ const KNOTS: Knots = [[-15, 16.5], [-19, 21.5], [-32, 22.5], [-43, 20.5], [-53, 
 /** Waar hij blijft hangen om te kijken, en hoe lang. De eerste plek is te zien vanuit het hoofdmenu. */
 const LOOKOUTS = [[-34.5, 22.4, 26], [-79, -16, 9]] as const;
 const HIGH = 17.6, LONG = 7.4, TALL = 1.5, TOW = 4.9;
-const NEWS = { x: 0, y: 0, w: 512, h: 104, draw: enamel('Vanavond Kokosfeest!', '#ef3e36') } satisfies Label;
+const NEWS = { x: 0, y: 0, w: 512, h: 104, draw: enamel('Vanavond Kokosfeest!', '#e55140') } satisfies Label;
 
 /** Het doek achter het schip, aan beide kanten leesbaar. Het wappert vanaf de sleeplijn, en hoe verder naar achteren, hoe losser. */
 function banner(): Mesh {
@@ -46,8 +46,8 @@ export function airship(kit: Kit) {
   // Mandje aan vier dikke touwen
   w.on(basket); for (const x of [-1, 1]) for (const z of [-1, 1]) w.tube((t) => V(x * (0.66 + t * 0.2), t * 1.25, z * (0.8 + t * 0.34)), () => 0.06, flat(ROPE), 2, 6);
   w.at({ y: -0.95 }, () => { w.block(1.3, 0.14, 1.7, shade(TEAL, 0.8), { y: 0.07 }, 0.05); for (const s of [-1, 1]) { w.block(0.16, 0.86, 1.86, TEAL, { x: s * 0.68, y: 0.48 }, 0.05, 0.88, 1.03); w.block(1.4, 0.86, 0.16, TEAL, { y: 0.48, z: s * 0.86 }, 0.05, 0.88, 1.03); w.block(0.26, 0.16, 2.02, WHITE, { x: s * 0.72, y: 0.94 }, 0.05); w.block(1.5, 0.16, 0.26, WHITE, { y: 0.94, z: s * 0.9 }, 0.05); } });
-  for (const [x, z] of [[-0.86, 0.4], [0.86, -0.3]]) w.turned([[0.12, 0], [0.24, -0.1], [0.26, -0.34], [0.14, -0.5], [0, -0.52]], 0xe8cf9c, { x, y: -0.06, z }, 12);
-  w.on(scope).at({ rx: Math.PI / 2 }, () => { w.turned([[0.13, -0.56], [0.15, -0.5], [0.15, -0.1], [0.19, -0.08], [0.19, 0.5], [0.25, 0.54], [0.25, 1.02], [0.29, 1.06], [0.29, 1.2], [0.2, 1.2]], [YELLOW, YELLOW, YELLOW, RED, RED, YELLOW, YELLOW, YELLOW, YELLOW, IRON], {}, 16); w.turned([[0.21, 1.14], [0, 1.16]], 0xbfe9ff, {}, 14); });
+  for (const [x, z] of [[-0.86, 0.4], [0.86, -0.3]]) w.turned([[0.12, 0], [0.24, -0.1], [0.26, -0.34], [0.14, -0.5], [0, -0.52]], 0xe2d2b5, { x, y: -0.06, z }, 12);
+  w.on(scope).at({ rx: Math.PI / 2 }, () => { w.turned([[0.13, -0.56], [0.15, -0.5], [0.15, -0.1], [0.19, -0.08], [0.19, 0.5], [0.25, 0.54], [0.25, 1.02], [0.29, 1.06], [0.29, 1.2], [0.2, 1.2]], [YELLOW, YELLOW, YELLOW, RED, RED, YELLOW, YELLOW, YELLOW, YELLOW, IRON], {}, 16); w.turned([[0.21, 1.14], [0, 1.16]], 0xdeebf6, {}, 14); });
   const crew = kit.life.add('pinguin', { on: basket, at: [0, -0.54, -0.1], look: 3, hat: 'pet', busy: true });
 
   const line = new Route(KNOTS), stops = LOOKOUTS.map(([x, z, wait]) => ({ at: line.nearest(x, z).at, wait })), place = kit.place(0, 0, 9, { y: HIGH, far: 340 }); ship.add(banner()); place.add(ship, assemble(w.build(), MAT.solid, frame(bones)));

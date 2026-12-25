@@ -8,7 +8,7 @@ import { disc, rounded, type Fit, type Joiner } from '../../stationKit';
 import { arch, Decor, lamp, near, part, ring, Round, track } from '../strand/decor';
 import { core, kroon, stam } from './reus';
 
-const GLOW = 0xffd36b, MAGENTA = 0xe0489f, LEAF: readonly number[] = [0xff9a2e, 0xffc23c, 0xf0702c, 0xb9dc4e];
+const GLOW = 0xf7efe0, MAGENTA = 0x73b3e8, LEAF: readonly number[] = [0xe15647, 0xf7efe0, 0xe15647, 0x6bc06a];
 /** Hoogte van het grote plankier, en van het terras aan de oostkant. */
 const HIGH = 10, EAST = 9.7;
 
@@ -52,7 +52,7 @@ function rail(j: Joiner, lit: Joiner, y: number, ...at: (readonly [x: number, z:
 const RUN = new CatmullRomCurve3([[17.1, 10.62, 16.35], [15.7, 10.1, 16.25], [14.3, 9.1, 15.4], [13.1, 8.2, 15.7], [13, 7.4, 17.2], [14.5, 6.75, 18.7], [16.6, 6.45, 19.9], [18.5, 6.3, 21.4], [19.6, 6.25, 23.1]].map(([x, y, z]) => V(x, y, z)), false, 'centripetal');
 /** Uitgeholde boomstam die om de rots heen onder de hangbrug door duikt. `RUN` is het midden van de goot. */
 function slide(j: Joiner) {
-  const r = 0.52, N = 46, d = V(0, 0, 0), side = V(0, 0, 0), up = V(0, 0, 0), rims: [Vector3[], Vector3[]] = [[], []], skin = [[r + 0.13, 0xc9691c, 1], [r, YELLOW, -1]] as const, last = [-1, -1];
+  const r = 0.52, N = 46, d = V(0, 0, 0), side = V(0, 0, 0), up = V(0, 0, 0), rims: [Vector3[], Vector3[]] = [[], []], skin = [[r + 0.13, 0xb87e36, 1], [r, YELLOW, -1]] as const, last = [-1, -1];
   for (let i = 0; i <= N; i++) {
     const t = i / N, p = RUN.getPointAt(t); RUN.getTangentAt(t, d); side.crossVectors(d, V(0, 1, 0)).normalize(); up.crossVectors(side, d);
     // In de bocht hangt de goot naar binnen, zoals een bobbaan
@@ -84,7 +84,7 @@ const TOUR = 20, LIFT = TOUR / 2, BOARD = 11, DOWN = V(22.9, 0, 17.55), LEFT = 2
  */
 export function boomhut(kit: Kit) {
   const ground = (x: number, z: number) => kit.terrain.height(x, z), p = kit.place(23, 17, 13, { y: 11 }), d = new Decor(p, 74), round = new Round(TOUR, 5.4), { big, small, lit } = d;
-  d.letters(256, { lift: { w: 256, h: 112, draw: (g, w, h) => { enamel('', '#ff8a1f', '#fffaf0')(g, w, h); for (const [text, px, y] of [['LIFT', 58, -0.13], ['max. 1 slak', 31, 0.27]] as const) { g.font = `${px}px "Cherry Bomb One", "Arial Rounded MT Bold", sans-serif`; g.fillText(text, 0, h * y); } } } });
+  d.letters(256, { lift: { w: 256, h: 112, draw: (g, w, h) => { enamel('', '#e15647', '#fffaf0')(g, w, h); for (const [text, px, y] of [['LIFT', 58, -0.13], ['max. 1 slak', 31, 0.27]] as const) { g.font = `${px}px "Cherry Bomb One", "Arial Rounded MT Bold", sans-serif`; g.fillText(text, 0, h * y); } } } });
 
   const foliage = new Mesh(kroon(big), FLORA_SOLID); foliage.castShadow = foliage.receiveShadow = true; p.add(foliage);
   stam(big, ground, [[6.6, V(17.6, 9.35, 14.4), 0.62], [6.4, V(31.4, 9.05, 15.2), 0.56], [11, V(28.4, 12.35, 15.9), 0.34], [12.6, V(21.4, 15.1, 17.4), 0.36]]);
@@ -96,7 +96,7 @@ export function boomhut(kit: Kit) {
   acorn(d, { x: 28.5, y: 12.75, z: 15.9 }, { r: 0.86, h: 1.15, cap: YELLOW, eyes: [0.1] });
   rail(small, lit, HIGH, [17.9, 16.8], [19.3, 16.85], [20.6, 16.85]); rail(small, lit, HIGH, [23.9, 18.1], [25.4, 18.15], [26.9, 18.15], [28.6, 18.05]); rail(small, lit, EAST, [29.1, 17.4], [30.6, 17.45], [32.2, 17.4], [32.25, 15.9]);
   // Deur in de stam met een warm raampje
-  const trunk = core(HIGH + 1); small.at({ x: trunk.x + 0.1, y: HIGH, z: trunk.z + 1.36 }, () => { const o = (w: number, h: number) => [[-w, 0], [w, 0], [w, h * 0.7], [w * 0.7, h * 0.92], [0, h], [-w * 0.7, h * 0.92], [-w, h * 0.7]] as const; small.slab(o(0.66, 1.78), 0.34, BEAM, {}, 0.05); small.slab(o(0.52, 1.6), 0.4, 0x17a39b, {}, 0.03); }); eye(small, lit, { x: trunk.x + 0.1, y: HIGH + 1.08, z: trunk.z + 1.56 }, 0.22);
+  const trunk = core(HIGH + 1); small.at({ x: trunk.x + 0.1, y: HIGH, z: trunk.z + 1.36 }, () => { const o = (w: number, h: number) => [[-w, 0], [w, 0], [w, h * 0.7], [w * 0.7, h * 0.92], [0, h], [-w * 0.7, h * 0.92], [-w, h * 0.7]] as const; small.slab(o(0.66, 1.78), 0.34, BEAM, {}, 0.05); small.slab(o(0.52, 1.6), 0.4, 0x256395, {}, 0.03); }); eye(small, lit, { x: trunk.x + 0.1, y: HIGH + 1.08, z: trunk.z + 1.56 }, 0.22);
 
   // Eén lijn lampionnen, van de stam naar het terras; de rest van het licht komt van de paaltjes
   lampions(small, lit, V(26.6, 13.1, 17.1), V(32.3, EAST + 2.6, 17.2), { sag: 0.6, n: 5, colors: [YELLOW, YELLOW, ORANGE] }); pole(small, 2.7, { x: 32.3, y: EAST - 0.05, z: 17.3 }, 0.12);
@@ -118,7 +118,7 @@ export function boomhut(kit: Kit) {
   const sling = (j: Joiner, w: number, deep: number) => { for (const x of [-1, 1]) for (const z of [-1, 1]) j.tube((t) => V(x * w * (1 - t), 0.42 + t * 1.42, z * deep * (1 - t)), () => 0.045, () => new Color(ROPE), 1, 5); j.turned([[0.07, 1.78], [0.13, 1.84], [0.07, 1.92]], YELLOW, {}, 10); };
   const cabin = d.part((j) => { j.turned([[0.4, -0.02], [0.52, 0.04], [0.62, 0.48], [0.67, 0.5], [0.67, 0.6], [0.54, 0.58], [0.46, 0.1], [0, 0.1]], [DARK, WOOD, WOOD, ORANGE, ORANGE, DARK, DARK, DARK], {}, 18); j.turned([[0.585, 0.24], [0.62, 0.25], [0.635, 0.34], [0.6, 0.35]], IRON, {}, 18); sling(j, 0.44, 0.44); }), tray = d.part((j) => { j.block(1.5, 0.16, 1.05, WOOD, { y: 0.06 }, 0.05); for (const z of [-0.5, 0.5]) j.block(1.5, 0.16, 0.1, MAGENTA, { y: 0.2, z }, 0.03); for (const x of [-0.72, 0.72]) j.block(0.1, 0.16, 1, MAGENTA, { x, y: 0.2 }, 0.03); sling(j, 0.68, 0.46); });
   // Taart van drie punten; er gaat telkens één hap af
-  const cake = [0, 1, 2].map((i) => d.part((j) => { const wedge = (r: number) => [[0, 0], ...Array.from({ length: 6 }, (_, k) => { const a = (i + k / 5) / 3 * TAU; return [Math.cos(a) * r, Math.sin(a) * r] as const; })] as const; j.slab(wedge(0.34), 0.2, 0xf6b26b, { y: 0.1, rx: -Math.PI / 2 }, 0.01); j.slab(wedge(0.35), 0.12, WHITE, { y: 0.26, rx: -Math.PI / 2 }, 0.03); const a = (i + 0.5) / 3 * TAU; j.blob(V(Math.cos(a) * 0.2, 0.36, -Math.sin(a) * 0.2), 0.075, () => new Color(RED), { n: 4, m: 7 }); }, { x: -0.42, y: 0.15, z: 0.1 }, tray));
+  const cake = [0, 1, 2].map((i) => d.part((j) => { const wedge = (r: number) => [[0, 0], ...Array.from({ length: 6 }, (_, k) => { const a = (i + k / 5) / 3 * TAU; return [Math.cos(a) * r, Math.sin(a) * r] as const; })] as const; j.slab(wedge(0.34), 0.2, 0xe2bc8d, { y: 0.1, rx: -Math.PI / 2 }, 0.01); j.slab(wedge(0.35), 0.12, WHITE, { y: 0.26, rx: -Math.PI / 2 }, 0.03); const a = (i + 0.5) / 3 * TAU; j.blob(V(Math.cos(a) * 0.2, 0.36, -Math.sin(a) * 0.2), 0.075, () => new Color(RED), { n: 4, m: 7 }); }, { x: -0.42, y: 0.15, z: 0.1 }, tray));
   const heap = d.part(leaves, { x: 20.5, y: ground(20.5, 25.5) - 0.06, z: 25.5 });
   d.done();
 
@@ -151,8 +151,8 @@ export function boomhut(kit: Kit) {
     kids.forEach((k, i) => {
       const own = (t + i * LIFT) % TOUR, [act, yaw] = tour(own, k.position); k.act = act; if (yaw !== null) k.yaw = yaw; else { walk.getTangentAt(part(own, 5.9, BOARD), burp); k.yaw = Math.atan2(burp.x, burp.z); }
       const hit = (at: number) => round.hits((at - i * LIFT + TOUR) % TOUR);
-      if (hit(3.8)) { kit.puffs.burst(burp.copy(pile).setY(pile.y + 0.5), { count: 9, size: 0.3, speed: 3, up: 1.6, life: 0.7, color: 0xc8741f }); snail.hop(0.05); }
-      if (hit(5)) { kit.puffs.burst(burp.copy(pile).setY(pile.y + 0.6), { count: 6, size: 0.24, speed: 2.2, up: 1.6, life: 0.6, color: 0xc8741f }); k.hop(0.45); k.emote(i ? 'lach' : 'ster', 1.3); }
+      if (hit(3.8)) { kit.puffs.burst(burp.copy(pile).setY(pile.y + 0.5), { count: 9, size: 0.3, speed: 3, up: 1.6, life: 0.7, color: 0xb77e39 }); snail.hop(0.05); }
+      if (hit(5)) { kit.puffs.burst(burp.copy(pile).setY(pile.y + 0.6), { count: 6, size: 0.24, speed: 2.2, up: 1.6, life: 0.6, color: 0xb77e39 }); k.hop(0.45); k.emote(i ? 'lach' : 'ster', 1.3); }
       if (hit(0.35)) k.hop(0.12);
     });
     const own = t % LIFT; heap.scale.set(1 + ring(own - 3.8, 20, 6) * 0.2 + ring(own - 5, 24, 7) * 0.12, 1 - ring(own - 3.8, 20, 6) * 0.42 + ring(own - 5, 24, 7) * 0.25, 1 + ring(own - 3.8, 20, 6) * 0.2);

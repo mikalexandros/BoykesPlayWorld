@@ -1,6 +1,6 @@
 import { Color, Matrix4, Quaternion, Vector3 } from 'three';
 import { makeRandom } from '../../core/rng';
-import type { Region } from '../../game/board';
+import type { Region } from '../islandMap';
 import { MAT } from '../materials';
 import { LAND, PAL } from '../palette';
 import type { Family } from '../sculpt';
@@ -35,9 +35,9 @@ interface Kind extends Species { tall: number; wide: number; foot: number; scale
 /** Hoogte waarop een soort wil staan; zonder grondsoort is dat gewoon gras. */
 const SOIL = { zee: [-1.1, 0.15], kust: [0.35, 1.3], zand: [0.6, 99], gras: [1.2, 99] } as const;
 
-const NIGHT: Family = [0x2f45b0, 0x3f86f0, 0xa4e6ff], DRY: Family = [0x5f7a3c, 0xa2b445, 0xe6dc78], TEAL: Family = [0x1c5a72, 0x2f8f86, 0x8fe0b4], FOREST: Family = [0x176a5c, 0x36a05a, 0xaee06a];
+const NIGHT: Family = [0x3b75a4, 0x4f9fe0, 0xb5dfee], DRY: Family = [0x486e49, 0x5c9e5b, 0xdac295], TEAL: Family = [0x255769, 0x397185, 0x9fd0a8], FOREST: Family = [0x1f5062, 0x4b8b56, 0x82c883];
 const petals = (deep: number, full: number, light: number): Family => [deep, full, light];
-const RED = petals(0xc9352b, 0xf5574a, 0xff9c84), WHITE = petals(0xdfe3f5, 0xffffff, 0xffffff), ORANGE = petals(0xd4541c, 0xff8a2a, 0xffc458), MAGENTA = petals(0xb02a86, 0xec4fb2, 0xff9fd6), BLUE = petals(0x2f6ad0, 0x5fa8ff, 0xc2e4ff), GOLD = petals(0xe09a10, 0xffc93a, 0xfff0a0);
+const RED = petals(0xc14133, 0xe65545, 0xf3b0a6), WHITE = petals(0xedf2f6, 0xffffff, 0xffffff), ORANGE = petals(0xca4a3c, 0xe65545, 0xf7efe0), MAGENTA = petals(0xc3d3e0, 0xf6f9fb, 0xffffff), BLUE = petals(0x3d86c2, 0x75b5e9, 0xe0ecf7), GOLD = petals(0xf7efe0, 0xf7efe0, 0xf2eadb);
 
 /** Alle soorten van het land. Bomen krijgen een grove uitvoering voor op de kaart, laag spul valt daar weg. */
 function kinds() {
@@ -60,8 +60,8 @@ function kinds() {
     pineSmall: tree((q) => T.pine(3.6, 5, PINE, q), 3.6, 1.2, 0.8, 1.2),
     pineTeal: tree((q) => T.pine(4.8, 7, TEAL, q), 4.8, 1.5, 0.8, 1.15),
     parasol: tree((q) => T.parasol(5, q), 5.2, 2.6, 0.85, 1.12),
-    toadTall: tree((q) => T.toadstool(3.5, 0.35, NIGHT, 0x9fdcff, q), 4.6, 1.8, 0.85, 1.15),
-    toadSmall: tree((q) => T.toadstool(1.9, -0.25, NIGHT, 0x9fdcff, q), 2.6, 1.1, 0.8, 1.2),
+    toadTall: tree((q) => T.toadstool(3.5, 0.35, NIGHT, 0xacd2f2, q), 4.6, 1.8, 0.85, 1.15),
+    toadSmall: tree((q) => T.toadstool(1.9, -0.25, NIGHT, 0xacd2f2, q), 2.6, 1.1, 0.8, 1.2),
     mangrove: tree((q) => T.mangrove(6, q), 4.6, 2.2, 0.85, 1.1, { land: 'zee' }),
     blossomA: tree((q) => T.blossom(T.BLOSSOM, 7, 0, q), 5, 2.2, 0.85, 1.15),
     blossomB: tree((q) => T.blossom(T.BLOSSOM, 9, 1, q), 4.7, 2.5, 0.85, 1.12),
@@ -84,9 +84,9 @@ function kinds() {
     rocksLow: low(S.boulders(5), 0.95, 1.2, 0.45, 0.8, { ...clump, mat: FLORA_SOLID, land: 'kust' }),
     layered: shrub((q) => S.boulders(1, S.PLAIN, q, true), 0.95, 1.2, 0.8, 1.7),
     cairn: shrub((q) => S.cairn(5, S.PLAIN, q), 1.5, 0.6, 0.8, 1.2, { land: 'zand' }),
-    cyan: shrub(() => S.crystal(0x1a5fd0, 0x8ff4ff, 1), 1.7, 0.8, 0.6, 1.15, gem),
-    pink: shrub(() => S.crystal(0x9c2a9e, 0xff9af0, 2), 1.7, 0.8, 0.5, 1, gem),
-    shroom: low(P.mushroom(0x2f55c8, 0x7fc4ff), 0.85, 0.6, 0.8, 1.4, { mat: FLORA_GLOW }),
+    cyan: shrub(() => S.crystal(0x2a7cc0, 0xa4d7ea, 1), 1.7, 0.8, 0.6, 1.15, gem),
+    pink: shrub(() => S.crystal(0x4d6f8b, 0xf6e8e6, 2), 1.7, 0.8, 0.5, 1, gem),
+    shroom: low(P.mushroom(0x3d82ba, 0x91c4ed), 0.85, 0.6, 0.8, 1.4, { mat: FLORA_GLOW }),
 
     grass: low(P.grassTuft(2), 0.65, 0.4, 0.8, 1.35, { land: 'zand' }),
     red: low(P.flowers(RED, 2), 0.5, 0.5, 0.85, 1.2),
@@ -204,7 +204,7 @@ const rail = (x: number, z: number) => TRACK.some(([ax, az], i) => {
 });
 
 /** Tint per streek voor soorten die overal groeien: stenen nemen de kleur van de rots aan, gras die van de grond. */
-const GRASS: Record<Region, number> = { strand: 0xffffff, jungle: 0xa6d8a8, kloof: 0xffe08c, grot: 0x9fe4e8, eilanden: 0xc4f2dc, top: 0xffffff };
+const GRASS: Record<Region, number> = { strand: 0xffffff, jungle: 0xb0ceb4, kloof: 0xecd8b3, grot: 0xa6d1e1, eilanden: 0xe0efe3, top: 0xffffff };
 const STONY = new Set<Name>(['rocks', 'rocksLow', 'layered', 'cairn']);
 
 /** Beplant het land. Alles is vast uitgezet: iedere speler ziet hetzelfde bos. */

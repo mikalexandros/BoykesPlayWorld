@@ -1,10 +1,9 @@
-import type { Region } from '../../game/board';
-import type { MapDef } from '../islandMap';
+import type { MapDef, Region } from '../islandMap';
 import { enamel } from '../props';
 import { Print, spot, type Fit, type Label } from '../stationKit';
 import { emblem, LINE } from '../tileMotifs';
 
-const SIZE = 1024, BLUE = '#1789e6', PAPER = '#fff6e0', INK = '#1d2b53', MILK = '#fffaf0';
+const SIZE = 1024, BLUE = '#2a87d3', PAPER = '#fcf9f5', INK = '#22334e', MILK = '#fffaf0';
 type Draw = Label['draw'];
 type Outline = readonly (readonly [number, number])[];
 
@@ -14,7 +13,7 @@ const fair = (word: string): Draw => (g, w, h) => {
   const wide = [...word].map((c) => g.measureText(c).width), gap = (w * 0.89 - wide.reduce((a, b) => a + b, 0)) / (word.length - 1); let x = -w * 0.445;
   [...word].forEach((c, i) => {
     const mid = x + wide[i] / 2, u = mid / (w / 2), tall = 1.36 - 0.42 * u * u; x += wide[i] + gap;
-    for (const [d, tone] of [[h * 0.03, '#0c5ba3'], [0, MILK]] as const) { g.save(); g.translate(mid + d, h * 0.385 + d); g.scale(1, tall); g.fillStyle = tone; g.fillText(c, 0, 0); g.restore(); }
+    for (const [d, tone] of [[h * 0.03, '#1a5e95'], [0, MILK]] as const) { g.save(); g.translate(mid + d, h * 0.385 + d); g.scale(1, tall); g.fillStyle = tone; g.fillText(c, 0, 0); g.restore(); }
   });
 };
 /** Rond lijnmerk van een streek: hetzelfde beeldmerk in dezelfde kleur als op de vakjes daar. */

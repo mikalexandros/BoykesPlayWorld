@@ -33,8 +33,8 @@ export class Bubble extends Mesh {
   /** Knapt: één ring, wat spetters, weg. */
   pop({ drops, cast: { engine, fx } }: Stage) {
     this.visible = false; audio.play('pop', 2);
-    fx.ripple(this.position, 0xbfeaff, 5.5, 0.4, true);
-    drops.splash(this.position, { count: 14, color: 0xd9f6ff, size: 0.15, speed: 8, up: 1, life: 0.45, fall: 9, drag: 2, flower: engine.camera.quaternion });
+    fx.ripple(this.position, 0xe0ecf5, 5.5, 0.4, true);
+    drops.splash(this.position, { count: 14, color: 0xedf4f9, size: 0.15, speed: 8, up: 1, life: 0.45, fall: 9, drag: 2, flower: engine.camera.quaternion });
   }
 }
 

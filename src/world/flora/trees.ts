@@ -11,7 +11,7 @@ function trunk(g: Sculpt, path: (t: number) => Vector3, r: number, look: Family,
   g.tube(path, (t, a) => r * ((1 - (1 - top) * t) + flare * Math.exp(-t * 11) * (0.8 + 0.35 * Math.cos((a + turn) * toes))), (t) => tone(look, 0.14 + t * 0.5), q ? 9 : 3, q ? 12 : 6, (_, t) => give * t * t);
 }
 
-const NUT: Family = [0x5b3436, 0x9a6440, 0xdda86a], SWING = 0.2;
+const NUT: Family = [0x593936, 0x937550, 0xd0ae84], SWING = 0.2;
 /** Palm: stam van gestapelde kokers in een luie S, waaierkroon van dikke bladen en drie noten. */
 export function palm(height: number, lean: number, seed: number, fruit: Family = NUT, q: Detail = 1) {
   const g = new Sculpt(), r = makeRandom(seed * 31 + 7), at = (t: number) => V(lean * (t * t * 1.25 - 0.25 * Math.sin(t * Math.PI)), height * t, Math.sin(t * 2.6) * height * 0.03), n = q ? Math.round(height * 1.5) : 3, m = q ? 12 : 6;
@@ -116,7 +116,7 @@ export function mangrove(seed: number, q: Detail = 1) {
   return g.build();
 }
 
-export const BLOSSOM: Family = [0xc65a93, 0xff9fc4, 0xffe6ea], SNOW: Family = [0xd986ac, 0xffd0e0, 0xfffaf2];
+export const BLOSSOM: Family = [0x3f7f4b, 0x74b777, 0xb4dfae], SNOW: Family = [0xb9c9d3, 0xeef3f3, 0xffffff];
 /** Bloesemboom met donkere, gedraaide stam. `shape` 0 is rond, 1 waait breed uit naar één kant. */
 export function blossom(look: Family, seed: number, shape: 0 | 1 = 0, q: Detail = 1) {
   const g = new Sculpt(), span: [number, number] = [1.9, shape ? 4.7 : 5], fork = V(shape ? 0.35 : 0.05, 1.45, 0), heart = V(shape ? 0.5 : 0, 2.9, 0);
@@ -131,7 +131,7 @@ export function blossom(look: Family, seed: number, shape: 0 | 1 = 0, q: Detail 
 
 /** Reuzenpaddenstoel: dikke steel, bolle hoed met grote ingelegde stippen en een lichte onderkant. */
 export function toadstool(height: number, lean: number, look: Family, dots: number, q: Detail = 1) {
-  const g = new Sculpt(), top = V(lean, height, 0), R = height * 0.42 + 0.25, STEM: Family = [0x7c86cf, 0xcfd6fa, 0xffffff];
+  const g = new Sculpt(), top = V(lean, height, 0), R = height * 0.42 + 0.25, STEM: Family = [0x83a9c8, 0xe5eff7, 0xffffff];
   g.tube(arc(V(0, -0.1, 0), V(lean * 0.1, height * 0.6, 0), top), (t) => R * (0.24 + 0.12 * Math.exp(-t * 6) + 0.04 * t), (t) => tone(STEM, 0.15 + t * 0.5), q ? 7 : 2, q ? 12 : 6, (_, t) => 0.09 * t * t);
   const axis = V(lean * 0.12, 1, 0.04).normalize(), m = q ? 20 : 9, cap: [number, number][] = q ? [[0.93, -0.13], [1, -0.08], [0.99, 0.02], [0.86, 0.26], [0.62, 0.52], [0.34, 0.68], [0, 0.74]] : [[0.93, -0.12], [1, 0], [0.6, 0.53], [0, 0.74]];
   g.lathe(top, axis, cap.map(([a, b]) => [a * R, b * R]), (t) => tone(look, 0.12 + t * 0.8), m, () => 1, 0.09);

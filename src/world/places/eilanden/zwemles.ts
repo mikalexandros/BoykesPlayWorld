@@ -25,7 +25,7 @@ function gear() {
   const ring = (a: number, b: number, m = 8, r = 0.15) => { for (let i = 0; i < m; i++) j.skin((s, t) => V(Math.sin(s * TAU) * (0.43 + Math.cos(t) * r), 0.05 + Math.sin(t) * r, Math.cos(s * TAU) * (0.43 + Math.cos(t) * r)), 3, 12, new Color(i % 2 ? b : a), { from: i / m, to: (i + 1) / m, side: -1 }); };
   // Vooraan de eend, want die wil iedereen
   ring(YELLOW, YELLOW);
-  const duck = new Color(YELLOW), beak = new Color(ORANGE), ink = new Color(0x141a33);
+  const duck = new Color(YELLOW), beak = new Color(ORANGE), ink = new Color(0x172130);
   j.tube((t) => V(0, 0.1 + t * 0.36, 0.5 + Math.sin(t * Math.PI) * 0.07), (t) => 0.13 - t * 0.03, () => duck, 5, 10); j.blob(V(0, 0.5, 0.58), 0.185, () => duck, { n: 9, m: 12 }); j.blob(V(0, 0.46, 0.77), [0.1, 0.045, 0.09], () => beak, { n: 6, m: 9 });
   for (const s of [-1, 1]) j.blob(V(s * 0.105, 0.55, 0.725), 0.032, () => ink, { n: 5, m: 7 });
   part = 1; ring(CORAL, WHITE); part = 2; ring(COBALT, WHITE); part = 3; ring(MINT, WHITE);

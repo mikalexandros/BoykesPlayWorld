@@ -6,7 +6,7 @@ import { Sculpt, tone, V } from '../../sculpt';
 import { rounded, type Joiner } from '../../stationKit';
 import { Decor, lamp, part, passer, ring, Round, track, Visit } from '../strand/decor';
 
-const CARD = 0xe8b878, UP = new Vector3(0, 1, 0);
+const CARD = 0xdcbb92, UP = new Vector3(0, 1, 0);
 /** Omtrek van een brievenbus: rechte wanden met een halfronde kap erop. */
 const gate = (w: number, h: number, n = 12): [number, number][] => [[w, 0], ...Array.from({ length: n + 1 }, (_, i): [number, number] => [Math.cos(i / n * Math.PI) * w, h + Math.sin(i / n * Math.PI) * w]), [-w, 0]];
 
@@ -15,7 +15,7 @@ function kantoor(big: Joiner, small: Joiner, lit: Joiner, w: number, h: number, 
   const long = 2 * h + Math.PI * w, wall = (l: number): [x: number, y: number, turn: number] => { const a = (l - h) / w; return l < h ? [w, l, 0] : a < Math.PI ? [Math.cos(a) * w, h + Math.sin(a) * w, a] : [-w, long - l, Math.PI]; };
   for (let i = 0, n = 13; i < n; i++) { const [x, y, rz] = wall((i + 0.5) / n * long); big.block(0.15, long / n + 0.03, d, shade(RED, i % 2 ? 1 : 0.93), { x, y, rz }, 0.045, 1); }
   big.tube((t) => { const [x, y] = wall(t * long); return V(x, y, d / 2); }, () => 0.13, () => new Color(CREAM), 34, 9);
-  big.slab(gate(w, h), 0.12, shade(RED, 0.6), { z: 0.08 - d / 2 }, 0.02); big.block(w * 2.16, 0.18, d + 0.1, WOOD, { y: -0.07 }, 0.05); lit.slab(gate(w * 0.9, h), 0.04, 0xffbd5c, { z: 0.18 - d / 2 }, 0.01);
+  big.slab(gate(w, h), 0.12, shade(RED, 0.6), { z: 0.08 - d / 2 }, 0.02); big.block(w * 2.16, 0.18, d + 0.1, WOOD, { y: -0.07 }, 0.05); lit.slab(gate(w * 0.9, h), 0.04, 0xe1b988, { z: 0.18 - d / 2 }, 0.01);
   big.at({ y: -0.1, z: d / 2 + 0.08, rx: Math.PI / 2 + 0.4 }, () => { big.slab(gate(w * 0.94, h * 0.9), 0.13, RED, {}, 0.05); big.slab(gate(w * 0.74, h * 0.84), 0.05, CREAM, { y: 0.08, z: -0.075 }, 0.02); });
   big.turned([[1.02, -0.9], [0.8, -0.6], [0.72, -0.12]], [tone(BARK, 0.1).getHex(), tone(BARK, 0.35).getHex(), tone(BARK, 0.6).getHex()], { z: -0.1 }, 16);
   for (const [x, y, z, bw, bh, hex] of [[-0.5, 0.24, -0.4, 0.6, 0.48, CARD], [-0.44, 0.64, -0.42, 0.44, 0.32, shade(CARD, 0.86)], [0.5, 0.18, -0.46, 0.56, 0.36, shade(CARD, 1.08)]]) small.block(bw, bh, 0.5, hex, { x, y, z, ry: x * 0.3 }, 0.04);
@@ -27,7 +27,7 @@ function kantoor(big: Joiner, small: Joiner, lit: Joiner, w: number, h: number, 
  */
 export function snelpost(kit: Kit) {
   const X = 46.4, Z = 27.6, ground = (x: number, z: number) => kit.terrain.height(x, z), y = ground(X, Z), p = kit.place(X, Z, 6.5, { y: y + 2 }), d = new Decor(p), round = new Round(13, 0.5, 6), visit = new Visit(p.center, 9), { big, small, lit } = d;
-  d.letters(256, { naam: { w: 256, h: 66, draw: enamel('SNELPOST', '#fff1d4', '#ef4a3c') }, spoed: { w: 256, h: 92, draw: (g, w, h) => { g.fillStyle = '#e8b878'; g.fillRect(-w / 2, -h / 2, w, h); g.rotate(-0.06); g.font = `${h * 0.74}px "Cherry Bomb One", "Arial Rounded MT Bold", sans-serif`; g.fillStyle = '#ef4a3c'; g.fillText('SPOED!', 0, h * 0.03); } } });
+  d.letters(256, { naam: { w: 256, h: 66, draw: enamel('SNELPOST', '#fcf9f5', '#e65545') }, spoed: { w: 256, h: 92, draw: (g, w, h) => { g.fillStyle = '#dcbb92'; g.fillRect(-w / 2, -h / 2, w, h); g.rotate(-0.06); g.font = `${h * 0.74}px "Cherry Bomb One", "Arial Rounded MT Bold", sans-serif`; g.fillStyle = '#e65545'; g.fillText('SPOED!', 0, h * 0.03); } } });
 
   const W = 0.92, H = 0.74, D = 1.9, office = { x: 47.95, y: ground(47.95, 25.4) + 0.6, z: 25.4, ry: -0.45 }, sign = { y: H + W - 0.14, z: D / 2 + 0.16, rz: 0.045 };
   big.at(office, () => small.at(office, () => lit.at(office, () => { kantoor(big, small, lit, W, H, D); board(small, sign, 2.02, 0.54, RED, 0.12); })));

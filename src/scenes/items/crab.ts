@@ -50,7 +50,7 @@ export const krab: Act = async (s, { player, target, blocked }) => {
   audio.play('bonk'); audio.play('punch', 2);
   if (blocked) {
     // De bel deukt in, knapt, en de krab ligt op zijn rug.
-    const bubble = s.bubbles[target!], from = p.clone(), to = behind.clone().add(new Vector3(side * 1.5, FOOT * 0.8, 0.3)); hud.say(`De zeepbel redt ${name(target!)}!`, '#7db8ff', 1800); bubble.poke(1.8);
+    const bubble = s.bubbles[target!], from = p.clone(), to = behind.clone().add(new Vector3(side * 1.5, FOOT * 0.8, 0.3)); hud.say(`De zeepbel redt ${name(target!)}!`, '#8fc3ed', 1800); bubble.poke(1.8);
     await s.wait(0.1);
     bubble.pop(s); void you.face(0, 0.3); you.mood = 'cheer'; legs = 26; claw.rotation.z = 0.5;
     await s.tween(0.42, (t) => { s.arc(p, from, to, 1.7, t); crab.rotation.z = side * out(t) * -Math.PI * (s.calm ? 0 : 3); });

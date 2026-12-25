@@ -1,0 +1,24 @@
+/*
+ * Gedeelde onderdelen voor alles wat tijdens de race en in een minigame over het beeld ligt: `.hud`, `.mg` en `.practice`.
+ * Een venster is wit met een lichte zijkant, tekst is inkt, en per venster is er één rode hoofdknop. Kleur komt van de personages.
+ * --u is de basismaat: alles groeit in em mee met het scherm.
+ */
+.hud, .mg, .practice { --u: clamp(13px, min(1.25vw, 2.22vh), 22px); --pad: max(16px, env(safe-area-inset-left), env(safe-area-inset-right)); --top: max(14px, env(safe-area-inset-top)); --low: max(22px, env(safe-area-inset-bottom)); --pop: cubic-bezier(.3, 1.45, .5, 1); --soft: cubic-bezier(.2, .8, .3, 1); color: var(--ink); font: 650 var(--u)/1.35 var(--text); }
+@keyframes k-in { from { opacity: 0; transform: translateY(1.2em); } }
+@keyframes k-fade { from { opacity: 0; } }
+
+/* Knop: een emaille bordje met een dikke witte rand, een dunne lijn daarbinnen en een donkerder zijkant waar hij in wegzakt */
+:is(.hud, .mg, .practice) .btn.btn { --face: #fff; --edge: var(--line); --in: var(--sea-pale); --rand: #fff; --val: var(--schaduw); display: inline-flex; align-items: center; justify-content: center; gap: .5em; min-height: 44px; margin: 0; padding: .66em 1.15em .34em; font: 750 1.05em/1.15 var(--text); color: var(--ink); background: var(--face); border-radius: var(--round); box-shadow: inset 0 0 0 3px var(--face), inset 0 0 0 5px var(--in), 0 4px 0 var(--edge), 0 4px 0 3px var(--rand), 0 0 0 3px var(--rand), 0 9px 0 3px var(--val); transform: none; transition: transform .1s, box-shadow .1s, background .15s; animation: none; }
+:is(.hud, .mg, .practice) .btn.btn.primary { --in: #fff; --face: var(--mg-hot, var(--coral)); --edge: var(--mg-hot-edge, color-mix(in srgb, var(--face) 78%, var(--inkt))); padding: .5em 1.7em; font: 400 1.6em/1.15 var(--display); color: var(--mg-hot-ink, #fff); }
+@media (hover: hover) { :is(.hud, .mg, .practice) .btn.btn:hover:not(:disabled) { background: color-mix(in srgb, var(--face) 93%, var(--inkt)); } }
+:is(.hud, .mg, .practice) .btn.btn:active:not(:disabled) { transform: translateY(4px); box-shadow: inset 0 0 0 3px var(--face), inset 0 0 0 5px var(--in), 0 0 0 3px var(--rand), 0 5px 0 3px var(--val); }
+/* Op een wit venster valt een witte rand weg: de tweede knop krijgt daar een lichtblauwe rand en een blauwe lijn */
+:is(.paper, .shop, .itemcard, .mg-box) .btn.btn:not(.primary, :disabled) { --in: var(--blauw); --rand: var(--wit-d); --val: transparent; }
+:is(.hud, .mg, .practice) .btn.btn:disabled { color: var(--ink-soft); --face: var(--sand); --edge: transparent; cursor: default; }
+:is(.hud, .mg, .practice) :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 3px #fff; }
+.icon { width: 1.35em; height: 1.35em; flex: none; }
+
+/* Drie stippen die om de beurt opspringen: er wordt op iemand gewacht */
+.dots { display: inline-flex; gap: .3em; margin-left: .2em; } .dots i { width: .45em; height: .45em; border-radius: 50%; background: currentColor; animation: hopdot 1.2s infinite ease-in-out; } .dots i:nth-child(2) { animation-delay: .16s; } .dots i:nth-child(3) { animation-delay: .32s; }
+@keyframes hopdot { 0%, 60%, 100% { translate: 0 .15em; } 30% { translate: 0 -.3em; } }
+@media (prefers-reduced-motion: reduce) { .dots i { animation: none; } }

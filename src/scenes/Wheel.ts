@@ -3,9 +3,9 @@ import { clamp, lerp, smoothstep } from '../core/noise';
 import { reducedMotion } from '../core/settings';
 import { ease, type Timeline } from '../core/tween';
 import { TAU } from '../world/goods/toy';
-import { ENAMEL, LAMPS, live, PEG, PIN, PIVOT, RIM, SLOT } from './wheel/enamel';
+import { ENAMEL, LAMPS, live, PEG, PIN, PIVOT, RIM } from './wheel/enamel';
 import { wheelModel } from './wheel/model';
-import { CRANK, cranked, GRIP, journey, landing, PITCH, Rotor, SNAP, SPIN, Spring } from './wheel/run';
+import { CRANK, cranked, GRIP, journey, landing, Rotor, SNAP, SPIN, Spring } from './wheel/run';
 
 /** Tekenvolgorde: na alles wat bij de wereld hoort. De schaduw wist eerst de diepte, dus palmen en rotsen snijden nooit door het rad. */
 const ORDER = 50;
@@ -51,9 +51,12 @@ export class Wheel extends Group {
   /** Zoveel beelden staat het rad onzichtbaar klein in beeld, zodat de shaders klaarstaan vóór de eerste beurt. */
   private warm = 3;
 
-  constructor() {
-    super();
-    const { disc, frame, flap, prize, crank } = wheelModel(), mesh = (g: BufferGeometry) => { const m = new Mesh(g, ENAMEL); m.renderOrder = ORDER + 1; m.frustumCulled = false; return m; };
+  private readonly slots: number; /** Hoek van één vak, en de afstand tussen twee pinnen. */ private readonly slice: number; private readonly pitch: number;
+
+  /** `numbers` staat met de klok mee op het rad, elk in een even groot vak. */
+  constructor(numbers: readonly number[]) {
+    super(); this.slots = numbers.length; this.slice = TAU / this.slots; this.pitch = PIN * this.slice; live.slice.value = this.slice; live.turn.value = 0;
+    const { disc, frame, flap, prize, crank } = wheelModel(numbers), mesh = (g: BufferGeometry) => { const m = new Mesh(g, ENAMEL); m.renderOrder = ORDER + 1; m.frustumCulled = false; return m; };
     const shadow = new Mesh(sheet, SHADOW); shadow.position.z = -0.2; shadow.renderOrder = ORDER; shadow.frustumCulled = false; shadow.onBeforeRender = (gl) => gl.clearDepth();
     const leaf = mesh(flap); leaf.position.y = PIVOT; this.prize = mesh(prize); this.arm = mesh(crank);
     this.disc.add(mesh(disc), this.prize, this.arm);
@@ -66,7 +69,7 @@ export class Wheel extends Group {
     this.camera = camera; this.lens = camera.fov;
     const d = 8, h = 2 * d * Math.tan(camera.fov * Math.PI / 360), a = camera.aspect;
     // Maten als deel van de schermhoogte. De knoppen rechtsboven hebben een vaste maat: op lage schermen wordt het rad kleiner en schuift het eronder.
-    const tall = a < 1.15, [s, far, y] = tall ? [Math.min(0.4 * a, 0.2), 0, -0.035] : innerHeight <= 520 ? [Math.min(0.29, 0.17 * a), 0.8, -0.08] : innerHeight <= 660 ? [Math.min(0.27, 0.17 * a), 0.62, -0.03] : [Math.min(0.3, 0.17 * a), 0.62, 0.01];
+    const tall = a < 1.15, [s, far, y] = tall ? [Math.min(0.4 * a, 0.2), 0, -0.035] : innerHeight <= 520 ? [Math.min(0.29, 0.17 * a), 0.8, -0.08] : innerHeight <= 660 ? [Math.min(0.27, 0.17 * a), 0.62, -0.03] : [Math.min(0.28, 0.17 * a), 0.62, 0.035];
     // Staand hangt het in het midden. Opzij vertekent het beeld: hoe verder naar rechts, hoe breder de hoepel, en die moet er net helemaal op.
     const x = tall ? 0 : Math.min(far, a / 2 - 0.4, (a / 2 - 0.022 - 1.2 * s) / (1 + 0.33 * s));
     this.away = tall ? 1.5 : 1.25; this.position.set(x * h, y * h, -d); this.scale.setScalar(s * h);
@@ -104,16 +107,16 @@ export class Wheel extends Group {
     await tl.wait(0.25);
   }
 
-  /** Draait en komt tot stilstand op vak `slot` (index in WHEEL). Klaar op het moment dat de stempel valt. */
+  /** Draait en komt tot stilstand op vak `slot` (plek in `numbers`). Klaar op het moment dat de stempel valt. */
   async spin(tl: Timeline, slot: number) {
     const calm = reducedMotion(), { rotor } = this, from = rotor.at; this.mode = 'spin'; this.age = 0;
-    const to = landing(from, slot, calm ? 3 : this.cranking ? 8 : 17), at = calm ? (t: number) => lerp(from, to, ease.inOut(t)) : this.cranking ? cranked(from, to) : journey(from, to, Math.random() < 0.3);
+    const to = landing(from, slot, calm ? 3 : this.cranking ? 8 : 17, this.slots), at = calm ? (t: number) => lerp(from, to, ease.inOut(t)) : this.cranking ? cranked(from, to, this.slots) : journey(from, to, Math.random() < 0.3);
     // De slinger zit op een ratel: hij haalt terug tot hij na de laatste slag recht naar beneden hangt, vrij van het gekozen vak
-    const held = this.arm.rotation.z, reach = (((Math.PI + to * SLOT - held) % TAU) + TAU) % TAU;
+    const held = this.arm.rotation.z, reach = (((Math.PI + to * this.slice - held) % TAU) + TAU) % TAU;
     await tl.tween(calm ? 1.4 : this.cranking ? CRANK : SPIN, (t) => { rotor.at = at(t); if (this.cranking) this.arm.rotation.z = held + reach * smoothstep(0, GRIP, t); }, ease.linear);
     // Uitschommelen met de echte vaart van het laatste stukje: bij doorspoelen lijkt die per beeld veel hoger, en dan zou hij over de drempel vliegen
     rotor.speed = (at(1) - at(0.99)) / (0.01 * SPIN);
-    this.mode = 'rest'; this.won = live.win.value = slot; this.age = 0; this.prize.visible = true; this.prize.rotation.z = -slot * SLOT;
+    this.mode = 'rest'; this.won = live.win.value = slot; this.age = 0; this.prize.visible = true; this.prize.rotation.z = -slot * this.slice;
     // Het vak komt los, hangt even in de lucht en valt als een stempel
     await tl.tween(calm ? 0.3 : 0.72, (t) => {
       live.dim.value = smoothstep(0, 0.4, t);
@@ -138,7 +141,7 @@ export class Wheel extends Group {
     if (this.mode === 'idle' && !calm && !this.cranking) this.invite(dt);
     if (this.mode === 'spin') rotor.speed = (rotor.at - this.last) / dt; else rotor.step(dt);
     this.flick(dt);
-    this.last = rotor.at; this.disc.rotation.z = live.turn.value = -rotor.at * SLOT; live.bend.value = leaf.x;
+    this.last = rotor.at; this.disc.rotation.z = live.turn.value = -rotor.at * this.slice; live.bend.value = leaf.x;
     // De paal vangt de vaart van de schijf op: hij helt tegen elke zet en elke pin in
     const push = clamp(rotor.speed, -20, 20); sway.v += (push - this.pushed) * 0.07; this.pushed = push;
     if (!this.held) sway.step(dt);
@@ -168,7 +171,7 @@ export class Wheel extends Group {
       while (at - this.gate - 0.5 > SNAP) { this.gate++; this.snap(1); }
       while (at - this.gate + 0.5 < -SNAP) { this.gate--; this.snap(-1); }
       leaf.step(h);
-      const next = shove((at - this.gate - 0.5) * PITCH), past = -shove((this.gate - at - 0.5) * PITCH);
+      const next = shove((at - this.gate - 0.5) * this.pitch), past = -shove((this.gate - at - 0.5) * this.pitch);
       if (leaf.x < next) { leaf.x = next; leaf.v = Math.max(0, leaf.v); }
       if (leaf.x > past) { leaf.x = past; leaf.v = Math.min(0, leaf.v); }
     }

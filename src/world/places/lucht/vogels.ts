@@ -25,7 +25,7 @@ interface Bird extends Rig {
 }
 
 const flat = (hex: number) => { const c = new Color(hex); return () => c; };
-const INK = 0x14193a;
+const INK = 0x172337;
 const rig = (): Rig => { const body = new Bone(), head = new Bone(), legs = new Bone(), wings = [new Bone(), new Bone()] as const; body.add(head, legs, ...wings); return { body, head, legs, wings }; };
 /** Vleugel van twee stukken: de slagpennen hebben een eigen kleur. Getekend voor links, rechts is het spiegelbeeld. */
 function wing(w: Works, bones: Rig['wings'], x: number, y: number, z: number, s: number, hex: number, tip: number) {
@@ -40,12 +40,12 @@ function wing(w: Works, bones: Rig['wings'], x: number, y: number, z: number, s:
 const GULL: Kind = {
   leg: 0.24, speed: 7.5, beat: 15, glide: 1, peck: false,
   build(w) {
-    const r = rig(), WHITE = 0xe9eef6, GREY = 0x9fb0c9, FEET = 0xff8a1f; r.head.position.set(0, 0.16, 0.2); r.legs.position.set(0, -0.12, -0.02);
+    const r = rig(), WHITE = 0xf2f5f8, GREY = 0xa3b6c5, FEET = 0xe15647; r.head.position.set(0, 0.16, 0.2); r.legs.position.set(0, -0.12, -0.02);
     w.on(r.body).blob(V(0, 0, 0), [0.235, 0.22, 0.35], flat(WHITE), { n: 7, m: 12 }); w.slab([[-0.09, 0], [0.09, 0], [0.13, 0.26], [-0.13, 0.26]], 0.07, WHITE, { y: 0.03, z: -0.26, rx: -Math.PI / 2 - 0.12 }, 0.025);
-    w.on(r.head).blob(V(0, 0.1, 0.03), [0.17, 0.18, 0.17], flat(WHITE), { n: 7, m: 11 }); w.tube((t) => V(0, 0.07 - t * t * 0.035, 0.16 + t * 0.2), (t) => 0.062 * (1 - t * 0.62), flat(0xffa726), 4, 8);
+    w.on(r.head).blob(V(0, 0.1, 0.03), [0.17, 0.18, 0.17], flat(WHITE), { n: 7, m: 11 }); w.tube((t) => V(0, 0.07 - t * t * 0.035, 0.16 + t * 0.2), (t) => 0.062 * (1 - t * 0.62), flat(0xe15647), 4, 8);
     for (const s of [-1, 1]) { w.blob(V(s * 0.128, 0.13, 0.115), [0.034, 0.044, 0.034], flat(INK), { n: 5, m: 8 }); w.block(0.1, 0.032, 0.05, GREY, { x: s * 0.122, y: 0.18, z: 0.112, rz: s * 0.42, ry: s * 0.7 }, 0.012); }
     w.on(r.legs); for (const s of [-1, 1]) { w.tube((t) => V(s * 0.085, -t * 0.1, 0), () => 0.026, flat(FEET), 2, 6); w.blob(V(s * 0.09, -0.11, 0.045), [0.055, 0.02, 0.085], flat(FEET), { n: 4, m: 8 }); }
-    wing(w, r.wings, 0.17, 0.07, 0.1, 1, GREY, 0x2b3558);
+    wing(w, r.wings, 0.17, 0.07, 0.1, 1, GREY, 0x2f3d54);
     return r;
   },
 };
@@ -53,12 +53,12 @@ const GULL: Kind = {
 const TIT: Kind = {
   leg: 0.21, speed: 6.5, beat: 30, glide: 0.35, peck: true,
   build(w) {
-    const r = rig(), BLUE = 0x3f8ee0, YELLOW = 0xffcf33, LEGS = 0x5b6b8c; r.head.position.set(0, 0.1, 0.1); r.legs.position.set(0, -0.12, 0);
+    const r = rig(), BLUE = 0x4d96d2, YELLOW = 0xf7efe0, LEGS = 0x5f7688; r.head.position.set(0, 0.1, 0.1); r.legs.position.set(0, -0.12, 0);
     w.on(r.body).blob(V(0, 0, 0), [0.185, 0.18, 0.215], flat(YELLOW), { n: 7, m: 10 }); w.blob(V(0, 0.028, -0.03), [0.182, 0.168, 0.205], flat(BLUE), { n: 4, m: 10, to: 0.42 }); w.slab([[-0.05, 0], [0.05, 0], [0.07, 0.24], [-0.07, 0.24]], 0.05, BLUE, { y: 0.03, z: -0.15, rx: -Math.PI / 2 + 0.3 }, 0.018);
-    w.on(r.head).blob(V(0, 0.09, 0.02), [0.155, 0.145, 0.145], flat(0xeef2f9), { n: 7, m: 10 }); w.blob(V(0, 0.1, 0.02), [0.16, 0.146, 0.15], flat(BLUE), { n: 4, m: 10, to: 0.3 }); w.tube((t) => V(0, 0.07, 0.14 + t * 0.08), (t) => 0.036 * (1 - t * 0.8), flat(INK), 2, 6);
+    w.on(r.head).blob(V(0, 0.09, 0.02), [0.155, 0.145, 0.145], flat(0xf5f8fa), { n: 7, m: 10 }); w.blob(V(0, 0.1, 0.02), [0.16, 0.146, 0.15], flat(BLUE), { n: 4, m: 10, to: 0.3 }); w.tube((t) => V(0, 0.07, 0.14 + t * 0.08), (t) => 0.036 * (1 - t * 0.8), flat(INK), 2, 6);
     for (const s of [-1, 1]) w.blob(V(s * 0.108, 0.1, 0.105), [0.03, 0.036, 0.03], flat(INK), { n: 5, m: 8 });
     w.on(r.legs); for (const s of [-1, 1]) { w.tube((t) => V(s * 0.06, -t * 0.08, 0), () => 0.018, flat(LEGS), 2, 5); w.blob(V(s * 0.06, -0.08, 0.025), [0.03, 0.014, 0.05], flat(LEGS), { n: 3, m: 6 }); }
-    wing(w, r.wings, 0.14, 0.05, 0.05, 0.52, BLUE, 0x2a62b8);
+    wing(w, r.wings, 0.14, 0.05, 0.05, 0.52, BLUE, 0x3777ab);
     return r;
   },
 };

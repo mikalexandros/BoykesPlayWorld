@@ -7,7 +7,7 @@ import { chance, clip, drift, ease, P } from '../pose';
 import { ROOT, type Kind } from '../rig';
 
 const { body, head, armL, armR, legL: door, legR: smoke, extraA: home, extraB: stalks, hat } = BONE;
-const SKIN = 1, ROOF = 2, TRIM = 3, EDGE = 4, GLASS = 0xffdf8e, DEEP = 0x4a2f52, INK = 0x141a33;
+const SKIN = 1, ROOF = 2, TRIM = 3, EDGE = 4, GLASS = 0xecd9b4, DEEP = 0x3c434f, INK = 0x172130;
 /** Van staartpunt tot nek: hoogte, plek naar voren, halve breedte en halve dikte. */
 const SLUG = [[0.075, -0.95, 0, 0], [0.06, -0.8, 0.085, 0.045], [0.08, -0.48, 0.18, 0.09], [0.095, -0.12, 0.215, 0.1], [0.115, 0.14, 0.205, 0.11], [0.2, 0.31, 0.185, 0.14], [0.34, 0.36, 0.165, 0.15], [0.48, 0.355, 0.165, 0.15], [0.6, 0.35, 0, 0]] as const;
 const HEEL: P3 = [0, 0, -0.3], NECK: P3 = [0, 0.13, 0.22], FACE: P3 = [0, 0.6, 0.36], STALK: P3 = [0, 0.7, 0.36];
@@ -67,7 +67,7 @@ const PLOP = clip(3, { fear: [0, 0, 0.05, -0.4, 0.085, 1.08, 0.13, 0.97, 0.18, 1
  */
 export const slak: Kind = {
   tall: 1.18,
-  looks: [[0xd3c0f7, 0xef4a3c, 0xffc61a, 0xa184ea], [0xffbfc4, 0x1789e6, 0xffc61a, 0xf08c9e], [0xa6e6cd, 0x7a5be0, 0xff8a1f, 0x55c2a0], [0xffdf8a, 0x2fb457, 0xef4a3c, 0xf2b04a]],
+  looks: [[0xf0f4f7, 0xe65545, 0xf7efe0, 0xb1c8da], [0xf7e0de, 0x2a87d3, 0xf7efe0, 0xeb9a91], [0xb3d9bb, 0x8dadc7, 0xe15647, 0x6090b7], [0xecd7b1, 0x4a9957, 0xe65545, 0xe15647]],
   eye: { on: stalks, at: [0.145, 1.02, 0.4], r: 0.11, yaw: 0.02, pitch: 0.02, w: 0.064, h: 0.086, roam: 0.45 },
   mouth: { on: head, at: FACE, r: 0.23, pitch: -0.2, w: 0.1, roam: 0.25 },
   arm: { at: [0.16, 0.4, 0.31], hang: 0.75, hand: [0.36, 0.2, 0.39] },
@@ -83,14 +83,14 @@ export const slak: Kind = {
       // Zware oogleden: hij is altijd net wakker.
       b.skin(stalks, EDGE, 2, 9, (t, a, v) => { const f = (1 - t) * 1.15, y = Math.cos(f), x = Math.sin(f) * Math.cos(a), z = Math.sin(f) * Math.sin(a), r = 0.11 * 1.09; v.set(s * 0.145 + x * r, 1.02 + (y * 0.96 + z * 0.28) * r, 0.4 + (z * 0.96 - y * 0.28) * r); }, { open: 1, from: new Vector3(s * 0.145, 1.02, 0.4) });
       b.limb(arm, SKIN, [[s * 0.15, 0.4, 0.31, 0.058], [s * 0.27, 0.3, 0.36, 0.052], [s * 0.34, 0.225, 0.385, 0.056]], { n: 2, m: 7, cap: 1, weld: 0.045 }); b.ball(arm, SKIN, [s * 0.365, 0.19, 0.39], [0.072, 0.076, 0.072], { m: 7, n: 5, weld: 0.04 });
-      b.spot(head, 0xff8f78, { at: FACE, r: 0.236, yaw: 0.76, pitch: -0.08, w: 0.052, h: 0.036 }, s, 9);
+      b.spot(head, 0xef9288, { at: FACE, r: 0.236, yaw: 0.76, pitch: -0.08, w: 0.052, h: 0.036 }, s, 9);
     }
     // Posttas: band schuin over de borst, op zijn heup een volle tas met een brief die eruit steekt.
     b.limb(head, TRIM, Array.from({ length: 8 }, (_, i): [number, number, number, number] => { const a = i / 7 * Math.PI * 2, x = Math.cos(a) * 0.18; return [x, 0.35 - x * 0.7, 0.35 + Math.sin(a) * 0.172, 0.032]; }), { n: 10, m: 4, cap: 1, flat: 0.5, up: [0, 1, 0], loose: true });
     const bag = new Joiner(); bag.at({ x: 0.225, y: 0.225, z: 0.42, ry: 0.6, rz: -0.1 }, () => { bag.block(0.3, 0.23, 0.13, TRIM, {}, 0.04); bag.block(0.2, 0.15, 0.03, WHITE, { x: 0.02, y: 0.12, rz: 0.16 }, 0.008); if (b.fine === 1) bag.block(0.31, 0.11, 0.15, TRIM, { y: 0.08, z: 0.004 }, 0.035); }); b.model(head, bag.build());
     house(b);
     b.ball(smoke, WHITE, FLUE, 0.09, { m: 7, n: 5, loose: true }); b.ball(smoke, WHITE, [FLUE[0] + 0.075, FLUE[1] + 0.045, FLUE[2]], 0.06, { m: 6, n: 4, loose: true });
-    b.eyes(INK); b.mouth(0x5c2f55, 0xf4715f);
+    b.eyes(INK); b.mouth(0x5f413c, 0xea7669);
   },
 
   own: {

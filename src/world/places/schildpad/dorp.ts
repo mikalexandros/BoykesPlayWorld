@@ -33,7 +33,7 @@ function tower(j: Joiner, lit: Joiner, f: Fit) {
     j.turned([[0.62, 3.36], [0.64, 3.46], [0.46, 3.74], [0.16, 4.02], [0, 4.06]], [shade(CORAL, 0.85), CORAL, CORAL, CORAL, CORAL], {}, 16); j.turned([[0.05, 0], [0.14, 0.08], [0.1, 0.2], [0, 0.24]], YELLOW, { y: 4.03 }, 10);
     j.block(0.62, 1.02, 0.14, shade(COBALT, 0.8), { y: 0.72, z: 0.7, rx: -0.06 }, 0.05); j.slab(rounded(0.44, 0.84, 0.14), 0.2, CORAL, { y: 0.7, z: 0.71, rx: -0.06 }, 0.03);
   });
-  lit.at(f, () => { lit.turned([[0.4, 2.7], [0.44, 2.84], [0.44, 3.24], [0.4, 3.38]], 0xffe07a, {}, 14); for (const a of [0.9, -1.9, 2.6]) lit.slab(disc(0.15, 14), 0.1, 0xffe9a8, { x: Math.sin(a) * 0.6, y: 2.08, z: Math.cos(a) * 0.6, ry: a }, 0.02); });
+  lit.at(f, () => { lit.turned([[0.4, 2.7], [0.44, 2.84], [0.44, 3.24], [0.4, 3.38]], 0xe8d0a4, {}, 14); for (const a of [0.9, -1.9, 2.6]) lit.slab(disc(0.15, 14), 0.1, 0xf4eddf, { x: Math.sin(a) * 0.6, y: 2.08, z: Math.cos(a) * 0.6, ry: a }, 0.02); });
 }
 const IVORY = new Color(WHITE);
 

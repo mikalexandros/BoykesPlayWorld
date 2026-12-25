@@ -47,7 +47,7 @@ function bed(kit: Kit) {
     const t = own.tick(time), breath = Math.sin(time * 1.45); cover.scale.y = 1 + breath * 0.022;
     // De wekker danst over zijn buik; hij draait zich hoogstens een keer om
     const loud = reducedMotion() ? 0 : along([[0, 0], [RING, 0], [RING + 0.12, 1], [RING + 2.5, 1], [RING + 2.9, 0]], t); clock.position.set(belly.x + Math.sin(t * 9) * 0.09 * loud, belly.y + breath * 0.02 + Math.abs(Math.sin(t * 14)) * 0.16 * loud, belly.z); clock.rotation.set(0, ry - 0.25 + Math.sin(t * 6) * 0.35 * loud, Math.sin(t * 47) * 0.24 * loud);
-    for (let i = 0; i < 4; i++) if (loud && own.hit(RING + 0.15 + i * 0.6)) kit.puffs.burst(clock.position, { count: 4, size: 0.12, speed: 2, up: 1.5, life: 0.35, ring: 0.3, color: 0xfff0b0 });
+    for (let i = 0; i < 4; i++) if (loud && own.hit(RING + 0.15 + i * 0.6)) kit.puffs.burst(clock.position, { count: 4, size: 0.12, speed: 2, up: 1.5, life: 0.35, ring: 0.3, color: 0xf5efe3 });
     sleeper.yaw = ry + along([[0, 0], [RING + 1.5, 0], [RING + 2, 0.5], [CYCLE - 1.5, 0.5], [CYCLE - 0.6, 0]], t);
   });
 }
@@ -57,7 +57,7 @@ function hideout(kit: Kit) {
   const [x, z] = [-47.5, -10.9], BIG = 1.3, y = kit.terrain.height(x, z) - 0.05, p = kit.place(x, z, 2.4, { y: y + 0.8 }), j = new Joiner(), CYCLE = 9.6, own = new Rhythm(CYCLE, 2), low = (dx: number, dz: number) => (kit.terrain.height(x + dx * BIG, z + dz * BIG) - 0.05 - y) / BIG;
   barrel(j, { x: -1.0, y: low(-1, 0.2), z: 0.2 }, { r: 0.42, h: 0.86, hex: COBALT, hoop: WHITE }); crate(j, { x: 0.98, y: low(0.98, 0.12), z: 0.12, ry: -0.25 }, { w: 0.95, h: 0.66, d: 0.8 }); barrel(j, { x: 1.3, y: low(0.98, 0.12) + 0.95, z: 0.0, rz: Math.PI / 2, ry: 0.5 }, { r: 0.29, h: 0.7, hex: YELLOW, hoop: CORAL });
   // De open ton: een wand met een donkere binnenkant
-  j.turned([[0, 0.02], [0.44, 0], [0.55, 0.32], [0.57, 0.52], [0.55, 0.74], [0.49, 1.0], [0.42, 1.0], [0.46, 0.7], [0, 0.55]], [WOOD, WOOD, WOOD, WOOD, WOOD, shade(WOOD, 1.1), 0x4a2f22, 0x33211b, 0x33211b], {}, 18); for (const h of [0.24, 0.78]) j.turned([[0.5, h - 0.05], [0.575, h - 0.05], [0.58, h + 0.05], [0.5, h + 0.05]], IRON, {}, 18);
+  j.turned([[0, 0.02], [0.44, 0], [0.55, 0.32], [0.57, 0.52], [0.55, 0.74], [0.49, 1.0], [0.42, 1.0], [0.46, 0.7], [0, 0.55]], [WOOD, WOOD, WOOD, WOOD, WOOD, shade(WOOD, 1.1), 0x473a29, 0x321e1c, 0x321e1c], {}, 18); for (const h of [0.24, 0.78]) j.turned([[0.5, h - 0.05], [0.575, h - 0.05], [0.58, h + 0.05], [0.5, h + 0.05]], IRON, {}, 18);
   const pile = p.detail(new Mesh(j.build(), MAT.prop), 60); pile.position.set(x, y, z); pile.scale.setScalar(BIG); pile.castShadow = pile.receiveShadow = true;
   const l = new Joiner(); l.turned([[0, 0], [0.5, 0], [0.52, 0.03], [0.5, 0.09], [0, 0.1]], [shade(WOOD, 0.8), WOOD, WOOD, shade(WOOD, 1.12), shade(WOOD, 1.12)], {}, 18); l.block(0.72, 0.07, 0.14, shade(WOOD, 0.86), { y: 0.12, ry: 0.4 }, 0.02);
   const lid = p.detail(new Mesh(l.build(), MAT.prop), 60), shy = kit.life.add('kokko', { at: [x, y, z], act: 'idle', scale: 0.74 * BIG, look: 3, busy: true }); lid.scale.setScalar(BIG); lid.castShadow = true;

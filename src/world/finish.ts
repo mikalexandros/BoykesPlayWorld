@@ -12,7 +12,7 @@ import { Crowd } from './places/top/crowd';
 import { Drum } from './places/top/drum';
 import { stagefright } from './places/top/stagefright';
 import { BEAM, flames, gate, kettle, letters, PLINTH, plinth, podium, stand, TOP, TOWER, type Tribune } from './places/top/theater';
-import { BLUE, GREEN, ORANGE, RED, TEAL, VIOLET, WHITE, YELLOW } from './props';
+import { BLUE, ORANGE, RED, TEAL, VIOLET, WHITE, YELLOW } from './props';
 import { V } from './sculpt';
 
 /** Plek voor een held bij het podium, en waar hij naar kijkt (0 = naar de spelcamera). */
@@ -24,8 +24,8 @@ const PROUD = 9, LEAP = 0.62;
 
 /** De voorstelling: tel, plek ten opzichte van het podium, vorm, grootte en twee kleuren. Na de laatste tel begint hij opnieuw. */
 const SHOW: readonly (readonly [beat: number, x: number, y: number, z: number, shape: Sky, size: number, main: number, side: number])[] = [
-  [0, -17, 10, -15, 'bloem', 6.5, YELLOW, RED], [1, 18, 10, -9, 'bloem', 6.5, RED, YELLOW], [3, 9, 38, -24, 'palm', 10, GREEN, ORANGE], [6, -23, 17, -22, 'bloem', 6, TEAL, WHITE], [6.5, 26, 15, -14, 'bloem', 6, WHITE, TEAL],
-  [9, -15, 24, -20, 'kokosnoot', 9, 0xb8682f, GREEN], [13, 21, 15, -13, 'palm', 7, YELLOW, ORANGE], [14, -19, 15, -16, 'palm', 7, TEAL, ORANGE], [16.5, -10, 28, -26, 'bloem', 10, RED, WHITE], [17, 21, 30, -26, 'bloem', 10, YELLOW, VIOLET],
+  [0, -17, 10, -15, 'bloem', 6.5, YELLOW, RED], [1, 18, 10, -9, 'bloem', 6.5, RED, YELLOW], [3, 9, 38, -24, 'palm', 10, WHITE, ORANGE], [6, -23, 17, -22, 'bloem', 6, TEAL, WHITE], [6.5, 26, 15, -14, 'bloem', 6, WHITE, TEAL],
+  [9, -15, 24, -20, 'kokosnoot', 9, 0xab7d45, WHITE], [13, 21, 15, -13, 'palm', 7, YELLOW, ORANGE], [14, -19, 15, -16, 'palm', 7, TEAL, ORANGE], [16.5, -10, 28, -26, 'bloem', 10, RED, WHITE], [17, 21, 30, -26, 'bloem', 10, YELLOW, VIOLET],
 ], LAST = 24, BEAT = 60 / 104;
 
 /** Het feesttheater boven op de Kokosberg, waar iedereen op de eerste reiziger wacht. */

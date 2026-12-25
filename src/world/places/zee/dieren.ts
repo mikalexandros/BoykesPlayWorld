@@ -9,9 +9,9 @@ import type { Works } from '../../train/works';
 import type { Foam, Rim } from './schuim';
 
 const flat = (hex: number) => { const c = new Color(hex); return () => c; };
-const INK = flat(0x1a2350), LIGHT = flat(0xffffff);
+const INK = flat(0x1f304b), LIGHT = flat(0xffffff);
 /** Net geen wit, anders gloeit opspattend water. */
-export const SPRAY = 0xe4f1fb;
+export const SPRAY = 0xf0f5fa;
 
 /** Eén oog, met de blik naar +z van zijn eigen stelsel. */
 function eye(w: Works, x: number, y: number, z: number, ry: number, s: number) {
@@ -28,7 +28,7 @@ export interface Spot { x: number; z: number; yaw: number }
 
 /** Botten kun je niet verbergen: wie niet optreedt, ligt diep onder de bodem. */
 const GONE = -60;
-const BLUE = 0x3f5cc4, BELLY = 0xf1f5ff;
+const BLUE = 0x4b87b8, BELLY = 0xf1f5ff;
 
 /**
  * De walvis komt boven met een zonnebader op zijn rug, die denkt dat hij op een eilandje ligt. Bij het spuiten gaat die de lucht in,
@@ -40,15 +40,15 @@ export function whale(kit: Kit, w: Works, foam: Foam, root: Bone): Act {
   w.blob(V(0, 0, 0.5), [1.62, 1.5, 2.75], flat(BLUE), { n: 16, m: 28 }); w.blob(V(0, -0.03, 0.55), [1.63, 1.5, 2.77], flat(BELLY), { n: 8, m: 28, from: 0.51 });
   w.tube((t) => V(0, 0.08 + t * 0.12, -1.2 - t * 1.4), (t) => 1.12 - t * 0.5, flat(BLUE), 5, 18);
   for (const s of [-1, 1]) {
-    eye(w, s * 1.2, 0.62, 2.0, s * 0.86, 0.34); w.blob(V(s * 1.42, 0.22, 1.74), [0.1, 0.13, 0.2], flat(0xff9d8c), { n: 5, m: 9 });
+    eye(w, s * 1.2, 0.62, 2.0, s * 0.86, 0.34); w.blob(V(s * 1.42, 0.22, 1.74), [0.1, 0.13, 0.2], flat(0xf1a39a), { n: 5, m: 9 });
     w.slab(fin(s, 1, [[0, 0.3], [0.7, 0.24], [1.24, -0.16], [1.18, -0.42], [0.7, -0.36], [0, -0.34]]), 0.2, BLUE, { x: s * 1.4, y: -0.1, z: 0.7, rx: Math.PI / 2, rz: s * -0.24 }, 0.08);
   }
   w.tube((t) => { const a = (t - 0.5) * 1.7, y = 0.16 + 0.24 * (2 * t - 1) ** 2, k = Math.sqrt(1 - (y / 1.5) ** 2); return V(Math.sin(a) * 1.63 * k, y, 0.5 + Math.cos(a) * 2.76 * k); }, () => 0.05, INK, 22, 6);
-  w.turned([[0.26, 0], [0.32, 0.04], [0.32, 0.1], [0.2, 0.14], [0.16, 0.06], [0, 0.04]], 0x35509f, { y: 1.42, z: 0.5 }, 14);
+  w.turned([[0.26, 0], [0.32, 0.04], [0.32, 0.1], [0.2, 0.14], [0.16, 0.06], [0, 0.04]], 0x3f6e95, { y: 1.42, z: 0.5 }, 14);
   w.on(tail).tube((t) => V(0, 0.06 + t * 0.22, 0.3 - t * 2.4), (t) => (0.8 * (1 - t) + 0.22) * Math.sin(Math.min(1, t * 4 + 0.35) * 1.5708), flat(BLUE), 9, 18); fluke(w, -2.3, 1.25, BLUE);
   // Waterstraal: een dikke zuil met een kruin van bollen
   w.on(jet).turned([[0.3, 0], [0.2, 0.3], [0.22, 1.1], [0.4, 1.7]], SPRAY, {}, 14);
-  for (let i = 0; i < 6; i++) w.blob(V(Math.cos(i * 1.05) * 0.46, 1.62 - (i % 2) * 0.1, Math.sin(i * 1.05) * 0.46), 0.36 - (i % 2) * 0.06, flat(i % 2 ? 0xc3e3f7 : SPRAY), { n: 7, m: 10 });
+  for (let i = 0; i < 6; i++) w.blob(V(Math.cos(i * 1.05) * 0.46, 1.62 - (i % 2) * 0.1, Math.sin(i * 1.05) * 0.46), 0.36 - (i % 2) * 0.06, flat(i % 2 ? 0xdeeaf4 : SPRAY), { n: 7, m: 10 });
   for (let i = 0; i < 8; i++) w.on(buoy).tube((t) => V(Math.cos((i + t) * 0.7854) * 0.5, 0, Math.sin((i + t) * 0.7854) * 0.5), () => 0.17, flat(i % 2 ? WHITE : RED), 3, 8);
   const bather = kit.life.add('kokko', { on: body, at: [0, 1.4, 0.5], look: 3, hat: 'strohoed', busy: true }), rim = foam.rim(2.9, 6), splash = foam.rim(1.6, 1.6); rim.show = splash.show = 0; rim.wide = 0.17;
   let t = 99, high = 0, fall = 0, puffed = 0; const at = new Vector3();
@@ -83,7 +83,7 @@ export function whale(kit: Kit, w: Works, foam: Foam, root: Bone): Act {
 
 /** Drie dolfijnen springen achter elkaar aan; de laatste moet altijd laten zien dat hij ook een schroef kan. */
 export function dolphins(kit: Kit, w: Works, foam: Foam, root: Bone): Act {
-  const SKIN = 0x58a6e4, pod = [0, 1, 2].map((i) => {
+  const SKIN = 0x65a4d7, pod = [0, 1, 2].map((i) => {
     const body = new Bone(), tail = new Bone(); body.add(tail); root.add(body); tail.position.z = -0.72; body.scale.setScalar(i === 2 ? 0.8 : 1);
     w.on(body).blob(V(0, 0, 0.1), [0.44, 0.48, 1.16], flat(SKIN), { n: 12, m: 18 }); w.blob(V(0, -0.015, 0.12), [0.445, 0.485, 1.17], flat(BELLY), { n: 6, m: 18, from: 0.56 }); w.blob(V(0, -0.05, 1.24), [0.17, 0.13, 0.34], flat(SKIN), { n: 7, m: 10 });
     for (const s of [-1, 1]) { eye(w, s * 0.33, 0.12, 0.84, s * 1.05, 0.12); w.slab(fin(s, 1, [[0, 0.15], [0.4, 0], [0.56, -0.3], [0.36, -0.26], [0, -0.16]]), 0.1, SKIN, { x: s * 0.34, y: -0.14, z: 0.4, rx: Math.PI / 2, rz: s * -0.5 }, 0.04); }
@@ -115,7 +115,7 @@ export function dolphins(kit: Kit, w: Works, foam: Foam, root: Bone): Act {
 
 /** Een ronde vis die even kijkt wat er boven water gebeurt. */
 export function fish(kit: Kit, w: Works, foam: Foam, root: Bone): Act {
-  const ORANGE = 0xff8a1f, body = new Bone(); root.add(body);
+  const ORANGE = 0xe15647, body = new Bone(); root.add(body);
   w.on(body).blob(V(0, 0, 0), [0.26, 0.38, 0.52], flat(ORANGE), { n: 10, m: 16 }); w.blob(V(0, 0, 0.02), [0.267, 0.388, 0.2], flat(WHITE), { n: 8, m: 16 });
   w.slab([[0.42, -0.34], [0.5, -0.26], [0.4, 0], [0.5, 0.26], [0.42, 0.34], [0.1, 0]], 0.1, YELLOW, { z: -0.36, ry: Math.PI / 2 }, 0.04); w.slab([[0.24, 0], [0, 0.26], [-0.22, 0.2], [-0.26, 0]], 0.09, YELLOW, { y: 0.32, z: -0.04, ry: -Math.PI / 2 }, 0.035);
   for (const s of [-1, 1]) eye(w, s * 0.19, 0.08, 0.32, s * 1.1, 0.12);

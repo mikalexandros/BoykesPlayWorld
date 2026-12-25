@@ -9,8 +9,8 @@ import type { Plates, Works } from './works';
  * De vijf wagens. Elke wagen kijkt naar +z, links is +x, en y = 0 is de bovenkant van de rails. Aan `root` zit de plek op het spoor,
  * aan `body` alles wat op de veren staat, en elke as draait los.
  */
-export const INK = 0x26386b, GLASS = 0xffe9a8;
-const NUT = 0xa35a28, NUT_LOW = 0x7d3f1c, NUT_EYE = 0x43200f;
+export const INK = 0x2c4265, GLASS = 0xf4eddf;
+const NUT = 0x986e3c, NUT_LOW = 0x74532b, NUT_EYE = 0x3e2d17;
 
 export class Car {
   readonly root = new Group(); readonly body = new Bone();
@@ -22,11 +22,11 @@ export class Car {
 }
 
 export const SHEET = {
-  name: { x: 0, y: 0, w: 640, h: 160, draw: enamel('Zeetrein', '#1789e6') },
-  one: { x: 640, y: 0, w: 192, h: 192, draw: (g, w) => { g.fillStyle = '#ffc61a'; g.fillRect(-w / 2, -w / 2, w, w); g.fillStyle = '#26386b'; g.font = `${w * 0.82}px "Cherry Bomb One", "Arial Rounded MT Bold", sans-serif`; g.fillText('1', 0, w * 0.05); } },
-  first: { x: 0, y: 160, w: 512, h: 128, draw: enamel('eerste klas', '#26386b', '#ffc61a') },
-  feast: { x: 0, y: 288, w: 640, h: 128, draw: enamel('naar het feest', '#ef3e36') },
-  bags: { x: 0, y: 416, w: 512, h: 128, draw: enamel('bagage', '#26386b') },
+  name: { x: 0, y: 0, w: 640, h: 160, draw: enamel('Zeetrein', '#2a87d3') },
+  one: { x: 640, y: 0, w: 192, h: 192, draw: (g, w) => { g.fillStyle = '#f7efe0'; g.fillRect(-w / 2, -w / 2, w, w); g.fillStyle = '#2c4265'; g.font = `${w * 0.82}px "Cherry Bomb One", "Arial Rounded MT Bold", sans-serif`; g.fillText('1', 0, w * 0.05); } },
+  first: { x: 0, y: 160, w: 512, h: 128, draw: enamel('eerste klas', '#2c4265', '#f7efe0') },
+  feast: { x: 0, y: 288, w: 640, h: 128, draw: enamel('naar het feest', '#e55140') },
+  bags: { x: 0, y: 416, w: 512, h: 128, draw: enamel('bagage', '#2c4265') },
 } satisfies Record<string, Label>;
 
 const flat = (hex: number) => { const c = new Color(hex); return () => c; };
@@ -103,7 +103,7 @@ export function locomotive(w: Works, lit: Works, p: Plates, car: Car): Gear {
   lit.on(body);
   for (const s of [-1, 1]) {
     w.turned([[0, -0.34], [0.2, -0.3], [0.31, -0.16], [0.33, 0.14], [0.36, 0.16], [0.36, 0.24], [0.28, 0.24]], [INK, INK, INK, INK, YELLOW, YELLOW, YELLOW], { x: s * 0.8, y: 3.06, z: 1.96, rx: H }, 18);
-    lit.turned([[0.29, 0.2], [0.24, 0.27], [0, 0.32]], 0xfff3cf, { x: s * 0.8, y: 3.06, z: 1.96, rx: H }, 16);
+    lit.turned([[0.29, 0.2], [0.24, 0.27], [0, 0.32]], 0xfbf8f3, { x: s * 0.8, y: 3.06, z: 1.96, rx: H }, 16);
     // Waterbak met het naambord
     w.block(0.56, 0.8, 2.2, RED, { x: s * 1.08, y: 1.62, z: 0.2 }, 0.1); w.block(0.62, 0.1, 2.3, WHITE, { x: s * 1.08, y: 2.02, z: 0.2 }, 0.04);
     p.put(SHEET.name, rounded(1.86, 0.46, 0.1), spot({ x: s * 1.375, y: 1.6, z: 0.2, ry: s * H }));
@@ -140,7 +140,7 @@ export function locomotive(w: Works, lit: Works, p: Plates, car: Car): Gear {
   const span = car.at[0] - car.at[1], rods = ([1, -1] as const).map((side) => {
     const link = new Bone(), drive = new Bone(); body.add(link, drive);
     w.on(link).block(0.12, 0.2, span + 0.34, WHITE, {}, 0.05); for (const z of [-span / 2, span / 2]) w.slab(disc(0.17, 14), 0.16, WHITE, { z, ry: H }, 0.04);
-    w.on(drive).block(0.12, 0.2, REACH + 0.1, 0xdfe6f6, { z: REACH / 2 }, 0.05); w.slab(disc(0.16, 14), 0.16, YELLOW, { ry: H }, 0.04); w.block(0.22, 0.26, 0.3, YELLOW, { z: REACH }, 0.05);
+    w.on(drive).block(0.12, 0.2, REACH + 0.1, 0xedf2f7, { z: REACH / 2 }, 0.05); w.slab(disc(0.16, 14), 0.16, YELLOW, { ry: H }, 0.04); w.block(0.22, 0.26, 0.3, YELLOW, { z: REACH }, 0.05);
     return { link, drive, side };
   });
   return { rods, bell };
@@ -176,7 +176,7 @@ export function openCoach(w: Works, lit: Works, p: Plates, car: Car) {
   }
   // Elke stoel een eigen kleur: dezelfde vier als de spelers
   SEATS.forEach(([x, z], i) => w.at({ x, y: FLOOR, z }, () => {
-    const hex = [RED, 0x2f9df0, YELLOW, 0x35b45a][i];
+    const hex = [RED, 0x4097df, YELLOW, 0x1c5d93][i];
     w.block(0.94, 0.38, 0.62, WHITE, { y: 0.19, z: -0.06 }, 0.06); w.block(0.98, 0.18, 0.7, hex, { y: 0.46, z: -0.05 }, 0.08);
     w.slab([[0.5, 0], [0.5, 0.56], [0.4, 0.74], [0.2, 0.82], [-0.2, 0.82], [-0.4, 0.74], [-0.5, 0.56], [-0.5, 0]], 0.2, hex, { y: 0.34, z: -0.5, rx: -0.14 }, 0.07);
   }));
@@ -207,8 +207,8 @@ export function luggageVan(w: Works, lit: Works, p: Plates, car: Car): Bone {
   const L = car.length - 0.44, H = Math.PI / 2;
   w.on(car.body).block(2.7, 0.7, L, TEAL, { y: 1.34 }, 0.1); w.block(2.86, 0.16, L + 0.14, WHITE, { y: 1.72 }, 0.06); w.block(2.4, 0.06, L - 0.32, WOOD, { y: 1.8 }, 0.02);
   for (const s of [-1, 1]) p.on(car.body).put(SHEET.bags, rounded(1.5, 0.4, 0.08), spot({ x: s * 1.356, y: 1.36, ry: s * H }));
-  trunk(w, { x: -0.5, y: 1.82, z: 1.24, ry: 0.06 }, 1.5, 0.92, 0.86, RED); trunk(w, { x: 0.74, y: 1.82, z: 1.2, ry: H - 0.08 }, 1.3, 0.72, 0.72, 0x2f9df0);
-  trunk(w, { x: -0.34, y: 2.76, z: 1.26, ry: -0.2 }, 1.06, 0.6, 0.6, YELLOW); trunk(w, { x: 0.74, y: 2.56, z: 1.16, ry: H + 0.24 }, 0.86, 0.5, 0.52, 0x35b45a);
+  trunk(w, { x: -0.5, y: 1.82, z: 1.24, ry: 0.06 }, 1.5, 0.92, 0.86, RED); trunk(w, { x: 0.74, y: 1.82, z: 1.2, ry: H - 0.08 }, 1.3, 0.72, 0.72, 0x4097df);
+  trunk(w, { x: -0.34, y: 2.76, z: 1.26, ry: -0.2 }, 1.06, 0.6, 0.6, YELLOW); trunk(w, { x: 0.74, y: 2.56, z: 1.16, ry: H + 0.24 }, 0.86, 0.5, 0.52, 0x1c5d93);
   // Krat kokosnoten
   w.at({ y: 1.82, z: -1.12 }, () => {
     w.block(2.1, 0.62, 1.5, shade(WOOD, 0.8), { y: 0.31 }, 0.03);

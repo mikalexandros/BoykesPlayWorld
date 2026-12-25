@@ -1,6 +1,6 @@
 import { Color, Vector3 } from 'three';
 import type { Kit } from '../../kit';
-import { BLUE, BEAM, CREAM, DARK, GREEN, IRON, lampion, ORANGE, RED, shade, TEAL, WHITE, WOOD, YELLOW } from '../../props';
+import { BLUE, BEAM, CREAM, DARK, IRON, lampion, ORANGE, RED, shade, TEAL, WHITE, WOOD, YELLOW } from '../../props';
 import { TAU, V } from '../../sculpt';
 import { disc, type Fit, type Joiner } from '../../stationKit';
 import { Decor, ring, Round, track, Visit } from './decor';
@@ -39,7 +39,7 @@ export function aankomst(kit: Kit) {
 
   // De toren: elk stuk staat op het vorige, zodat hij buigt als een riet.
   const pile: [h: number, turn: number, dx: number, make: (j: Joiner) => void][] = [
-    [0.8, 0, 0.05, (j) => hutkoffer(j, 1.62, 0.8, 1.02, 0xb8743f)],
+    [0.8, 0, 0.05, (j) => hutkoffer(j, 1.62, 0.8, 1.02, 0xad8554)],
     [0.46, 0.1, -0.08, (j) => koffer(j, {}, 1.4, 0.46, 0.9, RED)],
     [0.56, -0.14, 0.12, (j) => koffer(j, {}, 1.16, 0.56, 0.78, TEAL)],
     [0.5, 0, -0.06, (j) => { j.turned([[0.5, 0], [0.54, 0.05], [0.5, 0.1], [0.5, 0.4], [0.54, 0.45], [0.5, 0.5], [0, 0.5]], [WHITE, WHITE, YELLOW, YELLOW, WHITE, WHITE, CREAM], {}, 18); }],
@@ -52,7 +52,7 @@ export function aankomst(kit: Kit) {
 
   // Lantaarn aan de trekstang, en de koffer waar moeder op uitrust
   lampion(d.small, d.lit, { x: X - 1.6, y: y + 1.62, z: Z + 0.62 }, YELLOW, 0.8);
-  const seat: Fit = { x: X + 2.1, y: kit.terrain.height(X + 2.1, Z + 1.9) - 0.02, z: Z + 1.9, ry: -0.3 }; koffer(big, seat, 0.92, 0.52, 0.6, GREEN);
+  const seat: Fit = { x: X + 2.1, y: kit.terrain.height(X + 2.1, Z + 1.9) - 0.02, z: Z + 1.9, ry: -0.3 }; koffer(big, seat, 0.92, 0.52, 0.6, BLUE);
   d.done();
 
   const kid = kit.life.add('kokko', { on: tower[6], at: [0, -0.02, 0], scale: 0.74, look: 1, act: 'sit', busy: true });

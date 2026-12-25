@@ -7,7 +7,7 @@ import type { Kind } from '../rig';
 const { body, head, armL, armR, legL, legR, extraA: lid, extraB: tuft } = BONE;
 /** Schil: middelpunt en stralen. Alles van deze soort zit op of in die bol. */
 const C: P3 = [0, 0.56, 0], R: P3 = [0.47, 0.45, 0.45], HINGE: P3 = [0, 0.58, -0.4], TOP: P3 = [0, 1.0, -0.05];
-const SHELL = 1, FLESH = 2, LEAF = 3, LIP = 4, DARK = 0x5b3424, INK = 0x141a33;
+const SHELL = 1, FLESH = 2, LEAF = 3, LIP = 4, DARK = 0x582c27, INK = 0x172130;
 const rad = (deg: number) => deg * Math.PI / 180;
 
 /** Punt op de schil: hoogte `el` en richting `az` (0 = voorkant), `k` keer de straal. */
@@ -21,7 +21,7 @@ const gap = (az: number) => 1 - smoothstep(rad(28), rad(118), Math.abs(Math.atan
  */
 export const kokko: Kind = {
   tall: 1.16,
-  looks: [[0x8a5233, 0xffedcf, 0x3fae49, 0xc98a52], [0x6fae3e, 0xfff3d6, 0x2f8f4a, 0xb9d56a], [0xd98a35, 0xffedcf, 0x3fae49, 0xf2bd6b], [0x6d4256, 0xffe9d2, 0x4fb36a, 0xb27a86]],
+  looks: [[0x836642, 0xfbf8f3, 0x55985e, 0xbc976a], [0x549857, 0xfcf9f5, 0x427c4b, 0x80c07f], [0xc59254, 0xfbf8f3, 0x55985e, 0xe2ba89], [0x735651, 0xfbf7f2, 0x639f6d, 0xaf827d]],
   eye: { on: head, at: C, r: 0.425, yaw: 0.36, pitch: 0.12, w: 0.07, h: 0.106, roam: 0.62 },
   mouth: { on: head, at: C, r: 0.42, pitch: -0.2, w: 0.085, roam: 0.5 },
   arm: { at: [0.41, 0.47, 0.07], hang: 0.7, hand: [0.6, 0.26, 0.09] },
@@ -45,7 +45,7 @@ export const kokko: Kind = {
       b.limb(arm, FLESH, [[s * 0.38, 0.51, 0.04, 0.06], [s * 0.5, 0.4, 0.07, 0.056], [s * 0.58, 0.29, 0.09, 0.066]], { n: 2, m: 7, cap: [2, 1], loose: true });
       b.ball(arm, FLESH, [s * 0.605, 0.25, 0.095], [0.088, 0.098, 0.09], { m: 9, n: 6, weld: 0.05 }); b.ball(arm, FLESH, [s * 0.57, 0.275, 0.18], [0.036, 0.046, 0.042], { m: 6, n: 4, weld: 0.05 });
       b.ball(leg, DARK, [s * 0.18, 0.08, 0.06], [0.125, 0.085, 0.175], { m: 10, n: 5 });
-      b.spot(head, 0xff9d7a, { at: C, r: 0.424, yaw: 0.74, pitch: -0.1, w: 0.064, h: 0.043 }, s, 9);
+      b.spot(head, 0xef948a, { at: C, r: 0.424, yaw: 0.74, pitch: -0.1, w: 0.064, h: 0.043 }, s, 9);
       // Drie stippen achterop, zoals elke kokosnoot: van achteren kijkt hij je ook aan.
       b.spot(lid, DARK, { at: C, r: 0.456, yaw: Math.PI - 0.24, pitch: 0.62, w: 0.045, h: 0.055 }, s, 8);
     }
@@ -54,7 +54,7 @@ export const kokko: Kind = {
     b.limb(tuft, LEAF, [[0, 0.98, -0.05, 0.04], [0, 1.12, -0.05, 0.105], [0.02, 1.27, -0.1, 0.11], [0.06, 1.36, -0.22, 0.05]], { flat: 0.42, up: [0, 0.3, 1], n: 4, m: 7, cap: 1 });
     b.limb(tuft, LEAF, [[0.02, 0.98, -0.03, 0.035], [0.15, 1.1, 0, 0.09], [0.29, 1.1, 0.03, 0.085], [0.38, 1.02, 0.05, 0.035]], { flat: 0.45, up: [0, 1, 0.25], n: 4, m: 7, cap: 1 });
     b.limb(tuft, LEAF, [[-0.02, 0.98, -0.05, 0.035], [-0.12, 1.11, -0.05, 0.08], [-0.24, 1.14, -0.04, 0.075], [-0.33, 1.09, -0.03, 0.03]], { flat: 0.45, up: [0, 1, 0.1], n: 4, m: 7, cap: 1 });
-    b.eyes(INK); b.mouth(0x6b2f34, 0xf4715f);
+    b.eyes(INK); b.mouth(0x683732, 0xea7669);
   },
 
   pose(r, p) {

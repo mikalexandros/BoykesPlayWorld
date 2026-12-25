@@ -15,7 +15,7 @@ export function slaper(kit: Kit) {
     for (const s of [-1, 1]) { j.block(0.16, 0.24, 0.22, DARK, { x: s * 0.26, y: 0.11, rz: s * 0.3 }, 0.04); j.turned([[0.23, 0], [0.22, 0.09], [0.14, 0.18], [0, 0.21]], YELLOW, { x: s * 0.24, y: 0.98, rz: -s * 0.42 }, 14); }
   }, { x: X + 0.5, y: y - 0.08, z: Z + 0.12, ry: -0.2 });
   const hammer = d.part((j) => { j.block(0.06, 0.24, 0.06, DARK, { y: 0.1 }, 0.015); j.block(0.2, 0.1, 0.12, DARK, { y: 0.24 }, 0.03); }, { y: 1.02 }, clock);
-  d.big.blob(V(X - 0.42, y + 0.02, Z + 0.1), [0.5, 0.17, 0.42], (_, q) => new Color(0xe0489f).multiplyScalar(0.92 + q.y * 0.16), { n: 7, m: 16 }); d.small.blob(V(X - 0.42, y + 0.16, Z + 0.1), [0.07, 0.04, 0.07], () => new Color(CREAM), { n: 4, m: 8 });
+  d.big.blob(V(X - 0.42, y + 0.02, Z + 0.1), [0.5, 0.17, 0.42], (_, q) => new Color(0xe65545).multiplyScalar(0.92 + q.y * 0.16), { n: 7, m: 16 }); d.small.blob(V(X - 0.42, y + 0.16, Z + 0.1), [0.07, 0.04, 0.07], () => new Color(CREAM), { n: 4, m: 8 });
   d.done();
 
   const lazy = kit.life.add('zaadje', { at: V(X - 0.42, y + 0.12, Z + 0.1), look: 3, act: 'sleep', scale: 0.92, busy: true }), at = new Vector3(X + 0.5, y + 0.9, Z + 0.3);

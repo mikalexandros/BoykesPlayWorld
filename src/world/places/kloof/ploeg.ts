@@ -12,7 +12,7 @@ const AT = { x: 47.1, z: 9.5, ry: 0.32 }, FLOOR = 5.3, EVERY = 11;
 /** De tekening van de brug zoals hij hoort: het touw hangt door, en BOVEN staat boven. */
 const PLAN: Label = { x: 0, y: 0, w: 512, h: 384, draw(g, w, h) {
   const line = (x0: number, y0: number, mid: number, x1: number, y1: number) => { g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2, mid, x1, y1); g.stroke(); };
-  g.fillStyle = '#1668c4'; g.fillRect(-w / 2, -h / 2, w, h); g.strokeStyle = g.fillStyle = '#fffaf0'; g.lineWidth = 14; g.lineCap = 'round';
+  g.fillStyle = '#2674b4'; g.fillRect(-w / 2, -h / 2, w, h); g.strokeStyle = g.fillStyle = '#fffaf0'; g.lineWidth = 14; g.lineCap = 'round';
   g.beginPath(); g.roundRect(-w / 2 + 18, -h / 2 + 18, w - 36, h - 36, 26); g.stroke();
   for (const s of [-1, 1]) { line(s * 178, 128, 50, s * 178, -20); g.beginPath(); g.arc(s * 178, -36, 18, 0, TAU); g.fill(); }
   line(-178, -20, 76, 178, -20); line(-178, 62, 156, 178, 62);

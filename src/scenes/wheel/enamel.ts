@@ -1,10 +1,9 @@
 import { BufferAttribute, ShaderMaterial, type BufferGeometry } from 'three';
-import { WHEEL } from '../../game/wheel';
 import { shared } from '../../world/materials';
 import { TAU } from '../../world/goods/toy';
 
 /** Maten in rad-eenheden: de hoepel met lampjes staat stil, de schijf met vakken en pinnen draait erbinnen. */
-export const SLOT = TAU / WHEEL.length, RIM = 1.165, INNER = 0.965, PIN = 0.895, PEG = 0.04, HUB = 0.2;
+export const RIM = 1.165, INNER = 0.965, PIN = 0.895, PEG = 0.04, HUB = 0.2;
 /** Midden van een vak, waaromheen het bij winst groeit. */
 export const MID = 0.6;
 export const LAMPS = 18, LAMP_AT = 1.07;
@@ -13,12 +12,13 @@ export const DASHES = 8, DASH_AT = 0.66;
 /** Draaipunt en lengte van de klepel. */
 export const PIVOT = 1.215, FLAP = 0.365;
 
-/** Welk onderdeel een punt is. De negen vakken zijn 1 tot en met 9, de lampjes 20 en verder; een model zonder dit attribuut is gewoon vast. */
+/** Welk onderdeel een punt is. De vakken zijn 1 tot hoogstens 9, de lampjes 20 en verder; een model zonder dit attribuut is gewoon vast. */
 export const PART = { fixed: 0, disc: 10, hoop: 11, flap: 12, star: 13, dash: 14, frame: 15, lamp: 20 } as const;
 export const tag = (g: BufferGeometry, part: number) => g.setAttribute('part', new BufferAttribute(new Float32Array(g.attributes.position.count).fill(part), 1));
 
 /** Wat er beweegt zonder eigen mesh. `lift` tilt het winnende vak op, `dim` zet de rest in de schaduw, `burst` loopt van 0 tot 1 na de stempel. */
 export const live = {
+  /** Hoek van één vak; hangt af van hoeveel getallen er op het rad staan. */ slice: { value: 1 },
   turn: { value: 0 }, win: { value: 0 }, lift: { value: 0 }, dim: { value: 0 }, star: { value: 0 }, burst: { value: 1 }, bend: { value: 0 }, lamp: { value: new Float32Array(LAMPS) }, uDusk: shared.uDusk,
 };
 
@@ -30,14 +30,14 @@ export const live = {
 export const ENAMEL = new ShaderMaterial({
   transparent: true, uniforms: live,
   vertexShader: /* glsl */ `
-    attribute vec3 color; attribute float shine, part; uniform float turn, win, lift, star, burst, bend;
+    attribute vec3 color; attribute float shine, part; uniform float slice, turn, win, lift, star, burst, bend;
     varying vec3 vC, vN, vV, vP; varying float vShine, vPart, vOn;
     void main() {
       vec3 p = position, n = normal; vC = color; vShine = shine; vPart = part; vOn = 0.;
       bool slot = part > .5 && part < 9.5, over = part > 12.5 && part < 15.5;
       if (slot || over) {
         // Het winnende vak komt los van de schijf, met zijn lijst en ster erachter
-        float a = slot ? (part - 1.)*${SLOT.toFixed(6)} : 0.; vec2 mid = vec2(sin(a), cos(a))*${MID.toFixed(2)};
+        float a = slot ? (part - 1.)*slice : 0.; vec2 mid = vec2(sin(a), cos(a))*${MID.toFixed(2)};
         vOn = slot ? step(abs(part - 1. - win), .5) : 1.;
         if (part > 13.5 && part < 14.5) {
           // Strepen schieten van het midden weg en worden korter tot er niets over is

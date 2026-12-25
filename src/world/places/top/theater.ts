@@ -10,7 +10,7 @@ import fontData from './letters.json';
 
 /** Hoogte van het podium boven de finish. */
 export const TOP = 1.36;
-const SHINE = 0xffc431, AMBER = 0xe08a12;
+const SHINE = 0xf7efe0, AMBER = 0xe15647;
 /** De torens van de poort, vanuit het midden van het podium. */
 export const TOWER = { x: 4.85, z: -2.1, y: 6.9 };
 
@@ -73,10 +73,10 @@ export function plinth({ j, gold }: Bench) {
 /** Toren van drie feesttonnen, met bovenop een gouden schaal voor het vuur. */
 function tower({ j, gold }: Bench, side: number) {
   j.at({ x: side * TOWER.x, z: TOWER.z }, () => {
-    j.turned([[1.42, -2.4], [1.42, 0.5], [1.3, 0.72], [0, 0.74]], [0x5a4a7c, 0x7d6a9a, 0x9d8bb8], {}, 26);
+    j.turned([[1.42, -2.4], [1.42, 0.5], [1.3, 0.72], [0, 0.74]], [0x5d6c78, 0x818e97, 0xa5afb8], {}, 26);
     [[RED, 1.12], [CREAM, 1.05], [RED, 0.98]].forEach(([hex, r], i) => { const y = 0.7 + i * 1.92; j.turned([[r * 0.9, y], [r, y + 0.4], [r * 1.03, y + 0.92], [r, y + 1.44], [r * 0.9, y + 1.84]], [shade(hex, 0.84), hex, hex, hex, shade(hex, 1.06)], {}, 26); });
     // Op elke toren het teken van het feest: een kokosnoot met drie ogen
-    j.at({ y: 3.54, z: 1.02 }, () => { j.slab(disc(0.62, 24), 0.2, BLUE, {}, 0.05); j.slab(disc(0.46, 22), 0.28, 0xb3622a, {}, 0.05); for (const [x, y, r] of [[-0.16, 0.12, 0.075], [0.16, 0.12, 0.075], [0, -0.13, 0.095]]) j.slab(disc(r, 12), 0.34, 0x4b2114, { x, y }, 0.02); });
+    j.at({ y: 3.54, z: 1.02 }, () => { j.slab(disc(0.62, 24), 0.2, BLUE, {}, 0.05); j.slab(disc(0.46, 22), 0.28, 0xa67840, {}, 0.05); for (const [x, y, r] of [[-0.16, 0.12, 0.075], [0.16, 0.12, 0.075], [0, -0.13, 0.095]]) j.slab(disc(r, 12), 0.34, 0x481c17, { x, y }, 0.02); });
   });
   for (const [r, y] of [[1.12, 0.7], [1.06, 2.58], [1, 4.5], [0.96, 6.42]]) gold.turned([[r - 0.1, y - 0.12], [r + 0.02, y - 0.1], [r + 0.08, y], [r + 0.02, y + 0.1], [r - 0.1, y + 0.12]], SHINE, { x: side * TOWER.x, z: TOWER.z }, 28);
   gold.turned([[0.5, 6.44], [0.62, 6.6], [1.02, 7.02], [1.14, 7.3], [1.04, 7.36], [0.9, 7.14], [0, 6.9]], [AMBER, SHINE, SHINE, SHINE, SHINE, AMBER], { x: side * TOWER.x, z: TOWER.z }, 28);
@@ -85,7 +85,7 @@ function tower({ j, gold }: Bench, side: number) {
 /** Het vuur in de schalen, vanaf de rand omhoog zodat het kan oplaaien door te rekken. */
 export function flames(): BufferGeometry {
   const f = new Joiner();
-  for (const s of [-1, 1]) for (const [x, z, r, h, hex] of [[0, -0.12, 0.6, 2.1, ORANGE], [0.36, 0.2, 0.4, 1.25, YELLOW], [-0.36, 0.22, 0.36, 1, 0xff6a2a]])
+  for (const s of [-1, 1]) for (const [x, z, r, h, hex] of [[0, -0.12, 0.6, 2.1, ORANGE], [0.36, 0.2, 0.4, 1.25, YELLOW], [-0.36, 0.22, 0.36, 1, 0xe15647]])
     f.tube((t) => V(s * TOWER.x + x + 0.2 * h * Math.sin(t * 4.2 + x * 5) * t * 0.5, h * t, TOWER.z + z), (t) => r * Math.sin(Math.PI * (0.24 + 0.76 * t)) ** 0.9 + 0.004, (t) => new Color(hex).lerp(new Color(YELLOW), 0.5 * (1 - t)), 9, 12);
   return f.build();
 }
@@ -98,11 +98,11 @@ export function gate(b: Bench) {
   const { j, gold, lit } = b, z = TOWER.z, w = TOWER.x, y0 = 5.7;
   for (const s of [-1, 1]) tower(b, s);
   gold.tube((t) => { const a = Math.PI * (1 - t); return V(Math.cos(a) * w, y0 + Math.sin(a) * 3.1, z); }, (_, a) => 0.62 / (Math.abs(Math.cos(a)) ** 5 + Math.abs(Math.sin(a)) ** 5) ** 0.2, () => new Color(SHINE), 34, 16);
-  for (let i = 0; i < 15; i++) { const a = Math.PI * (0.06 + 0.88 * i / 14); lit.blob(V(Math.cos(a) * w, y0 + Math.sin(a) * 3.1, z + 0.62), 0.17, () => new Color(0xffe58a), { n: 6, m: 10 }); }
+  for (let i = 0; i < 15; i++) { const a = Math.PI * (0.06 + 0.88 * i / 14); lit.blob(V(Math.cos(a) * w, y0 + Math.sin(a) * 3.1, z + 0.62), 0.17, () => new Color(0xecd7b1), { n: 6, m: 10 }); }
   // Toneelvloer tussen de torens, en daarachter een zon van doek: vierentwintig stralen in twee blauwen
   j.block(8.6, TOP + 1.6, 2, shade(BLUE, 0.72), { y: (TOP - 1.6) / 2 - 0.02, z: z - 0.3 }, 0.05);
   const mid = V(0, PLINTH.y + 0.75, z - 1.05), edge = (a: number) => { const c = Math.cos(a), s = Math.sin(a); let r = 0.5; while (r < 9 && Math.abs(mid.x + c * r) < 4.8 && mid.y + s * r > 1 && (mid.y + s * r < y0 || mid.y + s * r < y0 + rise(mid.x + c * r, w, 3.1))) r += 0.05; return V(mid.x + c * r, mid.y + s * r, mid.z); };
-  const n = 96, up = V(0, 0, 1), tones = [new Color(0x1f7fdc), new Color(0x3b9cf0)];
+  const n = 96, up = V(0, 0, 1), tones = [new Color(0x3085cb), new Color(0x4b9de0)];
   for (let i = 0; i < n; i++) { const c = tones[Math.floor(i / n * 24) % 2]; j.triangle(j.vertex(mid, up, c), j.vertex(edge(i / n * Math.PI * 2), up, c), j.vertex(edge((i + 1) / n * Math.PI * 2), up, c)); }
   for (const s of [-1, 1]) { curtain(j, gold, s, y0, z); spotlight(b, s); }
   sign(b, y0 + 3.1, z);
@@ -111,7 +111,7 @@ export function gate(b: Bench) {
 export const BEAM = { x: 3.42, y: 5.1, z: TOWER.z + 1.15 };
 function spotlight({ j, gold, lit }: Bench, side: number) {
   const from = V(side * BEAM.x, BEAM.y, BEAM.z), to = V(0, PLINTH.y + 0.5, PLINTH.z).sub(from), at: Fit = { x: from.x, y: from.y, z: from.z, ry: Math.atan2(to.x, to.z), rx: Math.acos(to.y / to.length()) };
-  j.turned([[0, -0.72], [0.26, -0.7], [0.3, -0.5], [0.36, -0.1], [0.34, 0]], DARK, at, 18); gold.turned([[0.34, -0.1], [0.42, -0.08], [0.44, 0.02], [0.36, 0.06], [0.3, 0]], SHINE, at, 18); lit.turned([[0.32, -0.02], [0.2, 0.05], [0, 0.07]], 0xfff0b8, at, 16);
+  j.turned([[0, -0.72], [0.26, -0.7], [0.3, -0.5], [0.36, -0.1], [0.34, 0]], DARK, at, 18); gold.turned([[0.34, -0.1], [0.42, -0.08], [0.44, 0.02], [0.36, 0.06], [0.3, 0]], SHINE, at, 18); lit.turned([[0.32, -0.02], [0.2, 0.05], [0, 0.07]], 0xf7f1e7, at, 16);
   j.block(0.9, 0.18, 0.2, DARK, { x: side * (BEAM.x + 0.55), y: BEAM.y + 0.16, z: BEAM.z - 0.32, ry: side * 0.35 }, 0.04);
 }
 /** Dik gordijn, op heuphoogte opzij gebonden. */
@@ -128,10 +128,10 @@ function sign({ j, gold, lit }: Bench, y: number, z: number) {
   const at: Fit = { y: y + 0.15, z: z + 0.72, rx: -0.06 };
   for (const [x, a, l] of [[-3.3, 1.05, 2.3], [-0.95, 0.42, 2.7], [0, 0, 3.1], [0.95, -0.42, 2.7], [3.3, -1.05, 2.3]]) palm(j, { x, y: y + (Math.abs(x) > 2 ? 0.2 : 0.75), z: z + 0.1 - Math.abs(a) * 0.2, rz: a }, l);
   gold.slab(rounded(7.3, 2.24, 0.62, 7), 0.42, SHINE, at, 0.1); j.slab(rounded(6.86, 1.8, 0.46, 7), 0.52, RED, at, 0.06);
-  for (const s of [-1, 1]) for (let i = 0; i < 9; i++) lit.blob(V((i - 4) * 0.8, y + 0.15 + s * 1.01, z + 0.98 - s * 0.06), 0.12, () => new Color(0xffe58a), { n: 5, m: 9 });
+  for (const s of [-1, 1]) for (let i = 0; i < 9; i++) lit.blob(V((i - 4) * 0.8, y + 0.15 + s * 1.01, z + 0.98 - s * 0.06), 0.12, () => new Color(0xecd7b1), { n: 5, m: 9 });
 }
 /** Mollig palmblad langs +y: een nerf met aan weerskanten vier dikke, afgeronde vingers. */
-export function palm(j: Joiner, f: Fit, l: number, tip = 0x8fdc6a, root = 0x1f9a56) {
+export function palm(j: Joiner, f: Fit, l: number, tip = 0x81c585, root = 0x388145) {
   const c = (t: number) => new Color(root).lerp(new Color(tip), t), spine = (t: number) => V(0, l * t, 0.16 * l * t * t);
   j.at(f, () => {
     j.tube(spine, (t) => (0.13 - t * 0.05) * l * 0.36, () => c(0.75), 6, 7);

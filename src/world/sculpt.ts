@@ -11,7 +11,6 @@ export function tone(f: Family, t: number): Color {
   const k = Math.min(1, Math.max(0, t)) * 2;
   return k < 1 ? new Color(f[0]).lerp(new Color(f[1]), k) : new Color(f[1]).lerp(new Color(f[2]), k - 1);
 }
-export const mixHex = (a: number, b: number, t: number) => new Color(a).lerp(new Color(b), t).getHex();
 
 interface BladeOptions {
   n?: number; cup?: number; bend?: number;

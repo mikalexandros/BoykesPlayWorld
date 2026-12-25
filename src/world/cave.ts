@@ -92,15 +92,15 @@ function dress(kit: Kit, at: (t: number) => Vector3, heading: (t: number) => Vec
   kit.scene.add(new Mesh(merge(vines), F.FLORA_HILL), new Mesh(gems.build(), HILL_CRYSTAL));
 
   // Struiken en keien verzachten het rotstrapje naast de westpoort
-  const bush = F.hibiscus(0xffc45e, 0xf07a4e, 21), nook = new InstancedMesh(bush, F.FLORA, 4), o = new Object3D();
+  const bush = F.hibiscus(0xf7efe0, 0xe86556, 21), nook = new InstancedMesh(bush, F.FLORA, 4), o = new Object3D();
   [[-3.1, -10.1, 1], [-1.0, -10.5, 1.3], [0.9, -10.3, 1.05], [2.4, -9.9, 0.8]].forEach(([x, z, s], i) => { o.position.set(x, kit.terrain.height(x, z) - 0.1, z); o.rotation.y = i * 2.1; o.scale.setScalar(s); o.updateMatrix(); nook.setMatrixAt(i, o.matrix); });
   nook.castShadow = nook.receiveShadow = true; nook.computeBoundingSphere(); kit.scene.add(nook);
 
   // Weitje bovenop: vier bomen, struiken en bloementapijten
   const garden: [BufferGeometry, [number, number, number][]][] = [
-    [F.blossomTree({ bloom: [0x6a5bd0, 0xb79bf7, 0xf0dcff], accent: PAL.orchid, heart: PAL.rose }, 44), [[0.24, 0.52, 0.86], [0.66, 0.6, 1.0]]],
-    [F.blossomTree({ bloom: [0xb9559f, 0xff9fbd, 0xffe4e4], accent: PAL.rose, heart: PAL.gold }, 45, 1), [[0.43, 0.55, 0.92], [0.82, 0.5, 0.74]]],
-    [F.hibiscus(0xd89bff, 0x9a4fc4, 18), [[0.32, 0.6, 1.1], [0.55, 0.5, 1.2], [0.74, 0.44, 0.9], [0.6, 0.72, 0.9], [0.3, 0.73, 0.85]]],
+    [F.blossomTree({ bloom: [0x669ac5, 0xdee7ef, 0xf3f7fa], accent: PAL.orchid, heart: PAL.rose }, 44), [[0.24, 0.52, 0.86], [0.66, 0.6, 1.0]]],
+    [F.blossomTree({ bloom: [0x9db9d0, 0xf0f5f9, 0xffffff], accent: PAL.rose, heart: PAL.gold }, 45, 1), [[0.43, 0.55, 0.92], [0.82, 0.5, 0.74]]],
+    [F.hibiscus(0xe0eaf2, 0x7a97af, 18), [[0.32, 0.6, 1.1], [0.55, 0.5, 1.2], [0.74, 0.44, 0.9], [0.6, 0.72, 0.9], [0.3, 0.73, 0.85]]],
     [F.carpet(PAL.peri, PAL.apricot, 15), Array.from({ length: 16 }, () => [0.14 + r() * 0.72, 0.36 + r() * 0.3, 0.9 + r() * 0.5])],
   ];
   for (const [geo, spots] of garden) {

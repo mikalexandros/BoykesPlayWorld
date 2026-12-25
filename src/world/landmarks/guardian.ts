@@ -8,8 +8,8 @@ import { Joiner, spot, type Fit } from '../stationKit';
 
 /** Steen, oude verf, en wat er in al die jaren op zijn hoofd terechtkwam. */
 interface Look { stone: number; paint: number; crown: 'mos' | 'krans' | 'hoed' | 'bloesem' }
-const LOOKS: readonly Look[] = [{ stone: 0xd9c8a6, paint: ORANGE, crown: 'mos' }, { stone: 0xcdc3b4, paint: 0xe0489a, crown: 'krans' }, { stone: 0xd9c8a6, paint: TEAL, crown: 'hoed' }, { stone: 0xb7a8d2, paint: RED, crown: 'bloesem' }];
-const INK = 0x2a2450, MOSS = 0x6fbf3f, WIDE = [1.0, 1.09, 1.1, 1.05, 0.99, 0.96, 0.95, 0.9, 0.74], EYE = { x: 0.44, y: 1.5, z: 0.69 };
+const LOOKS: readonly Look[] = [{ stone: 0xd8ceba, paint: ORANGE, crown: 'mos' }, { stone: 0xd0c9c0, paint: 0x73b3e8, crown: 'krans' }, { stone: 0xd8ceba, paint: TEAL, crown: 'hoed' }, { stone: 0xc4cdd4, paint: RED, crown: 'bloesem' }];
+const INK = 0x28364c, MOSS = 0x59a55d, WIDE = [1.0, 1.09, 1.1, 1.05, 0.99, 0.96, 0.95, 0.9, 0.74], EYE = { x: 0.44, y: 1.5, z: 0.69 };
 /** Hoogte van zijn platte kruin, waar iemand op kan slapen. */
 export const CROWN = 2.62;
 
@@ -32,7 +32,7 @@ export function guardian(j: Joiner, lit: Joiner, f: Fit, k: number): Matrix4[] {
       j.block(0.28, 0.86, 0.56, shade(stone, 0.94), { x: s * 1.08, y: 1.42, z: 0.02, rz: s * 0.05 }, 0.09); j.turned([[0.05, -0.05], [0.09, 0], [0.05, 0.05]], YELLOW, { x: s * 1.22, y: 1.02, z: 0.1 }, 8);
       for (const y of [1.1, 0.93]) j.block(0.3, 0.1, 0.08, paint, { x: s * 0.64, y, z: 0.87, rz: -s * 0.14, ry: s * 0.12 }, 0.03);
       lampion(j, lit, { x: s * 1.24, y: 1.0, z: 0.1 }, YELLOW, 0.95, s > 0);
-      lit.blob(V(s * EYE.x, EYE.y, EYE.z), [0.28, 0.21, 0.21], tint(0xffe27a), { n: 7, m: 12 }); lit.blob(V(s * EYE.x * 0.94, EYE.y + 0.01, EYE.z + 0.19), [0.08, 0.11, 0.04], tint(INK), { n: 5, m: 8 });
+      lit.blob(V(s * EYE.x, EYE.y, EYE.z), [0.28, 0.21, 0.21], tint(0xe8d0a4), { n: 7, m: 12 }); lit.blob(V(s * EYE.x * 0.94, EYE.y + 0.01, EYE.z + 0.19), [0.08, 0.11, 0.04], tint(INK), { n: 5, m: 8 });
     }
     // Mos kruipt vanaf de voet omhoog
     for (const [x, y, z, r] of [[-1.0, 0.3, 0.62, 0.34], [-0.62, 0.2, 0.98, 0.26], [1.06, 0.24, 0.5, 0.3], [0.94, 0.3, -0.6, 0.4]]) j.blob(V(x, y, z), [r, r * 0.6, r * 0.8], tint(MOSS), { n: 5, m: 9, wob: 0.12, seed: x });
@@ -46,18 +46,18 @@ const CROWNS: Record<Look['crown'], (j: Joiner) => void> = {
   // Een moskussen met een nest erop
   mos(j) {
     j.blob(V(0, CROWN - 0.04, 0), [1.0, 0.2, 0.86], tint(MOSS), { n: 6, m: 18, wob: 0.1 }); for (const [x, z, r] of [[-0.86, 0.5, 0.3], [0.8, 0.56, 0.24], [0.2, 0.8, 0.26]]) j.blob(V(x, CROWN - 0.2, z), [r, r * 1.3, r * 0.6], tint(shade(MOSS, 0.88)), { n: 6, m: 9 });
-    j.turned([[0.2, 0], [0.42, 0.06], [0.5, 0.2], [0.42, 0.26], [0.32, 0.14], [0, 0.1]], [0x8a5733, 0xa06f4b, 0xb5835a], { x: 0.12, y: CROWN + 0.08, z: 0.1 }, 12); for (const [x, z] of [[0, 0], [0.24, 0.1], [0.08, 0.26]]) j.blob(V(x, CROWN + 0.31, z), [0.12, 0.15, 0.12], tint(0xbfe9ff), { n: 5, m: 8 });
+    j.turned([[0.2, 0], [0.42, 0.06], [0.5, 0.2], [0.42, 0.26], [0.32, 0.14], [0, 0.1]], [0x836642, 0x9a7d5a, 0xac906e], { x: 0.12, y: CROWN + 0.08, z: 0.1 }, 12); for (const [x, z] of [[0, 0], [0.24, 0.1], [0.08, 0.26]]) j.blob(V(x, CROWN + 0.31, z), [0.12, 0.15, 0.12], tint(0xdeebf6), { n: 5, m: 8 });
   },
   // Bloemenkrans, door de kinderen gevlochten; de kruin zelf blijft vrij
-  krans(j) { const n = 13; j.tube((t) => V(Math.cos(t * TAU) * 1.03, CROWN - 0.16, Math.sin(t * TAU) * 0.96), () => 0.1, tint(0x4fae4a), 26, 6); for (let i = 0; i < n; i++) flower(j, i / n * TAU + 0.2, 1.1, CROWN - 0.12 + (i % 2) * 0.05, [0xe0489a, WHITE, ORANGE][i % 3], 0.24); },
+  krans(j) { const n = 13; j.tube((t) => V(Math.cos(t * TAU) * 1.03, CROWN - 0.16, Math.sin(t * TAU) * 0.96), () => 0.1, tint(0x5e9a64), 26, 6); for (let i = 0; i < n; i++) flower(j, i / n * TAU + 0.2, 1.1, CROWN - 0.12 + (i % 2) * 0.05, [0x73b3e8, WHITE, ORANGE][i % 3], 0.24); },
   // Hoge roestrode steen met een liaan eromheen
   hoed(j) {
-    j.turned([[0.72, 0], [0.8, 0.08], [0.76, 0.5], [0.64, 0.6], [0.44, 0.62], [0.42, 0.8], [0.3, 0.86], [0, 0.87]], [0xc05a3a, 0xd9704a, 0xd9704a, 0xe58a62], { y: CROWN - 0.04, rz: 0.05 }, 14);
-    j.tube((t) => V(Math.cos(t * 5.4 + 0.6) * (0.84 - t * 0.02), CROWN + 0.42 - t * 0.5, Math.sin(t * 5.4 + 0.6) * (0.84 - t * 0.02)), () => 0.06, tint(0x4f9e3e), 22, 6); for (let i = 0; i < 7; i++) { const a = i / 7 * 5.4 + 0.7; j.blade(V(Math.cos(a) * 0.86, CROWN + 0.4 - i / 7 * 0.5, Math.sin(a) * 0.86), V(Math.cos(a), -0.5, Math.sin(a)), V(0, 1, 0), 0.34, 0.12, tint(i % 2 ? 0x6fc04e : 0x4fae4a), { n: 3, bend: -0.6, sway: 0.02 }); }
+    j.turned([[0.72, 0], [0.8, 0.08], [0.76, 0.5], [0.64, 0.6], [0.44, 0.62], [0.42, 0.8], [0.3, 0.86], [0, 0.87]], [0xb94d41, 0xd25e51, 0xd25e51, 0xd6ae7e], { y: CROWN - 0.04, rz: 0.05 }, 14);
+    j.tube((t) => V(Math.cos(t * 5.4 + 0.6) * (0.84 - t * 0.02), CROWN + 0.42 - t * 0.5, Math.sin(t * 5.4 + 0.6) * (0.84 - t * 0.02)), () => 0.06, tint(0x518b56), 22, 6); for (let i = 0; i < 7; i++) { const a = i / 7 * 5.4 + 0.7; j.blade(V(Math.cos(a) * 0.86, CROWN + 0.4 - i / 7 * 0.5, Math.sin(a) * 0.86), V(Math.cos(a), -0.5, Math.sin(a)), V(0, 1, 0), 0.34, 0.12, tint(i % 2 ? 0x65a96a : 0x5e9a64), { n: 3, bend: -0.6, sway: 0.02 }); }
   },
   // Afgewaaide bloesem, en een das die iemand voor hem heeft gebreid
   bloesem(j) {
-    j.blob(V(0, CROWN - 0.02, 0), [1.06, 0.2, 0.96], tint(0xffb3cf), { n: 6, m: 18, wob: 0.1 }); for (const [x, z, r, hex] of [[0.66, 0.72, 0.27, 0xffc9dc], [-0.28, 0.9, 0.24, 0xffb3cf], [-0.86, 0.5, 0.28, 0xffc9dc], [0.2, 0.92, 0.17, 0xffa3c4]]) j.blob(V(x, CROWN - 0.14, z), [r, r, r * 0.6], tint(hex), { n: 5, m: 9 });
+    j.blob(V(0, CROWN - 0.02, 0), [1.06, 0.2, 0.96], tint(0xfaf2f0), { n: 6, m: 18, wob: 0.1 }); for (const [x, z, r, hex] of [[0.66, 0.72, 0.27, 0xfaf2f0], [-0.28, 0.9, 0.24, 0xfaf2f0], [-0.86, 0.5, 0.28, 0xfaf2f0], [0.2, 0.92, 0.17, 0xf8edeb]]) j.blob(V(x, CROWN - 0.14, z), [r, r, r * 0.6], tint(hex), { n: 5, m: 9 });
     const at = (a: number) => V(Math.sin(a), 0, Math.cos(a)).multiplyScalar(worn(a) * 1.13); for (let i = 0; i < 24; i++) { const p = at(i / 24 * TAU), q = at((i + 1) / 24 * TAU), m = p.clone().lerp(q, 0.5); j.block(p.distanceTo(q) + 0.05, 0.3, 0.24, i % 4 < 2 ? RED : WHITE, { x: m.x, y: 0.54, z: m.z, ry: -Math.atan2(q.z - p.z, q.x - p.x) }, 0.07); }
     for (let i = 0; i < 4; i++) j.block(0.34, 0.2, 0.16, i % 2 ? WHITE : RED, { x: 0.52 + i * 0.03, y: 0.4 - i * 0.18, z: 1.12, rz: 0.12 }, 0.05);
   },

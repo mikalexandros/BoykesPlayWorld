@@ -1,8 +1,8 @@
 import { CanvasTexture } from 'three';
-import type { Region } from '../game/board';
+import type { Region } from './islandMap';
 
 /** Eén kleur per gebied, als de lijnen op een metrokaart: buren verschillen altijd in koel en warm. Het beeldmerk erbij heet net als het gebied. */
-export const LINE: Record<Region, number> = { strand: 0x1c9bf0, jungle: 0xff8a1f, kloof: 0x17b8b0, grot: 0xd050d8, eilanden: 0x2b62e0, top: 0xf2527f };
+export const LINE: Record<Region, number> = { strand: 0x2f86cf, jungle: 0x2f86cf, kloof: 0x2f86cf, grot: 0x2f86cf, eilanden: 0x2f86cf, top: 0x2f86cf };
 
 /**
  * Beeldmerken van het bord, dik en vlak als de pictogrammen op een stationsbord. Getekend in tegelmaten: x = oost, y = zuid,

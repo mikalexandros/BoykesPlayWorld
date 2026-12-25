@@ -39,7 +39,7 @@ const STREAM = new ShaderMaterial({
 const FROTH = clay({ glow: 0.22, rim: 0.4, attributesGLSL: { vertex: '', fragment: '', assign: 'float fb = sin(uTime*2.6+float(gl_InstanceID)*2.4); transformed *= 1.+.15*fb; transformed.y += .1*fb;' } });
 /** Witte schuimkoppen op vaste plekken (x, y, z, straal), elk met een eigen ademhaling. */
 export function froth(spots: readonly (readonly [number, number, number, number])[]): InstancedMesh {
-  const g = new Sculpt(), low = new Color(0x9fd6f4), high = new Color(0xffffff), m = new Matrix4();
+  const g = new Sculpt(), low = new Color(0xa7cdec), high = new Color(0xffffff), m = new Matrix4();
   g.blob(V(0, 0, 0), 1, (t) => low.clone().lerp(high, clamp(t * 2.4)), { n: 7, m: 10 });
   const mesh = new InstancedMesh(g.build(), FROTH, spots.length);
   spots.forEach(([x, y, z, r], i) => mesh.setMatrixAt(i, m.makeScale(r, r, r).setPosition(x, y, z))); mesh.computeBoundingSphere();

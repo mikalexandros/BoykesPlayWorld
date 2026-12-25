@@ -75,9 +75,9 @@ export function buildSchildpad(kit: Kit) {
     const spray = (n: Vector3, o: Parameters<typeof kit.puffs.burst>[1]) => kit.puffs.burst(beast.onHead(nose.copy(n)), o);
     for (const k of [0, 0.32]) if (own.hit(SIGH + 3.0 + k)) for (const s of [1, -1]) spray(V(s * 0.3, 1.1, 7.5), { count: 2, size: 0.3 - k * 0.3, speed: 0.9, up: 0.7, life: 0.9, ring: 0.1, drag: 2 });
     if (own.hit(SIGH + 3.3)) crew.forEach((r) => r.hop(0.16));
-    if (own.hit(DIP + 1.35)) kit.puffs.burst(beast.onHead(nose.set(0, 0.4, 6.6)).setY(0.05), { count: 7, size: 0.34, speed: 2.4, up: 1.3, ring: 0.9, life: 0.55, color: 0xe4fbff });
-    for (let i = 0; i < 5; i++) if (own.hit(DIP + 1.9 + i * 0.38)) kit.puffs.burst(beast.onHead(nose.set(0, 0.8, 7.3)).setY(0.04), { count: 2, size: 0.15 + 0.03 * (i % 2), speed: 0.25, up: 0.35, ring: 0.3, life: 0.6, color: 0xe4fbff });
-    if (own.hit(DIP + 4.15)) kit.puffs.burst(beast.onHead(nose.set(0, 0, 6.2)).setY(0.1), { count: 8, size: 0.3, speed: 2, up: 2.6, ring: 1, life: 0.6, color: 0xe4fbff });
+    if (own.hit(DIP + 1.35)) kit.puffs.burst(beast.onHead(nose.set(0, 0.4, 6.6)).setY(0.05), { count: 7, size: 0.34, speed: 2.4, up: 1.3, ring: 0.9, life: 0.55, color: 0xf2f7fb });
+    for (let i = 0; i < 5; i++) if (own.hit(DIP + 1.9 + i * 0.38)) kit.puffs.burst(beast.onHead(nose.set(0, 0.8, 7.3)).setY(0.04), { count: 2, size: 0.15 + 0.03 * (i % 2), speed: 0.25, up: 0.35, ring: 0.3, life: 0.6, color: 0xf2f7fb });
+    if (own.hit(DIP + 4.15)) kit.puffs.burst(beast.onHead(nose.set(0, 0, 6.2)).setY(0.1), { count: 8, size: 0.3, speed: 2, up: 2.6, ring: 1, life: 0.6, color: 0xf2f7fb });
     // Rook uit de schoorsteen: drie dikke wolkjes, en dan weer een tijdje niets
     const n = Math.floor(time / 0.62); if (n !== puffed) { puffed = n; if (n % 9 < 3) kit.puffs.burst(turtle.localToWorld(nose.copy(v.smoke)), { count: 1, size: 0.24, speed: 0.12, up: 1.05, life: 1.7, ring: 0.02, drag: 0.5 }); }
   });

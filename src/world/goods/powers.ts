@@ -2,7 +2,7 @@ import { Group, Mesh, MeshBasicMaterial, SphereGeometry, Vector3, type Object3D 
 import { merge } from '../geo';
 import { brick, corners, CREAM, enamel, flow, GOLD, HALF, matte, melt, RED, rod, TAU, TEAL, Toy, WHITE, YELLOW, type Paint } from './toy';
 
-const COBALT = matte(0x2f62ea), NAVY = matte(0x16307c), STEEL = matte(0xf1f3ff);
+const COBALT = matte(0x4094d9), NAVY = matte(0x1f3f73), STEEL = matte(0xf1f3ff);
 
 /**
  * Toverslinger: de slinger die op de naaf van het rad past. `naaf` staat schuin voor de etalage; met zijn rotation op nul wijst de as naar +z.
@@ -12,7 +12,7 @@ export function slinger(): Object3D {
   const hub = new Toy(), arm = new Toy();
   hub.at({ r: [HALF, 0, 0] }, () => hub.turn(corners([[0, -0.3], [0.1, -0.3, 0.04], [0.1, -0.08], [0.25, -0.08, 0.06], [0.25, 0.06, 0.06], [0.1, 0.06]]), GOLD, 28));
   arm.sweep([[0, 0, 0.09], [0, 0.2, 0.09], [0.03, 0.42, 0.13], [0.03, 0.62, 0.14]], (t) => 0.118 - 0.012 * t, GOLD, { n: 9, sides: 14, flat: 0.55 });
-  arm.at({ r: [HALF, 0, 0] }, () => arm.turn(corners([[0.12, 0.09], [0.12, 0.2, 0.07], [0, 0.2]]), enamel(0xef3e36), 20));
+  arm.at({ r: [HALF, 0, 0] }, () => arm.turn(corners([[0.12, 0.09], [0.12, 0.2, 0.07], [0, 0.2]]), enamel(0xe55140), 20));
   arm.at({ p: [0.03, 0.62, 0.14], r: [HALF, 0, 0] }, () => {
     arm.turn(corners([[0.09, 0.04], [0.125, 0.05, 0.03], [0.125, 0.15, 0.03], [0.09, 0.15]]), RED, 22);
     arm.at({ p: [0, 0.31, 0] }, () => arm.ball(0.205, WHITE, 26, 14));
@@ -27,7 +27,7 @@ export function slinger(): Object3D {
  * zijn wortel is het nulpunt en hij wijst naar -z, dus met schaal wordt hij een uitlaat.
  */
 export function raket(): Object3D {
-  const t = new Toy(), fire = new Toy(), BROWN = matte(0x9a5a34), DARK = matte(0x54281a);
+  const t = new Toy(), fire = new Toy(), BROWN = matte(0x916f45), DARK = matte(0x51221d);
   t.at({ r: [HALF, 0, 0] }, () => {
     // Gebarsten dop: een bruine rand met zeven tanden, daarbinnen de witte kraag en daarop de neus.
     t.turn([...flow([[0, -0.37], [0.17, -0.34], [0.285, -0.17], [0.3, 0], [0.285, 0.08]], 9), ...corners([[0.285, 0.08], [0.27, 0.12, 0.02], [0.225, 0.1]])], BROWN, 28,
@@ -42,8 +42,8 @@ export function raket(): Object3D {
   const fin = corners([[-0.06, 0.22], [0.0, 0.28, 0.1], [-0.17, 0.46, 0.07], [-0.44, 0.5, 0.07], [-0.37, 0.3, 0.12], [-0.3, 0.14]], true);
   for (let i = 0; i < 3; i++) t.at({ r: [0, 0, i * TAU / 3] }, () => t.at({ r: [0, -HALF, 0] }, () => t.cut(fin, 0.1, 0.04, RED, RED)));
   t.sweep([[0, 0.325, 0.1], [0, 0.285, 0.02], [0, 0.285, -0.06], [0, 0.31, -0.12]], 0.14, YELLOW, { n: 4, sides: 14, flat: 0.52, up: [0, 1, 0] });
-  t.sweep([[0, 0, -0.42], [0, -0.01, -0.5], [0, 0.03, -0.56]], 0.05, matte(0xf2d9a4), { n: 4, sides: 10, caps: 1 });
-  fire.at({ r: [-HALF, 0, 0] }, () => { fire.turn(flow([[0, -0.06], [0.1, 0.01], [0.09, 0.1], [0.035, 0.2], [0, 0.27]], 7), matte(0xff7a1a), 12); });
+  t.sweep([[0, 0, -0.42], [0, -0.01, -0.5], [0, 0.03, -0.56]], 0.05, matte(0xebdcbf), { n: 4, sides: 10, caps: 1 });
+  fire.at({ r: [-HALF, 0, 0] }, () => { fire.turn(flow([[0, -0.06], [0.1, 0.01], [0.09, 0.1], [0.035, 0.2], [0, 0.27]], 7), matte(0xe15647), 12); });
   const all = new Group(), body = t.mesh('romp'), flame = fire.mesh('vlam');
   flame.position.set(0, 0.05, -0.59); flame.rotation.x = 0.6; body.add(flame); body.rotation.set(0, HALF, 0.7, 'ZYX'); all.add(body);
   return all;

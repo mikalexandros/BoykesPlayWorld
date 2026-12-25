@@ -1,0 +1,35 @@
+/* Verfclash: het richtkruis, je druppels en verfbom, en de spatten op je scherm */
+.pc-cross { width: 34px; height: 34px; transition: opacity .2s; }
+.pc-cross :is(i, b) { position: absolute; left: 50%; top: 50%; background: var(--cream); box-shadow: 0 0 0 1.5px rgb(34 48 74 / .55); border-radius: 2px; }
+.pc-cross b { width: 4px; height: 4px; margin: -2px; border-radius: 50%; }
+.pc-cross i { width: 3px; height: 8px; margin: -4px -1.5px; transform: rotate(calc(var(--n) * 90deg)) translateY(-12px); transition: transform .12s; }
+.pc-cross i:nth-child(2), .pc-mark i:nth-child(2) { --n: 1; } .pc-cross i:nth-child(3), .pc-mark i:nth-child(3) { --n: 2; } .pc-cross i:nth-child(4), .pc-mark i:nth-child(4) { --n: 3; } .pc-cross i:first-child, .pc-mark i:first-child { --n: 0; }
+.pc-cross.on :is(i, b) { background: var(--coral); } .pc-cross.on i { transform: rotate(calc(var(--n) * 90deg)) translateY(-9px); }
+.pc-cross.out, .pc-tray.out { opacity: 0; }
+.pc-mark { position: absolute; left: 50%; top: 50%; opacity: 0; }
+.pc-mark i { position: absolute; width: 4px; height: 13px; margin: -6.5px -2px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1.5px rgb(34 48 74 / .6); transform: rotate(calc(45deg + var(--n) * 90deg)) translateY(-20px); }
+.pc-mark.on { animation: pc-mark .26s ease-out; } .pc-mark.big i { background: var(--coral); height: 18px; } .pc-mark.big.on { animation-duration: .45s; }
+@keyframes pc-mark { from { opacity: 1; scale: 1.35; } 30% { opacity: 1; scale: 1; } to { opacity: 0; scale: 1; } }
+.pc-note { position: absolute; left: 50%; top: calc(50% + 46px); translate: -50%; margin: 0; padding: .18em .8em; white-space: nowrap; font: 800 clamp(13px, 1.9vmin, 19px)/1.4 var(--text); color: var(--ink); background: var(--cream); border-radius: 2em; opacity: 0; transition: opacity .25s; }
+.pc-note::before { content: ''; display: inline-block; width: .62em; height: .62em; margin-right: .5em; border-radius: 50%; background: var(--c); }
+.pc-note.on { opacity: 1; transition: none; } .pc-note.big { font: 400 clamp(18px, 3vmin, 30px)/1.35 var(--display); } .pc-out.out ~ .pc-note { top: 40%; }
+/* Onderin: hoeveel verf er op je zit, en of je bom klaar is. */
+.pc-tray { position: absolute; right: 20px; bottom: 18px; display: flex; align-items: center; gap: 14px; padding: 9px 14px; background: var(--cream); border-radius: 3em; transition: opacity .2s; }
+.pc-lives { display: flex; gap: 5px; } .pc-drop { width: 17px; height: 22px; color: var(--line); fill: currentColor; } .pc-drop.on { animation: pc-pop .3s; }
+@keyframes pc-pop { 40% { scale: 1.6; } }
+.pc-bomb { position: relative; width: 30px; height: 30px; border-radius: 50%; background: conic-gradient(var(--c) calc(var(--k, 0) * 360deg), var(--line) 0); } .pc-bomb i { position: absolute; inset: 4px; border-radius: 50%; background: var(--cream); } .pc-bomb i::after { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: var(--line); }
+.pc-bomb.full i::after { background: var(--c); } .pc-bomb.full { animation: pc-pop .3s; }
+.pc-edge { position: absolute; inset: 0; } .pc-blot { position: absolute; width: calc(max(15vmin, 90px) * 1.9 * var(--s)); translate: -50% -50%; fill: currentColor; opacity: .92; animation: pc-blot .18s ease-out; }
+@keyframes pc-blot { from { scale: .2; } 70% { scale: 1.12; } }
+.pc-out { position: absolute; inset: 0; display: grid; place-content: end center; justify-items: center; gap: .3em; padding: 0 1em 25vmin; text-align: center; color: #fff; background: color-mix(in srgb, var(--ink) 36%, transparent); opacity: 0; transition: opacity .25s; }
+.pc-out strong { padding: .12em .7em .18em; font: 400 clamp(22px, 5vmin, 46px)/1.25 var(--display); background: var(--c); border-radius: .6em; } .pc-out span { font: 700 clamp(14px, 2.2vmin, 21px)/1.3 var(--text); } .pc-out.out { opacity: 1; }
+/* Met vingers staan de knoppen rechts onderin: het bakje gaat naar het midden, op een staand scherm naar links. */
+.mg:has(.mg-pads.touch) .pc-tray { right: auto; left: 50%; translate: -50%; }
+@media (max-aspect-ratio: 1/1) { .mg:has(.mg-pads.touch) .pc-tray { left: 14px; translate: none; } .mg:has(.mg-pads.touch) .pc-out { padding-bottom: 190px; } }
+.mg-layer:not([data-eyes='1']) .pc-out { padding-bottom: 7vmin; }
+.mg .mg-layer:not([data-eyes='1']) .pc-tray { left: auto; right: 10px; bottom: 10px; translate: none; scale: .82; transform-origin: 100% 100%; }
+/* Gedeeld scherm met vingers: in elk vak links de stick en rechts de knoppen. Het bakje ligt ertussen, tekst erboven. */
+.mg:has(.mg-pads.touch) .mg-layer:not([data-eyes='1']) .pc-tray { left: 50%; right: auto; translate: -50%; transform-origin: 50% 100%; }
+.mg:has(.mg-pads.touch) .mg-layer:not([data-eyes='1']) .pc-out { place-content: start center; padding: 60px 1em 0; gap: 0; } .mg:has(.mg-pads.touch) .mg-layer:not([data-eyes='1']) .pc-out strong { font-size: clamp(16px, 4vmin, 40px); }
+.mg:has(.mg-pads.touch) .mg-layer:not([data-eyes='1']) .pc-note { top: calc(50% - 64px); }
+@media (max-width: 560px) { .mg:has(.mg-pads.touch) .mg-layer:is([data-eyes='3'], [data-eyes='4']) .fp-pane:nth-child(n) .pc-tray { left: 50%; right: auto; top: 58px; bottom: auto; translate: -50%; scale: .75; transform-origin: 50% 0; } } .mg-layer:not([data-eyes='1']) .pc-blot { width: calc(12vmin * var(--s)); }

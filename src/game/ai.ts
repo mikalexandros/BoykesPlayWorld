@@ -1,30 +1,32 @@
 import type { Command, Match, PlayerState } from './match';
-import { BAG, itemInfo, LOOT, PINCH, ROCKET, type ItemId } from './items';
+import { LEVELS } from './difficulty';
+import { BAG, itemInfo, LOOT, PINCH, type ItemId } from './items';
 
-const MAX_STEPS = 5;
-
-/** Bots nemen meer risico (kortste route) wanneer ze achterliggen. */
+/** Bots nemen meer risico (kortste route) wanneer ze achterliggen. Komt de finish daar meteen mee in zicht, dan twijfelen ze niet. */
 export function chooseRoute(match: Match, options: number[], random: () => number): number {
-  const { players, current } = match.state, { dist } = match;
+  const { players, current, remaining } = match.state, { dist } = match;
   const mine = dist[players[current].tile];
   const ahead = players.filter((p) => dist[p.tile] < mine).length;
   const byLength = [...options].sort((a, b) => dist[a] - dist[b]);
-  return random() < 0.35 + ahead * 0.13 ? byLength[0] : byLength[byLength.length - 1];
+  return dist[byLength[0]] < remaining || random() < 0.35 + ahead * 0.13 ? byLength[0] : byLength[byLength.length - 1];
 }
+
+/** Hoe ver een gewone draai gemiddeld komt. */
+const average = ({ wheel }: Match) => wheel.reduce((a, b) => a + b, 0) / wheel.length;
 
 type Use = Extract<Command, { type: 'use' }>;
 
-/** Wat een getal op de toverslinger oplevert, in vakjes. Voorbij een splitsing is dat niet te zeggen. */
+/** Wat een getal op de toverslinger oplevert, in vakjes. Voorbij een splitsing is niet te zeggen waar je uitkomt, wel hoe ver je gaat. */
 function worth(match: Match, me: PlayerState, steps: number): number {
   const { tiles } = match.board, { traps } = match.state;
   let at = me.tile;
   for (let i = 1; i <= steps; i++) {
-    if (tiles[at].next.length !== 1) return i - 1;
+    if (tiles[at].next.length !== 1) return match.dist[at] <= steps - i + 1 ? 99 : steps;
     [at] = tiles[at].next;
     if (at === match.board.finish) return 99;
     if (traps.some((t) => t.tile === at)) return i;
   }
-  return steps + tiles[at].amount + (tiles[at].shop && me.gems >= 12 && me.bag.length < BAG ? 2.5 : 0);
+  return steps + (match.rules.tileEffects ? tiles[at].amount : 0) + (tiles[at].shop && me.gems >= 12 && me.bag.length < BAG ? 2.5 : 0);
 }
 
 /** Het beste voorwerp uit de tas, of niets als bewaren slimmer is. Alles is omgerekend naar gewonnen vakjes. */
@@ -33,7 +35,7 @@ function pickItem(match: Match, random: () => number): Use | null {
   const mine = dist[me.tile], left = (id: number) => dist[players[id].tile], rivals = players.filter((p) => p !== me);
   // Hoe dichter iemand bij de finish is, hoe liever een bot die dwarszit.
   // Een zeepbel schrikt af, maar wie voorop ligt moet hem ooit kwijt.
-  const threat = (id: number) => ((left(id) < mine ? 1 : 0.55) + (left(id) <= 8 ? 1.2 : 0) + random() * 0.35) * (players[id].bubble ? 0.6 : 1);
+  const threat = (id: number) => ((left(id) < mine ? 1 : 0.55) + (left(id) <= match.reach + 1 ? 1.2 : 0) + random() * 0.35) * (players[id].bubble ? 0.6 : 1);
   const victim = (item: ItemId) => match.targets(item).map((id) => ({ id, v: threat(id) })).sort((a, b) => b.v - a.v)[0] as { id: number; v: number } | undefined;
   let best: Use | null = null, top = 2 - Math.max(0, me.bag.length - 1) * 0.6;
   const offer = (value: number, use: Use) => { if (value > top) { top = value; best = use; } };
@@ -42,10 +44,10 @@ function pickItem(match: Match, random: () => number): Use | null {
     const use: Use = { type: 'use', player, item };
     switch (item) {
       case 'slinger': {
-        const steps = Array.from({ length: MAX_STEPS }, (_, i) => i + 1).sort((a, b) => worth(match, me, b) - worth(match, me, a))[0];
-        offer(worth(match, me, steps) - 2.6, { ...use, steps }); break;
+        const steps = [...match.wheel].sort((a, b) => worth(match, me, b) - worth(match, me, a))[0];
+        offer(worth(match, me, steps) - average(match) + 0.4, { ...use, steps }); break;
       }
-      case 'raket': offer(mine <= ROCKET ? 99 : 3.2 + random(), use); break;
+      case 'raket': offer(mine <= match.reach ? 99 : average(match) * 0.9 + random(), use); break;
       case 'bel': offer(rivals.some((p) => left(p.id) < mine) ? 1.6 : 2.6, use); break;
       case 'karamel': offer(rivals.some((p) => left(p.id) > mine && left(p.id) <= mine + 12) ? 2.8 : 0, use); break;
       case 'duel': offer(2.4, { ...use, target: match.targets(item)[Math.floor(random() * rivals.length)] }); break;
@@ -69,20 +71,17 @@ function pickPurchase(match: Match, random: () => number): ItemId | null {
   return liked && liked.v > (me.bag.length ? 0.85 : 0.5) ? liked.i : null;
 }
 
-/** Zet van een bot in de huidige fase. De uitslag van een minigame komt uit de minigame zelf. */
+/** Zet van een bot in de huidige fase. De uitslag van een minigame komt uit de minigame zelf. Hoe makkelijker het niveau, hoe vaker een bot niet nadenkt. */
 export function botCommand(match: Match, random: () => number): Command {
-  const s = match.state, player = s.current;
+  const s = match.state, player = s.current, any = <T>(list: readonly T[]) => list[Math.floor(random() * list.length)], slips = random() < LEVELS[match.rules.difficulty].slip;
   switch (s.phase) {
-    case 'spin': return pickItem(match, random) ?? { type: 'spin', player };
-    case 'dice': return { type: 'roll', player };
-    case 'choose': return { type: 'choose', player, to: chooseRoute(match, match.board.tiles[s.players[player].tile].next, random) };
-    case 'treasure': return { type: 'open', player, shell: Math.floor(random() * 3) };
-    case 'opponent': {
-      const others = s.players.map((p) => p.id).filter((i) => i !== player);
-      return { type: 'challenge', player, opponent: others[Math.floor(random() * others.length)] };
-    }
+    // Dan vergeet hij wat er in zijn tas zit,
+    case 'spin': return (slips ? null : pickItem(match, random)) ?? { type: 'spin', player };
+    case 'choose': { const { next } = match.board.tiles[s.players[player].tile]; return { type: 'choose', player, to: slips ? any(next) : chooseRoute(match, next, random) }; }
+    case 'treasure': return { type: 'open', player, shell: any([0, 1, 2]) };
     case 'shop': {
-      const item = pickPurchase(match, random);
+      // of koopt hij zomaar iets.
+      const item = slips ? any([null, ...s.stock.filter((i) => s.players[player].gems >= itemInfo(i).price)]) : pickPurchase(match, random);
       return item ? { type: 'buy', player, item } : { type: 'leave', player };
     }
     default: throw new Error(`Een bot heeft niets te doen in fase '${s.phase}'`);

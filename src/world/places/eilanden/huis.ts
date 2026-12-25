@@ -4,7 +4,7 @@ import { V } from '../../sculpt';
 import { rounded, type Fit, type Joiner } from '../../stationKit';
 
 /** Kleuren van de Stroomeilanden: kobalt en wit, met koraal als enige warme vlek. */
-export const COBALT = 0x2b57c9, CORAL = 0xff7f4d, CHALK = 0xf1e3c4, CHALK_LOW = 0xcdb58c, MINT = 0x6fd59a, SHORE = 0xfff1cf, LEAF = 0x3fae49;
+export const COBALT = 0x3980bb, CORAL = 0xea7062, CHALK = 0xf4f0e9, CHALK_LOW = 0xc9bba1, MINT = 0x83c18f, SHORE = 0xfbf8f3, LEAF = 0x55985e;
 
 const BLOOMS = [new Color(CORAL), new Color(YELLOW)];
 
@@ -24,14 +24,14 @@ export function cottage(j: Joiner, lit: Joiner, f: Fit, { w = 2.2, d = 1.9, h = 
     j.block(0.09, 0.09, 0.3, IRON, { ...lamp, y: 1.5, z: z + 0.08 }, 0.03); j.block(0.2, 0.06, 0.2, IRON, { ...lamp, y: 1.42 }, 0.02);
     if (buoy) j.at({ x: buoy * w * 0.53, y: 1.05, z: -0.05, ry: buoy * Math.PI / 2 }, () => { const red = new Color(CORAL), white = new Color(WHITE); j.tube((t) => V(Math.cos(t * 6.2832) * 0.36, Math.sin(t * 6.2832) * 0.36, 0.03), () => 0.11, (t) => (Math.floor(t * 8 + 0.5) % 2 ? red : white), 24, 8); });
   });
-  if (upstairs) lit.at(f, () => lit.slab(rounded(0.46, 0.46, 0.08), 0.1, 0xffe9a8, { y: 2.5, z: z - 0.03 }, 0.02));
+  if (upstairs) lit.at(f, () => lit.slab(rounded(0.46, 0.46, 0.08), 0.1, 0xf4eddf, { y: 2.5, z: z - 0.03 }, 0.02));
   lit.at(f, () => lit.turned([[0.07, -0.26], [0.11, -0.2], [0.11, -0.06], [0.06, 0]], YELLOW, lamp, 9));
   return { smoke, lamp };
 }
 
 /** Kleine dikke palm met een kromme stam; `lean` = hoe ver hij over helt. */
 export function palmlet(j: Joiner, f: Fit, h = 2.6, lean = 0.6, n = 7) {
-  const bark = [new Color(0xc98f58), new Color(0xa96f42)], leaf = new Color(LEAF), tip = new Color(0x8fd957), nut = new Color(0x8a4f2c), top = V(lean, h, 0);
+  const bark = [new Color(0xbd9a70), new Color(0xa17e54)], leaf = new Color(LEAF), tip = new Color(0x71bf75), nut = new Color(0x82623b), top = V(lean, h, 0);
   j.at(f, () => {
     j.tube((t) => V(lean * t * t, h * t, 0), (t) => 0.2 - 0.07 * t + (Math.round(t * 12) % 2 ? 0.022 : 0), (t) => bark[Math.round(t * 12) % 2], 12, 8, (_, t) => t * t * 0.05);
     for (let i = 0; i < n; i++) { const a = (i + 0.3 * (i % 2)) / n * Math.PI * 2, d = V(Math.cos(a), 0.62 - 0.22 * (i % 2), Math.sin(a)); j.blade(top, d, V(0, 1, 0), 1.35 + 0.18 * (i % 3), 0.34, (t) => leaf.clone().lerp(tip, t * t), { n: 5, bend: -1.75, cup: 0.42, round: 0.42, taper: 0.1, sway: (_, t) => 0.05 + t * 0.1 }); }

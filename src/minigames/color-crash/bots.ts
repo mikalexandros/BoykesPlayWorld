@@ -1,78 +1,74 @@
-import type { PlayerInput } from '../sim';
-import { gap, SIZE, SPEED, TILE, tileX, tileY, WARN, type ColorCrashSim } from './sim';
+import { turnTo, STEP, type PlayerInput } from '../sim';
+import { gap, HALF, SPEED, TILE, tileX, tileY, type ColorCrashSim } from './sim';
+
+const STILL: PlayerInput = { x: 0, y: 0, a: false, b: false };
 
 /**
- * Hoofd van een bot. Hij ziet alleen wat een mens ook ziet: de kleur zodra het scherm die toont, en een flikkering zodra die begint.
- * Hij heeft tijd nodig om te kijken en te zoeken, kiest soms een verkeerde kleur en merkt niet elke flikkering op.
+ * Hoofd van een bot. Hij weet de kleur pas als die geroepen is, heeft tijd nodig om te kijken, vergist zich soms en loopt niet kaarsrecht.
+ * Onhandige bots slenteren, kiezen vaker verkeerd en duwen bijna nooit.
  */
 export class Mind {
-  private round = -1; private phase = '';
-  private ready = 0; private goal = -1; private dx = 0; private dy = 0;
-  /** Moment waarop hij een vergissing of een flikkering doorheeft, of null. */
-  private notice: number | null = null; private astray = false; private judged = -1;
-  /** Karakter: haast, hoe graag hij in het midden wacht en hoe zijn pad slingert. */
-  private haste: number; private center: number; private sway: number;
+  private phase = ''; private ready = 0; private goal: { x: number; y: number; tile: number } | null = null; private notice = Infinity;
+  private yaw: number | null = null; private pushAt = Infinity; private sway: number; private skill: number;
 
-  constructor(private sim: ColorCrashSim, private skill: number, private random: () => number) {
-    this.haste = 0.86 + random() * 0.28; this.center = random(); this.sway = random() * 6.28;
-  }
+  constructor(private sim: ColorCrashSim, level: number, private random: () => number) { this.skill = Math.min(0.86, 1.2 * level - 0.04); this.sway = random() * 6.28; }
 
   act(seat: number): PlayerInput {
-    const { sim } = this, s = sim.state, me = s.runners[seat];
-    if (s.round !== this.round || s.phase !== this.phase) { this.round = s.round; this.phase = s.phase; this.begin(s.phase); }
-    if (me.down || s.phase === 'judge') return REST;
-    if (s.phase === 'show' && s.t >= this.ready) this.think(seat);
-    if (this.goal < 0) return REST;
-    const tx = tileX(this.goal) + this.dx, ty = tileY(this.goal) + this.dy, x = tx - me.x, y = ty - me.y, d = Math.hypot(x, y);
-    if (d < 0.1) return REST;
-    // Niet kaarsrecht: het pad slingert een beetje, en vlak voor het doel mindert hij vaart.
-    const a = Math.atan2(y, x) + Math.sin(sim.time * 3.1 + this.sway) * 0.16 * Math.min(1, d), v = Math.min(1, d / 0.55) * (s.phase === 'show' ? 1 : 0.45);
-    return { x: Math.cos(a) * v, y: Math.sin(a) * v, a: false, b: false };
+    const { sim, skill } = this, s = sim.state, me = s.runners[seat], key = `${s.round}${s.phase}`;
+    this.yaw ??= me.yaw;
+    if (key !== this.phase) { this.phase = key; this.begin(); }
+    if (me.air === 'sink') return { ...STILL, yaw: this.yaw };
+    if (s.phase === 'call') this.think(seat);
+    let x = 0, y = 0, a = false;
+    if (this.goal) {
+      const dx = this.goal.x - me.x, dy = this.goal.y - me.y, d = Math.hypot(dx, dy);
+      if (d > 0.15) { const w = Math.atan2(dx, dy) + Math.sin(sim.time * 2.7 + this.sway) * (1 - skill) * 0.35 * Math.min(1, d / 2), v = Math.min(1, d / 0.7) * (s.phase === 'call' ? 0.66 + 0.34 * Math.min(1, skill * 1.3) : 0.4); x = Math.sin(w) * v; y = Math.cos(w) * v; }
+    }
+    let face = x || y ? Math.atan2(x, y) : this.yaw;
+    if (s.phase === 'call' && s.t > this.pushAt && me.rest <= 0) { const to = this.rival(seat); if (to) { face = to.yaw; a = sim.target(seat) >= 0 && Math.abs(turnTo(me.yaw, face)) < 0.4; if (a) this.pushAt = Infinity; } }
+    const turn = turnTo(this.yaw, face), most = (3 + skill * 7) * STEP; this.yaw += Math.max(-most, Math.min(most, turn));
+    // Van een richting in de wereld naar opzij en vooruit, zoals een stick dat doorgeeft.
+    const c = Math.cos(this.yaw), n = Math.sin(this.yaw);
+    return { x: x * c - y * n, y: x * n + y * c, a, b: false, yaw: this.yaw, pitch: 0 };
   }
 
-  private begin(phase: string) {
-    const { sim, skill, random } = this, slow = 1 - skill;
-    this.goal = -1; this.notice = null; this.astray = false; this.judged = -1;
-    if (phase === 'show') this.ready = (0.4 + slow * 0.7 + sim.colorCount() * (0.02 + slow * 0.05) + random() * (0.25 + slow * 0.5)) / this.haste;
-    // Tussen de rondes lopen sommige bots alvast naar het midden.
-    if (phase === 'shuffle' && random() < this.center * 0.8) this.pick((3 + Math.floor(random() * 2)) + SIZE * (3 + Math.floor(random() * 2)));
+  private begin() {
+    const { skill, random, sim: { state: s } } = this, slow = 1 - skill;
+    this.goal = null; this.notice = Infinity; this.pushAt = Infinity;
+    if (s.phase === 'call') {
+      this.ready = 0.3 + slow * 1.75 + random() * (0.2 + slow * 1.3);
+      if (random() < skill * skill * 0.75) this.pushAt = s.span * (0.45 + random() * 0.4);
+    // Wie handig is wacht in het midden; de rest drentelt maar wat.
+    } else if (s.phase === 'ready' && random() < 0.7) { const r = HALF * (0.8 - skill * 0.55); this.goal = { x: (random() * 2 - 1) * r, y: (random() * 2 - 1) * r, tile: -1 }; }
   }
-  private pick(tile: number) { const r = TILE * 0.3; this.goal = tile; this.dx = (this.random() * 2 - 1) * r; this.dy = (this.random() * 2 - 1) * r; }
 
   private think(seat: number) {
     const { sim, skill, random } = this, s = sim.state;
-    if (this.goal < 0) {
-      this.astray = random() < 0.08 + (1 - skill) * 0.5;
-      this.choose(seat, this.astray);
-      if (this.astray) this.notice = random() < 0.35 + skill * 0.4 ? s.t + 0.45 + random() * 0.6 : Infinity;
-      return;
-    }
-    if (this.notice === null) {
-      const f = s.flips.find((q) => q.tile === this.goal && s.t >= q.at - WARN), bad = s.tiles[this.goal] !== sim.call(seat) || s.owner[this.goal] >= 0 && s.owner[this.goal] !== seat;
-      // Per flikkering één kans om die op tijd te zien; anders valt het pas op als de tegel echt verandert.
-      if (f && !f.done && f.to !== sim.call(seat) && this.judged !== this.goal) { this.judged = this.goal; if (random() < 0.25 + skill * 0.6) this.notice = s.t + 0.16 + (1 - skill) * 0.3 + random() * 0.2; }
-      else if (bad && !(f && !f.done)) this.notice = s.t + 0.2 + (1 - skill) * 0.35 + random() * 0.25;
-    } else if (s.t >= this.notice) { this.notice = null; this.choose(seat, false); }
+    if (s.t < this.ready) { this.goal = null; return; }
+    if (!this.goal) {
+      const astray = random() < (1 - skill) ** 2 * 0.75;
+      this.choose(seat, astray); if (astray) this.notice = random() < 0.2 + skill * 0.6 ? s.t + 0.6 + random() * 0.8 : Infinity;
+    } else if (s.t > this.notice) { this.notice = Infinity; this.choose(seat, false); }
   }
 
-  /** Zoekt een tegel: dichtbij is goed, maar de schatting is ruw. */
+  /** Dichtbij is goed, maar de schatting is ruw. */
   private choose(seat: number, astray: boolean) {
-    const { sim, skill, random } = this, s = sim.state, me = s.runners[seat], coop = sim.config.mode === 'coop';
-    let want = sim.call(seat);
-    if (astray) { const seen = [...new Set(s.tiles)].filter((c) => c !== want); want = seen[Math.floor(random() * seen.length)]; }
-    let best = -1, cost = Infinity;
+    const { sim: { state: s, seats }, skill, random } = this, me = s.runners[seat], others = [...new Set(s.tiles)].filter((c) => c !== s.color), want = astray ? others[Math.floor(random() * others.length)] : s.color;
+    let best = -1, least = Infinity;
     s.tiles.forEach((c, i) => {
-      const f = s.flips.find((q) => q.tile === i && !q.done && s.t >= q.at - WARN);
-      if (f ? f.to !== want || random() > skill * 0.7 : c !== want) return;
-      const d = gap(me.x, me.y, i);
-      if (coop && s.owner[i] >= 0 && s.owner[i] !== seat) return;
-      let v = d * (0.75 + random() * (0.35 + (1 - skill) * 0.9));
-      // Samen: laat een tegel liggen als een ander er dichterbij is. Anders: liever niet op een volle tegel.
-      s.runners.forEach((p, j) => { if (j !== seat && !p.down) { const q = gap(p.x, p.y, i); v += coop ? (q < d ? 2.6 * skill : 0) : q < 0.2 ? 0.6 : 0; } });
-      if (d / SPEED > s.span - s.t + 0.25) v += 3;
-      if (v < cost) { cost = v; best = i; }
+      if (c !== want) return;
+      let v = gap(me.x, me.y, i) * (0.8 + random() * (0.2 + (1 - skill) * 1.3));
+      for (let j = 0; j < seats; j++) if (j !== seat && s.runners[j].tile === i) v += skill * SPEED * 0.4;
+      if (v < least) { least = v; best = i; }
     });
-    if (best >= 0) this.pick(best);
+    const r = TILE * (0.16 + (1 - skill) * 0.26);
+    this.goal = { x: tileX(best) + (random() * 2 - 1) * r, y: tileY(best) + (random() * 2 - 1) * r, tile: best };
+  }
+
+  /** De dichtstbijzijnde tegenstander die nu goed staat. */
+  private rival(seat: number) {
+    const { sim } = this, { runners } = sim.state, { teams } = sim.config, me = runners[seat]; let best: { yaw: number } | null = null, near = 2.6;
+    runners.forEach((p, i) => { const d = Math.hypot(p.x - me.x, p.y - me.y); if (i !== seat && teams[i] !== teams[seat] && p.ok && p.air === 'none' && d < near) { near = d; best = { yaw: Math.atan2(p.x - me.x, p.y - me.y) }; } });
+    return best as { yaw: number } | null;
   }
 }
-const REST: PlayerInput = { x: 0, y: 0, a: false, b: false };

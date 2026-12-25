@@ -5,7 +5,7 @@ import { TAU, V } from '../../sculpt';
 import type { Joiner } from '../../stationKit';
 import { arch, Decor, part, ring, Round, track, Visit } from '../strand/decor';
 
-const SOUP = 0xff9a2e, POT = 0x3d5bb0, STEAM = 0xd8dcf0;
+const SOUP = 0xe15647, POT = 0x477ba6, STEAM = 0xe8eef3;
 
 /** Dikke rode peper met een groen steeltje. */
 const pepper = (j: Joiner, size = 1) => { j.tube((t) => V(Math.sin(t * 1.5) * 0.16 * size, (0.5 - t) * 0.74 * size, 0), (t) => 0.17 * size * (1 - t) ** 0.55 * (0.72 + 0.28 * Math.min(1, t * 6)) + 0.015, (t) => new Color(RED).multiplyScalar(1.05 - t * 0.2), 9, 10); j.turned([[0.12 * size, 0.33 * size], [0.1 * size, 0.39 * size], [0.035 * size, 0.42 * size], [0.05 * size, 0.6 * size], [0, 0.6 * size]], GREEN, {}, 8); };
@@ -31,7 +31,7 @@ export function soep(kit: Kit) {
   small.block(1.3, 0.13, 0.62, WOOD, { x: X + 0.15, y: y + 0.5, z: Z + 1.62 }, 0.04); for (const s of [-1, 1]) small.block(0.16, 0.46, 0.46, DARK, { x: X + 0.15 + s * 0.45, y: y + 0.22, z: Z + 1.62 }, 0.03); for (const [x, hex] of [[-0.3, ORANGE], [0.15, WHITE], [0.58, ORANGE]]) bowl(small, { x: X + 0.15 + x, y: y + 0.56, z: Z + 1.62 }, 0.2, hex, SOUP);
 
   const spoon = d.part((j) => { j.block(0.12, 2.1, 0.12, WOOD, { y: 0.85 }, 0.04); j.blob(V(0, -0.24, 0), [0.24, 0.17, 0.2], () => new Color(shade(WOOD, 1.1)), { n: 6, m: 10 }); }), extra = d.part((j) => pepper(j)), flame = d.part((_, glow) => { for (const [r, h, c] of [[0.34, 1.75, ORANGE], [0.24, 1.2, YELLOW]]) for (const [bend, k] of [[0, 1], [0.42, 0.72], [-0.38, 0.62]]) glow.turned([[0.04, 0], [r * k, h * k * 0.42], [r * k * 0.8, h * k * 0.66], [0, h * k]], c, { z: c === YELLOW ? 0.12 : 0, rz: bend }, 10); });
-  const tower = d.part((j) => { for (let i = 0; i < 15; i++) bowl(j, { x: Math.sin(i * 0.9) * 0.035 + i * i * 0.0011, y: i * 0.135, z: Math.cos(i * 1.3) * 0.03, ry: i }, 0.31, [ORANGE, WHITE, 0xe0489f][i % 3]); }, { x: X + 1.62, y, z: Z - 1.35 });
+  const tower = d.part((j) => { for (let i = 0; i < 15; i++) bowl(j, { x: Math.sin(i * 0.9) * 0.035 + i * i * 0.0011, y: i * 0.135, z: Math.cos(i * 1.3) * 0.03, ry: i }, 0.31, [ORANGE, WHITE, 0x2a87d3][i % 3]); }, { x: X + 1.62, y, z: Z - 1.35 });
   const bubbles = [0, 1, 2].map((i) => d.part((_, glow) => glow.blob(V(0, 0, 0), 0.17 - i * 0.02, () => new Color(shade(SOUP, 1.12)), { n: 6, m: 10 }), {}, pot));
   flame.rotation.set(0.5, 0, 0.95, 'YXZ'); d.done();
 
@@ -48,7 +48,7 @@ export function soep(kit: Kit) {
     flame.position.copy(mouth); flame.scale.set(fire * (1 + Math.sin(time * 38) * 0.14), fire * (1 + Math.sin(time * 47) * 0.12), fire); taster.position.x = X + 0.98 + shiver;
     cook.act = here > 0.3 && here < 2.2 ? 'wave' : t > 7.9 && t < 9.4 ? 'cheer' : 'work'; hand.act = t < 1.9 && t > 0.7 ? 'cheer' : 'idle'; cook.watch = taste > 0.3 || t > 5.7 && t < 9 ? taster.position : t > 1.6 && t < 3.4 ? extra.position : null; hand.watch = t > 5.7 && t < 9 ? taster.position : null; taster.watch = t > 1.8 && t < 5.2 ? spoon.position : null;
     if (round.hits(1.9)) hand.hop(0.14);
-    if (round.hits(2.75)) kit.puffs.burst(soup, { count: 5, size: 0.24, speed: 1.8, up: 1.3, color: 0xffc27a });
+    if (round.hits(2.75)) kit.puffs.burst(soup, { count: 5, size: 0.24, speed: 1.8, up: 1.3, color: 0xe7c8a1 });
     if (round.hits(3.6)) kit.puffs.burst(steam.copy(soup), { count: 9, size: 0.52, speed: 1.6, up: 1.7, life: 1.3, drag: 0.9, color: STEAM });
     if (round.hits(5.1)) taster.emote('vraag', 0.9);
     if (round.hits(6.55)) taster.hop(0.24);

@@ -165,17 +165,6 @@ export function curl(R: number, past: number, turns: number, r0: number, r1: num
   return Array.from({ length: n + 1 }, (_, i) => out[Math.round(i / n * (out.length - 1))]);
 }
 
-/** Kromstaf: rechte steel die bovenin naar rechts oprolt. */
-export function crook(height: number, r0: number, r1: number, turns: number, n: number, lean = 0.05): V3[] {
-  const out: V3[] = [], ds = 0.01; let x = 0, y = 0, a = Math.PI / 2 + lean, spun = 0;
-  while (spun < turns * TAU) {
-    const q = spun / (turns * TAU), k = y < height && !spun ? lean * 1.6 / height : 1 / (r0 + (r1 - r0) * q ** 0.7);
-    if (y >= height || spun) spun += k * ds;
-    out.push([x, y, 0]); a -= k * ds; x += Math.cos(a) * ds; y += Math.sin(a) * ds;
-  }
-  return Array.from({ length: n + 1 }, (_, i) => out[Math.round(i / n * (out.length - 1))]);
-}
-
 interface PetalOptions extends SkinOptions { n?: number; thick?: number; /** Plek van de breedste kant: >1 dicht bij de basis (spits blad), <1 bij de punt (rond bloemblad). */ peak?: number; lift?: number; droop?: number; cup?: number; notch?: number; rib?: number }
 /** Mollig blad of bloemblad langs +x: overal dikte, nooit een plat velletje. */
 export function petal(length: number, width: number, stops: readonly number[], o: PetalOptions = {}) {

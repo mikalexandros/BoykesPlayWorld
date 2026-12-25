@@ -10,7 +10,7 @@ import { TAU, V } from '../../sculpt';
 import { disc, Joiner } from '../../stationKit';
 import { keys, visitor } from '../kloof/ritme';
 
-const INK = 0x2b2350, EVERY = 12.5, LOOP = 6.2, UP = V(0, 1, 0);
+const INK = 0x323b4a, EVERY = 12.5, LOOP = 6.2, UP = V(0, 1, 0);
 
 /** Ruitvlieger van vier banen op een kruis van latten, met een gezicht en een staart vol strikken. `tone`: vier kleuren, met de klok mee vanaf rechtsboven. */
 function kite(tone: readonly number[], s: number): Mesh {
@@ -28,12 +28,12 @@ function kite(tone: readonly number[], s: number): Mesh {
 /** Vliegeren op de rug: de rode maakt om de zoveel tijd een looping, en de groene hangt al de hele dag in een paddenstoel. */
 export function buildKites(kit: Kit) {
   const H = (x: number, z: number) => kit.terrain.height(x, z), place = kit.place(30.8, -22, 7, { y: 14 }), stem = { x: 27.4, z: -24.4 };
-  const tree = new Mesh(toadstool(3.3, 0.2, [0x2f45b0, 0x3f86f0, 0xa4e6ff], 0x9fdcff), FLORA_SOLID); tree.position.set(stem.x, H(stem.x, stem.z) - 0.1, stem.z); tree.castShadow = tree.receiveShadow = true;
+  const tree = new Mesh(toadstool(3.3, 0.2, [0x3b75a4, 0x4f9fe0, 0xb5d4ee], 0xacd2f2), FLORA_SOLID); tree.position.set(stem.x, H(stem.x, stem.z) - 0.1, stem.z); tree.castShadow = tree.receiveShadow = true;
   const fly = [
     { at: V(29.4, 0, -22.1), sky: V(32.4, 15.9, -20.9), mesh: kite([RED, YELLOW, RED, CREAM], 1.15) },
-    { at: V(33.7, 0, -19.9), sky: V(36.2, 15.5, -18.7), mesh: kite([BLUE, CREAM, 0x2fa8ff, YELLOW], 0.85) },
+    { at: V(33.7, 0, -19.9), sky: V(36.2, 15.5, -18.7), mesh: kite([BLUE, CREAM, 0x4c9ee2, YELLOW], 0.85) },
   ];
-  const stuck = new Group(), green = kite([GREEN, YELLOW, 0x7fd65a, CREAM], 0.8); green.position.y = -0.9; stuck.position.set(stem.x + 0.5, tree.position.y + 4.35, stem.z + 1.25); stuck.rotation.x = -0.3; stuck.add(green);
+  const stuck = new Group(), green = kite([GREEN, YELLOW, 0x73bd78, CREAM], 0.8); green.position.y = -0.9; stuck.position.set(stem.x + 0.5, tree.position.y + 4.35, stem.z + 1.25); stuck.rotation.x = -0.3; stuck.add(green);
   const twine = new InstancedMesh(new CylinderGeometry(0.022, 0.022, 1, 5).translate(0, 0.5, 0), MAT.solid, fly.length), white = new Color(WHITE), m = new Matrix4(), q = new Quaternion(), hand = new Vector3(), knot = new Vector3(), dir = new Vector3(); twine.frustumCulled = false;
   twine.geometry.setAttribute('color', twine.geometry.attributes.normal.clone()); { const c = twine.geometry.attributes.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, white.r, white.g, white.b); }
   place.add(tree, stuck, ...fly.map((f) => f.mesh), place.detail(twine, 90));

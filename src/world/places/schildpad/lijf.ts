@@ -6,7 +6,7 @@ import { glide, loft, Shaper, type Skin } from '../eilanden/shaper';
 import { wet } from '../eilanden/wet';
 
 /** Ze kijkt naar +z en ligt met de waterlijn op y = 0; haar eigen links is +x, net als bij de bewoners. */
-const SKIN = new Color(0x93cc5e), SCALE = new Color(0x4b9a58), THROAT = new Color(0xf6e7a6), PLATE = new Color(0xe58b45), SEAM = new Color(0x9c4b2f), LIP = new Color(0xf6c67c), BLUSH = new Color(0xff9a76), INK = new Color(0x141a33);
+const SKIN = new Color(0x74b677), SCALE = new Color(0x5b8a62), THROAT = new Color(0xf1e9da), PLATE = new Color(0xd1a065), SEAM = new Color(0x973e34), LIP = new Color(0xe6c49b), BLUSH = new Color(0xef9186), INK = new Color(0x172130);
 /** Nummers van haar lichaamsdelen; van peddels en poten is de linker de eerste. */
 export const HEAD = 1, FORE = 2, HIND = 4, TAIL = 6;
 const LIMBS = 7;

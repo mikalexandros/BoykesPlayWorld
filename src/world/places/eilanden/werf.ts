@@ -23,8 +23,8 @@ function hull(j: Shaper) {
   for (const [a, from, to, hex] of [[Math.PI / 2, 0.06, 0.36, CORAL], [Math.PI / 2, 0.36, 0.99, WHITE]] as const) j.tube((t) => HULL(from + (to - from) * t, a).add(V(0, 0.03, 0)), () => 0.075, () => new Color(hex), 12, 8);
   for (const a of [0, Math.PI]) j.tube((t) => HULL(0.03 + 0.955 * t, a), () => 0.075, () => new Color(WHITE), 20, 8);
   // Gat waar 'zinkt nooit' boven staat, met geknakte planken eromheen
-  j.plate(HULL, 0.62, Math.PI - 0.62, 0.115, 0.36, 0.02, new Color(0x23202e), { square: 2, m: 18 });
-  for (let i = 0; i < 9; i++) { const f = i / 9 * Math.PI * 2 + 0.2, k = i % 2 ? 1.0 : 1.12; j.plate(HULL, 0.62 + Math.cos(f) * 0.115 * k, Math.PI - 0.62 + Math.sin(f) * 0.36 * k, 0.026, 0.115, 0.06, new Color(i % 3 ? 0xe9c08a : 0xf6d7a8), { square: 3, m: 8, turn: f + 0.3 }); }
+  j.plate(HULL, 0.62, Math.PI - 0.62, 0.115, 0.36, 0.02, new Color(0x26292e), { square: 2, m: 18 });
+  for (let i = 0; i < 9; i++) { const f = i / 9 * Math.PI * 2 + 0.2, k = i % 2 ? 1.0 : 1.12; j.plate(HULL, 0.62 + Math.cos(f) * 0.115 * k, Math.PI - 0.62 + Math.sin(f) * 0.36 * k, 0.026, 0.115, 0.06, new Color(i % 3 ? 0xdfc4a2 : 0xf1e6d9), { square: 3, m: 8, turn: f + 0.3 }); }
 }
 
 /** Botenwerf aan de inham: een kokko verft de boot met een bezem, en wie goed kijkt ziet waarom die naam een grapje is. */
@@ -40,7 +40,7 @@ export function buildWerf(kit: Kit) {
     pole(j, 2.5, { x: 2.1, z: -1.35 }, 0.1); lit.at(WHARF, () => lampion(j, lit, { x: 2.1, y: 2.5, z: -1.33 }, YELLOW, 0.95));
   });
   const wharf = new Mesh(j.build(), wet(kit.terrain, { lamps: [V(2.1, 2.0, -1.2).applyMatrix4(spot(WHARF))] })); wharf.castShadow = wharf.receiveShadow = true; p.add(wharf); p.detail(new Mesh(lit.build(), MAT.lamp), 60);
-  const name = { x: 0, y: 0, w: 512, h: 128, draw: enamel('ZINKT NOOIT', '#2b57c9') }, sheet = new Print(512, [name]), ink = clay({ textured: true, rim: 0.2 }); ink.map = sheet.texture;
+  const name = { x: 0, y: 0, w: 512, h: 128, draw: enamel('ZINKT NOOIT', '#3980bb') }, sheet = new Print(512, [name]), ink = clay({ textured: true, rim: 0.2 }); ink.map = sheet.texture;
   sheet.put(name, rounded(2.36, 0.59, 0.1), spot(WHARF, SIGN, { z: 0.059 })); p.detail(new Mesh(sheet.build(), ink), 60);
 
   const on = (f: Fit) => V(0, 0, 0).applyMatrix4(spot(WHARF, BOAT, f)), top = HULL(0.34, Math.PI / 2), hole = HULL(0.62, Math.PI - 0.62);

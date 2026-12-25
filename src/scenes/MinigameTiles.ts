@@ -1,7 +1,6 @@
 import { CanvasTexture, DynamicDrawUsage, Euler, Group, InstancedMesh, Matrix4, Quaternion, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, type BufferGeometry, type Object3D } from 'three';
 import { clamp, lerp, smoothstep } from '../core/noise';
 import { ease, type Timeline } from '../core/tween';
-import type { Tile } from '../game/board';
 import { merge, part } from '../world/geo';
 import { MAT } from '../world/materials';
 import { Joiner } from '../world/stationKit';
@@ -10,15 +9,12 @@ import { dress, glow, tread } from '../world/tiles/feel';
 import { SHAPE, type Particles } from './Particles';
 import { orb, pillow, TAU } from './shapes';
 
-export { lean } from '../world/tiles/feel';
-
 /**
  * Vakjes waarop een minigame begint: het gewone vakje trekt een inktblauw pak aan met een rand in de kleuren van de games,
- * en erboven hangt een dikke gamepad. Elke wedstrijd kiest andere vakjes. Alles hangt alleen af van posities, nooit van de
- * kleuren van de kaart: op elke kaart zien minigames er hetzelfde uit.
+ * en erboven hangt een dikke gamepad. Elke wedstrijd kiest andere vakjes. Op elke kaart zien minigames er hetzelfde uit.
  */
 
-const INK = 0x1d2b53, CREAM = 0xfff4dc;
+const INK = 0x22334e, CREAM = 0xfcf9f5;
 /** Rusthoogte van de gamepad boven het vakje, en hoe ver hij opspringt voor wie eronder loopt. */
 const REST = 1.75, DODGE = 2.5;
 /** Tijd tussen twee sprongetjes. */
@@ -42,26 +38,26 @@ const outline = (k: number) => (a: number) => {
 };
 /** Kussentje met een vlakke voorkant en een ronde rand. */
 function cushion(k: number, depth: number) {
-  const g = pillow(outline(k), 1, 56, 4), p = g.attributes.position;
+  const g = pillow(outline(k), 1, 44, 3), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const z = p.getZ(i); p.setZ(i, Math.sign(z) * depth * (1 - (1 - Math.abs(z)) ** 2.2)); }
   return g;
 }
 /** De gamepad: een donkere romp met aan beide kanten een crème schild, een kruis en vier knoppen in de kleuren van de games. */
 function gamepad() {
-  const g = [part(cushion(1.62, 0.24), 0x16213f, INK), part(cushion(1.42, 0.34), 0xf3dfb8, CREAM)], j = new Joiner(), knob = (x: number, y: number, z: number, r: number, hex: number) => g.push(orb([x, y, z], [r, r, 0.09], hex, hex, 3));
+  const g = [part(cushion(1.62, 0.24), 0x1a273b, INK), part(cushion(1.42, 0.34), 0xf3ede3, CREAM)], j = new Joiner(), knob = (x: number, y: number, z: number, r: number, hex: number) => g.push(orb([x, y, z], [r, r, 0.09], hex, hex, 2));
   for (const s of [1, -1]) {
     for (const [w, h] of [[0.34, 0.12], [0.12, 0.34]]) j.block(w, h, 0.1, INK, { x: -0.38 * s, y: 0.05, z: 0.34 * s }, 0.03, 1);
-    [[0, 1, 2], [1, 0, 0], [0, -1, 3], [-1, 0, 4]].forEach(([x, y, c]) => knob((0.38 + x * 0.135) * s, 0.05 + y * 0.135, 0.33 * s, 0.085, GAMES[c]));
-    knob(0, -0.02, 0.33 * s, 0.07, GAMES[1]);
+    [[0, 1, 2], [1, 0, 0], [0, -1, 2], [-1, 0, 0]].forEach(([x, y, c]) => knob((0.38 + x * 0.135) * s, 0.05 + y * 0.135, 0.33 * s, 0.085, GAMES[c]));
+    knob(0, -0.02, 0.33 * s, 0.07, GAMES[2]);
   }
   return merge([...g, j.build()]);
 }
 
-/** Medailles met het aantal stappen, plat als emaille: geel, blauw en groen vooruit, rood terug. */
-const MEDALS = [[3, '#ffc61a', '#1d2b53'], [2, '#1789e6', '#fffaf0'], [1, '#2fb457', '#fffaf0'], [-1, '#ef3e36', '#fffaf0']] as const;
+/** Medailles met het aantal stappen, plat als emaille: blauw vooruit, rood terug. */
+const MEDALS = [[3, '#2a87d3', '#fffaf0'], [2, '#2a87d3', '#fffaf0'], [1, '#2a87d3', '#fffaf0'], [-1, '#e55140', '#fffaf0']] as const;
 const medals = () => new Map(MEDALS.map(([n, back, front]) => {
   const cv = document.createElement('canvas'), g = cv.getContext('2d')!, disc = (r: number, c: string) => { g.beginPath(); g.arc(128, 128, r, 0, TAU); g.fillStyle = c; g.fill(); };
-  cv.width = cv.height = 256; disc(126, '#1d2b53'); disc(116, '#fffaf0'); disc(99, back);
+  cv.width = cv.height = 256; disc(126, '#22334e'); disc(116, '#fffaf0'); disc(99, back);
   g.font = '400 136px "Cherry Bomb One", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = front; g.fillText(n > 0 ? `+${n}` : `\u2212${-n}`, 126, 134);
   const map = new CanvasTexture(cv); map.colorSpace = SRGBColorSpace; map.anisotropy = 4;
   return [n as number, new SpriteMaterial({ map, depthTest: false, depthWrite: false, fog: false })] as const;
@@ -85,7 +81,7 @@ export class MinigameTiles extends Group {
   private far = 0; private time = 0;
   private m = new Matrix4(); private p = new Vector3(); private v = new Vector3(); private q = new Quaternion(); private r = new Quaternion(); private e = new Euler();
 
-  constructor(private ids: number[], _tiles: Tile[], private positions: Vector3[], private still = false) {
+  constructor(private ids: number[], private positions: Vector3[], private still = false) {
     super();
     const { pad } = build(), white = MAT.solid.color;
     this.spots = ids.map((id, i) => ({ id, at: positions[id], seed: i * 0.618 % 1, size: 1, speed: 0, stay: 0, held: false }));

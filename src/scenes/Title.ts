@@ -9,15 +9,15 @@ import fontData from '../assets/title-font.json';
 import { balloon } from './balloon';
 
 const font = new Font(fontData as unknown as FontData), advance = (ch: string) => (fontData.glyphs as Record<string, { ha: number }>)[ch].ha / 1000;
-const RED = 0xef3e36, BLUE = 0x1789e6, GREEN = 0x2fb457, YELLOW = 0xffc61a, ORANGE = 0xff8a1f, INK = 0x1d2b53, WHITE = 0xffffff;
+const RED = 0xe55140, BLUE = 0x2a87d3, GREEN = 0x4a9957, INK = 0x22334e, WHITE = 0xffffff;
 /** De o van World is de kokosnoot waar het hele spel om draait. */
 const COCONUT = 0;
 
 interface Word { text: string; tones: number[]; /** Draaiing (graden) en hoogte per letter: het woord danst in plaats van in het gelid te staan. */ tilt: number[]; lift: number[]; gap: number; heavy?: boolean }
 const WORDS: Word[] = [
-  { text: 'boykes', tones: [BLUE, GREEN, BLUE, GREEN, BLUE, GREEN], tilt: [7, -4, 4, -5, 4, -6], lift: [0, 0.02, 0.05, 0.03, 0, 0.02], gap: 0.01 },
+  { text: 'boykes', tones: [BLUE, BLUE, BLUE, BLUE, BLUE, BLUE], tilt: [7, -4, 4, -5, 4, -6], lift: [0, 0.02, 0.05, 0.03, 0, 0.02], gap: 0.01 },
   { text: 'Play', tones: [RED, RED, RED, RED], tilt: [5, -3, 3, -4], lift: [0, 0, 0, 0], gap: -0.015, heavy: true },
-  { text: 'World', tones: [YELLOW, COCONUT, YELLOW, ORANGE, YELLOW], tilt: [4, -5, 4, -3, -6], lift: [0, 0.03, 0.02, 0.05, 0.02], gap: 0.01 },
+  { text: 'World', tones: [BLUE, COCONUT, BLUE, BLUE, BLUE], tilt: [4, -5, 4, -3, -6], lift: [0, 0.03, 0.02, 0.05, 0.02], gap: 0.01 },
 ];
 /** Opmaak per woord: lettermaat, begin en grondlijn. Zonder begin sluit het woord aan op het vorige. */
 const LOCKS = {
@@ -64,9 +64,9 @@ function coconut(): BufferGeometry {
   // Omtrek van noot en kruin samen, voor de rand erachter
   const tips = leaves.map(({ a, l }) => { const x = Math.sin(a) * l, h = 0.86 * R + Math.cos(a) * l; return [Math.atan2(h, x), Math.hypot(x, h) - R]; });
   const outline = new Shape(Array.from({ length: 96 }, (_, i) => { const t = i / 96 * Math.PI * 2 - Math.PI / 2, r = R + tips.reduce((m, [a, l]) => Math.max(m, l * Math.max(0, 1 - ((t - a) / 0.3) ** 2) ** 0.7), 0); return new Vector2(Math.cos(t) * r, y + Math.sin(t) * r); }));
-  const dot = (x: number, dy: number, r: number) => part(ball, 0x4b2114, 0x4b2114, { p: [x * R, y + dy * R, 0.17 - (x * x + dy * dy) * 0.05], s: [r * R, r * R * 1.08, 0.03] });
-  return merge([part(ball, 0xb3622a, 0xc67634, { p: [0, y, 0.02], s: [R, R, 0.17] }), dot(-0.33, 0.12, 0.15), dot(0.36, 0.12, 0.15), dot(0.02, -0.36, 0.19),
-    ...leaves.map(({ a, l }) => part(ball, 0x1f9148, GREEN, { p: [Math.sin(a) * l * 0.52, y + 0.86 * R + Math.cos(a) * l * 0.52, 0.09], r: [0, 0, -a], s: [R * 0.19, l * 0.6, 0.05] })), ...backing([outline])]);
+  const dot = (x: number, dy: number, r: number) => part(ball, 0x481c17, 0x481c17, { p: [x * R, y + dy * R, 0.17 - (x * x + dy * dy) * 0.05], s: [r * R, r * R * 1.08, 0.03] });
+  return merge([part(ball, 0xa67840, 0xb7874d, { p: [0, y, 0.02], s: [R, R, 0.17] }), dot(-0.33, 0.12, 0.15), dot(0.36, 0.12, 0.15), dot(0.02, -0.36, 0.19),
+    ...leaves.map(({ a, l }) => part(ball, 0x367a42, GREEN, { p: [Math.sin(a) * l * 0.52, y + 0.86 * R + Math.cos(a) * l * 0.52, 0.09], r: [0, 0, -a], s: [R * 0.19, l * 0.6, 0.05] })), ...backing([outline])]);
 }
 
 class Letter {

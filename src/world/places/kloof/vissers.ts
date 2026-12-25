@@ -9,7 +9,7 @@ import { keys, puppet, spring, visitor } from './ritme';
 
 /** Punt waar de steiger op de rand van het land ligt; hij wijst naar het westen, over zee. */
 const AT = { x: 39.2, z: 16.5 }, FLOOR = 6.16, EVERY = 12.5;
-const INK = new Color(0x1c2348), CREAM = new Color(0xfff1d4);
+const INK = new Color(0x202e44), CREAM = new Color(0xfcf9f5);
 
 /** Rubberlaars, met de schacht omhoog. */
 function boot(j: Joiner, hex: number) {
@@ -18,7 +18,7 @@ function boot(j: Joiner, hex: number) {
 }
 /** De vis van het jaar, hangend aan zijn staart: anderhalf keer zo lang als de visser. */
 function catchOfTheYear() {
-  const g = new Sculpt(), top = new Color(0xffa52e), low = new Color(RED);
+  const g = new Sculpt(), top = new Color(0xe15647), low = new Color(RED);
   g.blob(V(0, -1.35, 0), [0.62, 1.05, 0.42], (_, p) => (p.x > 0.1 + Math.sin(p.y * 2) * 0.08 ? CREAM : low.clone().lerp(top, Math.min(1, (-p.y - 0.4) / 1.4))), { n: 14, m: 20 });
   for (const s of [-1, 1]) { g.blade(V(0, -0.36, 0), V(s * 0.75, 0.9, 0), V(0, 0, 1), 0.85, 0.26, () => low, { n: 6, bend: -0.3 * s, sway: (_, t) => t }); g.blob(V(-0.12, -1.98, s * 0.33), [0.17, 0.17, 0.1], () => CREAM, { n: 6, m: 10 }); g.blob(V(-0.1, -2.02, s * 0.42), [0.085, 0.085, 0.05], () => INK, { n: 5, m: 8 }); g.blade(V(0.1, -1.4, s * 0.38), V(0.2, 0.7, s * 0.5), V(0, 0, s), 0.55, 0.2, () => low, { n: 5 }); }
   g.blade(V(-0.5, -1.0, 0), V(-0.55, 0.9, 0), V(0, 0, 1), 0.7, 0.24, () => low, { n: 5 });
@@ -41,7 +41,7 @@ export function buildAnglers(kit: Kit) {
   pole(j, 2.5, { x: 2.35, z: -0.85 }, 0.13); lampion(j, lit, { x: 2.35, y: 2.42, z: -0.55 }, YELLOW, 1.25); j.block(0.12, 0.12, 0.7, PILE, { x: 2.35, y: 2.42, z: -0.6 }, 0.03);
 
   // Hengels in een gaffel op de rand; de eerste buigt door als er iets aan hangt
-  const bend = { value: 0 }, rodMat = puppet({ uBend: bend }, 'transformed.y -= uBend*sway*sway; transformed.z -= uBend*.35*sway*sway;'), bamboo = new Color(0xf6d27a), tip = (x: number) => V(x + 0.05, 1.75, 2.75);
+  const bend = { value: 0 }, rodMat = puppet({ uBend: bend }, 'transformed.y -= uBend*sway*sway; transformed.z -= uBend*.35*sway*sway;'), bamboo = new Color(0xe6cc9c), tip = (x: number) => V(x + 0.05, 1.75, 2.75);
   const rod = (s: Sculpt, x: number) => { const a = V(x, 0.42, 0.55), b = tip(x); s.tube((t) => a.clone().lerp(b, t).add(V(0, Math.sin(t * Math.PI) * 0.12, 0)), (t) => 0.06 - t * 0.032, (t) => (Math.floor(t * 7) % 2 && t < 0.98 ? bamboo : bamboo.clone().multiplyScalar(0.86)), 14, 7, (_, t) => t); };
   const xs = [0.62, -0.72, -1.75] as const, hero = new Sculpt(); rod(hero, xs[0]);
   for (const x of xs) { j.block(0.13, 0.62, 0.13, PILE, { x: x - 0.1, y: 0.3, z: edge - 0.06, rz: 0.24 }, 0.03); j.block(0.13, 0.62, 0.13, PILE, { x: x + 0.12, y: 0.3, z: edge - 0.06, rz: -0.24 }, 0.03); }

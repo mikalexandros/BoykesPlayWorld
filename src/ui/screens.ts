@@ -1,14 +1,16 @@
 import { ROSTER, characterById } from '../characters/roster';
-import { changeSettings, reducedMotion, settings, type Quality } from '../core/settings';
 import { audio } from '../core/audio';
-import type { Board } from '../game/board';
+import { calmDevice, changeSettings, reducedMotion, settings, type Quality } from '../core/settings';
+import { DIFFICULTIES, LEVELS, type Difficulty } from '../game/difficulty';
 import type { RaceRules } from '../net/link';
 import { Room, ROOM_ERRORS } from '../net/room';
 import { cleanCode } from '../net/wire';
-import { backButton, button, h, icon, panel, pebbleButton, sign, svg, ticket, withIcon, type IconName } from './dom';
+import { mapById, MAPS } from '../world/maps';
+import { backButton, button, h, icon, panel, pebbleButton, segments, sign, svg, ticket, toggle, withIcon, type IconName } from './dom';
 import { fit } from './hud';
 
-export type Screen = 'title' | 'menu' | 'minigames' | 'characters' | 'online' | 'settings' | 'setup' | 'room';
+/** `setup` is stap één van een race (de kaart), `crew` stap twee (spelers en moeilijkheid). */
+export type Screen = 'title' | 'menu' | 'minigames' | 'characters' | 'online' | 'settings' | 'setup' | 'crew' | 'room';
 export type Portraits = Record<string, string>;
 type Go = (s: Screen) => void;
 
@@ -24,20 +26,17 @@ export interface Stage {
   pick(id: string): void;
 }
 
-/** Kleurt een element als een personage. Op een lichte kleur hoort inkt in plaats van wit. */
-function paint(color: string) {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)), light = r * 0.299 + g * 0.587 + b * 0.114 > 150, side = `color-mix(in srgb, ${color} 72%, #1d2b53)`;
-  return `--tone:${color};--side:${side};--op:${light ? 'var(--inkt)' : '#fff'};--relief:${light ? '#0000' : side};`;
-}
 /** Drie stuiterende stippen: er wordt op iets gewacht. */
 const dots = () => h('span', { class: 'dots', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'));
-const RULES = [['minigames', 'Vakjes met minigames', 'Elke race op andere plekken'], ['tileEffects', 'Stroming en gladheid', 'Op de zijroutes']] as const;
-/** Schakelaars voor de spelregels, bij het vertrek en in de wachtkamer. `show` zet ze op de stand van nu. */
-function rules(now: RaceRules, set: (rules: Partial<RaceRules>) => void) {
-  const boxes = RULES.map(([key]) => h('input', { type: 'checkbox', onchange: (e) => { audio.play('letter', 1); set({ [key]: (e.target as HTMLInputElement).checked }); } }));
-  const show = (r: RaceRules) => RULES.forEach(([key], i) => { boxes[i].checked = r[key]; });
-  show(now);
-  return { show, el: h('div', { class: 'checks' }, ...RULES.map(([, label, where], i) => h('label', { class: 'check', title: where }, boxes[i], h('span', {}, label)))) };
+const BOTS: Record<Difficulty, string> = { easy: 'zwakke bots', normal: 'redelijke bots', hard: 'sterke bots' };
+/** Moeilijkheid en de twee kleine schakelaars. `show` zet alles op de stand van nu; zonder `edit` kun je alleen kijken. */
+function rules(now: () => RaceRules, set: (rules: Partial<RaceRules>) => void, edit = true) {
+  const level = segments<Difficulty>('Moeilijkheid', DIFFICULTIES.map((d) => [d, LEVELS[d].name] as const), () => now().difficulty, (difficulty) => { set({ difficulty }); show(); });
+  const about = h('p', { 'aria-live': 'polite' }), minigames = toggle('Minigames', now().minigames, (on) => set({ minigames: on })), effects = toggle('Vakje-effecten', now().tileEffects, (on) => set({ tileEffects: on }));
+  const show = () => { const r = now(), { min, max } = LEVELS[r.difficulty]; level.show(); about.textContent = `Je draait ${min} tot ${max}, tegen ${BOTS[r.difficulty]}`; minigames.box.checked = r.minigames; effects.box.checked = r.tileEffects; };
+  if (!edit) for (const el of [...level.buttons, minigames.box, effects.box]) el.disabled = true;
+  show();
+  return { show, el: h('div', { class: 'regels' }, h('div', { class: 'niveau' }, level.el, about), h('div', { class: 'checks' }, minigames.el, effects.el)) };
 }
 /** Rond afdrukje, half weggesleten: geldig tot het feest afgelopen is. */
 const stamp = () => svg('0 0 120 120', 'stempel', `<defs><path id="st-r" d="M60 60 m-41 0 a41 41 0 1 1 82 0 a41 41 0 1 1 -82 0"/></defs><g fill="none" stroke="currentColor"><circle cx="60" cy="60" r="56" stroke-width="4"/><circle cx="60" cy="60" r="31" stroke-width="3"/></g><text font-size="13.5" fill="currentColor"><textPath href="#st-r" textLength="252">GELDIG TOT HET FEEST AFGELOPEN IS •</textPath></text><g fill="currentColor"><circle cx="60" cy="63" r="16"/><path d="M60 48 C52 40 44 42 40 48 C47 47 53 49 60 52 C67 49 73 47 80 48 C76 42 68 40 60 48Z"/></g><g fill="var(--papier)"><circle cx="55" cy="60" r="2.6"/><circle cx="65" cy="60" r="2.6"/><circle cx="60" cy="68" r="3"/></g>`);
@@ -56,10 +55,19 @@ export function menuScreen(go: Go) {
     h('nav', { class: 'pebbles' }, board('play', 'Play', 'setup'), board('games', 'Minigames', 'minigames'), board('online', 'Online', 'online'), board('characters', 'Characters', 'characters'), board('settings', 'Settings', 'settings')));
 }
 
+const mapArt = (preview: string) => h('img', { class: 'art', src: preview, alt: '', draggable: 'false' });
+/** Stap één van een race: op welke kaart? Kiezen brengt je meteen naar stap twee. */
+export function mapScreen(go: Go) {
+  return h('section', { class: 'screen maps' }, sign('blauw', h('h2', {}, 'Kies een kaart')),
+    h('div', { class: 'cards' }, ...MAPS.map((m, i) => h('button', { type: 'button', class: 'mapcard', style: `--i:${i}`, 'data-focus': m.id === settings.map, onpointerenter: () => audio.play('hover'), onclick: () => { audio.play('click'); changeSettings({ map: m.id }); go('crew'); } },
+      ticket('blauw', [h('header', {}, h('strong', {}, m.name)), mapArt(m.preview)], [h('span', {}, m.tagline), h('b', { class: 'btn primary' }, 'Kies')])))),
+    h('div', { class: 'voet' }, backButton('Terug', () => go('menu'))));
+}
+
 const errorText = (e: unknown) => (typeof e === 'string' && e in ROOM_ERRORS ? ROOM_ERRORS[e as keyof typeof ROOM_ERRORS] : ROOM_ERRORS['geen-verbinding']);
 
 /** Aan het loket: een nieuwe kamer of meedoen met een code. `invite` is een code uit een gedeelde link; die verbindt meteen. */
-export function onlineScreen(go: Go, board: Board, enter: (r: Room) => void, invite: string) {
+export function onlineScreen(go: Go, enter: (r: Room) => void, invite: string) {
   const note = h('p', { class: 'note', role: 'status' });
   const code = h('input', { type: 'text', class: 'code', maxlength: 4, placeholder: 'ABCD', 'aria-label': 'Kamercode', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', value: invite });
   // Het veld zelf is doorzichtig; de vier vakjes eronder tonen wat erin staat.
@@ -84,8 +92,8 @@ export function onlineScreen(go: Go, board: Board, enter: (r: Room) => void, inv
     h('div', { class: 'loket' }, sign('blauw', h('h2', {}, 'Samen online')),
       h('label', { class: 'koffer' }, h('span', {}, 'Jouw naam'), name),
       h('div', { class: 'ways' },
-        ticket('rood make', [h('header', {}, h('strong', {}, 'Nieuwe kamer')), h('p', {}, 'Je krijgt een code om te delen. Lege plekken worden bots.'), stamp()], [withIcon(button('Maak een kamer', () => void attempt('Kamer openen…', () => Room.create(board)), 'primary', { 'data-focus': true }), 'plus')]),
-        ticket('groen join', [h('header', {}, h('strong', {}, 'Meedoen')), h('div', { class: 'codebox' }, code, h('div', { class: 'tiles', 'aria-hidden': 'true' }, ...tiles))], [withIcon(button('Ga naar binnen', join, 'primary'), 'enter')])),
+        ticket('blauw make', [h('header', {}, h('strong', {}, 'Nieuwe kamer')), h('p', {}, 'Je krijgt een code om te delen. Lege plekken worden bots.'), stamp()], [withIcon(button('Maak een kamer', () => void attempt('Kamer openen…', () => Room.create()), 'primary', { 'data-focus': true }), 'plus')]),
+        ticket('blauw join', [h('header', {}, h('strong', {}, 'Meedoen')), h('div', { class: 'codebox' }, code, h('div', { class: 'tiles', 'aria-hidden': 'true' }, ...tiles))], [withIcon(button('Ga naar binnen', join, 'tweede'), 'enter')])),
       note),
     h('div', { class: 'voet' }, backButton('Terug', () => { gone = true; go('menu'); })));
   root.addEventListener('melding', (e) => bad((e as CustomEvent<string>).detail));
@@ -97,12 +105,12 @@ export function onlineScreen(go: Go, board: Board, enter: (r: Room) => void, inv
 function seat(i: number, foot: HTMLElement, turn: (step: number) => void) {
   const name = h('strong', {}), arrow = (step: number, cls: string) => h('button', { type: 'button', class: `stap ${cls}`, onpointerenter: () => audio.play('hover'), onclick: () => turn(step) }, icon(step < 0 ? 'left' : 'right'));
   const before = arrow(-1, 'eerder'), after = arrow(1, 'later');
-  const el = h('div', { class: 'slot' }, ticket('', [h('header', {}, name), h('small', { class: 'druk', 'aria-hidden': 'true' }, h('b', {}, String(i + 1)), h('span', {}, 'enkele reis', h('br'), 'Kokosfeest'))], [foot]), before, after);
+  const el = h('div', { class: 'slot' }, ticket('blauw', [h('header', {}, name), h('small', { class: 'druk', 'aria-hidden': 'true' }, h('b', {}, String(i + 1)), h('span', {}, 'enkele reis', h('br'), 'Kokosfeest'))], [foot]), before, after);
   return { el, before, after,
     set(id: string, text: string) {
       const c = characterById(id);
       if (name.textContent && name.textContent !== text && !reducedMotion()) name.animate([{ transform: 'translateY(60%) scaleY(.2)', opacity: 0 }, { transform: 'translateY(-8%) scaleY(1.12)', opacity: 1, offset: 0.6 }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
-      name.textContent = text; el.style.cssText = `${el.style.transform ? `transform:${el.style.transform};` : ''}${paint(c.color)}--i:${i};${fit(text)}`;
+      name.textContent = text; el.style.cssText = `${el.style.transform ? `transform:${el.style.transform};` : ''}--c:${c.color};--i:${i};${fit(text)}`;
     } };
 }
 /** Knipt het kaartje op plek `i`: een tik, een gaatje, en het snippertje vliegt weg. */
@@ -125,9 +133,10 @@ export function roomScreen(go: Go, stage: Stage, room: Room) {
   const share = button('', async () => {
     try { if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: 'boykesPlayWorld', text: `Speel mee! Kamer ${code}`, url: link }); else { await navigator.clipboard.writeText(link); say('Gekopieerd', '!'); share.classList.add('done'); setTimeout(() => { say('Deel', ' de link'); share.classList.remove('done'); }, 1800); } }
     catch { /* delen afgebroken */ }
-  }, 'primary share');
+  }, 'share');
   share.append(icon('share'), shareText);
-  const choice = rules(room.state, (r) => room.setRules(r)), status = h('p', { class: 'note', role: 'status' });
+  const choice = rules(() => room.state, (r) => room.setRules(r), room.host), status = h('p', { class: 'note', role: 'status' });
+  const map = h('button', { type: 'button', class: 'mapkeuze', disabled: !room.host || MAPS.length < 2, onclick: () => { audio.play('click'); room.setRules({ map: MAPS[(MAPS.findIndex((m) => m.id === room.state.map) + 1) % MAPS.length].id }); } });
   const start = withStart('Vertrek!', () => room.start());
   const turn = (step: number) => {
     const { seats } = room.state, mine = seats[room.you];
@@ -136,8 +145,8 @@ export function roomScreen(go: Go, stage: Stage, room: Room) {
     if (to === mine.character) return;
     assignCharacter(0, to); room.change({ name: settings.nickname, character: to });
   };
-  const slots = room.state.seats.map((_, i) => { const role = h('small', { class: 'rol' }), t = seat(i, role, turn), crown = h('em', { class: 'host', title: 'Host' }, icon('crown')); t.after.classList.add('face'); t.el.append(crown); return { ...t, role, crown }; });
-  let humans: boolean[] | null = null;
+  const slots = room.state.seats.map((_, i) => { const role = h('small', { class: 'rol' }), t = seat(i, role, turn), crown = h('em', { class: 'host', title: 'Host' }, icon('crown')); t.el.append(crown); return { ...t, role, crown }; });
+  let humans: boolean[] | null = null, shown = '';
   const draw = () => {
     const { seats, playing } = room.state, before = humans; humans = seats.map((s) => s.human);
     const joined = before ? humans.findIndex((on, i) => on && !before[i]) : -1, count = (l: boolean[]) => l.filter(Boolean).length;
@@ -151,31 +160,31 @@ export function roomScreen(go: Go, stage: Stage, room: Room) {
       for (const [b, text] of [[t.before, 'Vorige'], [t.after, 'Volgende']] as const) { b.hidden = !me; b.setAttribute('aria-label', `Jij bent ${c.name}. ${text} personage kiezen`); }
     });
     stage.line(seats.map((s) => s.character), joined);
-    choice.show(room.state); choice.el.hidden = start.hidden = !room.host; status.hidden = room.host;
+    if (shown !== room.state.map) { shown = room.state.map; const m = mapById(shown); map.replaceChildren(mapArt(m.preview), h('span', {}, m.name)); map.setAttribute('aria-label', `Kaart: ${m.name}${map.disabled ? '' : '. Volgende kaart'}`); }
+    choice.show(); start.hidden = !room.host; status.hidden = room.host;
     if (!room.host) status.replaceChildren(dots(), playing ? 'De vorige race loopt nog bij de host.' : 'De host start de race.');
   };
   room.onChange = draw; draw(); stage.tags(slots.map((s) => s.el));
   return h('section', { class: 'screen lineup room' },
     h('div', { class: 'kaart dwars blauw roomcode' }, h('div', { class: 'romp' }, h('header', {}, h('h2', {}, 'Kamer')), h('b', { role: 'img', 'aria-label': [...code].join(' ') }, ...[...code].map((c) => h('i', {}, c)))), h('div', { class: 'strook' }, share)),
-    ...slots.map((s) => s.el), h('div', { class: 'voet' }, backButton('Kamer verlaten', () => go('menu')), choice.el, status, start));
+    ...slots.map((s) => s.el), h('div', { class: 'voet' }, backButton('Verlaten', () => go('menu')), map, choice.el, status, start));
 }
 /** Grote rode vertrekknop: de enige die een race kan starten. */
 const withStart = (label: string, start: () => void) => withIcon(h('button', { type: 'button', class: 'btn primary large vertrek', 'data-start': true, 'data-focus': true, onclick: start }, label), 'whistle');
 
 /** Bedieningspaneel van het station. */
 export function settingsScreen(go: Go) {
-  const slider = (label: string, key: 'music' | 'effects') => h('label', { class: 'field' }, h('span', {}, icon(key === 'music' ? 'note' : 'sound'), label),
-    h('input', { type: 'range', min: 0, max: 100, step: 5, value: settings[key] * 100, 'data-focus': key === 'music', style: `--v:${settings[key]}`,
-      oninput: (e) => { const el = e.target as HTMLInputElement, v = +el.value / 100; el.style.setProperty('--v', String(v)); changeSettings({ [key]: v }); }, onchange: () => audio.play('letter', 2) }));
-  const choice = <T,>(label: string, mark: IconName, options: [T, string][], current: () => T, set: (v: T) => void) => {
-    const buttons = options.map(([v, text]) => button(text, () => { set(v); draw(); })), draw = () => buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(options[i][0] === current())));
-    draw();
-    return h('div', { class: 'field' }, h('span', {}, icon(mark), label), h('div', { class: 'seg', role: 'group', 'aria-label': label }, ...buttons));
-  };
-  return h('section', { class: 'screen settings' }, panel('paars', h('h2', {}, 'Settings'),
-    slider('Muziek', 'music'), slider('Effecten', 'effects'),
+  const field = (label: string, mark: IconName, el: HTMLElement, tag: 'div' | 'label' = 'div') => h(tag, { class: 'field' }, h('span', {}, icon(mark), label), el);
+  const slider = (label: string, mark: IconName, key: 'music' | 'effects' | 'look', min = 0, max = 1) => { const place = (v: number) => String((v - min) / (max - min));
+    return field(label, mark, h('input', { type: 'range', min: min * 100, max: max * 100, step: key === 'look' ? 10 : 5, value: Math.round(settings[key] * 100), 'data-focus': key === 'music', style: `--v:${place(settings[key])}`,
+      oninput: (e) => { const el = e.target as HTMLInputElement, v = +el.value / 100; el.style.setProperty('--v', place(v)); changeSettings({ [key]: v }); }, onchange: () => audio.play('letter', 2) }), 'label'); };
+  const choice = <T,>(label: string, mark: IconName, options: [T, string][], current: () => T, set: (v: T) => void) => field(label, mark, segments(label, options, current, set).el);
+  const calm = toggle('Camera springt', reducedMotion(), (still) => { changeSettings({ still }); document.documentElement.classList.toggle('still', still); }, { disabled: calmDevice.matches, title: calmDevice.matches ? 'Je apparaat vraagt hier zelf om.' : '', 'aria-label': 'Weinig beweging' });
+  return h('section', { class: 'screen settings' }, panel('blauw', h('h2', {}, 'Settings'),
+    slider('Muziek', 'note', 'music'), slider('Geluid', 'sound', 'effects'), slider('Kijksnelheid', 'look', 'look', 0.4, 2),
     choice<Quality>('Beeld', 'screen', [['laag', 'Laag'], ['midden', 'Midden'], ['hoog', 'Hoog']], () => settings.quality, (quality) => changeSettings({ quality })),
-    choice<number>('Speltempo', 'speed', [[1, 'Rustig'], [1.5, 'Vlot'], [2.2, 'Turbo']], () => settings.speed, (speed) => changeSettings({ speed }))),
+    choice<number>('Tempo', 'speed', [[1, 'Rustig'], [1.5, 'Vlot'], [2.2, 'Snel']], () => settings.speed, (speed) => changeSettings({ speed })),
+    field('Weinig beweging', 'calm', calm.el)),
     h('div', { class: 'voet' }, backButton('Terug', () => go('menu'))));
 }
 
@@ -191,11 +200,11 @@ export function assignCharacter(slot: number, id: string) {
 export function charactersScreen(go: Go, portraits: Portraits, stage: Stage) {
   let current = settings.characters[0];
   const info = h('div', { class: 'wie', 'aria-live': 'polite' });
-  const chips = ROSTER.map((r) => h('button', { type: 'button', class: 'chip', style: `--tone:${r.color}`, 'aria-label': r.name, onclick: () => { if (current === r.id) return; current = r.id; audio.play('letter', ROSTER.indexOf(r)); stage.pick(r.id); draw(); } }, h('img', { src: portraits[r.id], alt: '', draggable: 'false' })));
+  const chips = ROSTER.map((r) => h('button', { type: 'button', class: 'chip', style: `--c:${r.color}`, 'aria-label': r.name, onclick: () => { if (current === r.id) return; current = r.id; audio.play('letter', ROSTER.indexOf(r)); stage.pick(r.id); draw(); } }, h('img', { src: portraits[r.id], alt: '', draggable: 'false' })));
   const draw = () => {
     const c = characterById(current), mine = settings.characters[0] === current;
-    info.style.cssText = paint(c.color);
-    info.replaceChildren(sign('', h('h2', {}, c.name)), h('p', { class: 'vak' }, c.title), h('div', { class: 'koffer' }, h('p', {}, c.bio)),
+    info.style.cssText = `--c:${c.color}`;
+    info.replaceChildren(sign('blauw', h('h2', {}, c.name)), h('p', { class: 'vak' }, c.title), h('div', { class: 'koffer' }, h('p', {}, c.bio)),
       withIcon(button(mine ? 'Jouw personage' : `Speel als ${c.name}`, () => { assignCharacter(0, current); audio.play('win'); draw(); }, 'primary', { disabled: mine }), mine ? 'check' : 'human'));
     chips.forEach((b, i) => { const on = ROSTER[i].id === current; b.setAttribute('aria-pressed', String(on)); b.toggleAttribute('data-focus', on); });
   };
@@ -204,7 +213,7 @@ export function charactersScreen(go: Go, portraits: Portraits, stage: Stage) {
 }
 
 /** De vier helden naast elkaar op het perron, elk met een kaartje: wie gaat er mee, en wie speelt? */
-export function setupScreen(go: Go, stage: Stage, start: () => void) {
+export function crewScreen(go: Go, stage: Stage, start: () => void) {
   const slots = [0, 1, 2, 3].map((i) => {
     const who = h('button', { type: 'button', class: 'wissel', role: 'switch', 'aria-label': `Plek ${i + 1} is een speler`, onclick: () => { const humans = [...settings.humans]; humans[i] = !humans[i]; changeSettings({ humans }); audio.play('click'); stage.greet(i, humans[i]); draw(); } }, h('span', {}, `Speler ${i + 1}`), h('span', {}, 'Bot'));
     const t = seat(i, who, (step) => { assignCharacter(i, ROSTER[(ROSTER.findIndex((r) => r.id === settings.characters[i]) + step + ROSTER.length) % ROSTER.length].id); draw(); });
@@ -219,6 +228,6 @@ export function setupScreen(go: Go, stage: Stage, start: () => void) {
     stage.line(settings.characters);
   };
   draw(); stage.tags(slots.map((s) => s.el));
-  return h('section', { class: 'screen lineup setup' }, sign('inkt', h('h2', {}, 'Wie gaat er mee?')), ...slots.map((s) => s.el),
-    h('div', { class: 'voet' }, backButton('Terug', () => go('menu')), rules(settings, changeSettings).el, withStart('Vertrek!', start)));
+  return h('section', { class: 'screen lineup crew' }, sign('blauw', h('h2', {}, 'Wie gaat er mee?')), ...slots.map((s) => s.el),
+    h('div', { class: 'voet' }, backButton('Kaart', () => go('setup')), rules(() => settings, changeSettings).el, withStart('Vertrek!', start)));
 }

@@ -52,7 +52,7 @@ export class Bench {
   /** Emaille bord. `text` mag een regeleinde hebben. */
   sign(text: string, f: Fit, w: number, h: number, hex: number, fg = '#fffaf0') { board(this.j, f, w, h, hex); this.draw(enamel(text, css(hex), fg), w - 0.12, h - 0.12, f, { z: 0.083 }); }
   /** Papiertje of plankje met een grapje erop, met de hand geschreven. */
-  note(text: string, f: Fit, w: number, h: number, hex = WHITE, fg = '#1d2b53') {
+  note(text: string, f: Fit, w: number, h: number, hex = WHITE, fg = '#22334e') {
     this.j.at(f, () => this.j.slab(rounded(w, h, 0.05), 0.07, hex, {}, 0.02)); this.draw(enamel(text, css(hex), fg, css(hex)), w - 0.05, h - 0.05, f, { z: 0.04 });
   }
 
@@ -107,7 +107,7 @@ export const blocks = (cols: number, rows: number, hexes: readonly number[], shi
 };
 
 /** Warme binnenkant achter de winkelier: een vloer en een achterwand. `seam` is wat er door de kieren schemert. */
-export function inside({ lit }: Bench, { w = 4.3, z = -1.45, hex = 0xf0a95c, seam = shade(hex, 0.62), top = 3.7, wall = planks }: { w?: number; z?: number; hex?: number; seam?: number; top?: number; wall?: Wall } = {}) {
+export function inside({ lit }: Bench, { w = 4.3, z = -1.45, hex = 0xe15647, seam = shade(hex, 0.62), top = 3.7, wall = planks }: { w?: number; z?: number; hex?: number; seam?: number; top?: number; wall?: Wall } = {}) {
   lit.at({ y: FLOOR, z }, () => { wall(lit, w, top - FLOOR, hex); lit.block(w - 0.1, top - FLOOR - 0.1, 0.06, seam, { y: (top - FLOOR) / 2, z: -0.05 }, 0.02); });
   lit.block(w, 0.14, -z + 0.05, shade(hex, 0.86), { y: FLOOR - 0.07, z: z / 2 }, 0.03);
 }
@@ -132,11 +132,11 @@ export const parcel = (hex: number, ribbon: number, w = 0.36, h = 0.26): Thing =
 export const ball = (hex: number, r = 0.16): Thing => (j, f) => j.at(f, () => { j.turned([[0, 0], [r * 0.7, r * 0.3], [r, r], [r * 0.7, r * 1.7], [0, r * 2]], hex, {}, 12); for (const a of [0.5, -0.7]) j.turned([[r * 1.0, -0.05], [r * 1.07, 0], [r * 1.0, 0.05]], shade(hex, 0.86), { y: r, rz: a, rx: a * 0.4 }, 14); });
 
 /** Kleur van ramen en peren: overdag bleek, in het donker warm. */
-export const WARM = 0xffe9a8;
+export const WARM = 0xf4eddf;
 const LIGHT = new Color(WARM);
 /** Lamp onder de luifel: een geëmailleerde kap met een warme peer. */
 export function lamp({ j, lit }: Bench, f: Fit, hex: number) {
-  j.at(f, () => { j.block(0.06, 0.34, 0.06, 0x35509a, { y: 0.17 }, 0.02); j.turned([[0.24, -0.2], [0.25, -0.17], [0.17, -0.05], [0.07, 0.02], [0, 0.03]], hex, {}, 14); j.turned([[0.235, -0.2], [0.15, -0.06], [0, -0.02]], WHITE, {}, 14); });
+  j.at(f, () => { j.block(0.06, 0.34, 0.06, 0x3e6c91, { y: 0.17 }, 0.02); j.turned([[0.24, -0.2], [0.25, -0.17], [0.17, -0.05], [0.07, 0.02], [0, 0.03]], hex, {}, 14); j.turned([[0.235, -0.2], [0.15, -0.06], [0, -0.02]], WHITE, {}, 14); });
   lit.at(f, () => lit.blob(V(0, -0.17, 0), 0.12, () => LIGHT, { n: 6, m: 10 }));
 }
 

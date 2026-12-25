@@ -1,8 +1,7 @@
 import { Group, Vector3, type Bone } from 'three';
 import { reducedMotion } from '../core/settings';
 import { ease, type Timeline } from '../core/tween';
-import type { Emote } from '../world/life';
-import { emotes } from '../world/life/emotes';
+import { emotes, type Emote } from '../world/life/emotes';
 import { ACTS, ASIDE, FRONT, JUMP, SKID, type Act } from './acts';
 import type { FaceUniforms } from './face';
 import { Footing, stride, walk } from './gait';

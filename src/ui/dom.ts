@@ -35,7 +35,7 @@ function arrowSign(w: number, high: number, lip: number, left = false) {
   const d = (p: number[][], r: number) => rounded(left ? p.map(([px, py, own]) => [w - px, py, own ?? r]) : p, r);
   const body = d([[e, e], [x - tip, e], [x, mid, 12], [x, mid + lip, 12], [x - tip, y + lip], [e, y + lip]], 16);
   return {
-    base: svg(`0 0 ${w} ${high}`, 'base', `<path d="${body}" transform="translate(0 8)" fill="#1d2b53" stroke="#1d2b53" stroke-width="${2 * e}" stroke-linejoin="round" opacity=".25"/><path class="ring" d="${body}"/><path d="${body}" fill="#fff" stroke="#fff" stroke-width="${2 * e}" stroke-linejoin="round"/><path d="${body}" fill="var(--side)"/>`),
+    base: svg(`0 0 ${w} ${high}`, 'base', `<path d="${body}" transform="translate(0 8)" fill="#22334e" stroke="#22334e" stroke-width="${2 * e}" stroke-linejoin="round" opacity=".25"/><path class="ring" d="${body}"/><path d="${body}" fill="#fff" stroke="#fff" stroke-width="${2 * e}" stroke-linejoin="round"/><path d="${body}" fill="var(--side)"/>`),
     face: svg(`0 0 ${w} ${high}`, 'top', `<path d="${d([[e, e], [x - tip, e], [x, mid, 12], [x - tip, y], [e, y]], 16)}" fill="var(--tone)"/><path d="${d([[e + m, e + m], [x - tip - m * 0.4, e + m], [x - m * 1.5, mid, 8], [x - tip - m * 0.4, y - m], [e + m, y - m]], 10)}" fill="none" stroke="#fff" stroke-width="3"/>`),
   };
 }
@@ -46,18 +46,18 @@ const small = { h: 86, lip: 10 };
 /** De borden aan de wegwijzer: elk zo lang als zijn woord nodig heeft, met een vlak pictogram op een wit schildje. */
 const PEBBLES = {
   // De zeetrein van voren
-  play: { w: 440, h: 138, lip: 14, tone: 'rood', icon: `<g fill="#1d2b53"><path d="M38 78 L30 91 M62 78 L70 91" stroke="#1d2b53" stroke-width="6" stroke-linecap="round"/><path d="M27 88 H73" stroke="#1d2b53" stroke-width="5" stroke-linecap="round"/><rect x="41" y="10" width="18" height="16" rx="3"/><rect x="36" y="8" width="28" height="9" rx="4.5"/><rect x="19" y="68" width="62" height="12" rx="6"/></g>
-    <rect x="24" y="21" width="52" height="52" rx="15" fill="#ef3e36"/><path d="M24 58 H76 V60 A13 13 0 0 1 63 73 H37 A13 13 0 0 1 24 60Z" fill="#b3262a"/><rect x="32" y="29" width="36" height="21" rx="8" fill="#1d2b53"/><path d="M37 45 L46 33 H53 L44 45Z" fill="#fff" fill-opacity=".9"/><circle cx="35" cy="61" r="6.5" fill="#ffc61a"/><circle cx="65" cy="61" r="6.5" fill="#ffc61a"/><rect x="45" y="56" width="10" height="10" rx="5" fill="#fff"/>` },
+  play: { w: 440, h: 138, lip: 14, tone: 'rood', icon: `<g fill="#22334e"><path d="M38 78 L30 91 M62 78 L70 91" stroke="#22334e" stroke-width="6" stroke-linecap="round"/><path d="M27 88 H73" stroke="#22334e" stroke-width="5" stroke-linecap="round"/><rect x="41" y="10" width="18" height="16" rx="3"/><rect x="36" y="8" width="28" height="9" rx="4.5"/><rect x="19" y="68" width="62" height="12" rx="6"/></g>
+    <rect x="24" y="21" width="52" height="52" rx="15" fill="#e55140"/><path d="M24 58 H76 V60 A13 13 0 0 1 63 73 H37 A13 13 0 0 1 24 60Z" fill="#ac3a2d"/><rect x="32" y="29" width="36" height="21" rx="8" fill="#22334e"/><path d="M37 45 L46 33 H53 L44 45Z" fill="#fff" fill-opacity=".9"/><circle cx="35" cy="61" r="6.5" fill="#f7efe0"/><circle cx="65" cy="61" r="6.5" fill="#f7efe0"/><rect x="45" y="56" width="10" height="10" rx="5" fill="#fff"/>` },
   // Beker met een ster
-  games: { ...small, w: 412, tone: 'oranje', icon: `<g fill="none" stroke="#c98a0a" stroke-width="7" stroke-linejoin="round"><path d="M31 27 H16 C15 44 23 54 37 55"/><path d="M69 27 H84 C85 44 77 54 63 55"/></g><path d="M29 17 H71 V38 C71 54 62 63 50 63 C38 63 29 54 29 38Z" fill="#ffc61a"/><path d="M60 17 H71 V38 C71 54 62 63 50 63 C58 58 60 49 60 38Z" fill="#f0a90f"/><path d="M45 61 H55 L58 75 H42Z" fill="#c98a0a"/><rect x="31" y="74" width="38" height="12" rx="4" fill="#1d2b53"/><rect x="26" y="12" width="48" height="9" rx="4.5" fill="#ffdc6b"/>
+  games: { ...small, w: 412, tone: 'wit', icon: `<g fill="none" stroke="#b1832c" stroke-width="7" stroke-linejoin="round"><path d="M31 27 H16 C15 44 23 54 37 55"/><path d="M69 27 H84 C85 44 77 54 63 55"/></g><path d="M29 17 H71 V38 C71 54 62 63 50 63 C38 63 29 54 29 38Z" fill="#f7efe0"/><path d="M60 17 H71 V38 C71 54 62 63 50 63 C58 58 60 49 60 38Z" fill="#f7efe0"/><path d="M45 61 H55 L58 75 H42Z" fill="#b1832c"/><rect x="31" y="74" width="38" height="12" rx="4" fill="#22334e"/><rect x="26" y="12" width="48" height="9" rx="4.5" fill="#f7efe0"/>
     <path d="M50 25 L53.800 33.200 L62.800 34.200 L56.100 40.200 L58 49 L50 44.500 L42 49 L43.900 40.200 L37.200 34.200 L46.200 33.200Z" fill="#fff" stroke="#fff" stroke-width="2.500" stroke-linejoin="round"/>` },
   // Wereldbol met twee kaartprikkers
-  online: { ...small, w: 326, tone: 'blauw', icon: `<circle cx="50" cy="54" r="33" fill="#1789e6"/><path d="M24 41 C30 29 44 22 53 24 C57 30 48 35 42 36 C42 44 35 49 28 47Z M62 27 C73 31 81 41 82 52 C76 57 68 53 66 46 C60 43 57 33 62 27Z M36 71 C44 64 58 65 63 71 C62 79 54 85 46 83 C40 82 34 77 36 71Z" fill="#2fb457"/>
-    <g stroke="#fff" stroke-width="3.5" stroke-linejoin="round"><path d="M32 58 C24 46 20 41 20 34 A12 12 0 0 1 44 34 C44 41 40 46 32 58Z" fill="#ef3e36"/><path d="M69 72 C62 61 58 57 58 50 A11 11 0 0 1 80 50 C80 57 76 61 69 72Z" fill="#ffc61a"/></g><circle cx="32" cy="34" r="4.5" fill="#fff"/><circle cx="69" cy="50" r="4" fill="#fff"/>` },
+  online: { ...small, w: 326, tone: 'wit', icon: `<circle cx="50" cy="54" r="33" fill="#2a87d3"/><path d="M24 41 C30 29 44 22 53 24 C57 30 48 35 42 36 C42 44 35 49 28 47Z M62 27 C73 31 81 41 82 52 C76 57 68 53 66 46 C60 43 57 33 62 27Z M36 71 C44 64 58 65 63 71 C62 79 54 85 46 83 C40 82 34 77 36 71Z" fill="#4a9957"/>
+    <g stroke="#fff" stroke-width="3.5" stroke-linejoin="round"><path d="M32 58 C24 46 20 41 20 34 A12 12 0 0 1 44 34 C44 41 40 46 32 58Z" fill="#e55140"/><path d="M69 72 C62 61 58 57 58 50 A11 11 0 0 1 80 50 C80 57 76 61 69 72Z" fill="#f7efe0"/></g><circle cx="32" cy="34" r="4.5" fill="#fff"/><circle cx="69" cy="50" r="4" fill="#fff"/>` },
   // Sprout, de kikker
-  characters: { ...small, w: 424, tone: 'groen', icon: `<path d="M50 36 C74 36 86 47 86 60 C86 76 70 85 50 85 C30 85 14 76 14 60 C14 47 26 36 50 36Z" fill="#2fb457"/><circle cx="29" cy="35" r="16" fill="#2fb457"/><circle cx="71" cy="35" r="16" fill="#2fb457"/><circle cx="29" cy="35" r="10" fill="#fff"/><circle cx="71" cy="35" r="10" fill="#fff"/><circle cx="31" cy="36" r="5.5" fill="#1d2b53"/><circle cx="69" cy="36" r="5.5" fill="#1d2b53"/>
-    <path d="M31 62 Q50 80 69 62" fill="none" stroke="#1d2b53" stroke-width="5.5" stroke-linecap="round"/><circle cx="24" cy="60" r="5" fill="#ff8a1f"/><circle cx="76" cy="60" r="5" fill="#ff8a1f"/>` },
-  settings: { ...small, w: 352, tone: 'paars', icon: `<path d="${GEAR}" fill="#6a4bd8" stroke="#6a4bd8" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="50" r="13" fill="#fff"/>` },
+  characters: { ...small, w: 424, tone: 'wit', icon: `<path d="M50 36 C74 36 86 47 86 60 C86 76 70 85 50 85 C30 85 14 76 14 60 C14 47 26 36 50 36Z" fill="#4a9957"/><circle cx="29" cy="35" r="16" fill="#4a9957"/><circle cx="71" cy="35" r="16" fill="#4a9957"/><circle cx="29" cy="35" r="10" fill="#fff"/><circle cx="71" cy="35" r="10" fill="#fff"/><circle cx="31" cy="36" r="5.5" fill="#22334e"/><circle cx="69" cy="36" r="5.5" fill="#22334e"/>
+    <path d="M31 62 Q50 80 69 62" fill="none" stroke="#22334e" stroke-width="5.5" stroke-linecap="round"/><circle cx="24" cy="60" r="5" fill="#e15647"/><circle cx="76" cy="60" r="5" fill="#e15647"/>` },
+  settings: { ...small, w: 352, tone: 'wit', icon: `<path d="${GEAR}" fill="#7ea0bd" stroke="#7ea0bd" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="50" r="13" fill="#fff"/>` },
 } satisfies Record<string, Post>;
 
 /** Bord aan de wegwijzer van het hoofdmenu. Het zwaait om de paal en drukt echt in. */
@@ -83,9 +83,20 @@ export function button(label: string, onClick: () => void, cls = '', props: Prop
 }
 /** Terugknop: een klein wegwijzertje dat naar links wijst. */
 export function backButton(label: string, onClick: () => void) {
-  const w = Math.max(200, 92 + label.length * 12), { base, face } = arrowSign(w, 66, 8, true), b = h('button', { type: 'button', class: 'terug papier', style: `--w:${w}`, 'data-back': true, onclick: () => { audio.play('back'); onClick(); } });
+  const w = Math.max(200, 92 + label.length * 12), { base, face } = arrowSign(w, 66, 8, true), b = h('button', { type: 'button', class: 'terug wit', style: `--w:${w}`, 'data-back': true, onclick: () => { audio.play('back'); onClick(); } });
   b.append(base, h('span', { class: 'vlak' }, face, h('span', {}, label)));
   return b;
+}
+/** Rij knoppen waarvan er één aan staat. `show` zet ze op de stand van nu. */
+export function segments<T>(label: string, options: readonly (readonly [T, string])[], current: () => T, set: (v: T) => void) {
+  const buttons = options.map(([v, text]) => button(text, () => { set(v); show(); })), show = () => buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(options[i][0] === current())));
+  show();
+  return { show, buttons, el: h('div', { class: 'seg', role: 'group', 'aria-label': label }, ...buttons) };
+}
+/** Schakelaar met tekst. */
+export function toggle(label: string, on: boolean, set: (on: boolean) => void, props: Props = {}) {
+  const box = h('input', { type: 'checkbox', role: 'switch', checked: on, ...props, onchange: () => { audio.play('letter', box.checked ? 2 : 0); set(box.checked); } });
+  return { box, el: h('label', { class: 'check' }, box, h('span', {}, label)) };
 }
 
 /** Kleine tekens voor in knoppen en kaarten; kleuren mee met de tekst. */
@@ -103,6 +114,8 @@ const ICONS = {
   note: '<path d="M9 18 V5.5 L19 3.5 V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
   sound: '<path d="M4 9.5 H7.5 L12.5 5 V19 L7.5 14.5 H4Z M16 9 Q18 12 16 15 M18.800 6.5 Q22.5 12 18.800 17.5"/>',
   screen: '<rect x="3" y="4.5" width="18" height="12" rx="3"/><path d="M8.5 20.5 H15.5 M12 16.5 V20.5"/>',
+  look: '<path d="M2.5 12 C6 6.5 9 5 12 5 C15 5 18 6.5 21.5 12 C18 17.5 15 19 12 19 C9 19 6 17.5 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/>',
+  calm: '<path d="M3 9 Q7.5 5 12 9 T21 9 M3 16 Q7.5 12 12 16 T21 16"/>',
   speed: '<path d="M13.5 2.5 L5 13.5 H11 L10 21.5 L19 10 H12.5Z"/>',
 };
 export type IconName = keyof typeof ICONS;

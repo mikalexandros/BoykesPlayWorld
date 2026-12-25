@@ -8,7 +8,7 @@ import { Joiner } from '../../stationKit';
 import { keys, puppet, visitor } from '../kloof/ritme';
 
 const AT = { x: 22.3, z: -18.05 }, GAP = 1.0, EVERY = 14, SIZE = 1.05, WIDE = 3.5;
-const CORAL = 0xf5776a, SKY = 0x8fc4f5, HONEY = 0xffcf6b, LINEN = 0xfff1dc;
+const CORAL = 0xec7f73, SKY = 0x98c6ec, HONEY = 0xf7efe0, LINEN = 0xfbf7f3;
 
 /** Doorsnede van de deken, van de omslag achter de koppen tot op het gras: [diepte, hoogte]. */
 const FOLD = [[0.0, 0.56], [-0.04, 0.78], [-0.2, 0.93], [-0.46, 0.96], [-0.72, 0.84], [-0.94, 0.52], [-1.08, 0.2], [-1.16, 0.02]] as const;

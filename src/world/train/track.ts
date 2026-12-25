@@ -37,10 +37,10 @@ class Layer extends Joiner {
 }
 /** Dwarsliggers op de plekken `ties`, een drijver onder elke vierde, en rails van `from` tot `to`. */
 export function lay(way: Way, ties: readonly number[], from: number, to: number): BufferGeometry {
-  const j = new Layer(), top = new Color(0x9fb6ea), side = new Color(IRON);
+  const j = new Layer(), top = new Color(0xa6c8e3), side = new Color(IRON);
   ties.forEach((s, i) => {
     const p = way.spot(s), yaw = way.yaw(s); j.along = s;
-    j.block(2.6, 0.15, 0.44, shade(i % FLOATS ? PLANK : 0xffe3b4, [1, 0.95, 1.03][i % 3]), { x: p.x, y: RAIL - 0.235, z: p.z, ry: yaw + ((i * 7 % 5) - 2) * 0.012 }, 0.04, 0.8);
+    j.block(2.6, 0.15, 0.44, shade(i % FLOATS ? PLANK : 0xf6f0e5, [1, 0.95, 1.03][i % 3]), { x: p.x, y: RAIL - 0.235, z: p.z, ry: yaw + ((i * 7 % 5) - 2) * 0.012 }, 0.04, 0.8);
     if (i % FLOATS) return;
     // Een dikke tonnetjesboei aan beide kanten, met een witte band
     for (const k of [-1, 1]) j.at({ x: p.x, z: p.z, ry: yaw }, () => {

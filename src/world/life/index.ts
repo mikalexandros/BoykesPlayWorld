@@ -4,7 +4,7 @@ import { reducedMotion, settings } from '../../core/settings';
 import { shared } from '../materials';
 import { BPM } from './acts';
 import { Body } from './body';
-import { onStage } from './emotes';
+import { onStage, type Emote } from './emotes';
 import { Dweller, type Stage } from './resident';
 import { Rig, type Kind } from './rig';
 import { CROWD, footprints, lights, ROW, rows, STRIDE, Troupe, upload, Wardrobe } from './skin';
@@ -18,7 +18,7 @@ export type Species = typeof SPECIES[number];
 /** Waar iemand mee bezig is; `idle` = rondkijken, ademen, af en toe verstappen. */
 export type Act = 'idle' | 'wave' | 'cheer' | 'dance' | 'sit' | 'sleep' | 'walk' | 'work' | 'music' | 'swim' | 'clap';
 /** Tekstloos ballonnetje boven een hoofd. */
-export type Emote = 'noot' | 'uitroep' | 'vraag' | 'hart' | 'zzz' | 'druppel' | 'ster' | 'lach';
+export type { Emote } from './emotes';
 export type Hat = 'geen' | 'strohoed' | 'pet' | 'helm' | 'feestmuts' | 'koksmuts' | 'bloem' | 'conducteur';
 /** Wat iemand vasthoudt. Bepaalt ook wat hij doet bij `work` en `music`: een hamer slaat, een bezem veegt, een trommel trommelt. */
 export type Hold = 'geen' | 'ijsje' | 'friet' | 'vlag' | 'lantaarn' | 'hengel' | 'hamer' | 'bezem' | 'maracas' | 'trommel' | 'trompet' | 'koffer' | 'dienblad' | 'ballon' | 'slinger';

@@ -1,6 +1,6 @@
 import { h } from './dom';
 
-/** Wijzer voor wie met toetsen of een controller speelt: een geel pijltje dat naast de gekozen knop hupt. Volgt de knop ook als die beweegt. */
+/** Wijzer voor wie met toetsen of een controller speelt: een rood pijltje dat naast de gekozen knop hupt. Volgt de knop ook als die beweegt. */
 export function startCursor() {
   const root = document.documentElement, hand = h('i', { class: 'wijzer', 'aria-hidden': 'true' }, h('i'));
   document.body.append(hand);

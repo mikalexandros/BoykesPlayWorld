@@ -4,7 +4,8 @@ import { audio } from '../core/audio';
 import type { Engine } from '../core/Engine';
 import { reducedMotion } from '../core/settings';
 import { Timeline } from '../core/tween';
-import type { AnyGame, MinigameSetup, MiniResult, Outcome } from '../game/minigame-rules';
+import type { Difficulty } from '../game/difficulty';
+import type { MinigameSetup, MiniResult, Outcome } from '../game/minigame-rules';
 import type { Link } from '../net/link';
 import { button } from '../ui/dom';
 import type { Portraits } from '../ui/screens';
@@ -15,9 +16,11 @@ import './ui.css';
 import type { Cast, StagePhase } from './types';
 import { MiniUi } from './ui';
 
-export interface RunOptions<G extends AnyGame = AnyGame> {
+export interface RunOptions {
   engine: Engine;
-  setup: MinigameSetup<G>;
+  setup: MinigameSetup;
+  /** Hoe goed de bots zijn, en hoeveel tijd je krijgt. */
+  difficulty: Difficulty;
   /** Alle spelers van de wedstrijd, op volgorde van hun nummer. `local` = een mens op dit apparaat. */
   players: { def: CharacterDef; name: string; human: boolean; local: boolean }[];
   portraits: Portraits;
@@ -27,12 +30,12 @@ export interface RunOptions<G extends AnyGame = AnyGame> {
   /** Verbinding van de race en een sleutel die op elk apparaat gelijk is. Zonder verbinding speel je los: geen loting en geen stappen. */
   link?: Link;
   key?: string;
-  /** Plaatje van een gem en hoeveel elke speler er nu heeft. Dan vliegt de winst in de uitslag naar de spelers toe. */
-  gems?: { icon: string; purses: number[] };
+  /** Plaatje van een gem, als er gems te winnen zijn. */
+  gem?: string;
 }
 
 /** Bediening van de mensen op dit apparaat. */
-export interface Pads { readonly root: HTMLElement; /** Aan zodra er gespeeld wordt; daarbuiten telt geen enkele druk. */ active: boolean; release(): void; hints(): { cast: Cast; lines: Hint[] }[]; dispose(): void }
+export interface Pads { readonly root: HTMLElement; /** Aan zodra er gespeeld wordt; daarbuiten telt geen enkele druk. */ active: boolean; release(): void; /** Het venster is uit beeld, maar het spel loopt door. */ away(): void; /** Vraagt om de muis, voor games waarin je rondkijkt. */ grab(): void; /** De speler heeft de muis losgelaten met Escape. */ onEscape: () => void; hints(): { cast: Cast; lines: Hint[] }[]; dispose(): void }
 
 /** Hoe snel de scène opzij schuift voor een venster, en hoever: het midden van het beeld komt in het midden van wat vrij blijft. */
 const SLIDE = 5, ASIDE = 0.235, ABOVE = 0.27;
@@ -41,10 +44,9 @@ const upright = () => innerWidth / innerHeight < 1.15;
 export const beside = () => (upright() ? { top: innerHeight * ABOVE, bottom: innerHeight * ABOVE, left: 0, right: 0 } : { top: innerHeight * 0.08, bottom: innerHeight * 0.1, left: innerWidth * ASIDE, right: innerWidth * ASIDE });
 
 /**
- * Eén minigame van loting tot uitslag. Dit verhaal is voor alle negen hetzelfde; wat er per soort verschilt (regels, beeld, geluid)
- * staat in `MinigameRun` voor de grote games en in `MiniScene` voor de strandspellen.
+ * Eén minigame van loting tot uitslag. De regels, het beeld en het geluid zitten in `MinigameRun`.
  */
-export abstract class Flow<G extends AnyGame = AnyGame> {
+export abstract class Flow {
   readonly ui: MiniUi;
   phase: StagePhase = 'intro';
   protected cast: Cast[]; protected pads!: Pads; protected synth = new Synth();
@@ -57,8 +59,10 @@ export abstract class Flow<G extends AnyGame = AnyGame> {
   private held = false; private staged = false;
   /** 1 = er staat een venster open en de scène schuift opzij, 0 = de scène staat in het midden. */
   private aside = 1; private panel = true;
+  /** Het pauzevenster staat open, en sinds wanneer. */
+  private menu = false; private opened = 0;
 
-  constructor(protected o: RunOptions<G>) {
+  constructor(protected o: RunOptions) {
     const { setup, players } = o, teams = TEAMS[setup.mode];
     this.cast = setup.players.map((player, seat) => {
       const { def, name, local } = players[player], team = setup.teams[seat];
@@ -89,7 +93,7 @@ export abstract class Flow<G extends AnyGame = AnyGame> {
   protected get late() { return false; }
   /** Omroep als de host al een uitslag heeft terwijl het hier nog bezig was. */
   protected readonly cut: string = 'Het lot beslist!';
-  protected abstract sound(what: 'count' | 'go' | 'end' | 'win' | 'fail'): void;
+  protected abstract sound(what: 'count' | 'go' | 'end' | 'win'): void;
   /** De iris gaat open; het uitlegvenster staat er al. */
   protected arrive() {}
   /** Het aftellen begint. */
@@ -111,12 +115,12 @@ export abstract class Flow<G extends AnyGame = AnyGame> {
 
   /** Speelt tot de regels klaar zijn. Geeft de uitslag, of null als de speler wegging. */
   async play(): Promise<MiniResult | null> {
-    const { mount, link, engine, key = '' } = this.o, { ui, tl } = this;
-    mount.append(ui.root);
+    const { mount, link, key = '' } = this.o, { ui, tl } = this;
+    mount.append(ui.root); this.listen(true);
     this.held = audio.hold = true; this.synth.fx('reveal');
     const loading = this.load();
     loading.catch(() => {});
-    if (!this.practice) await ui.reveal(reducedMotion(), (strength) => engine.shake(strength, 0.4));
+    if (!this.practice) await ui.reveal(reducedMotion());
     await loading;
     if (!this.alive) return null;
     this.synth.fx('whoosh');
@@ -124,7 +128,7 @@ export abstract class Flow<G extends AnyGame = AnyGame> {
     if (!this.alive) return null;
 
     this.staged = true; this.build();
-    ui.closeBox();
+    ui.closeBox(); this.pads.onEscape = () => this.pause();
     // Twee beelden achter de cirkel, zodat het opbouwen niet als haperen te zien is.
     await tl.wait(0.05); await tl.wait(0.05);
     if (!this.alive) return null;
@@ -141,7 +145,7 @@ export abstract class Flow<G extends AnyGame = AnyGame> {
     if (!this.alive) return null;
     ui.closeBox();
 
-    this.panel = false; this.enter('countdown');
+    this.panel = false; this.enter('countdown'); this.pads.grab();
     this.begin(); ui.playing(true);
     // Wie al tijdens het aftellen op Overslaan drukt, hoeft dat straks niet nog een keer te doen.
     if (this.botsOnly && !this.online) ui.tools.prepend(button('Overslaan', () => void this.until(() => this.phase !== 'countdown').then(() => { if (this.alive && this.phase === 'play') this.skip(); }), 'small'));
@@ -152,7 +156,7 @@ export abstract class Flow<G extends AnyGame = AnyGame> {
     await this.until(() => this.over || this.behind);
     if (!this.alive) return null;
     this.pads.active = false; this.pads.release();
-    this.enter('outro'); ui.closeBox(); ui.playing(false); this.refresh();
+    this.enter('outro'); this.menu = false; ui.closeBox(); ui.playing(false); this.refresh();
     this.sound('end'); ui.say(this.over ? 'Klaar!' : this.cut, '', 1300);
     await this.settle();
     return this.alive ? this.result() : null;
@@ -165,7 +169,7 @@ export abstract class Flow<G extends AnyGame = AnyGame> {
     await this.tl.wait(1.7);
     if (!this.alive) return 'next';
     this.panel = true;
-    const choice = await ui.results(outcome, { practice: this.practice, auto: this.watching ? 3000 : this.online ? 7000 : 0, climax: () => this.sound(outcome.success === false ? 'fail' : 'win'), tally: this.tally(), gems: o.gems });
+    const choice = await ui.results(outcome, { practice: this.practice, auto: this.watching ? 3000 : this.online ? 7000 : 0, climax: () => this.sound('win'), tally: this.tally(), gem: o.gem });
     if (!this.alive) return choice;
     this.synth.stop(); this.synth.fx('whoosh');
     await ui.cover(true);
@@ -177,18 +181,32 @@ export abstract class Flow<G extends AnyGame = AnyGame> {
     return choice;
   }
 
-  private winners(o: Outcome) { return o.success !== null ? (o.success ? this.cast.map((c) => c.seat) : []) : o.placings.filter((p) => (o.winner === null ? p.place === 1 : p.team === o.winner)).map((p) => p.seat); }
+  private winners(o: Outcome) { return o.placings.filter((p) => (o.winner === null ? p.place === 1 : p.team === o.winner)).map((p) => p.seat); }
   private enter(phase: StagePhase) { this.phase = phase; this.phaseT = 0; }
   /** Wacht tot iets waar is; daar wordt na elk beeld naar gekeken. */
   protected until(test: () => boolean) { return new Promise<void>((done) => { this.waits.push({ test, done }); }); }
 
   /** Online loopt de game door achter het venster, want anderen spelen gewoon verder. */
   private pause() {
-    if (this.halted || this.phase === 'outro') return;
+    if (this.menu || this.halted || this.phase === 'outro') return;
     if (this.phase === 'intro') { if (this.practice) this.o.leave(); return; }
     if (!this.online) { this.halted = true; this.synth.duck(0.15); }
-    this.pads.release(); this.pads.active = false;
-    this.ui.paused(() => { this.halted = false; this.synth.duck(1); this.pads.active = this.phase === 'play'; }, () => this.o.leave(), this.practice);
+    this.menu = true; this.opened = performance.now(); this.pads.active = false; this.pads.release();
+    this.ui.paused(() => { this.menu = this.halted = false; this.synth.duck(1); this.pads.active = this.phase === 'play'; this.pads.grab(); }, () => this.o.leave(), this.practice);
+  }
+  /** Ander venster of tabblad: pauze. Online speelt iedereen door en laat je alleen alles los. */
+  private readonly away = (e: Event) => {
+    if ((e.type !== 'blur' && !document.hidden) || this.watching || this.menu || (this.phase !== 'countdown' && this.phase !== 'play')) return;
+    if (this.online) this.pads.away(); else this.pause();
+  };
+  /**
+   * Escape laat de muis los en dat opent de pauze. Sommige browsers sturen daarna ook nog de toets zelf, en die zou de pauze meteen weer sluiten.
+   * Een ingehouden Escape hoort ook niet te knipperen tussen open en dicht.
+   */
+  private readonly escape = (e: KeyboardEvent) => { if (e.key === 'Escape' && (e.repeat || (this.menu && e.timeStamp - this.opened < 400))) { e.preventDefault(); e.stopImmediatePropagation(); } };
+  private listen(on: boolean) {
+    const f = on ? 'addEventListener' : 'removeEventListener';
+    window[f]('keydown', this.escape as EventListener, true); window[f]('blur', this.away); document[f]('visibilitychange', this.away);
   }
 
   /**
@@ -218,7 +236,7 @@ export abstract class Flow<G extends AnyGame = AnyGame> {
 
   dispose() {
     if (!this.alive) return;
-    this.alive = false; this.tl.clear(); this.waits.splice(0).forEach((w) => w.done());
+    this.alive = false; this.listen(false); this.tl.clear(); this.waits.splice(0).forEach((w) => w.done());
     this.leaveStage(); this.pads?.dispose(); this.ui.root.remove();
   }
 }

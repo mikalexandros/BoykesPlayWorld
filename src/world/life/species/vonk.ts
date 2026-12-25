@@ -5,7 +5,7 @@ import { chance, clip, drift, lower, P } from '../pose';
 import type { Kind } from '../rig';
 
 const { body, head, armL, armR, legL, legR, extraA: flame, extraB: tip } = BONE;
-const HOT = 1, GOLD = 2, RED = 3, COAL = 4, CORE = 0xfff3b0, INK = 0x141a33;
+const HOT = 1, GOLD = 2, RED = 3, COAL = 4, CORE = 0xf5efe3, INK = 0x172130;
 const NECK: P3 = [0, 0.3, 0], WICK: P3 = [0, 0.7, -0.03], TOP: P3 = [0, 0.94, -0.05], FACE: P3 = [0, 0.42, 0.06];
 /** De druppel van onder naar boven: straal en hoogte. */
 const DROP = [[0, 0.09], [0.24, 0.1], [0.345, 0.22], [0.36, 0.37], [0.325, 0.54], [0.25, 0.68], [0.155, 0.79], [0, 0.86]] as const, LINE = new CatmullRomCurve3(DROP.map(([q, y]) => new Vector3(q, y, 0)));
@@ -18,7 +18,7 @@ const EMBER = -0.34, BLAZE = 0.3;
  */
 export const vonk: Kind = {
   tall: 1.16,
-  looks: [[0xff7a22, 0xffc53d, 0xf0431f, 0x5b3350], [0xff9a1f, 0xffd957, 0xf2602a, 0x5a3a48], [0xf2553a, 0xffb040, 0xd9302f, 0x4d3056], [0xffab2e, 0xffe27a, 0xff6f2a, 0x6b3f3a]],
+  looks: [[0xe15647, 0xf7efe0, 0xe23f2d, 0x5f4440], [0xe15647, 0xf7efe0, 0xe44938, 0x5f4a46], [0xe65646, 0xe15647, 0xd14737, 0x3e4653], [0xe15647, 0xe8d0a4, 0xe15647, 0x69413c]],
   eye: { on: head, at: FACE, r: 0.31, yaw: 0.37, pitch: 0.24, w: 0.06, h: 0.094, roam: 0.42, slant: 0.17 },
   mouth: { on: head, at: FACE, r: 0.317, pitch: -0.14, w: 0.084, roam: 0.35 },
   arm: { at: [0.3, 0.37, 0.05], hang: 0.75, hand: [0.49, 0.2, 0.09] },
@@ -55,9 +55,9 @@ export const vonk: Kind = {
       b.limb(flame, RED, [[s * 0.13, 0.64, -0.07, 0.13], [s * (0.235 + s * 0.015), 0.84, -0.09, 0.105], [s * 0.2, 1.03 + s * 0.045, -0.1, 0.014]], { ...tongue, n: 4, m: 9 });
       b.limb(arm, HOT, [[s * 0.3, 0.37, 0.05, 0.068], [s * 0.42, 0.27, 0.08, 0.055]], { n: 2, m: 7, cap: [2, 1], loose: true, glow: EMBER }); b.ball(arm, COAL, [s * 0.49, 0.2, 0.09], [0.1, 0.098, 0.094], { m: 10, n: 6 });
       b.ball(leg, COAL, [s * 0.15, 0.068, 0.09], [0.12, 0.072, 0.17], { m: 10, n: 5 });
-      b.spot(head, 0xff7f45, { at: [0, 0.4, 0], r: 0.377, yaw: 0.6, pitch: 0, w: 0.046, h: 0.032 }, s);
+      b.spot(head, 0xe15647, { at: [0, 0.4, 0], r: 0.377, yaw: 0.6, pitch: 0, w: 0.046, h: 0.032 }, s);
     }
-    b.eyes(INK); b.mouth(0x7a2333, 0xffa08a);
+    b.eyes(INK); b.mouth(0x762f27, 0xf1a198);
   },
 
   pose(r, p, m) {
