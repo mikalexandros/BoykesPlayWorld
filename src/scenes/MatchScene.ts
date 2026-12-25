@@ -8,7 +8,9 @@ import { clamp, lerp } from '../core/noise';
 import { reducedMotion, settings } from '../core/settings';
 import { ease, Timeline } from '../core/tween';
 import { botCommand } from '../game/ai';
+import { Scorebook } from '../game/awards';
 import type { Region } from '../game/board';
+import { LEVELS } from '../game/difficulty';
 import { BAG, gemCount, GIFT, itemInfo, LOOT, START_GEMS, type ItemId } from '../game/items';
 import { Match, type Command, type GameEvent } from '../game/match';
 import type { MiniResult, MinigameSetup, Outcome } from '../game/minigame-rules';
@@ -66,7 +68,7 @@ const lot = ({ players, seed }: MinigameSetup): MiniResult => ({ seats: players.
 export class MatchScene {
   readonly hud: Hud;
   private tl = new Timeline();
-  private match: Match;
+  private match: Match; private book: Scorebook;
   private actors: Actor[];
   private group = new Group();
   private wheel: Wheel;
@@ -95,7 +97,7 @@ export class MatchScene {
 
   constructor(private engine: Engine, private world: World, private portraits: Portraits, private icons: GoodsIcons, private link: Link, private exit: (again: boolean) => void) {
     const { board } = world.map, { seats, seed } = link.config;
-    this.match = new Match(board, seats.length, seed, rulesOf(link.config));
+    this.match = new Match(board, seats.length, seed, rulesOf(link.config)); this.book = new Scorebook(seats.length);
     this.actors = seats.map((s) => new Actor(characterById(s.character)));
     this.shown = seats.map(() => this.match.dist[board.start]); this.goals = seats.map(() => null); this.auras = new SoftSprites(GOAL + seats.length);
     this.arrows = routePointers().map(([glass, gold]) => { const g = new Group(); g.add(new Mesh(glass, SEAGLASS), new Mesh(gold, MAT.gold)); g.children.forEach((m) => { m.castShadow = true; }); g.visible = false; return g; });
@@ -113,7 +115,7 @@ export class MatchScene {
     this.spots = new MinigameTiles(this.match.state.spots, board.tiles, world.map.positions, reducedMotion());
     this.group.add(...this.actors, this.auras, this.fx, this.spots, ...this.arrows);
     world.scene.add(this.group);
-    this.hud = new Hud(this.actors.map((a, i) => ({ def: a.def, name: seats[i].name, human: seats[i].human })), portraits, icons, { map: () => this.toggleMap(), leave: () => this.exit(false) });
+    this.hud = new Hud(this.actors.map((a, i) => ({ def: a.def, name: seats[i].name, human: seats[i].human })), portraits, icons, { map: () => this.toggleMap(), leave: () => this.exit(false) }, `${world.map.def.name} · ${LEVELS[link.config.difficulty].name}`);
     this.items = new ItemShow({ engine, tl: this.tl, world, actors: this.actors, hud: this.hud, fx: this.fx, group: this.group, wheel: this.wheel, name: (i) => this.name(i), seat: (i) => this.slot(i), spot: (i, to) => this.spot(i, to), reach: (i, to) => this.reach(i, to, this.active), pay: (...purse) => this.pay(...purse), shoot: this.shoot });
     this.actors.forEach((_, i) => this.pay(i, START_GEMS));
     this.refresh();
@@ -214,7 +216,8 @@ export class MatchScene {
     if (!this.alive) return;
     this.hud.clear();
     this.choosing = false; this.arrows.forEach((m) => { m.visible = false; });
-    await this.play(this.match.dispatch(cmd));
+    const events = this.match.dispatch(cmd); this.book.add(events);
+    await this.play(events);
   }
 
   private async beginTurn() {
@@ -275,7 +278,7 @@ export class MatchScene {
     const { state } = this.match, player = state.current, { hud } = this;
     switch (state.phase) {
       case 'spin': {
-        const { bag } = state.players[player], choice = await hud.waitTurn(`Draai, ${this.name(player)}!`, state.used ? [] : bag.map((id) => ({ id, usable: this.match.usable(id) })), (id) => this.match.targets(id).map((i) => this.contender(i, id)));
+        const { bag } = state.players[player], choice = await hud.waitTurn(`Draai, ${this.name(player)}!`, state.used ? [] : bag.map((id) => ({ id, usable: this.match.usable(id) })), (id) => this.match.targets(id).map((i) => this.contender(i, id)), this.match.wheel);
         return choice ? { type: 'use', player, ...choice } : { type: 'spin', player };
       }
       case 'shop': {
@@ -585,7 +588,7 @@ export class MatchScene {
     const f = this.engine.fit, { aspect } = this.engine.camera, tall = aspect < 1.15, side = tall ? 0 : aspect > 2 ? 7.2 : 4.8;
     void this.engine.fly(1.8, () => ({ pos: a.position.clone().add(new Vector3(side - 1, 5.5 * f, 21 * f)), look: a.position.clone().add(new Vector3(side, tall ? 0.5 : 4.9, -2)) }), 0, tl);
     for (let i = 0; i < 6; i++) { this.fx.confetti(a.position.clone().add(new Vector3((i % 3 - 1) * 3.4, 1, -1))); await tl.wait(0.45); }
-    this.hud.results(standings(this.shown, winner).map((i) => ({ def: this.actors[i].def, name: this.name(i), human: this.link.human(i), left: this.shown[i], spins: this.match.state.players[i].spins })), this.portraits, { label: this.link.online ? 'Terug naar de kamer' : 'Nog een race', run: () => this.exit(true) }, () => this.exit(false));
+    this.hud.results(standings(this.shown, winner).map((i) => ({ player: i, def: this.actors[i].def, name: this.name(i), human: this.link.human(i), left: this.shown[i], spins: this.match.state.players[i].spins })), this.portraits, this.book.awards(winner, this.purses.map((p) => p.gems)), { label: this.link.online ? 'Terug naar de kamer' : 'Nog een race', run: () => this.exit(true) }, () => this.exit(false));
   }
 
   update(dt: number, time: number) {
