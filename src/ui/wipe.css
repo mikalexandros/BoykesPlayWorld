@@ -1,10 +1,4 @@
-/* Overgang tussen twee plekken: één vlakke golf, met daarop de naam van de kaart die wordt klaargezet */
-.wipe { position: fixed; inset: 0; z-index: 9; overflow: hidden; color: var(--cream); }
+/* Overgangen tussen twee plekken: platte vormen over alles heen */
+.wipe { position: fixed; inset: 0; z-index: 9; overflow: hidden; contain: strict; }
 .wipe.open { pointer-events: none; }
-.golf { position: absolute; inset: 0; color: var(--sea); background: currentColor; will-change: transform; }
-.golf svg { position: absolute; left: 0; width: 100%; height: 6vh; } .golf .boven { bottom: calc(100% - 1px); } .golf .onder { top: calc(100% - 1px); rotate: 180deg; }
-.heen { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .8rem; padding: 2rem; text-align: center; opacity: 0; transition: opacity .25s; } .dicht .heen { opacity: 1; }
-.heen .art { width: min(40rem, 70vw); aspect-ratio: 1.6; height: auto; object-fit: cover; border-radius: var(--round-l); box-shadow: 0 1.2rem 3rem rgb(20 60 70 / .28); }
-.heen strong { margin-top: 1.8rem; font: 400 max(34px, 5.4rem)/1 var(--display); } .heen span { font-size: max(16px, 1.9rem); font-weight: 700; }
-.laden { position: relative; width: 14rem; height: 6px; margin-top: 1.4rem; overflow: hidden; border-radius: 3px; background: rgb(255 250 241 / .28); }
-.laden::after { content: ''; position: absolute; inset: 0; width: 40%; border-radius: 3px; background: var(--cream); will-change: transform; animation: laden 1.3s infinite alternate cubic-bezier(.45, 0, .55, 1); } @keyframes laden { to { transform: translateX(150%); } }
+.wipe .vol { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }

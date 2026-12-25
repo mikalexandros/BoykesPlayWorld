@@ -10,8 +10,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fontsource-variable/nunito": "^5.3.1",
-    "@fontsource/lilita-one": "^5.3.1",
+    "@fontsource-variable/grandstander": "^5.3.1",
+    "@fontsource/cherry-bomb-one": "^5.3.1",
     "peerjs": "^1.5.5",
     "three": "^0.188.0"
   },

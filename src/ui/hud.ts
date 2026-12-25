@@ -34,7 +34,7 @@ let pen: CanvasRenderingContext2D | null = null;
 /** Breedte van een tekst in het titellettertype, in em. Zo krimpt een lange naam precies genoeg om te passen (`--w` in de css). */
 export function fit(text: string): string {
   pen ??= document.createElement('canvas').getContext('2d')!;
-  pen.font = "100px 'Lilita One'";
+  pen.font = "100px 'Cherry Bomb One'";
   return `--w:${(pen.measureText(text).width / 100 + 0.12).toFixed(2)}`;
 }
 
@@ -47,7 +47,7 @@ const prize = (a: Award, of: Result, portraits: Portraits) => h('li', {}, h('img
 /** In-game overlay. Weet niets van spelregels: krijgt alleen kant-en-klare waarden. */
 export class Hud {
   readonly root: HTMLElement;
-  private cards: { el: HTMLElement; left: HTMLElement; bot: HTMLElement; purse: HTMLElement }[];
+  private cards: { el: HTMLElement; left: HTMLElement; rank: HTMLElement; bot: HTMLElement; purse: HTMLElement }[];
   private toast = h('div', { class: 'toast', role: 'status' });
   private action = h('div', { class: 'action' });
   private count = h('div', { class: 'count', 'aria-hidden': 'true' });
@@ -61,8 +61,8 @@ export class Hud {
   /** `about` is de regel onder de titel van het pauzemenu: welke kaart, en hoe moeilijk. */
   constructor(players: { def: CharacterDef; name: string; human: boolean }[], private portraits: Portraits, private icons: GoodsIcons, cb: { map: () => void; leave: () => void }, private about = '') {
     this.cards = players.map(({ def, name, human }) => {
-      const left = h('span', {}), bot = h('em', {}, human ? '' : 'bot'), purse = h('div', { class: 'purse' });
-      return { left, bot, purse, el: h('div', { class: 'pcard', style: `--c:${def.color}` }, h('img', { class: 'face', src: portraits[def.id], alt: '' }), h('div', { class: 'who' }, h('strong', {}, name), h('small', {}, left, bot)), purse) };
+      const left = h('small', {}), rank = h('b', { class: 'rank' }), bot = h('em', {}, human ? '' : 'bot'), purse = h('div', { class: 'purse' });
+      return { left, rank, bot, purse, el: h('div', { class: 'pcard', style: `--c:${def.color}` }, h('span', { class: 'pface' }, h('img', { class: 'face', src: portraits[def.id], alt: '' }), bot), h('div', { class: 'who' }, h('strong', {}, name), left), rank, purse) };
     });
     this.markers = players.map(({ def }) => h('div', { class: 'marker', style: `--c:${def.color}`, 'aria-hidden': 'true' }, h('img', { src: portraits[def.id], alt: '' })));
     this.mapBtn = button('', cb.map, 'small', { 'aria-pressed': 'false' }); this.mapBtn.append(icon('map'), h('span', {}, 'Kaart'));
@@ -80,13 +80,13 @@ export class Hud {
     this.active = active;
     this.cards.forEach((c, i) => {
       c.el.classList.toggle('active', i === active);
-      c.left.textContent = left[i] === 0 ? 'Finish!' : `nog ${left[i]}`;
+      c.left.textContent = left[i] === 0 ? 'Finish!' : `nog ${left[i]}`; c.rank.textContent = `${1 + left.filter((l) => l < left[i]).length}e`;
     });
   }
 
   /** Gems en tas van een speler, zoals ze nu in beeld horen. */
   setPurse(player: number, gems: number, bag: readonly ItemId[]) {
-    this.cards[player].purse.replaceChildren(...bag.map((id) => h('img', { class: 'good', src: this.icons[id], alt: itemInfo(id).name })), gemTag(this.icons, gems));
+    this.cards[player].purse.replaceChildren(gemTag(this.icons, gems), ...bag.map((id) => h('img', { class: 'good', src: this.icons[id], alt: itemInfo(id).name })));
   }
 
   /** Melding boven in beeld. Op de kaart blijft die weg, behalve als hij vertelt wat er daar beweegt (`map`). */
@@ -203,7 +203,7 @@ export class Hud {
   confirm(leave: () => void) {
     const back = [...this.root.children], from = document.activeElement as HTMLElement | null;
     const close = this.dismiss = () => { this.dismiss = null; this.paused = false; this.root.classList.remove('asking'); back.forEach((el) => el.removeAttribute('inert')); box.remove(); this.refocus(from); };
-    const box = h('div', { class: 'overlay leave', role: 'dialog', 'aria-label': 'Pauze' }, h('div', { class: 'paper' }, h('h2', {}, 'Pauze'), this.about ? h('p', {}, this.about) : null, button('Doorspelen', close, 'primary', { 'data-back': true }), button('Race verlaten', leave), h('small', {}, 'De tussenstand gaat dan verloren.')));
+    const box = h('div', { class: 'overlay leave', role: 'dialog', 'aria-label': 'Pauze' }, h('div', { class: 'paper' }, h('h2', { class: 'kop' }, 'Pauze'), this.about ? h('p', {}, this.about) : null, button('Doorspelen', close, 'primary', { 'data-back': true }), button('Race verlaten', leave), h('small', {}, 'De tussenstand gaat dan verloren.')));
     // Tijdens een minigame is dit scherm niet het bovenste, dus Escape hier zelf afhandelen.
     box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); if (!e.repeat) close(); } });
     this.paused = true; this.root.classList.add('asking'); back.forEach((el) => el.setAttribute('inert', ''));
@@ -214,7 +214,7 @@ export class Hud {
   results(list: Result[], portraits: Portraits, awards: Award[], again: { label: string; run: () => void }, leave: () => void) {
     this.setCount(null);
     this.root.classList.add('done');
-    this.root.append(h('div', { class: 'overlay results' }, h('div', { class: 'paper' }, h('h2', { style: fit(`${list[0].name} wint!`) }, `${list[0].name} wint!`),
+    this.root.append(h('div', { class: 'overlay results' }, h('div', { class: 'paper' }, h('h2', { class: 'kop', style: fit(`${list[0].name} wint!`) }, `${list[0].name} wint!`),
       h('ol', {}, ...list.map((r, i) => h('li', { style: `--c:${r.def.color};--i:${i}` }, h('b', {}, String(i + 1)), h('img', { class: 'face', src: portraits[r.def.id], alt: '' }), h('strong', {}, r.name), h('span', {}, r.left ? `nog ${r.left}` : `in ${r.spins} ${r.spins === 1 ? 'beurt' : 'beurten'}`)))),
       awards.length ? h('ul', { class: 'prizes', 'aria-label': 'Prijzen' }, ...awards.map((a) => prize(a, list.find((r) => r.player === a.player)!, portraits))) : null,
       h('div', { class: 'actions' }, button(again.label, again.run, 'primary'), button('Hoofdmenu', leave)))));
