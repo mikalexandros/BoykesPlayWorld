@@ -1,12 +1,12 @@
 /*
  * Het palet van het hele spel. Schermen, HUD en minigames gebruiken deze namen en verzinnen geen eigen kleuren.
- * Regel: WIT is de basis (panelen, kaartjes, randen), BLAUW de hoofdkleur (koppen, wat aanstaat), ROOD het ene accent (de hoofdknop, wat telt).
- * Goud is alleen voor iets kleins, groen alleen voor een vinkje of schakelaar. Spelers houden hun eigen kleur, maar dan als dun randje.
+ * Regel: WIT is de basis (borden, randen), BLAUW de hoofdkleur (koppen, wat aanstaat), ROOD het ene accent (de hoofdknop, wat telt).
+ * Goud is van het gouden rad en de gouden beker, groen alleen voor een vinkje of blad. Spelers houden hun eigen kleur, maar dan als dun randje.
  */
 :root {
   --wit: #fff; --papier: #fffaf0; --inkt: #24334c; --rood: #e65545; --blauw: #2a87d3; --groen: #4a9957; --goud: #e0b04a; --hout: #d9c3a0;
   /* Zijkanten: de donkere rand onder een bord of knop */
-  --wit-d: #b8c9d7; --rood-d: #ca4a3c; --blauw-d: #1c5d93;
+  --wit-d: #b8c9d7; --rood-d: #ca4a3c; --blauw-d: #1c5d93; --goud-d: #b1832c;
   --schaduw: rgb(36 51 76 / .25);
   /* Eén ontwerppixel: groeit mee op grote schermen, maar wordt op een telefoon nooit kleiner dan een echte */
   --p: max(1px, .1rem);
@@ -18,6 +18,8 @@
   --sea: var(--blauw); --sea-deep: var(--blauw-d); --sea-pale: #dfecf6;
   --coral: var(--rood); --coral-deep: var(--rood-d); --sun: var(--goud);
   --round: 16px; --round-l: 24px;
-  /* Zo ligt alles op het beeld: een lichte zijkant en een vlakke schaduw */
-  --lift: 0 4px 0 var(--wit-d), 0 8px 0 var(--schaduw);
+  /* Inktrand om alles wat op het beeld ligt, net als om het logo, het rad en de borden op het eiland */
+  --inktrand: calc(2.5 * var(--p));
+  /* Zo ligt alles op het beeld: een lichte zijkant, de inktrand om bord en zijkant samen, en een vlakke schaduw */
+  --lift: 0 4px 0 var(--wit-d), 0 0 0 var(--inktrand) var(--inkt), 0 4px 0 var(--inktrand) var(--inkt), 0 9px 0 var(--inktrand) var(--schaduw);
 }

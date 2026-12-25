@@ -329,7 +329,7 @@ describe('voorwerpen', () => {
       for (let i = 0; i < 50; i++) { const c = botCommand(m, rand); if (c.type === 'use') { expect(m.wheel).toContain(c.steps); if (at === 46) expect(c.steps).toBe(m.reach); } else expect(c.type).toBe('spin'); }
     }
   });
-  it('kokosraket: vliegt over karamel, mag bij een winkel naar binnen, en daarna draai je nog', () => {
+  it('turboraket: vliegt over karamel, mag bij een winkel naar binnen, en daarna draai je nog', () => {
     const m = holding(['raket'], [5, 0, 0, 0]); m.state.traps = [{ tile: 8, by: 2 }]; m.state.players[0].gems = 60;
     expect(kinds(m.dispatch({ type: 'use', player: 0, item: 'raket' }))).toEqual(['used', ...Array(REACH).fill('step'), 'shop']);
     expect(m.state).toMatchObject({ phase: 'shop', current: 0, traps: [{ tile: 8, by: 2 }] });

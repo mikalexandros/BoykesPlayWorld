@@ -1,10 +1,10 @@
 import { audio } from '../core/audio';
 import { reducedMotion } from '../core/settings';
-import { h, svg } from './dom';
+import { h, svg, wedge } from './dom';
 import './wipe.css';
 
-/** Overgangen, elk met een reden: `golf` = de zee spoelt over, `stoom` = rook van de zeetrein. */
-export type WipeKind = 'golf' | 'stoom';
+/** Overgangen, elk met een reden: `golf` = de zee spoelt over, `rad` = de race begint, dus het rad draait voorbij. */
+export type WipeKind = 'golf' | 'rad';
 
 type Point = [x: number, y: number];
 type Dot = [x: number, y: number, r: number];
@@ -17,7 +17,7 @@ interface Kind {
   open(s: Stage): Animation[];
 }
 
-const INK = '#24334c', WHITE = '#fff';
+const INK = 'var(--inkt)', WHITE = 'var(--wit)';
 const TAU = Math.PI * 2;
 const range = <T>(n: number, make: (i: number) => T) => Array.from({ length: n }, (_, i) => make(i));
 /** Vast toeval: elke keer dezelfde, uitgezochte vormen. */
@@ -49,8 +49,8 @@ function foam(line: Point[], size: (t: number) => number, seed = 0) {
 const blobs = (dots: Dot[], dy = 0) => dots.map(([x, y, r]) => circle(x, y + dy * r, r)).join('');
 
 /** Drie golven na elkaar: licht, helder, diep. Ze rollen van links over het scherm en lopen er daarna onderuit weg. */
-const SEA: [body: string, shade: string, light: string][] = [['#a9d2f0', '#7dbbe6', '#e6f1f9'], ['#4a9ee2', '#2d82c7', '#b9dcf4'], ['#2a87d3', '#1f6fb0', '#69aee7']];
-const MIST = '#dfecf6';
+const SEA: [body: string, shade: string, light: string][] = [['#a9d2f0', '#7dbbe6', '#e6f1f9'], ['#4a9ee2', '#2d82c7', '#b9dcf4'], ['var(--blauw)', '#1f6fb0', '#69aee7']];
+const MIST = 'var(--sea-pale)';
 /** Omtrek van een omkrullende golf rond het hart van de krul: van hoog achterop, over de kam, de holte in en naar de voet. */
 const CURL: Point[] = [[-2.7, -7], [-2.5, -4], [-2.05, -2.5], [-1.25, -1.86], [-0.2, -1.76], [0.75, -1.3], [1.3, -0.5], [1.34, 0.1], [1.1, 0.24], [0.9, -0.12], [0.55, -0.72], [-0.05, -0.98], [-0.68, -0.72], [-1, -0.05], [-0.86, 0.62], [-0.25, 1.12], [0.8, 1.42], [2, 1.6], [2.75, 1.95], [3, 2.7], [2.9, 5], [2.9, 9]];
 /** Eén laag water: inktrand om water en schuim samen, dan het water, zijn tekening en het schuim. */
@@ -86,32 +86,40 @@ const golf: Kind = {
   },
 };
 
-/** De zeetrein komt langs: dikke stoomwolken bollen van linksonder over het scherm en waaien in plukjes uiteen. */
-const stoom: Kind = {
-  tint: '#f2faff',
-  close: (stage) => steam(stage).flatMap(({ x, y, r, t, move }) => move([[x - r, y + r, 0, 'cubic-bezier(.25,.55,.35,1)', 0], [x, y, 1.14, 'ease-in-out', 0.64], [x, y, 1, 'linear', 1]], 185, t * 265)),
+/** Alsof je het rad van dichtbij ziet: het rolt groot over het scherm, en daarna vliegen de vakken als een iris uit elkaar. */
+const NUMBERS = [10, 3, 7, 4, 8, 5, 9, 6], SLICE = TAU / NUMBERS.length;
+/** Vlak en cijfer per vak, zoals op het echte rad: het hoogste getal rood, daarna blauw en wit om en om. */
+const FIELD = (i: number) => (!i ? ['var(--rood)', WHITE] : i % 2 ? ['var(--blauw)', WHITE] : [WHITE, 'var(--blauw-d)']);
+/** Eén vak met inktrand, witte naad en cijfer. De naad is hetzelfde vak, een stukje naar buiten geschoven. */
+function slice(i: number, { w, h: high, line }: Stage, far: number) {
+  const m = Math.min(w, high), [face, digit] = FIELD(i), shape = wedge(0, NUMBERS.length, 0, far, 0, 0);
+  return `<g transform="rotate(${i * 360 / NUMBERS.length})"><g><path d="${shape}" fill="${WHITE}" stroke="${INK}" stroke-width="${line * 2}" stroke-linejoin="round"/><path d="${shape}" fill="${face}" transform="translate(0 ${-line * 2.4 / Math.sin(SLICE / 2)})"/>
+    <text y="${-m * 0.29}" text-anchor="middle" font-family="var(--display)" font-size="${m * 0.19}" fill="${digit}">${NUMBERS[i]}</text></g></g>`;
+}
+const wheel = (stage: Stage, far: number, rim: string) => {
+  const { w, h: high, line } = stage, hub = Math.min(w, high) * 0.1;
+  const el = svg(`${-w / 2} ${-high / 2} ${w} ${high}`, 'vol', `<g>${range(NUMBERS.length, (i) => slice(i, stage, far)).join('')}</g>${rim}<g class="naaf"><circle r="${hub + line}" fill="${INK}"/><circle r="${hub}" fill="var(--goud)"/><circle r="${hub * 0.68}" fill="var(--hout)"/><circle r="${hub * 0.3}" fill="${INK}"/></g>`);
+  stage.root.append(el); return el;
+};
+const TURN = -200;
+const rad: Kind = {
+  tint: 'var(--blauw)',
+  close: (stage) => {
+    const { w, h: high, line } = stage, far = Math.hypot(w, high) / 2 * 1.04, wide = far * 0.16, ring = (r: number, width: number, color: string) => `<circle r="${r}" fill="none" stroke="${color}" stroke-width="${width}"/>`;
+    // De hoepel met lampjes valt aan het eind net buiten beeld
+    const lamps = range(18, (i) => circle(Math.sin((i + 0.5) * TAU / 18) * (far + wide / 2), Math.cos((i + 0.5) * TAU / 18) * (far + wide / 2), wide * 0.17)).join('');
+    const el = wheel(stage, far + wide / 2, ring(far + wide / 2, wide + line * 6, INK) + ring(far + wide / 2, wide + line * 3, WHITE) + ring(far + wide / 2, wide, 'var(--rood)') + `<g fill="${WHITE}">${lamps}</g>`);
+    return [play(el, [{ transform: `rotate(${TURN}deg) scale(0)` }, { transform: 'none' }], 430, 0, 'cubic-bezier(.45,.1,.35,1)')];
+  },
   open: (stage) => {
     stage.root.replaceChildren();
-    const { w, h: high } = stage;
-    return steam(stage).flatMap(({ x, y, r, px, py, move }) => move([[x, y, 1, 'cubic-bezier(.45,0,.7,.6)', 0], [x + (px - x) * 0.5 + r * 0.6, y + (py - y) * 0.5 - r * 0.5, 0.5, 'cubic-bezier(.4,.4,.9,.8)', 0.62], [px + r * 1.5, py - r * 1.2, 0, 'linear', 1]], 300, Math.min(1, Math.max(0, (px + (high - py) * 0.4) / (w + high * 0.4))) * 180));
+    const far = Math.hypot(stage.w, stage.h) / 2 * 1.04, el = wheel(stage, far * 1.3, ''), [all, hub] = el.children;
+    return [play(all, [{ transform: 'none' }, { transform: 'rotate(50deg)' }], 460, 0, 'cubic-bezier(.5,0,.7,.6)'), play(hub, [{ transform: 'none' }, { transform: 'scale(1.25)', offset: 0.3 }, { transform: 'scale(0)' }], 220, 0, 'ease-in'),
+      ...[...all.children].map((g) => play(g.firstElementChild!, [{ transform: 'none' }, { transform: `translateY(${-far * 1.1}px)` }], 420, 40, 'cubic-bezier(.55,0,.75,.6)'))];
   },
 };
-/** Veld van wolken, van ver naar dichtbij. Elke wolk is een inktrand, een blauwe schaduwbol en een witte bol die naar het licht verschoven ligt; `move` laat ze als één geheel groeien en krimpen: [x, y, maat, verloop, moment]. */
-function steam({ root, w, h: high, line }: Stage) {
-  const gap = Math.sqrt(w * high) * 0.225, low = gap * 0.86, cols = Math.ceil(w / gap) + 1, rows = Math.ceil(high / low) + 1;
-  const puffs = range(cols * rows, (i) => {
-    const row = Math.floor(i / cols), col = i % cols, odd = row % 2 ? 0.5 : 0, x = (col + odd + (chance(i) - 0.5) * 0.35) * gap - gap * 0.1, y = (row + (chance(i + 50) - 0.5) * 0.3) * low;
-    // Buren horen per vier bij elkaar en krimpen naar hun gezamenlijke midden: zo blijven het wolkjes in plaats van ballen.
-    return { x, y, r: gap * (0.72 + 0.2 * chance(i + 99)), t: Math.hypot(x, high - y) / Math.hypot(w, high), px: (Math.floor(col / 2) * 2 + 0.75) * gap, py: (Math.floor(row / 2) * 2 + 0.5) * low };
-  }).sort((a, b) => b.t - a.t);
-  const el = svg(`0 0 ${w} ${high}`, 'vol', `<g fill="${INK}">${puffs.map(() => '<circle/>').join('')}</g>${puffs.map(() => `<circle fill="${MIST}"/><circle fill="${WHITE}"/>`).join('')}`), dots = el.querySelectorAll('circle'), n = puffs.length;
-  root.append(el);
-  return puffs.map((p, i) => ({ ...p, move: (steps: [x: number, y: number, size: number, easing: string, offset: number][], ms: number, delay: number) => [[i, 1, 0, line], [n + 2 * i, 1, 0, 0], [n + 2 * i + 1, 0.86, -0.1, 0]].map(([dot, k, off, more]) => play(dots[dot], steps.map(([x, y, size, easing, offset]) => {
-    const s = p.r * size; return { offset, easing, cx: `${(x + s * off).toFixed(1)}px`, cy: `${(y + s * off).toFixed(1)}px`, r: `${(s * k + (size ? more : 0)).toFixed(1)}px` };
-  }), ms, delay)) }));
-}
 
-const KINDS: Record<WipeKind, Kind> = { golf, stoom };
+const KINDS: Record<WipeKind, Kind> = { golf, rad };
 /** Wie minder beweging wil, krijgt een korte overvloeiing. */
 const calm: Kind = {
   tint: INK,
@@ -128,7 +136,7 @@ export async function wipe(kind: WipeKind): Promise<() => Promise<void>> {
   const stage = (): Stage => ({ root, w: innerWidth, h: innerHeight, line: Math.max(3, Math.min(innerWidth, innerHeight) * 0.008) });
   document.body.append(root);
   if (act === calm) root.style.background = act.tint;
-  audio.play('wipe', kind === 'golf' ? 1 : 3);
+  audio.play('wipe', kind === 'golf' ? 1 : 0);
   await played(act.close(stage()), 700);
   root.style.background = act.tint;
   let opened: Promise<void> | undefined;
@@ -136,7 +144,7 @@ export async function wipe(kind: WipeKind): Promise<() => Promise<void>> {
     // Eerst twee beelden wachten: de nieuwe plek tekent zijn eerste, trage beeld dan nog achter de dichte overgang.
     await Promise.race([new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), after(120)]);
     root.classList.add('open'); if (act !== calm) root.style.background = '';
-    audio.play('unwipe', kind === 'golf' ? 1 : 3);
+    audio.play('unwipe', kind === 'golf' ? 1 : 0);
     await played(act.open(stage()), 750);
     root.remove();
   })();

@@ -1,5 +1,5 @@
 /* Alles wat tijdens de race over het bord ligt. Kleuren uit tokens.css, knoppen en maten uit kit.css. */
-.hud.hud { --u: clamp(14px, min(1.25vw, 2.22vh), 22px); --lift: 0 4px 0 var(--blauw-d), 0 8px 0 var(--schaduw); }
+.hud.hud { --u: clamp(14px, min(1.25vw, 2.22vh), 22px); --lift: 0 4px 0 var(--blauw-d), 0 0 0 var(--inktrand) var(--inkt), 0 4px 0 var(--inktrand) var(--inkt), 0 9px 0 var(--inktrand) var(--schaduw); }
 .face { display: block; width: 2.3em; height: 2.3em; flex: none; border-radius: 50%; object-fit: cover; }
 .good { width: 1.5em; height: 1.5em; object-fit: contain; }
 
