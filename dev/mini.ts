@@ -2,8 +2,8 @@
  * Testpagina voor één minigame, zonder spelwereld: /dev/mini.html?game=color-crash&mode=ffa&seed=1&difficulty=easy&humans=0&live=1
  * Zonder `live` staat de klok stil en stuurt `window.__mini.advance(seconden)` het verloop; zo is elk moment snel op te vragen.
  */
-import '@fontsource/lilita-one/latin-400.css';
-import '@fontsource-variable/nunito/wght.css';
+import '@fontsource/cherry-bomb-one/latin-400.css';
+import '@fontsource-variable/grandstander/wght.css';
 import '../src/ui/tokens.css';
 import '../src/ui/style.css';
 import { loadCharacters } from '../src/characters/model';

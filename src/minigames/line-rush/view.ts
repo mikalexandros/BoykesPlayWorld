@@ -49,7 +49,7 @@ export function createView(ctx: ViewContext<LineRushSim>): MiniView {
   }
   const X = (x: number) => x * unit, Y = (y: number) => -y * unit;
   const disc = (x: number, y: number, r: number) => { g.beginPath(); g.arc(X(x), Y(y), Math.max(0, r * unit), 0, TAU); };
-  const words = (text: string, x: number, y: number, high: number, color: string) => { g.font = `400 ${high * unit}px "Lilita One", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = color; g.fillText(text, X(x), Y(y)); };
+  const words = (text: string, x: number, y: number, high: number, color: string) => { g.font = `400 ${high * unit}px "Cherry Bomb One", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = color; g.fillText(text, X(x), Y(y)); };
 
   /** Tekent een spoor als vloeiende lijn: elke bocht loopt via het midden tussen twee punten. */
   function trail(r: Racer) {
@@ -121,7 +121,7 @@ export function createView(ctx: ViewContext<LineRushSim>): MiniView {
       if (prize.t < 1 && s.phase === 'run') { g.globalAlpha = 1 - prize.t ** 3; words(`+${prize.gain}`, r.x, r.y + (r.y > 0 ? -1 : 1) * (1.9 + cheer + ease(prize.t) * 0.7), 1.1, CREAM); g.globalAlpha = 1; }
     });
     if (s.phase === 'after' && s.t > 0.1) {
-      const [first] = s.winners, line = first === undefined ? 'Gelijk' : teams ? (cast[first].team ? 'Team Lagune' : 'Team Koraal') : cast[first].name, k = pop((s.t - 0.1) * 4);
+      const [first] = s.winners, line = first === undefined ? 'Gelijk' : teams ? (cast[first].team ? 'Team Blauw' : 'Team Rood') : cast[first].name, k = pop((s.t - 0.1) * 4);
       const y = first !== undefined && Math.abs(s.racers[first].y) < 3.6 ? (s.racers[first].y > 0 ? -2.6 : 3.8) : 0;
       g.save(); g.translate(0, Y(y)); g.scale(k, k); words(line, 0, 0, 2.3, first === undefined ? CREAM : teams ? blend(cast[first].teamColor, '#ffffff', 0.12) : bright[first]);
       const own = s.winners.find((i) => cast[i].human); if (own !== undefined) words(`+${Math.round(s.racers[own].gain)}`, 0, -1.9, 1.3, CREAM); g.restore();

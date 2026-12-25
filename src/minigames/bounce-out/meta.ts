@@ -15,8 +15,8 @@ export const bounceOut: GameMeta = {
   },
   controls: { stick: 'sides', a: 'Smash', move: 'Schuiven' },
   tie: 'wie de bal het vaakst terugsloeg',
-  colors: ['#22304a', '#2e8f92', '#fffaf1'],
-  emblem: `<path d="M31 8h38l23 23v38L69 92H31L8 69V31z" fill="#c08a56" stroke="#c08a56" stroke-width="8" stroke-linejoin="round"/><path d="M34 16h32l18 18v32L66 84H34L16 66V34z" fill="#1f6f75"/>
-<circle cx="50" cy="50" r="13" fill="none" stroke="#fffaf1" stroke-width="3" opacity=".45"/><path d="M40 74 60 42" stroke="#fffaf1" stroke-width="7" stroke-linecap="round" opacity=".35"/>
-<rect x="24" y="72" width="32" height="9" rx="4.5" fill="#f26b4e"/><rect x="44" y="19" width="32" height="9" rx="4.5" fill="#f4b942"/><circle cx="62" cy="39" r="8.5" fill="#fffaf1"/>`,
+  colors: ['#24334c', '#4b93c9', '#ffffff'],
+  emblem: `<path d="M31 8h38l23 23v38L69 92H31L8 69V31z" fill="#ffffff" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/><path d="M34 16h32l18 18v32L66 84H34L16 66V34z" fill="#1c5d93"/>
+<circle cx="50" cy="50" r="13" fill="none" stroke="#ffffff" stroke-width="3" opacity=".45"/><path d="M40 74 60 42" stroke="#ffffff" stroke-width="7" stroke-linecap="round" opacity=".35"/>
+<rect x="24" y="72" width="32" height="9" rx="4.5" fill="#e65545"/><rect x="44" y="19" width="32" height="9" rx="4.5" fill="#ffffff"/><circle cx="62" cy="39" r="8.5" fill="#ffffff"/>`,
 };

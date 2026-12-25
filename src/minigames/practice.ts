@@ -3,7 +3,7 @@ import { audio } from '../core/audio';
 import { changeSettings, settings } from '../core/settings';
 import { DIFFICULTIES, LEVELS } from '../game/difficulty';
 import type { GameId, Mode } from '../game/minigame-rules';
-import { backButton, button, h } from '../ui/dom';
+import { backButton, button, h, sign } from '../ui/dom';
 import '../ui/kit.css';
 import type { Portraits, Screen } from '../ui/screens';
 import { CATALOG, MODE_NAME, preloadGames, type Meta } from './catalog';
@@ -44,8 +44,9 @@ export function practiceScreen(go: (s: Screen) => void, portraits: Portraits, st
     return { seat, show };
   }), shows = seats.map((s) => s.show);
   shows.forEach((f) => f());
-  return h('section', { class: 'screen practice' }, h('header', { class: 'bovenrand' }, backButton('Terug', () => go('menu')), h('h2', {}, 'Minigames')), h('div', { class: 'mg-hall' }, wall,
+  return h('section', { class: 'screen practice' }, sign('blauw', h('h2', {}, 'Minigames')), h('div', { class: 'mg-hall' }, wall,
     h('div', { class: 'mg-desk' }, now, modes.el, levels.el,
       h('div', { class: 'mg-choice', role: 'group', 'aria-label': 'Wie spelen er op dit apparaat?' }, h('small', {}, 'Wie spelen er?'), h('div', { class: 'mg-crew' }, ...seats.map((s) => s.seat))),
-      h('div', { class: 'mg-go' }, button('Speel', () => start(game, way()), 'primary large', { 'data-start': true, 'data-focus': true })))));
+      h('div', { class: 'mg-go' }, button('Speel', () => start(game, way()), 'primary large', { 'data-start': true, 'data-focus': true })))),
+    h('div', { class: 'voet' }, backButton('Terug', () => go('menu'))));
 }

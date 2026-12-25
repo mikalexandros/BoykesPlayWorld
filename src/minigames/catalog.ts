@@ -24,7 +24,7 @@ export const preloadGames = () => { for (const load of Object.values(LOAD)) load
 
 export const MODE_NAME: Record<Mode, string> = { ffa: 'Ieder voor zich', duel: '1 tegen 1', teams: '2 tegen 2' };
 /** Teamkleuren en -namen, los van de kleuren van de personages. */
-export const TEAMS: Partial<Record<Mode, { name: string; color: string }[]>> = { teams: [{ name: 'Team Koraal', color: '#f26b4e' }, { name: 'Team Lagune', color: '#2e9ca6' }] };
+export const TEAMS: Partial<Record<Mode, { name: string; color: string }[]>> = { teams: [{ name: 'Team Rood', color: '#e65545' }, { name: 'Team Blauw', color: '#2a87d3' }] };
 
 /** Eén zin onder de uitslag over hoe de plekken tot stand komen. Leeg als de punten dat zelf al laten zien. `shown` is het getal dat er in beeld staat. */
 export function reason({ game, mode }: MinigameSetup, o: Outcome, shown = (p: Placing) => p.score): string {

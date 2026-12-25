@@ -6,7 +6,7 @@ import type { Meta } from './catalog';
 export const emblem = (m: Meta, cls = 'mg-emblem') => svg('0 0 100 100', cls, m.emblem);
 export const paint = ({ colors: [deep, full, light] }: Meta) => {
   const [red, green, blue] = [1, 3, 5].map((i) => parseInt(full.slice(i, i + 2), 16));
-  return `--g0:${deep};--g1:${full};--g2:${light};--g1-ink:${red * 0.3 + green * 0.59 + blue * 0.11 > 165 ? '#22304a' : '#fffaf1'}`;
+  return `--g0:${deep};--g1:${full};--g2:${light};--g1-ink:${red * 0.3 + green * 0.59 + blue * 0.11 > 165 ? '#24334c' : '#fff'}`;
 };
 /** Affiche van een game: een vlak in zijn kleur, het embleem en de titel. */
 export const poster = (m: Meta) => h('div', { class: 'mg-poster', 'data-poster': m.id, style: paint(m) }, emblem(m), h('b', {}, m.title));

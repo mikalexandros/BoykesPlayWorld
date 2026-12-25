@@ -31,7 +31,7 @@ export class Fighter {
   private label(dmg: number) {
     if (dmg === this.shown) return; this.shown = dmg;
     this.plate.redraw((g, w, h) => {
-      if (!dmg) return; const hot = dmg >= 70; g.font = '400 56px "Lilita One", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const text = `${dmg}%`, tw = g.measureText(text).width + 40;
+      if (!dmg) return; const hot = dmg >= 70; g.font = '400 56px "Cherry Bomb One", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const text = `${dmg}%`, tw = g.measureText(text).width + 40;
       g.fillStyle = hot ? HUE.coral : HUE.cream; g.beginPath(); g.roundRect((w - tw) / 2, 10, tw, h - 20, 38); g.fill(); g.fillStyle = hot ? '#fffaf1' : '#22304a'; g.fillText(text, w / 2, h / 2 + 4);
     });
   }

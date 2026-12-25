@@ -236,7 +236,7 @@ class BounceView implements MiniView {
   /** Wijst bij de start aan wie jij bent. */
   private label(e: Edge, alpha: number) {
     const { cast, sim } = this.ctx, { g, k } = this, c = cast[e.seat], text = this.humans.length > 1 ? c.name : 'Jij', [x, y] = this.spot(e, sim.state.paddles[e.seat].at, FRONT + 1), fs = Math.max(15, k * 0.55);
-    g.globalAlpha = alpha; g.font = `400 ${fs}px "Lilita One", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.globalAlpha = alpha; g.font = `400 ${fs}px "Cherry Bomb One", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
     const w = g.measureText(text).width + fs, hh = fs * 1.5;
     g.fillStyle = CREAM; g.beginPath(); g.roundRect(x - w / 2, y - hh / 2, w, hh, hh / 2); g.fill(); g.fillStyle = INK; g.fillText(text, x, y + fs * 0.06); g.globalAlpha = 1;
   }

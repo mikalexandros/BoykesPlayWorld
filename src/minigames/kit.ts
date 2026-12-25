@@ -53,7 +53,7 @@ export class Player extends Group {
     this.actor = new Actor(cast.def);
     this.shadow = blob(1.5, 0x000000, o.shadow ?? 0.38); this.shadow.position.y = 0.02;
     const { map } = drawn(320, 128, (g, w) => {
-      g.font = `400 ${cast.human ? 54 : 44}px ${o.font ?? '"Lilita One", sans-serif'}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = `400 ${cast.human ? 54 : 44}px ${o.font ?? '"Cherry Bomb One", sans-serif'}`; g.textAlign = 'center'; g.textBaseline = 'middle';
       const text = cast.name, tw = Math.min(w - 24, g.measureText(text).width + 52), x = (w - tw) / 2, y = cast.human ? 8 : 20, hh = cast.human ? 78 : 62;
       g.fillStyle = cast.teamColor; g.strokeStyle = '#fff'; g.lineWidth = cast.human ? 7 : 4;
       if (cast.human) { g.beginPath(); g.moveTo(w / 2 - 20, y + hh - 2); g.lineTo(w / 2, y + hh + 32); g.lineTo(w / 2 + 20, y + hh - 2); g.closePath(); g.stroke(); g.fill(); }
