@@ -15,6 +15,8 @@ import './style.css';
 
 /** Ooghoogte iets boven je hoofd en een blik die van zichzelf wat omlaag gaat: zo overzie je het plein. */
 const EYE = 2.95, DOWN = 0.2;
+/** Laag van de grote tegels in de lucht: alleen te zien door ogen met genoeg ruimte erboven. */
+const SIGNS = 12;
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 interface Hud { card: HTMLElement; icon: Element; name: HTMLElement; word: HTMLElement | null; mist: HTMLElement | null; shown: string }
 
@@ -34,6 +36,7 @@ export class ColorCrashView implements MiniView {
     this.walk = cast.map(() => 0);
     this.scene.add(this.sky, this.floor, this.bits, ...this.players);
     for (const { seat, pane } of this.eyes.list) { this.hands.set(seat, this.mittens(seat)); this.huds.set(seat, this.hud(pane, true)); }
+    this.floor.air.traverse((o) => o.layers.set(SIGNS));
     if (!this.eyes.list.length) this.huds.set(-1, this.hud(layer, false));
     synth.play(TUNE); synth.duck(0.55);
   }
@@ -77,13 +80,16 @@ export class ColorCrashView implements MiniView {
     if (this.party >= 0) this.party += dt;
     const k = Math.ceil((s.span - s.t) / 0.4); if (phase === 'play' && s.phase === 'call' && k <= 3 && k !== this.lastTick) { this.lastTick = k; this.sfx.hurry(3 - k); }
     // Naamplaatjes zijn op elke afstand even groot, zodat wie vlakbij staat het beeld niet vult.
-    const panes = eyes.panes(), size = Math.tan((panes?.[0].camera ?? this.ctx.camera).fov * Math.PI / 360) * (panes ? panes.length > 2 ? 0.18 : 0.11 : 0.15); this.players.forEach((p) => p.tag.scale.set(size * 2.5, size, 1));
-    this.podium(); this.floor.update(s, time, done, panes ? null : this.ctx.camera.position); this.sky.update(time);
+    const panes = eyes.panes(), size = Math.tan((panes?.[0].camera ?? this.ctx.camera).fov * Math.PI / 360) * (panes ? panes.length > 2 ? 0.18 : 0.11 : innerWidth < innerHeight ? 0.1 : 0.15); this.players.forEach((p) => p.tag.scale.set(size * 2.5, size, 1));
+    this.crowd(); this.podium(); this.floor.update(s, time, done); this.sky.update(time);
     this.players.forEach((p, i) => this.pose(p, i, dt, time, done));
     for (const { seat } of eyes.list) this.see(seat, dt, time);
     this.call(phase);
     eyes.update(phase); this.film(time, phase); this.bits.update(dt, eyes.panes()?.[0].camera ?? this.ctx.camera);
   }
+
+  /** In een laag vak hangt het kaartje voor de grote tegel. Die blijft daar weg; het kaartje zegt hetzelfde. */
+  private crowd() { const { list } = this.eyes, wide = innerWidth >= innerHeight, room = list.length === 1 ? !wide || innerHeight > 480 : list.length === 2 && wide; for (const { camera } of list) if (room) camera.layers.enable(SIGNS); else camera.layers.disable(SIGNS); }
 
   /** In het slotbeeld staat iedereen op een rij; de tegel van een winnaar komt omhoog. */
   private podium() { const up = ease.out(clamp((this.party - 0.3) / 0.7)); for (const i of this.winners) this.floor.lift[this.row(i)] = up * 0.9; }
@@ -118,19 +124,19 @@ export class ColorCrashView implements MiniView {
     const mist = r.air === 'sink' ? clamp((-r.h - 8) / 6) : r.air === 'float' ? clamp((r.h - SKY + 4) / 4) : 0, hud = this.huds.get(seat)!; hud.mist!.style.opacity = mist.toFixed(2);
   }
 
-  /** Kaartje met de geroepen kleur. */
+  /** Kaartje met de geroepen kleur. Je eigen tegel ligt onder je, buiten beeld; daarom kleurt het kaartje mee zodra je goed staat. */
   private call(phase: StagePhase) {
     const s = this.ctx.sim.state, on = phase === 'play' && (s.phase === 'call' || s.phase === 'drop' && s.t < 1.2), left = s.phase === 'call' ? clamp(1 - s.t / s.span) : 0, tint = TINTS[s.color];
-    for (const hud of this.huds.values()) {
+    for (const [seat, hud] of this.huds) {
       if (on && hud.shown !== tint.name) { hud.shown = tint.name; hud.icon.innerHTML = MARK_SVG[s.color]; hud.name.textContent = tint.name; hud.card.style.setProperty('--tile', tint.hex); hud.card.style.setProperty('--mark', tint.mark); }
-      hud.card.classList.toggle('on', on); hud.card.classList.toggle('low', s.span - s.t < 1.2); if (on) hud.card.style.setProperty('--left', left.toFixed(3));
+      hud.card.classList.toggle('on', on); hud.card.classList.toggle('low', s.span - s.t < 1.2); hud.card.classList.toggle('ok', on && !!s.runners[seat]?.ok); if (on) hud.card.style.setProperty('--left', left.toFixed(3));
     }
   }
 
   /** Overzicht voor de uitleg, voor wie alleen kijkt en voor de uitslag. */
   private film(time: number, phase: StagePhase) {
     const { camera, still } = this.ctx, tall = innerWidth / innerHeight < 1.15, a = still ? 0.5 : phase === 'outro' ? Math.sin(time * 0.2) * 0.12 : phase === 'play' ? 0.45 : 0.45 + Math.sin(time * 0.1) * 0.25;
-    if (phase === 'outro') { const d = tall ? 37 : 15; camera.position.set(Math.sin(a) * d, tall ? 9 : 4.6, TILE * 1.5 + Math.cos(a) * d); camera.lookAt(0, 1.6, TILE * 1.5); }
+    if (phase === 'outro') { const d = tall ? 37 : 17; camera.position.set(Math.sin(a) * d, tall ? 9 : 4.6, TILE * 1.5 + Math.cos(a) * d); camera.lookAt(0, 1.6, TILE * 1.5); }
     else { const d = tall ? 46 : 29, up = tall ? 24 : 15; camera.position.set(Math.sin(a) * d, up, Math.cos(a) * d); camera.lookAt(0, phase === 'play' || tall ? 0 : 1, 0); }
   }
 
@@ -139,5 +145,5 @@ export class ColorCrashView implements MiniView {
     this.party = 0; this.winners = winners;
     for (const i of winners) this.bits.burst(this.at.set(this.rowX(i), 1.4, TILE * 1.5), TINTS.map((c) => c.hex), { count: 26, speed: 3.4, up: 9, size: 0.3, life: 2.2, gravity: 7, drag: 1.4, spread: 0.6, tumble: true, shapes: [SHAPE.petal] });
   }
-  dispose() { this.eyes.dispose(); this.huds.forEach((q) => { q.card.remove(); q.word?.remove(); q.mist?.remove(); }); disposeTree(this.scene); }
+  dispose() { disposeTree(this.scene); this.eyes.dispose(); this.huds.forEach((q) => { q.card.remove(); q.word?.remove(); q.mist?.remove(); }); }
 }

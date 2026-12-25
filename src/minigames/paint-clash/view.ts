@@ -93,7 +93,7 @@ export function createView(ctx: ViewContext<PaintClash>): MiniView {
   /** Na afloop staan de winnaars boven op de verhoging, de rest ervoor. */
   function podium(i: number, dt: number, time: number) {
     const f = fighters[i], won = winners!.includes(i), row = won ? winners! : cast.map((c) => c.seat).filter((s) => !winners!.includes(s)), k = row.indexOf(i) - (row.length - 1) / 2;
-    const x = won ? row.length === 1 ? 0 : k * 1.7 : k * 2.4, y = won ? row.length === 1 ? 0 : -1.2 : -3.3;
+    const x = won ? row.length === 1 ? 0 : k * 1.7 : k * (winners!.length > 1 ? 5 : 2.4), y = won ? row.length === 1 ? 0 : -1.2 : -3.3;
     if (!gone[i] || f.position.x !== x) f.actor.halt(); gone[i] = true;
     f.visible = true; f.tag.visible = won; f.scale.setScalar(1); f.shield.visible = false; f.position.set(x, ground(x, y, 3), -y); f.actor.still = false; f.actor.gait = 'none'; f.actor.mood = won ? 'dance' : 'clap'; f.pose(dt, time, 0, 0, false);
   }
@@ -105,14 +105,16 @@ export function createView(ctx: ViewContext<PaintClash>): MiniView {
       if (down) {
         // Je zakt door je knieën en kijkt naar wie je raakte.
         const t = clamp((OUT - p.out) / 0.45, 0, 1), k = t * t * (3 - 2 * t), q = sim.state.players[p.hits.at(-1) ?? seat], to = Math.atan2(q.x - p.x, q.y - p.y);
-        eyes.place(seat, { x: p.x, y: p.y, h: p.h + EYE - k * 0.75, yaw: yaw + turnTo(yaw, to) * k * (still ? 0 : 1), pitch: pitch * (1 - k) + 0.05 * k, roll: still ? 0 : k * 0.16 }, dt);
+        // Stond die pal voor je neus, dan wijk je achteruit tot je hem kunt zien, of tot de muur.
+        const near = Math.hypot(q.x - p.x, q.y - p.y), back = Math.max(0, 3 - near) * k, dx = near ? (p.x - q.x) / near : 0, dy = near ? (p.y - q.y) / near : 0, room = back ? Math.max(0, back * (trace(p.x, p.y, p.h + EYE, dx * (back + 0.3), dy * (back + 0.3), 0, false)?.t ?? 1) - 0.1) : 0;
+        eyes.place(seat, { x: p.x + dx * room, y: p.y + dy * room, h: p.h + EYE - k * 0.75, yaw: yaw + turnTo(yaw, to) * k * (still ? 0 : 1), pitch: pitch * (1 - k) + 0.05 * k, roll: still ? 0 : k * 0.16 }, dt);
       } else eyes.place(seat, { x: p.x, y: p.y, h: p.h + EYE + bob, roll: still ? 0 : -clamp((p.vx * Math.cos(yaw) - p.vy * Math.sin(yaw)) / 5.4, -1, 1) * 0.012 }, dt);
       // Het pistool sleept een beetje achter je blik aan.
       const dx = clamp(turnTo(g.yaw, yaw), -0.3, 0.3), dy = clamp(pitch - g.pitch, -0.3, 0.3), soft = 1 - Math.exp(-dt * 14); g.yaw = yaw; g.pitch = pitch;
       g.swayX += ((still ? 0 : clamp(-dx / Math.max(dt, 0.008) * 0.012, -0.09, 0.09)) - g.swayX) * soft; g.swayY += ((still ? 0 : clamp(-dy / Math.max(dt, 0.008) * 0.012, -0.07, 0.07)) - g.swayY) * soft;
       g.kick *= Math.exp(-dt * 15); g.toss = Math.max(0, g.toss - dt * 2.6); const lift = Math.sin(g.toss * Math.PI), tight = Math.min(1, 0.3 + 0.68 * eye.camera.aspect);
-      g.gun.visible = !down; g.gun.position.set((0.165 + g.swayX * 0.5 + Math.cos(g.stride) * 0.006 * walk) * tight, -0.17 + g.swayY * 0.5 - Math.abs(Math.sin(g.stride)) * 0.007 * walk - lift * 0.1, -0.3 + g.kick * 0.035);
-      g.gun.rotation.set(0.03 + g.kick * 0.16 + g.swayY * 1.4 - lift * 0.5, 0.1 - g.swayX * 1.6, g.swayX * 1.2);
+      g.gun.visible = !down; g.gun.position.set((0.165 + g.swayX * 0.5 + Math.cos(g.stride) * 0.006 * walk) * tight, -0.17 + g.swayY * 0.5 - Math.abs(Math.sin(g.stride)) * 0.007 * walk - lift * 0.16, -0.3 + g.kick * 0.035);
+      g.gun.rotation.set(0.03 + g.kick * 0.16 + g.swayY * 0.8 - lift * 0.12, 0.1 - g.swayX * 0.9, g.swayX * 0.6);
       const ready = p.bomb <= 0; if (ready && !g.ready && phase === 'play' && !down) play.ready(); g.ready = ready;
       g.hud.update(p.hits.map(color), 1 - Math.min(1, p.bomb / RELOAD), phase === 'play' && !down && !!sim.help(p, seat), down);
     }
@@ -122,8 +124,10 @@ export function createView(ctx: ViewContext<PaintClash>): MiniView {
   function overview(phase: StagePhase, time: number) {
     const tall = camera.aspect < 1.15;
     if (winners) { const d = Math.max(13, fitDistance(camera, tall ? 8 : 13, 7)); camera.position.set(Math.sin(still ? 0 : time * 0.15) * 1.6, 5.6 + (d - 13) * 0.75, d); camera.lookAt(0, 1.75, 0); return; }
-    const a = 0.62 + (still ? 0 : time * 0.045), d = fitDistance(camera, phase === 'play' ? 27 : tall ? 31 : 40, 17), up = phase === 'play' ? 0.92 : 0.62;
+    const a = 0.62 + (still ? 0 : time * 0.045), d = fitDistance(camera, phase === 'play' ? 27 : tall ? 31 : 58, phase === 'play' ? 17 : 24), up = phase === 'play' ? 0.92 : 0.62;
     camera.position.set(Math.sin(a) * Math.cos(up) * d, Math.sin(up) * d, Math.cos(a) * Math.cos(up) * d); camera.lookAt(0, 0, 0);
+    // De nevel begint pas achter de arena, van hoe ver je ook kijkt.
+    decor.fog.near = d + 20; decor.fog.far = d + 145;
   }
 
   return {
@@ -153,7 +157,7 @@ export function createView(ctx: ViewContext<PaintClash>): MiniView {
       if (phase === 'play' && left < 10.05 && !late) { late = true; synth.speed = 1.14; ctx.say('Nog 10 tellen!', '', 1300); }
       if (phase === 'outro' && last !== 3) { last = 3; synth.duck(0.5); }
       decor.update(dt); splats.update(dt); drawFighters(dt, time, phase); drawBalls(dt); drops.update(dt, eyes.list); drawEyes(dt, phase);
-      eyes.update(phase); decor.shade(!!eyes.panes()); overview(phase, time);
+      eyes.update(phase); decor.shade(!!eyes.panes()); if (eyes.panes()) { decor.fog.near = 45; decor.fog.far = 170; } else overview(phase, time);
     },
     panes: () => eyes.panes(),
     finish(w) { winners = w.length ? w : cast.map((c) => c.seat); gone.fill(false); fighters.forEach((f) => f.mark([])); },

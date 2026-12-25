@@ -1,4 +1,4 @@
-import { BufferGeometry, Color, DynamicDrawUsage, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, Shape, ShapeGeometry, type Vector3 } from 'three';
+import { BufferGeometry, Color, DynamicDrawUsage, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, Shape, ShapeGeometry } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { ease } from '../../core/tween';
 import { marks, TINTS } from './palette';
@@ -13,9 +13,12 @@ export class Floor extends Group {
   /** Hoe ver een tegel omhoog komt, voor het slotbeeld. */
   readonly lift = Array<number>(COUNT).fill(0);
 
+  /** De grote tegels, los van het plein. */
+  readonly air = new Group();
+
   constructor() {
-    super();
-    const inst = (g: BufferGeometry, m: MeshStandardMaterial | MeshBasicMaterial, n: number, shadow = true) => { const i = new InstancedMesh(g, m, n); i.instanceMatrix.setUsage(DynamicDrawUsage); i.frustumCulled = false; i.receiveShadow = shadow; this.add(i); return i; };
+    super(); this.add(this.air);
+    const inst = (g: BufferGeometry, m: MeshStandardMaterial | MeshBasicMaterial, n: number, shadow = true) => { const i = new InstancedMesh(g, m, n); i.instanceMatrix.setUsage(DynamicDrawUsage); i.frustumCulled = false; i.receiveShadow = shadow; (shadow ? this : this.air).add(i); return i; };
     const matte = () => new MeshStandardMaterial({ roughness: 0.85 });
     this.body = inst(new RoundedBoxGeometry(TILE - 0.1, THICK, TILE - 0.1, 3, 0.13), matte(), COUNT);
     // De grote tegels geven zelf licht: ze moeten van elke kant even goed te lezen zijn.
@@ -29,8 +32,8 @@ export class Floor extends Group {
     for (let k = 0; k < 4; k++) { const m = new Mesh(side, rim), a = k * Math.PI / 2; m.position.set(Math.sin(a) * (HALF + 0.27), -0.12, Math.cos(a) * (HALF + 0.27)); m.rotation.y = a; m.receiveShadow = true; this.add(m); }
   }
 
-  /** `calm` = het slotbeeld: alles ligt er weer. `from` = van buitenaf bekeken; dan staan de grote tegels aan die kant niet in de weg. */
-  update(s: CrashState, time: number, calm: boolean, from: Vector3 | null) {
+  /** `calm` = het slotbeeld: alles ligt er weer. */
+  update(s: CrashState, time: number, calm: boolean) {
     const { spot, body, tint } = this;
     for (let i = 0; i < COUNT; i++) {
       const x = tileX(i), z = -tileY(i), out = Math.hypot(x, z) / HALF; let y = this.lift[i], turn = 0, size = 1, color = s.tiles[i], mark = 1;
@@ -55,15 +58,15 @@ export class Floor extends Group {
       spot.translateY((THICK / 2 + 0.006) * size); spot.scale.setScalar(size * mark * 0.62); spot.updateMatrix();
       this.marks.forEach((m, k) => m.setMatrixAt(i, k === color && size * mark > 0.02 ? spot.matrix : this.none));
     }
-    this.signs(s, time, calm, from);
+    this.signs(s, time, calm);
     for (const m of [body, this.slab, this.face, ...this.marks, ...this.icons]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   }
 
   /** De grote tegels komen tevoorschijn zodra er geroepen wordt. */
-  private signs(s: CrashState, time: number, calm: boolean, from: Vector3 | null) {
+  private signs(s: CrashState, time: number, calm: boolean) {
     const { spot } = this, open = calm ? 0 : s.phase === 'call' ? ease.back(clamp(s.t / 0.35)) : s.phase === 'drop' ? 1 - ease.inOut(clamp((s.t - 1.4) / 0.3)) : 0;
     for (let k = 0; k < SIGNS; k++) {
-      const a = k * Math.PI / 2, far = HALF + 5.5, y = 5.5 + Math.sin(time * 0.7 + k * 1.6) * 0.1, show = open > 0.02 && !(from && Math.sin(a) * from.x + Math.cos(a) * from.z > 0);
+      const a = k * Math.PI / 2, far = HALF + 5.5, y = 5.5 + Math.sin(time * 0.7 + k * 1.6) * 0.1, show = open > 0.02;
       const place = (m: InstancedMesh, z: number, size: number) => { spot.position.set(Math.sin(a) * far, y, Math.cos(a) * far); spot.rotation.set(0, a + Math.PI, 0); spot.scale.set(size, size, open); spot.translateZ(z); spot.updateMatrix(); m.setMatrixAt(k, show && size > 0.01 ? spot.matrix : this.none); };
       place(this.slab, 0, open); place(this.face, 0.27, open); this.face.setColorAt(k, this.tints[s.color]);
       this.icons.forEach((m, c) => place(m, 0.29, c === s.color ? open * 1.5 : 0));
