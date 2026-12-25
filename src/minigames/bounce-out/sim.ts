@@ -13,7 +13,7 @@ export const SWING = 0.17, REACH = 0.6, COOL = 0.62;
 const SLIDE = 9.6, STEEP = 1.02;
 /** Op deze momenten komt er een bal bij. */
 const EXTRA: Record<number, number[]> = { 2: [0, 14, 30, 42, 50], 3: [0, 13, 28, 41, 50], 4: [0, 9, 23, 36, 47] };
-const LIVES: Record<number, number> = { 2: 7, 3: 6, 4: 5 };
+const LIVES: Record<number, number> = { 2: 8, 3: 7, 4: 5 };
 const PACE = { easy: 0.84, normal: 1, hard: 1.1 };
 
 export interface Paddle { at: number; v: number; /** Loopt af: tijdens het uithalen, en tot het weer kan. */ swing: number; cool: number }
