@@ -12,15 +12,15 @@ Draai aan het rad en loop zo ver als het getal. Wie als eerste het laatste vakje
 
 | Kaart | Waar |
 | --- | --- |
-| Kokosbaai (`kokos`) | Rond de lagune naar de vuurtoren |
+| Kokoseiland (`kokos`) | Van station Boykes over strand, jungle, kloof en grot naar het feest op de Kokosberg |
 
 **Moeilijkheid**
 
 | | Rad | Bots | Een race met vier spelers |
 | --- | --- | --- | --- |
-| Easy | 3 tot en met 10 | sukkelen en vergeten hun tas | ongeveer 8 rondes |
-| Normal | 2 tot en met 7 | spelen redelijk | ongeveer 11 rondes |
-| Hard | 1 tot en met 5 | maken bijna geen fouten | ongeveer 17 rondes |
+| Easy | 3 tot en met 10 | sukkelen en vergeten hun tas | ongeveer 10 rondes |
+| Normal | 2 tot en met 7 | spelen redelijk | ongeveer 14 rondes |
+| Hard | 1 tot en met 5 | maken bijna geen fouten | ongeveer 20 rondes |
 
 Elk getal op het rad heeft evenveel kans. Spelen er mensen mee, dan begint een van hen.
 
@@ -77,8 +77,8 @@ npm run build    # controle en statische build in dist/
 | `src/game` | De regels van het bord, zonder beeld. `match.ts` is het spel, `difficulty.ts` de niveaus, `items.ts` de voorwerpen en bedragen, `ai.ts` de bots. |
 | `src/minigames` | De vijf minigames, elk in een eigen map, en wat ze delen: verloop, bediening, geluid en online spelen. |
 | `src/net` | Kamers en de verbinding tussen apparaten. |
-| `src/world` | De wereld in 3D; de kaarten staan in `maps`. |
-| `src/scenes`, `src/ui` | Menu, race, schermen en stijl. |
+| `src/world` | De wereld in 3D: het eiland, de vakjes, de bewoners en het station. De kaarten staan in `maps`. |
+| `src/scenes`, `src/ui` | Menu, race, schermen en stijl. Alle kleuren staan in `ui/tokens.css`: wit als basis, blauw als hoofdkleur, rood als accent. |
 | `src/characters` | Ember, Dollie, Buzz en Sprout. |
 | `tests` | Alles wat zonder beeld te testen is. `helpers/board.ts` is een vast testbord, los van de kaarten. |
 
@@ -88,9 +88,9 @@ Online testen op één computer: start `npx -p peer peerjs --port 9000` en open 
 
 ### Een kaart toevoegen
 
-1. Maak een bestand in `src/world/maps` met één `MapDef`: het pad, de splitsingen, winkels, gems en kleuren. `kokos.ts` is een goed voorbeeld.
+1. Maak een bestand in `src/world/maps` met één `MapDef`: het pad, de splitsingen, winkels, gems en landschappen. `kokos.ts` is een goed voorbeeld.
 2. Zet hem in `MAPS` in `src/world/maps/index.ts`. Kaartkeuze en online doen dan vanzelf mee.
-3. Draai `npm test`: elke kaart wordt op elk niveau tientallen keren uitgespeeld. Reken op 50 tot 64 vakjes.
+3. Draai `npm test`: elke kaart wordt op elk niveau tientallen keren uitgespeeld. Reken op 50 tot 72 vakjes op de hoofdweg.
 
 ### Een minigame toevoegen
 
