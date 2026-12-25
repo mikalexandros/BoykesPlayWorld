@@ -60,7 +60,7 @@ const mapArt = (preview: string) => h('img', { class: 'art', src: preview, alt: 
 export function mapScreen(go: Go) {
   return h('section', { class: 'screen maps' }, sign('blauw', h('h2', {}, 'Kies een kaart')),
     h('div', { class: 'cards' }, ...MAPS.map((m, i) => h('button', { type: 'button', class: 'mapcard', style: `--i:${i}`, 'data-focus': m.id === settings.map, onpointerenter: () => audio.play('hover'), onclick: () => { audio.play('click'); changeSettings({ map: m.id }); go('crew'); } },
-      ticket('blauw', [h('header', {}, h('strong', {}, m.name)), mapArt(m.preview)], [h('span', {}, m.tagline)])))),
+      ticket('blauw', [h('header', {}, h('strong', {}, m.name)), mapArt(m.preview)], [h('span', {}, m.tagline), h('b', { class: 'btn primary' }, 'Kies')])))),
     h('div', { class: 'voet' }, backButton('Terug', () => go('menu'))));
 }
 
@@ -92,8 +92,8 @@ export function onlineScreen(go: Go, enter: (r: Room) => void, invite: string) {
     h('div', { class: 'loket' }, sign('blauw', h('h2', {}, 'Samen online')),
       h('label', { class: 'koffer' }, h('span', {}, 'Jouw naam'), name),
       h('div', { class: 'ways' },
-        ticket('rood make', [h('header', {}, h('strong', {}, 'Nieuwe kamer')), h('p', {}, 'Je krijgt een code om te delen. Lege plekken worden bots.'), stamp()], [withIcon(button('Maak een kamer', () => void attempt('Kamer openen…', () => Room.create()), 'primary', { 'data-focus': true }), 'plus')]),
-        ticket('blauw join', [h('header', {}, h('strong', {}, 'Meedoen')), h('div', { class: 'codebox' }, code, h('div', { class: 'tiles', 'aria-hidden': 'true' }, ...tiles))], [withIcon(button('Ga naar binnen', join, 'primary'), 'enter')])),
+        ticket('blauw make', [h('header', {}, h('strong', {}, 'Nieuwe kamer')), h('p', {}, 'Je krijgt een code om te delen. Lege plekken worden bots.'), stamp()], [withIcon(button('Maak een kamer', () => void attempt('Kamer openen…', () => Room.create()), 'primary', { 'data-focus': true }), 'plus')]),
+        ticket('blauw join', [h('header', {}, h('strong', {}, 'Meedoen')), h('div', { class: 'codebox' }, code, h('div', { class: 'tiles', 'aria-hidden': 'true' }, ...tiles))], [withIcon(button('Ga naar binnen', join, 'tweede'), 'enter')])),
       note),
     h('div', { class: 'voet' }, backButton('Terug', () => { gone = true; go('menu'); })));
   root.addEventListener('melding', (e) => bad((e as CustomEvent<string>).detail));
@@ -133,7 +133,7 @@ export function roomScreen(go: Go, stage: Stage, room: Room) {
   const share = button('', async () => {
     try { if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: 'boykesPlayWorld', text: `Speel mee! Kamer ${code}`, url: link }); else { await navigator.clipboard.writeText(link); say('Gekopieerd', '!'); share.classList.add('done'); setTimeout(() => { say('Deel', ' de link'); share.classList.remove('done'); }, 1800); } }
     catch { /* delen afgebroken */ }
-  }, 'primary share');
+  }, 'share');
   share.append(icon('share'), shareText);
   const choice = rules(() => room.state, (r) => room.setRules(r), room.host), status = h('p', { class: 'note', role: 'status' });
   const map = h('button', { type: 'button', class: 'mapkeuze', disabled: !room.host || MAPS.length < 2, onclick: () => { audio.play('click'); room.setRules({ map: MAPS[(MAPS.findIndex((m) => m.id === room.state.map) + 1) % MAPS.length].id }); } });
@@ -145,7 +145,7 @@ export function roomScreen(go: Go, stage: Stage, room: Room) {
     if (to === mine.character) return;
     assignCharacter(0, to); room.change({ name: settings.nickname, character: to });
   };
-  const slots = room.state.seats.map((_, i) => { const role = h('small', { class: 'rol' }), t = seat(i, role, turn), crown = h('em', { class: 'host', title: 'Host' }, icon('crown')); t.after.classList.add('face'); t.el.append(crown); return { ...t, role, crown }; });
+  const slots = room.state.seats.map((_, i) => { const role = h('small', { class: 'rol' }), t = seat(i, role, turn), crown = h('em', { class: 'host', title: 'Host' }, icon('crown')); t.el.append(crown); return { ...t, role, crown }; });
   let humans: boolean[] | null = null, shown = '';
   const draw = () => {
     const { seats, playing } = room.state, before = humans; humans = seats.map((s) => s.human);

@@ -49,7 +49,7 @@ function foam(line: Point[], size: (t: number) => number, seed = 0) {
 const blobs = (dots: Dot[], dy = 0) => dots.map(([x, y, r]) => circle(x, y + dy * r, r)).join('');
 
 /** Drie golven na elkaar: licht, helder, diep. Ze rollen van links over het scherm en lopen er daarna onderuit weg. */
-const SEA: [body: string, shade: string, light: string][] = [['#8acce4', '#57b3d4', '#e1f0f5'], ['#4a9ee2', '#2d82c7', '#a8d9ea'], ['#2a87d3', '#1f6fb0', '#69aee7']];
+const SEA: [body: string, shade: string, light: string][] = [['#a9d2f0', '#7dbbe6', '#e6f1f9'], ['#4a9ee2', '#2d82c7', '#b9dcf4'], ['#2a87d3', '#1f6fb0', '#69aee7']];
 const MIST = '#dfecf6';
 /** Omtrek van een omkrullende golf rond het hart van de krul: van hoog achterop, over de kam, de holte in en naar de voet. */
 const CURL: Point[] = [[-2.7, -7], [-2.5, -4], [-2.05, -2.5], [-1.25, -1.86], [-0.2, -1.76], [0.75, -1.3], [1.3, -0.5], [1.34, 0.1], [1.1, 0.24], [0.9, -0.12], [0.55, -0.72], [-0.05, -0.98], [-0.68, -0.72], [-1, -0.05], [-0.86, 0.62], [-0.25, 1.12], [0.8, 1.42], [2, 1.6], [2.75, 1.95], [3, 2.7], [2.9, 5], [2.9, 9]];
