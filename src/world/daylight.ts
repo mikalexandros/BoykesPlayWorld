@@ -2,7 +2,7 @@ import { Color, MathUtils, Vector3, type DirectionalLight, type Fog, type Hemisp
 import { clamp, lerp } from '../core/noise';
 import { shared } from './materials';
 
-/** Vaste lichtstanden. Eén race is één dag: van `ochtend` bij de start tot `avond` op het Kokosfeest. */
+/** Vaste lichtstanden. Eén race is één dag: van `ochtend` bij de start tot `avond` op het eilandfeest. */
 export type LightName = 'ochtend' | 'dag' | 'goud' | 'avond' | 'onderwater';
 
 /** Lucht van boven naar de horizon, zonneschijf en gloed, wolken van licht naar donker, zee van strand naar einder, mist, licht, en de kleur waar alles 's avonds naartoe trekt. */

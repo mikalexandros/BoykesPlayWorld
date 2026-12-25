@@ -9,7 +9,7 @@ import { CREAM, DARK, shade, stool, YELLOW } from '../../props';
 import { V } from '../../sculpt';
 import { Joiner } from '../../stationKit';
 import { visitor } from '../kloof/ritme';
-import { Crystals, CRYSTAL, CYAN, MAGENTA, PIPES, SONG, VIOLET, WAVE } from './kristal';
+import { Crystals, CRYSTAL, CYAN, CORAL, PIPES, SONG, AQUA, WAVE } from './kristal';
 import { BOARD, LOG, TIMBER } from './licht';
 
 /** Rij pijpen van laag (lang, links) naar hoog. De kist waar ze in staan ligt op `BASE` en draait een stukje mee met de wand. */
@@ -25,7 +25,7 @@ export function buildOrgan(kit: Kit) {
   const place = kit.place(MID.x + 0.6, -10.2, 5, { y: 7 }), pipes = new Crystals(), j = new Joiner(), gold = new Joiner(); WAVE.value.x = MID.x;
   for (let i = 0; i < PIPES; i++) {
     const { x, z } = on(i * GAP - WIDE / 2, -0.25 * Math.sin(i / (PIPES - 1) * Math.PI));
-    pipes.shard(V(x, BASE + 0.1, z), V((i - 4.5) * 0.008, 1, 0.03), 5.1 - i * 0.33, 0.31, i < 3 ? VIOLET : i < 7 ? CYAN : MAGENTA, i + 3, i + 1);
+    pipes.shard(V(x, BASE + 0.1, z), V((i - 4.5) * 0.008, 1, 0.03), 5.1 - i * 0.33, 0.31, i < 3 ? AQUA : i < 7 ? CYAN : CORAL, i + 3, i + 1);
     gold.turned([[0.36, -0.05], [0.42, 0.02], [0.42, 0.2], [0.35, 0.28], [0.3, 0.28]], YELLOW, { x, y: BASE + 0.12, z }, 14);
   }
   j.block(WIDE + 1.0, 0.62, 1.15, TIMBER, { ...on(0), y: BASE - 0.12, ry: TURN }, 0.12); j.block(WIDE + 1.2, 0.16, 1.3, BOARD, { ...on(0), y: BASE + 0.2, ry: TURN }, 0.05);

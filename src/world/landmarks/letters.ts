@@ -3,7 +3,7 @@ import { enamel } from '../props';
 import { Print, spot, type Fit, type Label } from '../stationKit';
 import { emblem, LINE } from '../tileMotifs';
 
-const SIZE = 1024, BLUE = '#2a87d3', PAPER = '#fcf9f5', INK = '#22334e', MILK = '#fffaf0';
+const SIZE = 1024, BLUE = '#2a87d3', RED = '#e65545', PAPER = '#fcf9f5', INK = '#22334e', MILK = '#fffaf0';
 type Draw = Label['draw'];
 type Outline = readonly (readonly [number, number])[];
 
@@ -29,7 +29,8 @@ export class Letters {
     const row = (h: number, items: readonly (readonly [name: string, w: number, draw: Draw])[]) => { for (const [name, w, draw] of items) { if (x + w > SIZE) { x = 0; y += h; } this.labels[name] = { x, y, w, h, draw }; x += w; } x = 0; y += h; };
     row(364, [['START', SIZE, fair('START')]]);
     row(104, regions.flatMap(({ region, name }) => [[region, 104, roundel(region)], [name, 408, enamel(name, BLUE)]] as const));
-    row(80, [...branches.flatMap((b) => [mainNames[b.id].name, b.name]), 'enkele reis Kokosberg', 'VERBODEN\nTE GRAVEN'].map((name) => [name, 340, enamel(name, PAPER, INK, PAPER)] as const));
+    row(80, [...branches.flatMap((b) => [mainNames[b.id].name, b.name]), 'VERBODEN\nTE GRAVEN'].map((name) => [name, 340, enamel(name, PAPER, INK, PAPER)] as const));
+    row(80, [['naar de vulkaan!', 500, enamel('naar de vulkaan!', RED, MILK, RED)]]);
     this.print = new Print(SIZE, Object.values(this.labels));
   }
 

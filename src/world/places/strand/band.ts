@@ -1,7 +1,7 @@
 import { Color, Vector3 } from 'three';
 import type { Kit } from '../../kit';
 import { BPM } from '../../life/acts';
-import { BEAM, deck, IRON, lampions, ORANGE, pole, RED, shade, TEAL, WHITE, YELLOW } from '../../props';
+import { BEAM, deck, enamel, IRON, lampions, ORANGE, pole, RED, shade, TEAL, WHITE, YELLOW } from '../../props';
 import { V } from '../../sculpt';
 import { rounded } from '../../stationKit';
 import { arch, Decor, part, ring, Round, track } from './decor';
@@ -14,10 +14,7 @@ const STEEL = 0xafcce4, STRAW = 0xf7efe0, BEAT = 60 / BPM;
  */
 export function band(kit: Kit) {
   const X = -23.9, Z = 31.5, y = 1.86, p = kit.place(X, Z, 6, { y: y + 2 }), d = new Decor(p), round = new Round(24 * BEAT, 2), { big, small, lit } = d;
-  d.letters(512, { naam: { w: 512, h: 150, draw: (g, w, h) => {
-    const face = '"Cherry Bomb One", "Arial Rounded MT Bold", sans-serif'; let px = h * 0.86; g.font = `${px}px ${face}`; px *= Math.min(1, w * 0.95 / g.measureText('De Valse Noot').width); g.font = `${px}px ${face}`;
-    g.fillStyle = '#fffaf0'; g.fillRect(-w / 2, -h / 2, w, h); g.fillStyle = '#e65545'; g.fillText('De Valse Noot', 0, h * 0.03);
-  } } });
+  d.letters(512, { naam: { w: 512, h: 150, draw: enamel('De Valse Noot', '#e65545') } });
 
   // Podium van sloophout, met een oud zeil als achterdoek
   deck(big, { x: X, y, z: Z }, 5.6, 2.7, 1.6); big.block(5.6, 0.42, 0.14, shade(TEAL, 0.94), { x: X, y: y - 0.24, z: Z + 1.34 }, 0.04);
@@ -26,7 +23,7 @@ export function band(kit: Kit) {
   const sail = d.part((j) => { j.slab(rounded(4.7, 2.36, 0.12), 0.09, WHITE, { y: -1.22 }, 0.03, 0); j.block(4.7, 0.2, 0.12, RED, { y: -2.26 }, 0.04); for (const x of [-2, -1, 0, 1, 2]) j.block(0.12, 0.26, 0.24, YELLOW, { x: x * 1.05, y: -0.02 }, 0.04); }, { x: X, y: y + 2.98, z: Z - 0.98 });
   d.text('naam', rounded(4.1, 1.2, 0.1), { x: X, y: y + 2.12, z: Z - 0.92 });
 
-  // Steelpan: een oliedrum met geklopte noten, wijd genoeg om een kokosnoot in te verstoppen
+  // Steelpan: een oliedrum met geklopte noten, in een blauwe rand met een lichte bies
   const pan = { x: X - 0.55, y, z: Z + 0.2, rx: 0.2 }; big.at(pan, () => {
     big.turned([[0.62, 0.34], [0.72, 0.4], [0.74, 0.82], [0.8, 0.84], [0.8, 0.92], [0.71, 0.93], [0.58, 0.84], [0.3, 0.76], [0, 0.74]], [TEAL, TEAL, TEAL, YELLOW, YELLOW, STEEL, STEEL, shade(STEEL, 1.1), shade(STEEL, 1.1)], {}, 22);
     for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; big.blob(V(Math.cos(a) * 0.48, 0.83, Math.sin(a) * 0.48), [0.15, 0.03, 0.12], () => new Color(shade(STEEL, 0.8)), { n: 4, m: 10 }); } big.blob(V(0, 0.75, 0), [0.17, 0.03, 0.17], () => new Color(shade(STEEL, 0.8)), { n: 4, m: 10 });

@@ -1,4 +1,4 @@
-import { Color, Group, Mesh, Raycaster, ShaderMaterial, Shape, SphereGeometry, Vector2, Vector3, type BufferGeometry, type PerspectiveCamera } from 'three';
+import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, Raycaster, ShaderMaterial, Shape, SphereGeometry, Vector2, Vector3, type PerspectiveCamera } from 'three';
 import { Font, type FontData } from 'three/addons/loaders/FontLoader.js';
 import { audio } from '../core/audio';
 import { reducedMotion } from '../core/settings';
@@ -9,15 +9,15 @@ import fontData from '../assets/title-font.json';
 import { balloon } from './balloon';
 
 const font = new Font(fontData as unknown as FontData), advance = (ch: string) => (fontData.glyphs as Record<string, { ha: number }>)[ch].ha / 1000;
-const RED = 0xe55140, BLUE = 0x2a87d3, GREEN = 0x4a9957, INK = 0x22334e, WHITE = 0xffffff;
-/** De o van World is de kokosnoot waar het hele spel om draait. */
-const COCONUT = 0;
+const RED = 0xe55140, BLUE = 0x2a87d3, INK = 0x22334e, WHITE = 0xffffff;
+/** De o van World is een wereldbol met een gezicht. */
+const GLOBE = 0;
 
 interface Word { text: string; tones: number[]; /** Draaiing (graden) en hoogte per letter: het woord danst in plaats van in het gelid te staan. */ tilt: number[]; lift: number[]; gap: number; heavy?: boolean }
 const WORDS: Word[] = [
   { text: 'boykes', tones: [BLUE, BLUE, BLUE, BLUE, BLUE, BLUE], tilt: [7, -4, 4, -5, 4, -6], lift: [0, 0.02, 0.05, 0.03, 0, 0.02], gap: 0.01 },
   { text: 'Play', tones: [RED, RED, RED, RED], tilt: [5, -3, 3, -4], lift: [0, 0, 0, 0], gap: -0.015, heavy: true },
-  { text: 'World', tones: [BLUE, COCONUT, BLUE, BLUE, BLUE], tilt: [4, -5, 4, -3, -6], lift: [0, 0.03, 0.02, 0.05, 0.02], gap: 0.01 },
+  { text: 'World', tones: [BLUE, GLOBE, BLUE, BLUE, BLUE], tilt: [4, -5, 4, -3, -6], lift: [0, 0.03, 0.02, 0.05, 0.02], gap: 0.01 },
 ];
 /** Opmaak per woord: lettermaat, begin en grondlijn. Zonder begin sluit het woord aan op het vorige. */
 const LOCKS = {
@@ -59,14 +59,25 @@ function letter(ch: string, tone: number): BufferGeometry {
   const shapes = font.generateShapes(ch, 1), face = balloon(shapes, { step: 0.024, tint, z: 0.02, profile: (r) => { const [h, m] = plate(0.075, 17)(r); return [h + r * 0.22, m + 0.22]; }, color: solid(tone) });
   return merge([face, ...backing(shapes)]).translate(-advance(ch) / 2, 0, 0);
 }
-function coconut(): BufferGeometry {
-  const R = 0.235, y = 0.245, leaves = [[-58, 0.85], [8, 0.8], [62, 0.7]].map(([a, l]) => ({ a: a * Math.PI / 180, l: l * R }));
-  // Omtrek van noot en kruin samen, voor de rand erachter
-  const tips = leaves.map(({ a, l }) => { const x = Math.sin(a) * l, h = 0.86 * R + Math.cos(a) * l; return [Math.atan2(h, x), Math.hypot(x, h) - R]; });
-  const outline = new Shape(Array.from({ length: 96 }, (_, i) => { const t = i / 96 * Math.PI * 2 - Math.PI / 2, r = R + tips.reduce((m, [a, l]) => Math.max(m, l * Math.max(0, 1 - ((t - a) / 0.3) ** 2) ** 0.7), 0); return new Vector2(Math.cos(t) * r, y + Math.sin(t) * r); }));
-  const dot = (x: number, dy: number, r: number) => part(ball, 0x481c17, 0x481c17, { p: [x * R, y + dy * R, 0.17 - (x * x + dy * dy) * 0.05], s: [r * R, r * R * 1.08, 0.03] });
-  return merge([part(ball, 0xa67840, 0xb7874d, { p: [0, y, 0.02], s: [R, R, 0.17] }), dot(-0.33, 0.12, 0.15), dot(0.36, 0.12, 0.15), dot(0.02, -0.36, 0.19),
-    ...leaves.map(({ a, l }) => part(ball, 0x367a42, GREEN, { p: [Math.sin(a) * l * 0.52, y + 0.86 * R + Math.cos(a) * l * 0.52, 0.09], r: [0, 0, -a], s: [R * 0.19, l * 0.6, 0.05] })), ...backing([outline])]);
+/** Landen op de bol: middelpunt en straal op de schijf (1 = de rand). Ze houden het midden vrij voor zijn gezicht. */
+const LANDS = [[-0.62, 0.52, 0.34], [-0.3, 0.74, 0.27], [-0.86, 0.2, 0.2], [0.5, 0.72, 0.2], [0.86, 0.1, 0.24], [0.78, -0.28, 0.3], [0.52, -0.62, 0.24], [-0.7, -0.46, 0.24], [-0.5, -0.7, 0.22]] as const;
+/** De wereldbol: een bolle blauwe zee met groen land erop, twee oogjes en een brede lach. */
+function globe(): BufferGeometry {
+  const R = 0.262, y = 0.25, N = 34, M = 112, pos: number[] = [], col: number[] = [], idx: number[] = [], sea = new Color(0x3a9be6), deep = new Color(BLUE), green = new Color(0x4fae5c), c = new Color();
+  const land = (u: number, v: number) => { let d = 9; for (const [a, b, r] of LANDS) { const e = Math.hypot(u - a, v - b) - r, h = Math.max(0, 0.14 - Math.abs(d - e)); d = Math.min(d, e) - h * h / 0.56; } return d; };
+  // Alleen de voorkant: de achterkant zit achter de witte plaat. Land steekt met een rond randje boven zee uit
+  for (let j = 0; j <= N; j++) for (let i = 0; i < M; i++) {
+    const a = i / M * Math.PI * 2, b = j / N * Math.PI / 2, u = Math.cos(a) * Math.sin(b), v = Math.sin(a) * Math.sin(b), d = land(u, v), up = Math.min(1, Math.max(0, -d / 0.05)) ** 0.5;
+    pos.push(u * R, y + v * R, 0.02 + Math.cos(b) * 0.17 + up * 0.022); (d < 0 ? c.copy(green) : c.copy(deep).lerp(sea, Math.min(1, Math.max(0, 0.5 + v * 0.7 - u * 0.3)))).toArray(col, col.length);
+    if (j < N) { const n = (i + 1) % M, p = j * M; idx.push(p + i, p + M + i, p + n, p + n, p + M + i, p + M + n); }
+  }
+  const ocean = new BufferGeometry(); ocean.setAttribute('position', new Float32BufferAttribute(pos, 3)); ocean.setAttribute('color', new Float32BufferAttribute(col, 3)); ocean.setAttribute('sway', new Float32BufferAttribute(new Float32Array(pos.length / 3), 1)); ocean.setIndex(idx); ocean.computeVertexNormals();
+  const spot = (x: number, dy: number, r: number, hex: number, z = 0) => part(ball, hex, hex, { p: [x * R, y + dy * R, 0.19 - (x * x + dy * dy) * 0.07 + z], s: [r * R, r * R * 1.3, 0.025] });
+  // Halve maan als open mond
+  const grin = new Shape(); grin.absarc(0.01 * R, y - 0.16 * R, 0.29 * R, Math.PI, Math.PI * 2, false); grin.closePath();
+  const outline = new Shape(); outline.absarc(0, y, R, 0, Math.PI * 2, false);
+  return merge([ocean, spot(-0.27, 0.16, 0.115, INK), spot(0.29, 0.16, 0.115, INK), spot(-0.305, 0.23, 0.042, WHITE, 0.018), spot(0.255, 0.23, 0.042, WHITE, 0.018),
+    balloon([grin], { step: 0.012, tint, flat: true, z: 0.185, profile: plate(0.02, 60), color: solid(INK) }), ...backing([outline])]);
 }
 
 class Letter {
@@ -78,7 +89,7 @@ class Letter {
   hop = 0; squash = 1; speed = 0; spin = 0;
   /** Laatste animatie die deze letter mag bewegen. */
   run = 0;
-  constructor(readonly ch: string, readonly i: number, readonly word: number, tone: number, readonly tilt: number, readonly heavy: boolean) { this.mesh = new Mesh(tone === COCONUT ? coconut() : letter(ch, tone), TOY); this.mesh.geometry.computeBoundingBox(); }
+  constructor(readonly ch: string, readonly i: number, readonly word: number, tone: number, readonly tilt: number, readonly heavy: boolean) { this.mesh = new Mesh(tone === GLOBE ? globe() : letter(ch, tone), TOY); this.mesh.geometry.computeBoundingBox(); }
   bump(force: number) { this.speed -= force; }
   get at() { const { titel: a, menu: b } = this.spots, k = this.k; return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, s: a.s + (b.s - a.s) * k }; }
   update(dt: number) {
@@ -198,8 +209,8 @@ export class Title extends Group {
     const h = Math.min(dt, 0.033);
     for (const l of this.letters) l.update(h);
     this.puffs.update(dt);
-    // Alleen de kokosnoot is onrustig: die wil naar het feest. De rest van het logo staat stil.
+    // Alleen de wereldbol is onrustig: die wil draaien. De rest van het logo staat stil.
     this.rest -= dt;
-    if (this.rest < 0) { this.rest = 4.5 + Math.random() * 4; const nut = this.letters.find((l) => l.word === 2 && l.ch === 'o')!; if (this.shown && nut.hop === 0 && !reducedMotion()) void this.jump(tl, nut, 0.2, 0).then(() => this.jump(tl, nut, 0.3, this.rest > 6.5 ? 1 : 0)); }
+    if (this.rest < 0) { this.rest = 4.5 + Math.random() * 4; const world = this.letters.find((l) => l.word === 2 && l.ch === 'o')!; if (this.shown && world.hop === 0 && !reducedMotion()) void this.jump(tl, world, 0.2, 0).then(() => this.jump(tl, world, 0.3, this.rest > 6.5 ? 1 : 0)); }
   }
 }

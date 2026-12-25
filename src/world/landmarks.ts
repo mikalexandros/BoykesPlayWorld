@@ -36,7 +36,7 @@ export function buildLandmarks(kit: Kit) {
   const benches = new Map<Region, { j: Joiner; lit: Joiner }>(), bench = (r: Region) => { let b = benches.get(r); if (!b) benches.set(r, b = { j: new Joiner(), lit: new Joiner() }); return b; };
 
   const { j, lit } = bench('strand'), perch = startGate(kit, j, lit, letters, ground(GATE.x, GATE.z, { ry: GATE.ry }));
-  kit.life.add('kokko', { at: perch, hat: 'conducteur', act: 'wave', look: 1, yaw: GATE.ry });
+  kit.life.add('kokko', { at: perch, hat: 'pet', act: 'wave', look: 1, yaw: GATE.ry });
   notice(j, letters, ground(SPOTS.chest[0] + 1.5, SPOTS.chest[1] - 0.5, { ry: 0.1 }), 'VERBODEN\nTE GRAVEN');
   for (const [region, x, z, ry, w] of NAMES) nameSign(bench(region).j, letters, ground(x, z, { ry }), region, map.def.regions.find((r) => r.region === region)!.name, w);
   for (const { b, x, z, next } of posts(map)) {

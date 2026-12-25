@@ -1,12 +1,12 @@
-import { Color, type BufferGeometry } from 'three';
+import { type BufferGeometry } from 'three';
 import { merge } from '../geo';
 import { gloss } from '../materials';
 import { PAL } from '../palette';
-import { GOLD, orb, petal, put, ring, skin, TAU, type V3 } from './craft';
+import { blend, GOLD, lathe, orb, put, skin, smooth, TAU, tube, type V3 } from './craft';
 
 const GOLDS = [PAL.gold[0], PAL.gold[1], PAL.gold[2]] as const;
 
-/** Goud zoals je het zou schilderen: een lichte hemel, een donkere horizon en een warme vloer die erin weerspiegelen. Dag en nacht even begeerlijk. `sway` zegt wat goud is; de rest is glanzend blad. */
+/** Goud zoals je het zou schilderen: een lichte hemel, een donkere horizon en een warme vloer die erin weerspiegelen. Dag en nacht even begeerlijk. `sway` zegt wat goud is; de rest is glanzende lak. */
 export const GILDED = (() => {
   const m = gloss(0.45, 0, { rim: 0.3, attributesGLSL: { vertex: 'attribute float sway; varying float vGold;', assign: 'vGold = sway;', fragment: 'varying float vGold;' } }), base = m.onBeforeCompile;
   m.onBeforeCompile = (s, r) => {
@@ -20,16 +20,21 @@ export const GILDED = (() => {
   };
   return m;
 })();
-/** De gouden kokosnoot: een echte kokosnoot met drie brede ribben, drie ogen en een kroon van dik blad, maar dan van goud. */
-export function goldenCoconut(): BufferGeometry {
-  const c = new Color(), hi = new Color(PAL.gold[2]), H = 1.17, W = 1.12;
-  const shape = (u: number, v: number): V3 => { const a = u * TAU, b = v * Math.PI, r = W * Math.sin(b) ** 0.9 * (1 + 0.09 * Math.cos(b)) * (1 + 0.05 * Math.cos(3 * (a - TAU / 4)) * Math.sin(b)); return [Math.cos(a) * r, H - Math.cos(b) * H, Math.sin(a) * r]; };
-  const parts = [skin(66, 30, shape, (u, v) => c.set(0xf7efe0).lerp(hi, 0.12 + 0.3 * v + 0.22 * Math.max(0, Math.cos(3 * (u - 0.25) * TAU)) ** 2), { kind: GOLD })];
-  for (const [x, y, r] of [[-0.38, 1.5, 0.2], [0.38, 1.5, 0.2], [0, 0.98, 0.27]]) {
-    const z = Math.sqrt(1 - (x / W) ** 2 - ((y - H) / H) ** 2) * W * 1.03, turn: V3 = [-(y - H) / H * 0.85, Math.atan2(x, z), 0];
-    parts.push(put(merge([ring(r, r * 0.26, GOLDS, { r: [Math.PI / 2, 0, 0], seg: 26, sides: 8, kind: GOLD }), orb([0x47150f, 0x654621], { n: 9, s: [r, r, 0.07] })]), { p: [x, y, z], r: turn }));
+/** Mollige ster met zijn voorkant naar +z. */
+const star = (r: number, thick: number, stops: readonly number[], p: V3) => skin(50, 10, (u, v) => {
+  const a = u * TAU, b = v * Math.PI, wave = 0.5 + 0.5 * Math.cos(a * 5), k = Math.sin(b) ** 0.7 * r * (0.56 + 0.44 * wave ** 0.85);
+  return [Math.sin(a) * k, Math.cos(a) * k, -Math.cos(b) * thick];
+}, (_, v) => blend(stops, v), { p });
+/** De gouden beker: een dikke kom op een stevige voet, twee grote oren en voorop een rode ster. Staat met zijn voet op y = 0. */
+export function goldenCup(): BufferGeometry {
+  const parts = [
+    lathe([[0, 0], [0.66, 0], [0.76, 0.08], [0.74, 0.2], [0.5, 0.31], [0.25, 0.42], [0.2, 0.54]], GOLDS, { seg: 44, rows: 20, kind: GOLD }), orb(GOLDS, { n: 10, p: [0, 0.6, 0], s: [0.33, 0.16, 0.33], kind: GOLD }),
+    lathe([[0.18, 0.66], [0.46, 0.78], [0.84, 1.04], [1.03, 1.42], [1.07, 1.84], [1.12, 2.1], [1.2, 2.2], [1.19, 2.31], [1.08, 2.35], [0.98, 2.24], [0.92, 1.8], [0.74, 1.3], [0, 1.14]], GOLDS, { seg: 56, rows: 44, kind: GOLD }),
+  ];
+  for (const s of [-1, 1]) {
+    const ear = smooth([[0.98 * s, 2.02, 0], [1.4 * s, 2.14, 0], [1.72 * s, 1.92, 0], [1.68 * s, 1.52, 0], [1.34 * s, 1.24, 0], [0.86 * s, 1.14, 0]], 22);
+    parts.push(tube(ear, (t) => 0.15 - 0.035 * t, GOLDS, { sides: 14, kind: GOLD }), orb(GOLDS, { n: 9, p: [1.62 * s, 2.16, 0], s: 0.17, kind: GOLD }));
   }
-  for (let i = 0; i < 9; i++) { const up = i > 5; parts.push(petal(up ? 0.95 : 1.5 - i % 2 * 0.2, up ? 0.24 : 0.36, [PAL.leaf[0], PAL.leaf[1], PAL.moss[2]], { n: 8, thick: 0.1, lift: up ? 1 : 0.85, droop: up ? 0.12 : 1.1, rib: 0.06, peak: 1.25, p: [0, H * 2 - 0.12, 0], r: [0, (up ? i / 3 + 0.12 : i / 6 + 0.083) * TAU, 0] })); }
-  parts.push(orb(GOLDS, { n: 9, p: [0, H * 2 + 0.06, 0], s: [0.26, 0.2, 0.26], kind: GOLD }));
+  parts.push(put(star(0.46, 0.13, [0xa82c20, 0xd63c2e, 0xe65545], [0, 0, 0]), { p: [0, 1.62, 1.07], r: [0.1, 0, 0] }));
   return merge(parts);
 }

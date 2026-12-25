@@ -3,7 +3,7 @@ import { clamp, lerp } from '../../core/noise';
 import { clay } from '../materials';
 
 /**
- * Werkbank van de speelgoedmaker van het Kokosfeest. Alles wat in de winkels ligt komt hiervandaan: mollige vormen,
+ * Werkbank van de speelgoedmaker van het eiland. Alles wat in de winkels ligt komt hiervandaan: mollige vormen,
  * zachte randen, vlakke matte kleuren en hooguit één glimmend accent.
  */
 export type V3 = readonly [x: number, y: number, z: number];

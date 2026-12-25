@@ -6,7 +6,7 @@ import { IRON, lampion, post, RED, shade, WHITE, YELLOW } from '../props';
 import { V } from '../sculpt';
 import { spot, type Fit, type Joiner } from '../stationKit';
 
-/** Melkglazen bol met een kapje, zoals op station Boykes. Staat met zijn onderkant op y = 0. */
+/** Melkglazen bol met een kapje, overal op het eiland dezelfde. Staat met zijn onderkant op y = 0. */
 export function globe(j: Joiner, lit: Joiner, f: Fit, size = 1, cap = RED) {
   const k = (line: [number, number][]) => line.map(([r, y]): [number, number] => [r * size, y * size]);
   j.at(f, () => { j.turned(k([[0.1, 0], [0.24, 0.05], [0.27, 0.12], [0.18, 0.16]]), IRON, {}, 14); j.turned(k([[0.26, 0.66], [0.22, 0.76], [0.08, 0.83], [0.06, 0.9], [0, 0.94]]), cap, {}, 14); });

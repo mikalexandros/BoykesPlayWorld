@@ -187,7 +187,8 @@ export class Terrain {
         at = ground!.at + along;
         // Waar de grond onder een brug wegzakt houdt het pad met een ronde rand op.
         d = Math.min(9, (Math.abs(along) < 0.6 ? Math.abs(across) : groundD) + Math.max(0, pathY - 0.4 - y) * 4);
-        if (!s.route) cave = smoothstep(32.5, 33.2, s.t) * smoothstep(39.4, 38.8, s.t) * smoothstep(7.4, 6.2, d) * smoothstep(s.y + 7.5, s.y + 5.5, y);
+        // Binnen in de grot is de rots blauw; aan de zuidkant houdt dat op waar de heuvel de grond raakt.
+        if (!s.route) cave = smoothstep(32.5, 33.2, s.t) * smoothstep(39.4, 38.8, s.t) * (z > s.z ? smoothstep(7.4, 6.2, groundD) : smoothstep(10.2, 9, groundD)) * smoothstep(s.y + 8.4, s.y + 7, y);
       }
       way.set([at, d, cave, s && path ? calm : 1], i * 4);
       const [slope, bulge, shade, below = slope * 1.1] = form(i), r = Math.floor(region);
@@ -336,7 +337,7 @@ export function landMaterial(cutaway = false): MeshToonMaterial {
         cc = mix(cc*(1.-vec3(.36,.38,.36)*smoothstep(-.9,-.1,fd)), lava*.55, hot); totalEmissiveRadiance += lava*hot*(.48+.42*uDusk);
       }
       // Grot: blauwe vloer en wanden
-      float cave = vWay.z; cc = mix(cc, mix(strata(vWP, uTones[27], uTones[28], uTones[29]), mix(uTones[28], uTones[29], .25+.35*crisp(swell-.1)), smoothstep(.75,.45,vShape.y)), cave);
+      float cave = vWay.z; cc = mix(cc, mix(strata(vWP, vec3(.136,.356,.672), vec3(.054,.216,.485), vec3(.021,.107,.283)), mix(vec3(.054,.216,.485), vec3(.021,.107,.283), .25+.35*crisp(swell-.1)), smoothstep(.75,.45,vShape.y)), cave);
       // Pad: licht en rustig, met een rand van platte stenen in de kleur van het gebied.
       float d = vWay.y, along = vWay.x, calm = smoothstep(.25,.9,vWay.w), wet = 0.; vec2 pool;
       // Een waterkom is een rond pad van water: zelfde stenen rand, met kringen vanaf de voet van de waterval.

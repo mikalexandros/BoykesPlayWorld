@@ -7,7 +7,7 @@ import { MAT } from './materials';
 import { skin, TAU } from './models/craft';
 import { PAL } from './palette';
 import * as F from './flora';
-import { CYAN, Crystals, HILL_CRYSTAL, MAGENTA, VIOLET } from './places/grot/kristal';
+import { CYAN, Crystals, HILL_CRYSTAL, CORAL, AQUA } from './places/grot/kristal';
 import { landMaterial } from './terrain';
 
 const WHITE = new Color(0xffffff);
@@ -15,7 +15,7 @@ const { sin, cos, abs, sign, sqrt, min, max, PI } = Math;
 const pill = (x: number) => 1 - (1 - clamp(x)) ** 2;
 
 /**
- * Bloesemheuvel over het pad met een indigo grot erin; hij lost op rond de actieve speler (zie uCut in materials).
+ * Bloesemheuvel over het pad met een blauwe grot erin; hij lost op rond de actieve speler (zie uCut in materials).
  * Van buiten: drie mollige rotslagen met een mosrand, ronde schouders naar twee poorten van keien, ranken, kristallen en bomen.
  */
 export function buildCave(kit: Kit) {
@@ -69,7 +69,7 @@ export function buildCave(kit: Kit) {
 
 /** Aankleding van de buitenkant. Alles gebruikt een oplossend materiaal, zodat er niets blijft zweven als het dak opengaat. */
 function dress(kit: Kit, at: (t: number) => Vector3, heading: (t: number) => Vector3, arch: (p: Vector3, u: number, wide?: number) => number[], from: number, to: number, on: (u: number, v: number) => Vector3, edge: (u: number, lo: number, hi: number) => Vector3, land: Material) {
-  const r = makeRandom(19), vines: BufferGeometry[] = [], gems = new Crystals(), looks = [CYAN, MAGENTA, VIOLET];
+  const r = makeRandom(19), vines: BufferGeometry[] = [], gems = new Crystals(), looks = [CYAN, CORAL, AQUA];
   // Poorten: een dikke, bultige rotsboog in dezelfde lagen als het land, met ranken en een kristal op de sluitsteen
   for (const [k, t] of [from, to].entries()) {
     const p = at(t), d = heading(t), out = k ? 1 : -1, yaw = Math.atan2(d.x * out, d.z * out);
@@ -81,12 +81,12 @@ function dress(kit: Kit, at: (t: number) => Vector3, heading: (t: number) => Vec
     kit.terrain.paint(rim, (i) => { const up = max(0.1, nr.getY(i)); return [sqrt(1 - min(1, up * up)) / up * 0.8, 0.28, clamp(-nr.getY(i) * 0.7, 0, 0.7)]; }, false);
     kit.scene.add(new Mesh(rim, land));
     for (const [i, u] of [0.3, 0.41, 0.6, 0.72].entries()) vines.push(placed(F.vine(0.8 + r() * 0.8, i + k * 20, i % 2 ? PAL.rose : PAL.gold), spot(u, 0.35, 0.95).toArray(), yaw));
-    gems.cluster(spot(0.47, 1.5, 0.1), 2.6, looks[k], k + 21, { side: VIOLET, axis: new Vector3(d.x * out * 0.35, 1, 0.2) });
+    gems.cluster(spot(0.47, 1.5, 0.1), 2.6, looks[k], k + 21, { side: AQUA, axis: new Vector3(d.x * out * 0.35, 1, 0.2) });
   }
   // Zuidwand: ranken over de mosranden, kristallen en struikjes op de terrassen
   for (let i = 0; i < 18; i++) {
     const u = 0.13 + (i + r() * 1.6) / 18 * 0.72, p = edge(u, i % 3 ? 0.62 : 0.76, i % 3 ? 0.76 : 0.9);
-    vines.push(placed(F.vine(1.3 + r() * 2.2, 40 + i, [PAL.rose, PAL.apricot, PAL.lilac][i % 3]), [p.x, p.y + 0.12, p.z + 0.12], (r() - 0.5) * 0.5));
+    vines.push(placed(F.vine(1.3 + r() * 2.2, 40 + i, [PAL.rose, PAL.apricot, PAL.sky][i % 3]), [p.x, p.y + 0.12, p.z + 0.12], (r() - 0.5) * 0.5));
   }
   for (const [i, [u, v, s]] of [[0.2, 0.71, 1.0], [0.42, 0.83, 1.25], [0.47, 0.72, 0.75], [0.7, 0.72, 1.15], [0.85, 0.82, 0.8]].entries()) { gems.cluster(on(u, v).add(new Vector3(0, -0.15, 0)), s * 1.7, looks[i % 3], i + 31, { n: 4, axis: new Vector3(i % 2 ? 0.2 : -0.2, 1, 0.3) }); }
   kit.scene.add(new Mesh(merge(vines), F.FLORA_HILL), new Mesh(gems.build(), HILL_CRYSTAL));
@@ -98,9 +98,9 @@ function dress(kit: Kit, at: (t: number) => Vector3, heading: (t: number) => Vec
 
   // Weitje bovenop: vier bomen, struiken en bloementapijten
   const garden: [BufferGeometry, [number, number, number][]][] = [
-    [F.blossomTree({ bloom: [0x669ac5, 0xdee7ef, 0xf3f7fa], accent: PAL.orchid, heart: PAL.rose }, 44), [[0.24, 0.52, 0.86], [0.66, 0.6, 1.0]]],
-    [F.blossomTree({ bloom: [0x9db9d0, 0xf0f5f9, 0xffffff], accent: PAL.rose, heart: PAL.gold }, 45, 1), [[0.43, 0.55, 0.92], [0.82, 0.5, 0.74]]],
-    [F.hibiscus(0xe0eaf2, 0x7a97af, 18), [[0.32, 0.6, 1.1], [0.55, 0.5, 1.2], [0.74, 0.44, 0.9], [0.6, 0.72, 0.9], [0.3, 0.73, 0.85]]],
+    [F.blossomTree({ bloom: [0xc14133, 0xf0705f, 0xfbd3ca], accent: PAL.orchid, heart: PAL.rose }, 44), [[0.24, 0.52, 0.86], [0.66, 0.6, 1.0]]],
+    [F.blossomTree({ bloom: [0x2e6f3c, 0x60a96b, 0xa7dba6], accent: PAL.rose, heart: PAL.gold }, 45, 1), [[0.43, 0.55, 0.92], [0.82, 0.5, 0.74]]],
+    [F.hibiscus(0xe65545, 0xf3b0a6, 18), [[0.32, 0.6, 1.1], [0.55, 0.5, 1.2], [0.74, 0.44, 0.9], [0.6, 0.72, 0.9], [0.3, 0.73, 0.85]]],
     [F.carpet(PAL.peri, PAL.apricot, 15), Array.from({ length: 16 }, () => [0.14 + r() * 0.72, 0.36 + r() * 0.3, 0.9 + r() * 0.5])],
   ];
   for (const [geo, spots] of garden) {

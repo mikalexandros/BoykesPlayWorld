@@ -3,7 +3,7 @@ import { audio } from '../../core/audio';
 import { clamp, lerp } from '../../core/noise';
 import { reducedMotion } from '../../core/settings';
 import { MAT } from '../materials';
-import { BEAM, IRON, shade, TEAL, wheel, WHITE, WOOD, YELLOW } from '../props';
+import { BEAM, BLUE, crate, IRON, shade, TEAL, WHITE, WOOD } from '../props';
 import { V } from '../sculpt';
 import { Joiner, type Fit } from '../stationKit';
 import { canopy, counter, crystal, FLOOR, inside, jar, shelf, skin, type Bench, type Thing, type Wall, type Works } from './front';
@@ -29,7 +29,7 @@ const strata: Wall = (j, w, h) => {
   j.at({ x: -1.15, y: 0.62, z: 0.09, rz: -0.12 }, () => { j.tube((t) => V(-0.42 + t * 0.8, 0, 0), () => 0.03, bone, 2, 6); for (let i = 0; i < 4; i++) j.tube((t) => V(-0.2 + i * 0.15 - Math.abs(t - 0.5) * 0.16, (t - 0.5) * (0.42 - i * 0.07), 0), () => 0.024, bone, 4, 5); j.blob(V(-0.46, 0, 0), [0.14, 0.13, 0.05], bone, { n: 5, m: 9 }); j.blob(V(-0.5, 0.03, 0.04), 0.035, () => new Color(0x82623b), { n: 3, m: 6 }); for (const s of [-1, 1]) j.tube((t) => V(0.36 + t * 0.16, s * t * 0.16, 0), () => 0.03, bone, 2, 5); });
 };
 
-/** Winkel in de grotwand: mijnhout, twee karretjes als toonbank en kristallen als lamp. De mol groef er een paar keer naast. */
+/** Winkel in de grotwand: mijnhout, twee volle kratten als toonbank en kristallen als lamp. De mol groef er een paar keer naast. */
 export function gat(b: Bench): Works {
   const { j, lit, root, kit } = b, rock = (hex: number) => { const low = new Color(shade(hex, 0.72)), high = new Color(shade(hex, 1.22)); return (t: number) => high.clone().lerp(low, t); };
   // Rotsblokken rond de opening, elk een beetje anders
@@ -40,12 +40,13 @@ export function gat(b: Bench): Works {
   inside(b, { hex: 0xe15647, wall: strata });
   shelf(lit, { x: -0.72, y: 1.78, z: -1.2 }, 2.7, [gem(CYAN, 1.1), jar(PINK), gem(PINK), gem(0xb3cfe6, 0.9)]);
 
-  // Twee mijnkarretjes op het spoor dragen de toonbank
+  // Twee mijnkratten dragen de toonbank; er past net geen kristal meer in
   counter(j, { hex: TEAL, wood: 0xcea97b, front: null });
-  for (const x of [-1.13, 1.13]) { j.block(2.16, 0.46, 0.98, 0x6a9fcb, { x, y: 0.42, z: 0.98 }, 0.07, 0.86); j.block(2.22, 0.1, 1.04, 0xf7efe0, { x, y: 0.61, z: 0.98 }, 0.03, 1); for (const q of [-0.62, 0.62]) wheel(j, { x: x + q, y: 0.19, z: 1.46 }, 0.21, 0xe65545, YELLOW); }
-  for (const z of [0.75, 1.44]) j.block(8.6, 0.09, 0.1, 0x95b2c9, { x: -0.2, y: 0.02, z }, 0.02, 1); for (let i = 0; i < 9; i++) j.block(0.24, 0.07, 1.15, shade(BEAM, 0.8), { x: -4.2 + i, y: -0.02, z: 1.1, ry: 0.05 * (i % 3 - 1) }, 0.02);
+  for (const x of [-1.1, 1.1]) { crate(j, { x, y: -0.04, z: 0.98 }, { w: 2.1, h: 0.68, d: 1, hex: 0xc69a62 }); j.slab([[-0.26, 0.16], [0, -0.2], [0.26, 0.16], [0.15, 0.26], [-0.15, 0.26]], 0.05, WHITE, { x, y: 0.3, z: 1.47 }, 0.02); }
+  crate(j, { x: 3.1, y: -0.06, z: 1.35, ry: -0.22 }, { w: 1.05, h: 0.6, d: 0.8, hex: 0xb98a55 });
+  for (const [x, z, r, h, hex, lean] of [[2.82, 1.35, 0.13, 0.62, CYAN, 0.3], [3.1, 1.25, 0.16, 0.8, PINK, -0.05], [3.36, 1.42, 0.12, 0.55, CYAN, -0.35]] as const) crystal(lit, { x, y: 0.42, z, rz: lean }, r, h, hex);
   canopy(lit, TEAL); for (const s of [-1, 1]) j.block(0.15, 2.5, 0.15, BEAM, { x: s * 2.2, y: 1.98, z: 0.8 }, 0.03, 1);
-  b.sign('Het Gat in de Markt', { y: 4.36, z: 0.24, rx: -0.12, rz: 0.012 }, 4.1, 0.7, 0xfcf9f5, '#4d6981');
+  b.sign('Het Gat in de Markt', { y: 4.36, z: 0.24, rx: -0.12, rz: 0.012 }, 4.1, 0.7, BLUE);
   // Kristallen op de rots en in lantaarns; ze geven het licht van de winkel
   for (const [x, y, z, r, h, hex, lean] of [[-3.5, 4.3, -0.5, 0.2, 0.9, CYAN, 0.35], [-3.15, 4.45, -0.7, 0.26, 1.25, CYAN, 0.12], [-2.85, 4.5, -0.45, 0.16, 0.7, 0xb3cfe6, -0.2], [3.15, 4.3, -0.6, 0.24, 1.05, PINK, -0.2], [3.5, 4.15, -0.4, 0.17, 0.75, PINK, -0.45], [3.95, 0, -0.2, 0.26, 1.1, CYAN, -0.2], [4.25, 0, 0.1, 0.18, 0.7, CYAN, -0.45], [3.75, 0, 0.15, 0.15, 0.5, 0xb3cfe6, 0.2]] as const) crystal(lit, { x, y, z, rz: lean, rx: 0.12 }, r, h, hex);
   for (const [s, hex] of [[-1, PINK], [1, CYAN]] as const) j.at({ x: s * 2.62, y: 2.42, z: 0.86 }, () => { j.block(0.3, 0.06, 0.3, IRON, { y: 0.42 }, 0.02); j.block(0.34, 0.07, 0.34, IRON, { y: -0.08 }, 0.02); j.block(0.05, 0.34, 0.05, IRON, { y: 0.6 }, 0.015); for (const [p, q] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) j.block(0.03, 0.46, 0.03, IRON, { x: p * 0.13, y: 0.17, z: q * 0.13 }, 0.01); lit.at({ x: s * 2.62, y: 2.42, z: 0.86 }, () => crystal(lit, { y: -0.04 }, 0.1, 0.42, hex)); });

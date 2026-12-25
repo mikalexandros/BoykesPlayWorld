@@ -13,7 +13,7 @@ const KNOTS: Knots = [[-15, 16.5], [-19, 21.5], [-32, 22.5], [-43, 20.5], [-53, 
 /** Waar hij blijft hangen om te kijken, en hoe lang. De eerste plek is te zien vanuit het hoofdmenu. */
 const LOOKOUTS = [[-34.5, 22.4, 26], [-79, -16, 9]] as const;
 const HIGH = 17.6, LONG = 7.4, TALL = 1.5, TOW = 4.9;
-const NEWS = { x: 0, y: 0, w: 512, h: 104, draw: enamel('Vanavond Kokosfeest!', '#e55140') } satisfies Label;
+const NEWS = { x: 0, y: 0, w: 512, h: 104, draw: enamel('Vanavond eilandfeest!', '#e55140') } satisfies Label;
 
 /** Het doek achter het schip, aan beide kanten leesbaar. Het wappert vanaf de sleeplijn, en hoe verder naar achteren, hoe losser. */
 function banner(): Mesh {
