@@ -4,7 +4,7 @@ import type { CharacterDef } from '../characters/roster';
 import type { Quality } from '../core/settings';
 import type { GameId, MinigameSetup, MiniResult, Mode } from '../game/minigame-rules';
 import type { Portraits } from '../ui/screens';
-import type { Sim, SimConfig, SimEvent } from './sim';
+import type { PlayerInput, Sim, SimConfig, SimEvent } from './sim';
 import type { Synth } from './synth';
 
 /** Welke bediening een game nodig heeft. */
@@ -14,7 +14,7 @@ export interface ControlSpec {
   /** Opschrift van de actieknop, bijvoorbeeld 'Pompen'. Zonder opschrift is er geen knop. */
   a?: string;
   b?: string;
-  /** Opschrift bij het lopen (anders 'Lopen'). */
+  /** Opschrift bij het lopen (anders 'Lopen', of 'Kiezen' bij alleen links en rechts). */
   move?: string;
   /** Je kijkt door de ogen van je personage en draait met muis, rechterstick of vinger. Hoort bij stick 'free'. */
   look?: boolean;
@@ -63,6 +63,8 @@ export interface ViewContext<S extends Sim = Sim> {
   look(seat: number): { yaw: number; pitch: number } | null;
   /** Eigen laag voor extra HUD van deze game, onder de gedeelde onderdelen. */
   layer: HTMLElement;
+  /** Portret van elk personage, op id. */
+  portraits: Portraits;
   /** Omroeper: grote tekst midden boven in beeld. */
   say(text: string, color?: string, ms?: number): void;
 }
@@ -78,6 +80,8 @@ export interface MiniView {
   update(dt: number, time: number, phase: StagePhase, t: number): void;
   /** Vakken van een gedeeld scherm, meestal uit `Eyes`. Null = de ene `camera` van de context vult het beeld. */
   panes?(): readonly Pane[] | null;
+  /** Past de invoer van de mensen op dit apparaat aan voordat de simulatie hem krijgt, bijvoorbeeld omdat het beeld gedraaid is. */
+  steer?(inputs: PlayerInput[]): PlayerInput[];
   /** De uitslag is bekend; `winners` zijn seats. */
   finish(winners: number[]): void;
   dispose(): void;
