@@ -10,11 +10,13 @@ export interface Level {
   skill: readonly [lo: number, hi: number];
   /** Kans dat een bot op het bord zomaar iets doet in plaats van het slimste. */
   slip: number;
+  /** Welk deel van de gewone vakjes een minigame heeft. Met kleine getallen ben je vaker aan de beurt, dus dan liggen er minder. */
+  spots: number;
 }
 export const LEVELS: Record<Difficulty, Level> = {
-  easy: { name: 'Easy', min: 3, max: 10, skill: [0.08, 0.26], slip: 0.6 },
-  normal: { name: 'Normal', min: 2, max: 7, skill: [0.38, 0.58], slip: 0.2 },
-  hard: { name: 'Hard', min: 1, max: 5, skill: [0.72, 0.92], slip: 0 },
+  easy: { name: 'Easy', min: 3, max: 10, skill: [0.08, 0.26], slip: 0.6, spots: 0.18 },
+  normal: { name: 'Normal', min: 2, max: 7, skill: [0.38, 0.58], slip: 0.2, spots: 0.13 },
+  hard: { name: 'Hard', min: 1, max: 5, skill: [0.72, 0.92], slip: 0, spots: 0.1 },
 };
 export const isDifficulty = (v: unknown): v is Difficulty => (DIFFICULTIES as readonly unknown[]).includes(v);
 

@@ -1,18 +1,22 @@
-import type { Difficulty } from '../game/difficulty';
-import { Match, type Command, type Rules } from '../game/match';
-import { boardOf } from '../world/maps';
+import { isDifficulty, type Difficulty } from '../game/difficulty';
+import { DEFAULT_RULES, Match, type Command, type Rules } from '../game/match';
+import { boardOf, mapById } from '../world/maps';
 
 /** Een plek in de race. `local` = dit apparaat bestuurt hem met een mens. */
 export interface Seat { character: string; name: string; human: boolean; local: boolean }
 /** Spelregels die je voor een race aan- of uitzet. */
 export interface RaceRules { /** Id van de kaart, zie `world/maps`. */ map: string; difficulty: Difficulty; tileEffects: boolean; minigames: boolean }
-export interface RaceConfig extends RaceRules { seed: number; seats: Seat[] }
-export const rulesOf = ({ difficulty, tileEffects, minigames }: RaceRules): Rules => ({ difficulty, tileEffects, minigames });
+export interface RaceConfig extends RaceRules { seed: number; seats: Seat[]; /** Wie er begint. Vast vanaf de start, ook als er daarna iemand wegvalt. */ first?: number }
+export const rulesOf = ({ difficulty, tileEffects, minigames, first }: RaceConfig): Rules => ({ difficulty, tileEffects, minigames, first });
+/** Regels die altijd te spelen zijn: een onbekende kaart wordt de eerste, een onbekende moeilijkheid de gewone. */
+export const cleanRules = ({ map, difficulty, tileEffects, minigames }: RaceRules): RaceRules => ({ map: mapById(map).id, difficulty: isDifficulty(difficulty) ? difficulty : DEFAULT_RULES.difficulty, tileEffects: !!tileEffects, minigames: !!minigames });
+/** Loot wie er begint: een van de mensen, want die willen meteen aan de slag. */
+export function starter(seed: number, seats: readonly { human: boolean }[]): number {
+  const people = seats.flatMap((s, i) => (s.human ? [i] : [])), n = seed >>> 0;
+  return people.length ? people[n % people.length] : n % seats.length;
+}
 
-/** Stand van één plek in een minigame, of de einduitslag daarvan (`final`). */
-export interface LiveMessage { key: string; player: number; data: number[]; final: boolean }
-
-/** Bericht tijdens een grote minigame, tussen de host (`player` 0) en één gast. Alleen `src/minigames/net.ts` kent de inhoud. */
+/** Bericht tijdens een minigame, tussen de host (`player` 0) en één gast. Alleen `src/minigames/net.ts` kent de inhoud. */
 export interface SyncMessage { key: string; player: number; data: unknown }
 
 /**
@@ -42,8 +46,6 @@ export interface Link {
   ready(key: string): void;
   /** Klaar zodra elk apparaat `ready` is, of te lang op zich laat wachten. */
   opened(key: string): Promise<void>;
-  live(msg: LiveMessage): void;
-  onLive: (msg: LiveMessage) => void;
   /** Van een gast naar de host, of van de host naar alle gasten. Een `spare` bericht vervalt voor wie een volle lijn heeft: er komt zo een nieuwer. */
   sync(msg: SyncMessage, spare?: boolean): void;
   /** Wie hier pas later naar luistert, bijvoorbeeld omdat een game traag laadde, krijgt meteen het laatste bericht. */
@@ -85,16 +87,17 @@ export class Referee {
 /** Alles op één apparaat. */
 export class LocalLink implements Link {
   readonly online = false; readonly host = true; readonly behind = false;
-  onLive = () => {}; onSync = () => {}; onSeat = () => {};
+  onSync = () => {}; onSeat = () => {};
   readonly crowd: boolean[];
+  readonly config: RaceConfig;
   private log = new Log(); private gates = new Gates();
-  constructor(readonly config: RaceConfig) { this.crowd = config.seats.map((s) => s.human); }
+  constructor(config: RaceConfig) { this.config = { first: starter(config.seed, config.seats), ...config, ...cleanRules(config) }; this.crowd = config.seats.map((s) => s.human); }
   owns() { return true; }
   human(player: number) { return this.config.seats[player].human; }
   send(cmd: Command) { this.log.push(cmd); }
   next() { return this.log.next(); }
   ready(key: string) { this.gates.open(key); }
   opened(key: string) { return this.gates.opened(key); }
-  live() {} sync() {}
+  sync() {}
   close() {}
 }

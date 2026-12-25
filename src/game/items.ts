@@ -18,7 +18,7 @@ export const PINCH = 5;
 export const LOOT = 8, STICKY = 5;
 /** Zoveel voorwerpen passen er in je tas. */
 export const BAG = 3;
-export const START_GEMS = 5;
+export const START_GEMS = 8;
 /** Gems per plaats in een minigame, van winnaar naar laatste. Op een minigamevakje (`steps`) zijn het er minder: daar zijn ook stappen te winnen. */
 export const PRIZE_GEMS = { steps: [6, 4, 2, 1], duel: [8, 3] } as const;
 export const prizeGems = (prize: keyof typeof PRIZE_GEMS, place: number): number => PRIZE_GEMS[prize][Math.min(place, PRIZE_GEMS[prize].length) - 1];
@@ -34,7 +34,7 @@ export const ITEMS: readonly ItemInfo[] = [
   { id: 'krab', name: 'Knijpkrab', text: `Jaagt een ander ${PINCH} vakjes terug.`, price: 7, kind: 'streek', ask: 'speler', off: 'De anderen staan nog op de start.' },
   { id: 'wolk', name: 'Donderwolk', text: 'Een ander slaat de volgende beurt over.', price: 9, kind: 'streek', ask: 'speler', off: 'De anderen zijn al nat genoeg.' },
   { id: 'meeuw', name: 'Brutale meeuw', text: `Pikt iets uit de tas van een ander. Is die leeg, dan hoogstens ${LOOT} gems.`, price: 9, kind: 'streek', ask: 'speler', off: 'Bij de anderen valt niets te pikken.' },
-  { id: 'wissel', name: 'Wisselwind', text: 'Ruil van plek met de speler net voor je, ook als die ver weg is.', price: 25, kind: 'streek', ask: 'speler', off: 'Er ligt niemand voor je.' },
+  { id: 'wissel', name: 'Wisselwind', text: 'Ruil van plek met de speler net voor je, ook als die ver weg is.', price: 18, kind: 'streek', ask: 'speler', off: 'Er ligt niemand voor je.' },
 ];
 /** "1 gem", "3 gems". */
 export const gemCount = (n: number) => `${n} ${n === 1 ? 'gem' : 'gems'}`;
