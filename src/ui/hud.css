@@ -1,16 +1,24 @@
 /* Alles wat tijdens de race over het bord ligt. Kleuren uit tokens.css, knoppen en maten uit kit.css. */
-.hud.hud { --u: clamp(14px, min(1.25vw, 2.22vh), 22px); }
+.hud.hud { --u: clamp(14px, min(1.25vw, 2.22vh), 22px); --lift: 0 4px 0 var(--blauw-d), 0 8px 0 var(--schaduw); }
 .face { display: block; width: 2.3em; height: 2.3em; flex: none; border-radius: 50%; object-fit: cover; }
 .good { width: 1.5em; height: 1.5em; object-fit: contain; }
 
-/* Spelers: wit kaartje, portret in een ring in de eigen kleur, plaats rechts en de tas ernaast. Wie aan de beurt is, krijgt de rand erbij */
-.players { position: absolute; left: var(--pad); top: var(--top); display: grid; gap: .62em; }
-.pcard { position: relative; display: flex; align-items: center; gap: .6em; width: 13.2em; height: 3.6em; padding: 0 .9em 0 4.1em; background: #fff; border-radius: var(--round); box-shadow: var(--lift); transition: transform .35s var(--pop), box-shadow .2s; transform-origin: 0 50%; }
-.pface { position: absolute; left: -.2em; top: 50%; translate: 0 -50%; padding: .22em; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px #fff; } .pface .face { width: 3.35em; height: 3.35em; border: 2px solid #fff; background: #fff; }
-.pface em { position: absolute; left: 50%; bottom: -.55em; translate: -50%; padding: .12em .55em .06em; font: 800 .82em/1.15 var(--text); color: #fff; background: var(--ink-soft); border-radius: 1em; box-shadow: 0 0 0 2px #fff; } .pface em:empty { display: none; }
-.pcard .who { flex: 1; min-width: 0; display: grid; line-height: 1.15; } .pcard strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 1.18em/1.2 var(--display); } .pcard small { font-size: .95em; white-space: nowrap; font-variant-numeric: tabular-nums; } .rank { font: 400 1.1em/1 var(--display); }
-.pcard .purse { position: absolute; left: calc(100% + 1em); display: flex; align-items: center; gap: .3em; padding: .22em .7em .18em .45em; background: #fff; border-radius: 1em; box-shadow: 0 3px 0 var(--schaduw); } .purse .good { width: 1.4em; height: 1.4em; }
-.pcard.active { transform: scale(1.07); box-shadow: 0 0 0 4px var(--c), 0 5px 0 4px var(--schaduw); }
+/* Spelers: wit kaartje met een blauwe zijkant. De eigen kleur zit alleen in de ring om het portret, en in de rand van wie aan de beurt is */
+.players { position: absolute; left: var(--pad); top: var(--top); display: grid; gap: .72em; }
+.pcard { position: relative; display: flex; align-items: center; gap: .5em; width: 14.2em; height: 3.5em; padding: 0 1em 0 4em; background: #fff; border-radius: var(--round); box-shadow: var(--lift); transition: transform .35s var(--pop), box-shadow .2s, opacity .2s; transform-origin: 0 50%; }
+.pface { position: absolute; left: -.2em; top: 50%; translate: 0 -50%; padding: .2em; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px #fff; } .pface .face { width: 3.3em; height: 3.3em; border: 2px solid #fff; background: #fff; }
+.pcard .who { flex: 1; min-width: 0; display: grid; line-height: 1.15; } .who > div { display: flex; align-items: center; gap: .7em; min-width: 0; } .who > div:first-child { align-items: baseline; gap: .4em; }
+.pcard strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 1.18em/1.2 var(--display); } .pcard :is(small, em) { font: 650 .93em/1.2 var(--text); color: var(--ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; } .pcard em:empty { display: none; }
+.rank { font: 400 1.35em/1 var(--display); color: var(--sea); } .own .gemicon { width: 1.05em; height: 1.05em; } .own .gems { gap: .2em; }
+.pcard .purse { position: absolute; left: calc(100% + .8em); display: flex; align-items: center; gap: .2em; padding: .25em .5em; background: #fff; border-radius: 1em; box-shadow: 0 3px 0 var(--schaduw); } .purse:empty { display: none; } .purse .good { width: 1.55em; height: 1.55em; }
+.pcard.active { transform: scale(1.07); box-shadow: 0 0 0 3px var(--c), 0 4px 0 3px var(--blauw-d), 0 8px 0 3px var(--schaduw); }
+/* Staat er een venster open, dan telt alleen wie aan de beurt is */
+.hud:has(.shop, .itemcard, .treasure) .pcard:not(.active) { opacity: 0; transform: translateX(-1em); }
+/* De eigen tas ligt dan al naast de draaiknop */
+.hud:has(.bag) .pcard.active .purse { display: none; }
+
+/* Emaille bord op de bovenrand van een venster: vlak in de eigen kleur, dikke witte rand, donkere zijkant */
+.hud .kop { justify-self: center; margin: 0; padding: .36em .85em .28em; font: 400 1.6em/1.1 var(--display); text-align: center; color: #fff; background: var(--tone, var(--sea)); border-radius: .5em; outline: 2px solid #fff; outline-offset: -.24em; box-shadow: 0 .16em 0 var(--side, var(--sea-deep)), 0 0 0 .13em #fff, 0 .16em 0 .13em #fff, 0 .3em 0 .13em var(--schaduw); }
 
 .tools { position: absolute; right: var(--pad); top: var(--top); display: flex; gap: .8em; } .hud .tools .btn.btn { --edge: var(--wit-d); font: 400 1.1em/1.15 var(--display); color: var(--ink-soft); } .hud .tools .btn.btn[aria-pressed=true] { --in: transparent; --face: var(--sea); --edge: var(--sea-deep); color: #fff; }
 
@@ -20,33 +28,35 @@
 .toast.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .15s, transform .3s var(--soft); }
 
 /* Hoeveel stappen nog, boven het hoofd van wie loopt */
-.count { position: absolute; left: 0; top: 0; min-width: 1.5em; padding: .12em .35em .08em; text-align: center; font: 400 clamp(28px, 6vmin, 50px)/1.15 var(--display); color: var(--cream); background: var(--ink); border-radius: .5em; opacity: 0; } .count::after { content: ''; position: absolute; left: 50%; top: calc(100% - 1px); translate: -50%; border: solid transparent; border-top-color: var(--ink); border-width: .2em .2em 0; } .count.on { opacity: 1; }
+.count { position: absolute; left: 0; top: 0; min-width: 1.5em; padding: .12em .35em .08em; text-align: center; font: 400 clamp(28px, 6vmin, 50px)/1.15 var(--display); color: #fff; background: var(--sea); border-radius: .5em; box-shadow: 0 0 0 .09em #fff, 0 .1em 0 .09em var(--sea-deep); opacity: 0; } .count::after { content: ''; position: absolute; left: 50%; top: calc(100% + .17em); translate: -50%; border: solid transparent; border-top-color: var(--sea-deep); border-width: .2em .2em 0; } .count.on { opacity: 1; }
 
 .action { position: absolute; inset: auto 0 0; display: grid; place-items: center; padding: 0 var(--pad) var(--low); }
 .action > * { animation: k-in .3s both var(--soft); }
 .hud .roll.btn { min-width: 6.2em; min-height: 2.5em; font-size: 1.9em; border-radius: calc(var(--round) + 4px); }
 /* De draaiknop hangt recht onder het rad (zie `Wheel.layout`), de tas links ernaast */
-.turn { position: relative; } @media (min-aspect-ratio: 23/20) { .turn { translate: min(55vh, 50vw - 34vh); } .itemcard { translate: -9vw; } }
+.turn { position: relative; } @media (min-aspect-ratio: 23/20) { .turn { translate: min(49.2vh, 50vw - 34vh); } .itemcard { translate: -9vw; } }
 
 .wait { display: flex; align-items: center; gap: .6em; padding: .4em 1.1em .4em .4em; background: var(--cream); border-radius: 2em; box-shadow: var(--lift); }
 
 /* Vraag boven een keuze */
 .asks { grid-column: 1 / -1; justify-self: center; display: flex; align-items: baseline; gap: .6em; margin: 0; padding: .4em 1.1em .35em; font: 400 1.5em/1.2 var(--display); text-align: center; background: var(--cream); border-radius: 1.2em; box-shadow: var(--lift); } .asks small { font: 700 .68em/1.2 var(--text); color: var(--ink-soft); }
 
-/* Twee wegen. De stip heeft de kleur van de wijzer boven het vakje */
-.routes { display: grid; grid-template-columns: 1fr 1fr; gap: .8em; width: min(40em, 100%); }
-.route { display: grid; align-content: start; justify-items: start; gap: .15em; padding: .95em 1.2em .9em; text-align: left; font: inherit; background: var(--cream); border-radius: var(--round-l); box-shadow: var(--lift); transition: transform .15s; } .route strong { display: flex; align-items: center; gap: .4em; font: 400 1.5em/1.2 var(--display); } .route strong::before { content: ''; width: .6em; height: .6em; border-radius: 50%; background: var(--c); } .route > span { color: var(--ink-soft); } .route small { display: flex; align-items: center; gap: 1em; margin-top: .35em; font-size: 1em; font-weight: 750; }
-@media (hover: hover) { .route:hover, .ware:hover:not(:disabled), .item:hover, .target:hover { transform: translateY(-3px); } } :is(.route, .ware, .item, .target):active { transform: scale(.98); }
+/* Twee wegen, elk met een bord in de kleur van de wijzer boven het vakje */
+.routes { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5em 1.2em; width: min(38em, 100%); }
+.route { --tone: var(--c); --side: color-mix(in srgb, var(--c) 78%, var(--inkt)); display: grid; align-content: start; justify-items: center; gap: .2em; padding: 0 1em .8em; text-align: center; font: inherit; background: var(--cream); border-radius: var(--round-l); box-shadow: var(--lift); transition: transform .15s; } .route .kop { margin: -.55em 0 .3em; } .route > span { color: var(--ink-soft); } .route small { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .1em 1em; margin-top: .1em; font-size: 1em; font-weight: 750; }
+@media (hover: hover) { .route:hover, .ware:hover, .item:hover, .target:hover { transform: translateY(-3px); } } :is(.route, .ware, .item, .target):active { transform: scale(.98); }
+.hud :is(.route, .item):focus-visible { outline: 3px solid var(--sea); outline-offset: 6px; box-shadow: var(--lift); }
 
 /* Schatschelpen */
 .treasure { display: grid; grid-template-columns: repeat(3, minmax(0, 9.5em)); justify-content: center; gap: .9em 1.1em; width: 100%; }
-.shell { position: relative; padding: 0; } .shell:disabled { cursor: default; } .clam { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 .4em .5em rgb(36 51 76 / .25)); transition: transform .25s var(--pop), opacity .3s; transform-origin: 50% 90%; }
+.shell { position: relative; padding: 0; border-radius: 1.4em; } .shell:disabled { cursor: default; } .clam { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 .28em 0 var(--blauw-d)) drop-shadow(0 .28em 0 var(--schaduw)); transition: transform .25s var(--pop), opacity .3s; transform-origin: 50% 90%; }
 @media (hover: hover) { .shell:hover:not(:disabled) .clam { transform: translateY(-.4em); } }
+/* Witte rand rondom, net als de borden */ .clam > path, .clam g > path:first-child { stroke: #fff; stroke-width: 5; stroke-linejoin: round; }
 .lid-in, .gem { opacity: 0; } .lid-in, .lid-out, .gem { transform-origin: 60px 78px; }
 .picked, .other { --wait: 0s; } .other { --wait: .6s; }
 /* Het deksel klapt achterover: eerst krimpt de buitenkant tot een rand, dan groeit de binnenkant erachter omhoog */
 :is(.picked, .other) .lid-out { animation: h-lidoff .14s var(--wait) both ease-in; } :is(.picked, .other) .lid-in { animation: h-lidup .35s calc(var(--wait) + .13s) both var(--pop); } @keyframes h-lidoff { 99% { opacity: 1; transform: scaleY(.04); } to { opacity: 0; transform: scaleY(.04); } } @keyframes h-lidup { from { opacity: 1; transform: scaleY(0); } to { opacity: 1; transform: none; } }
-.picked .clam { transform: scale(1.1); } .other .clam { opacity: .75; }
+.picked .clam { transform: scale(1.1); } .other .clam { transform: scale(.82); }
 .shell b { position: absolute; inset: 14% 0 auto; text-align: center; font: 400 3.8em/1 var(--display); color: var(--ink); opacity: 0; pointer-events: none; } .picked b { animation: h-prize .4s .2s both var(--pop); } .other b { font-size: 2.8em; inset-block-start: 20%; animation: h-prize .3s .75s both var(--pop); } @keyframes h-prize { from { opacity: 0; transform: translateY(.4em) scale(.4); } to { opacity: 1; transform: none; } }
 
 /* Op de kaart: wie staat waar */
@@ -55,28 +65,29 @@
 .mapmode .action, .mapmode .toast:not(.map), .done .action, .done .toast, .won .tools { visibility: hidden; }
 
 /* Vensters: pauze en eindstand */
-.hud.asking { z-index: 2; } .paper { display: grid; justify-items: stretch; gap: .8em; pointer-events: auto; padding: 1.7em 1.9em 1.8em; background: var(--cream); border-radius: var(--round-l); box-shadow: var(--lift); animation: k-in .3s both var(--soft); } .paper h2 { margin: 0; text-align: center; font: 400 2.6em/1.05 var(--display); color: var(--ink); } .paper p { margin: 0; }
-/* De kop is een emaille bord dat over de bovenrand van het papier hangt */
-.paper h2.kop { justify-self: center; margin-top: -2.05em; padding: .38em .9em .3em; color: #fff; background: var(--sea); border-radius: .5em; outline: 3px solid #fff; outline-offset: -.24em; box-shadow: 0 .16em 0 var(--sea-deep), 0 0 0 .1em #fff, 0 .16em 0 .1em #fff, 0 .28em 0 .1em var(--schaduw); font-size: 2.3em; }
-.hud .overlay { background: rgb(36 51 76 / .45); } .leave .paper { width: min(22em, 100%); text-align: center; } .leave p { margin-top: -.5em; color: var(--ink-soft); } .leave small { font-size: .95em; color: var(--ink-soft); }
-.hud .overlay.results { place-items: center end; padding-right: max(4vw, 16px); background: none; } .results .paper { width: min(29em, 100%); gap: 1em; } .results h2 { white-space: nowrap; font-size: min(2.7em, calc((min(29em, 100vw - 32px) - 6em) / var(--w))); } .hud.done .players { display: none; }
+.hud.asking { z-index: 2; } .paper { display: grid; justify-items: stretch; gap: .8em; pointer-events: auto; padding: 1.7em 1.9em 1.8em; background: var(--cream); border-radius: var(--round-l); box-shadow: var(--lift); animation: k-in .3s both var(--soft); } .paper p { margin: 0; }
+/* Het bord hangt half over de bovenrand van het papier */
+.paper h2.kop { margin-top: -1.5em; font-size: 2.3em; }
+.hud .overlay { background: rgb(36 51 76 / .4); } .leave .paper { width: min(22em, 100%); text-align: center; } .leave p { margin-top: .1em; color: var(--ink-soft); } .leave small { font-size: .95em; color: var(--ink-soft); }
+.hud .overlay.results { place-items: center end; padding-right: max(4vw, 16px); background: none; } .results .paper { width: min(29em, 100%); gap: 1em; } .results h2.kop { white-space: nowrap; font-size: min(2.7em, calc((min(29em, 100vw - 32px) - 6em) / var(--w))); } .hud.done .players { display: none; }
 .results ol, .results ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .15em; }
 .results ol li { position: relative; display: grid; grid-template-columns: 1.3em auto 1fr auto; align-items: center; gap: .7em; padding: .35em .9em .35em 1em; border-radius: var(--round); animation: k-in .35s calc(.15s + .08s * var(--i)) both var(--soft); } .results ol b { font: 400 1.35em/1 var(--display); color: var(--ink-soft); } .results ol strong { font: 400 1.25em/1.1 var(--display); } .results ol span { color: var(--ink-soft); font-weight: 700; } .results ol .face { box-shadow: 0 0 0 .16em var(--c); }
 .results ol li:first-child { padding-block: .7em; background: var(--sea-pale); } .results ol li:first-child b { font-size: 2em; color: var(--ink); } .results ol li:first-child .face { width: 3.6em; height: 3.6em; } .results ol li:first-child strong { font-size: 1.7em; } .results ol li:first-child span { color: var(--ink); }
 .results .prizes { grid-auto-flow: column; grid-auto-columns: 1fr; gap: .8em; padding-top: 1em; border-top: 2px solid var(--line); } .prizes li { display: grid; justify-items: center; align-content: start; gap: .35em; text-align: center; font-size: .9em; line-height: 1.2; } .prizes span { color: var(--ink-soft); } .prizes strong { display: block; color: var(--ink); font-weight: 800; }
-.results .actions { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: .8em; margin-top: .1em; }
+.results .btn { white-space: nowrap; } .results .actions { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: .8em; margin-top: .1em; }
 
 @media (max-aspect-ratio: 23/20) {
   .players { right: var(--pad); width: auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .2em; }
-  .pcard { width: auto; height: auto; flex-direction: column; gap: .1em; padding: 2.7em .2em .35em; margin-top: 1.1em; text-align: center; } .pcard.active { transform: none; } .pface { left: 50%; top: 0; translate: -50% -30%; } .pface .face { width: 2.9em; height: 2.9em; } .pcard .who { flex: none; width: 100%; } .rank { position: absolute; right: .4em; top: .5em; font-size: .95em; } .pcard .purse { position: static; padding: 0; background: none; box-shadow: none; } .pcard .purse .good { display: none; }
+  .pcard { width: auto; height: auto; flex-direction: column; gap: .1em; padding: 2.7em .2em .35em; margin-top: 1.1em; text-align: center; } .pcard.active { transform: none; } .pface { left: 50%; top: 0; translate: -50% -30%; } .pface .face { width: 2.9em; height: 2.9em; } .pcard .who { flex: none; width: 100%; } .rank { position: absolute; right: .4em; top: .5em; font-size: .95em; } .who > div { justify-content: center; } .who > div:last-child { flex-direction: column; gap: 0; } .pcard em { display: none; } .pcard .purse { display: none; }
   .tools { top: calc(var(--top) + 9.6em); } .hud .tools .btn.btn { width: 44px; padding: 0; } .tools .btn > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .toast { left: var(--pad); top: calc(var(--top) + 7.4em); max-width: calc(100% - 2 * var(--pad) - 96px - 1.4em); transform: translateY(-.8em); font-size: 1.3em; } .toast.on { transform: none; }
-  .route { padding: 1em .9em .75em; } .route small { flex-wrap: wrap; gap: .1em .7em; }
-  .hud .overlay.results { place-items: end center; padding: 0 var(--pad) var(--low); } .results .paper { padding: 1.3em 1.1em 1.4em; } .prizes li { font-size: .85em; }
+  .asks { font-size: 1.25em; } .routes { gap: 1.4em .8em; } .route { padding: 0 .6em .8em; line-height: 1.25; } .route .kop { font-size: 1.3em; }
+  .hud .overlay.results { place-items: end center; padding: 0 var(--pad) var(--low); } .results .paper { padding: 1.3em 1.1em 1.4em; } .prizes li { font-size: .85em; } .results .btn.btn { padding-inline: 1em; }
 }
 @media (max-height: 460px) and (min-aspect-ratio: 23/20) {
   .hud .tools .btn.btn { width: 44px; padding: 0; } .tools .btn > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .action { padding-bottom: max(12px, env(safe-area-inset-bottom)); } .hud .roll.btn { font-size: 1.7em; min-height: 2.2em; }
-  .results .paper { gap: .5em; padding: .9em 1.5em 1em; } .results h2 { font-size: 2em; } .results ol li { padding-block: .15em; } .results ol li:first-child { padding-block: .3em; } .results ol li:first-child .face { width: 2.6em; height: 2.6em; } .results .prizes { padding-top: .5em; } .prizes .face, .prizes img { display: none; }
+  .turn { translate: min(33vh, 50vw - 62vh); } .toast { font-size: 1.15em; max-width: calc(100% - 28em); } .hud:has(.toast.on) .pcard.active .purse { visibility: hidden; }
+  .results .paper { gap: .5em; padding: .9em 1.5em 1em; } .results h2.kop { margin-top: -1.1em; font-size: 1.7em; } .results ol li { padding-block: .15em; } .results ol li:first-child { padding-block: .3em; } .results ol li:first-child .face { width: 2.6em; height: 2.6em; } .results .prizes { padding-top: .5em; } .prizes .face, .prizes img { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .hud * { animation-duration: .01s !important; animation-delay: 0s !important; } }
 .prizes img { width: 2.3em; height: 2.3em; border-radius: 50%; }
