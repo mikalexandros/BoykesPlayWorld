@@ -1,5 +1,5 @@
 /* Verfclash: krijtwit met inkt; de kleur komt van de verf. */
-.mg[data-game='paint-clash'] { --mg-ink: var(--ink); --mg-panel: var(--cream); --mg-edge: var(--line); --mg-a: var(--coral); --mg-b: var(--cream); --mg-hot: var(--coral); --mg-hot-ink: #fff; --mg-glow: 0 2px 10px rgb(34 48 74 / .16); }
+.mg[data-game='paint-clash'] { --mg-ink: var(--ink); --mg-panel: var(--cream); --mg-a: var(--coral); --mg-b: var(--cream); --mg-hot: var(--coral); --mg-hot-ink: #fff; }
 .pc-cross { width: 34px; height: 34px; transition: opacity .2s; }
 .pc-cross :is(i, b) { position: absolute; left: 50%; top: 50%; background: var(--cream); box-shadow: 0 0 0 1.5px rgb(34 48 74 / .55); border-radius: 2px; }
 .pc-cross b { width: 4px; height: 4px; margin: -2px; border-radius: 50%; }

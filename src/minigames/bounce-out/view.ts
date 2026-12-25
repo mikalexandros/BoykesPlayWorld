@@ -1,14 +1,16 @@
-import { Color, NeutralToneMapping, Scene } from 'three';
+import { Color, NeutralToneMapping } from 'three';
 import { h } from '../../ui/dom';
 import type { SimEvent } from '../sim';
 import type { MiniView, StagePhase, ViewContext } from '../types';
+import type { Plein } from '../plein';
 import { mirrored, outlook, type Edge } from './court';
+import { layTable } from './deck';
 import { BALL, FRONT, lunge, THICK, type Ball, type BounceSim } from './sim';
 import './style.css';
 import { TUNE } from './tune';
 
-/** Kleuren van de tafel: hout, laken en crème. De spelers zijn het felst. */
-const WOOD = '#c08a56', WOOD_DARK = '#94643a', WOOD_LIGHT = '#d3a06b', FIELD = '#2f8a8d', LANE = '#277478', SLOT = '#174b52', CREAM = '#fffaf1', INK = '#22304a', SUN = '#f4b942';
+/** Kleuren van de tafel: wit emaille met een blauw veld. De spelers zijn het felst. */
+const FIELD = '#2a7cc0', LANE = '#1f659f', SLOT = '#1a3a5e', WHITE = '#ffffff', PALE = '#cfdeea', RED = '#e65545', INK = '#24334c', GOLD = '#e0b04a';
 /** Breedte van de houten rand, diepte van een doel, en waar het portret staat (vanaf de kant naar buiten). */
 const RIM = 1.54, HOLE = 0.34, BADGE = 0.94;
 /** Zo lang blijft het spoor van een bal staan, in seconden. */
@@ -22,7 +24,7 @@ interface Spark { x: number; y: number; vx: number; vy: number; age: number; lif
 interface Ring { x: number; y: number; age: number; color: string; size: number }
 
 class BounceView implements MiniView {
-  readonly scene = new Scene(); readonly toneMapping = NeutralToneMapping; readonly exposure = 1;
+  private plein: Plein; readonly toneMapping = NeutralToneMapping; readonly exposure = 1.08;
   private canvas = h('canvas', { class: 'bo-canvas', 'aria-hidden': 'true' }); private g = this.canvas.getContext('2d')!;
   /** De tafel zelf verandert bijna nooit en wordt daarom apart bewaard. */
   private table = document.createElement('canvas'); private drawn = '';
@@ -36,13 +38,15 @@ class BounceView implements MiniView {
 
   constructor(private ctx: ViewContext<BounceSim>) {
     const { sim, cast, layer, synth } = ctx, zero = () => cast.map(() => 0);
-    this.scene.background = new Color('#d5ecea');
     this.humans = cast.filter((c) => c.human).map((c) => c.seat);
     this.turn = outlook(sim.field, this.humans); this.cos = Math.cos(this.turn); this.sin = Math.sin(this.turn);
     this.flash = zero(); this.hurt = zero(); this.closed = zero();
     this.faces = cast.map((c) => { const i = new Image(); i.src = ctx.portraits[c.def.id]; return i; });
+    this.plein = layTable(ctx.camera, this.outline(0).map(([x, y]) => [x, y] as const), RIM, sim.field.edges.flatMap((e, i) => (e.seat < 0 && i % 2 ? [i] : [])));
     layer.append(this.canvas); synth.play(TUNE);
   }
+
+  get scene() { return this.plein.scene; }
 
   /** Links op de toetsen is altijd links op het scherm, aan welke kant je ook zit. */
   steer(inputs: ReturnType<NonNullable<MiniView['steer']>>) { const { sim } = this.ctx; return inputs.map((v, i) => (this.humans.includes(i) && mirrored(sim.edge(i), this.turn) ? { ...v, x: -v.x } : v)); }
@@ -63,16 +67,16 @@ class BounceView implements MiniView {
       case 'extra': synth.fx('coin'); break;
       case 'goal': {
         const edge = sim.edge(seat), at = Math.max(-edge.half, Math.min(edge.half, n('at'))), x = edge.tx * at - edge.nx * edge.d, y = edge.ty * at - edge.ny * edge.d;
-        this.hurt[seat] = 1; this.rings.push({ x, y, age: 0, color: CREAM, size: 2.1 });
+        this.hurt[seat] = 1; this.rings.push({ x, y, age: 0, color: WHITE, size: 2.1 });
         if (!this.ctx.still) { this.kick.vx -= edge.nx * 2.6; this.kick.vy -= edge.ny * 2.6; }
-        for (let i = 0; i < 9; i++) { const a = Math.atan2(edge.ny, edge.nx) + (i / 8 - 0.5) * 2.5, v = 2.6 + (i * 7 % 5) * 0.7; this.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, age: 0, life: 0.42 + (i % 3) * 0.1, r: 0.09 + (i % 2) * 0.05, color: i % 2 ? CREAM : cast[seat].color }); }
+        for (let i = 0; i < 9; i++) { const a = Math.atan2(edge.ny, edge.nx) + (i / 8 - 0.5) * 2.5, v = 2.6 + (i * 7 % 5) * 0.7; this.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, age: 0, life: 0.42 + (i % 3) * 0.1, r: 0.09 + (i % 2) * 0.05, color: i % 2 ? WHITE : cast[seat].color }); }
         synth.fx('thud', mine ? 0 : 4); synth.tone({ f: mine ? 330 : 494, to: mine ? 147 : 330, len: mine ? 0.36 : 0.2, vol: mine ? 0.34 : 0.16, type: 'triangle', at: 0.03 });
         break;
       }
       case 'out': say(`${cast[seat].name} is uit`, cast[seat].color); for (let i = 0; i < 3; i++) synth.tone({ f: 160 - i * 22, to: 80, len: 0.16, vol: 0.5, type: 'triangle', at: 0.08 + i * 0.09 }); break;
     }
   }
-  finish(winners: number[]) { this.won = winners; }
+  finish(winners: number[]) { this.won = winners; this.plein.react('win', 0, 0, 40); }
 
   update(dt: number, time: number, phase: StagePhase, t: number) {
     const { sim, synth } = this.ctx, { state: s } = sim;
@@ -84,6 +88,7 @@ class BounceView implements MiniView {
     const { w, hh, k } = this, aside = view?.enabled ? Math.max(view.offsetX / (w * -0.235), view.offsetY / (hh * 0.27)) : 0, free = this.tall ? hh * 0.44 : Math.min(w * (hh <= 460 ? 0.36 : 0.5), hh - 24), z = dpr * (1 - aside * Math.max(0, 1 - free / this.size));
     const px = this.mx - (view?.enabled ? view.offsetX : 0) + (w / 2 - this.mx) * aside + (kick.x * this.cos - kick.y * this.sin) * k, py = this.my - (view?.enabled ? view.offsetY : 0) + (hh / 2 - this.my) * aside - (kick.x * this.sin + kick.y * this.cos) * k;
     g.setTransform(z / dpr, 0, 0, z / dpr, px * dpr - this.mx * z, py * dpr - this.my * z); g.drawImage(this.table, 0, 0); g.scale(dpr, dpr);
+    this.plein.aim(px, py, k * z / dpr); this.plein.update(dt, time);
     for (const e of sim.field.edges) if (e.seat >= 0) this.goalSide(e);
     this.rings.forEach((r) => { const p = r.age / 0.45, [x, y] = this.to(r.x, r.y); g.globalAlpha = (1 - p) * 0.8; g.strokeStyle = r.color; g.lineWidth = this.k * 0.13 * (1 - p); g.beginPath(); g.arc(x, y, this.k * r.size * (0.25 + 0.75 * ease(p)), 0, TAU); g.stroke(); });
     g.globalAlpha = 1;
@@ -146,11 +151,9 @@ class BounceView implements MiniView {
   private paint(edges: Edge[]) {
     const g = this.table.getContext('2d')!, { k, dpr } = this, { cast, sim } = this.ctx;
     const shape = (out: number, dy = 0) => { g.beginPath(); this.outline(out).forEach(([x, y]) => g.lineTo(x, y + dy)); g.closePath(); };
-    const solid = (out: number, color: string, round: number, dy = 0) => { shape(out - round, dy); g.fillStyle = g.strokeStyle = color; g.lineWidth = round * 2 * k; g.lineJoin = 'round'; g.stroke(); g.fill(); };
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, this.w, this.hh);
-    // Schaduw, de zijkant van de tafel, de rand en dan het laken.
-    solid(RIM, 'rgb(34 48 74 / .1)', 0.7, k * 0.42); solid(RIM, WOOD_DARK, 0.7, k * 0.2); solid(RIM, WOOD, 0.7);
-    shape(0.1); g.strokeStyle = WOOD_DARK; g.lineWidth = k * 0.1; g.lineJoin = 'round'; g.stroke();
+    // De tafel zelf staat in het decor; hier komt het blauwe veld erop, met een donkere bies eromheen.
+    shape(0.12); g.strokeStyle = PALE; g.lineWidth = k * 0.12; g.lineJoin = 'round'; g.stroke();
     for (const e of edges) if (e.seat >= 0 && this.closed[e.seat] < 1) {
       // In teams heeft het hele doel de teamkleur, want de batjes zijn van de speler zelf.
       const team = this.ctx.setup.mode === 'teams', hole = [[-e.half, 0.1], [e.half, 0.1], [e.half - 0.1, -HOLE], [-e.half + 0.1, -HOLE]].map(([a, d]) => this.spot(e, a, d));
@@ -165,33 +168,33 @@ class BounceView implements MiniView {
     // De rand werpt een smalle schaduw op het laken.
     shape(0.06, k * 0.12); g.strokeStyle = 'rgb(23 48 60 / .22)'; g.lineWidth = k * 0.2; g.stroke();
     g.restore();
-    g.strokeStyle = CREAM; g.fillStyle = CREAM; g.globalAlpha = 0.42; g.lineWidth = k * 0.07;
+    g.strokeStyle = WHITE; g.fillStyle = WHITE; g.globalAlpha = 0.42; g.lineWidth = k * 0.07;
     g.beginPath(); g.arc(this.mx, this.my, k * 1.45, 0, TAU); g.stroke(); g.beginPath(); g.arc(this.mx, this.my, k * 0.13, 0, TAU); g.fill();
     g.globalAlpha = 1; g.lineCap = 'round';
     // De streep van een doel heeft de kleur van de speler; bij teams is het doel zelf al gekleurd.
-    for (const e of edges) if (e.seat >= 0 && this.closed[e.seat] < 1) { const a = this.spot(e, -e.half + 0.12, 0), b = this.spot(e, e.half - 0.12, 0); g.strokeStyle = this.ctx.setup.mode === 'teams' ? CREAM : cast[e.seat].color; g.lineWidth = k * 0.13; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); }
+    for (const e of edges) if (e.seat >= 0 && this.closed[e.seat] < 1) { const a = this.spot(e, -e.half + 0.12, 0), b = this.spot(e, e.half - 0.12, 0); g.strokeStyle = this.ctx.setup.mode === 'teams' ? WHITE : cast[e.seat].color; g.lineWidth = k * 0.13; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); }
   }
 
   /** Flits in het doel na een treffer, en de plank die ervoor schuift als iemand uit is. */
   private goalSide(e: Edge) {
     const { g, k } = this, hurt = this.hurt[e.seat], shut = this.closed[e.seat];
     const bar = (half: number, deep: number, width: number, color: string) => { const a = this.spot(e, -half, deep), b = this.spot(e, half, deep); g.strokeStyle = color; g.lineCap = 'butt'; g.lineWidth = width * k; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); };
-    if (hurt > 0.4) { g.globalAlpha = (hurt - 0.4) / 0.6; bar(e.half - 0.08, -HOLE / 2, HOLE, CREAM); g.globalAlpha = 1; }
-    if (shut > 0) { const half = e.half * ease(shut); bar(half, -HOLE / 2 + 0.01, HOLE + 0.08, WOOD_LIGHT); bar(half, 0.02, 0.07, WOOD_DARK); }
+    if (hurt > 0.4) { g.globalAlpha = (hurt - 0.4) / 0.6; bar(e.half - 0.08, -HOLE / 2, HOLE, WHITE); g.globalAlpha = 1; }
+    if (shut > 0) { const half = e.half * ease(shut); bar(half, -HOLE / 2 + 0.01, HOLE + 0.08, WHITE); bar(half, 0.02, 0.07, PALE); }
   }
 
   private paddle(e: Edge) {
     const { sim, cast } = this.ctx, { g, k } = this, p = sim.state.paddles[e.seat], half = sim.width(), color = cast[e.seat].color, hit = this.flash[e.seat];
     const [x, y] = this.spot(e, p.at, FRONT + lunge(p) - THICK / 2 - hit * 0.1), a = this.angle(e), l = half * 2 * k, th = THICK * k * (1 + hit * 0.12);
     const bar = (dy: number, fill: string, grow = 0) => { g.save(); g.translate(x, y + dy); g.rotate(a); g.fillStyle = fill; g.beginPath(); g.roundRect(-l / 2 - grow, -th / 2 - grow, l + grow * 2, th + grow * 2, th / 2 + grow); g.fill(); g.restore(); };
-    bar(k * 0.2, 'rgb(12 40 48 / .32)'); bar(k * 0.08, dark(color)); bar(0, color);
+    bar(k * 0.2, 'rgb(14 34 60 / .34)', k * 0.07); bar(k * 0.09, dark(WHITE, 0.4), k * 0.07); bar(0, WHITE, k * 0.07); bar(0, color);
     // Tijdens het wachten na een smash is het batje doffer.
-    if (hit > 0) { g.globalAlpha = hit * 0.6; bar(0, CREAM); g.globalAlpha = 1; } else if (p.cool > 0 && p.swing <= 0) { g.globalAlpha = 0.3; bar(0, INK); g.globalAlpha = 1; }
+    if (hit > 0) { g.globalAlpha = hit * 0.6; bar(0, WHITE); g.globalAlpha = 1; } else if (p.cool > 0 && p.swing <= 0) { g.globalAlpha = 0.3; bar(0, INK); g.globalAlpha = 1; }
   }
 
   private tail(b: Ball) {
     const list = this.trails.get(b.id); if (!list?.length || b.wait > 0) return;
-    const { g, k } = this, color = b.hot > 1 && b.by >= 0 ? this.ctx.cast[b.by].color : CREAM, pts = list.map((p) => this.to(p.x, p.y)), n = pts.length, [hx, hy] = pts[n - 1]; if (n < 2) return;
+    const { g, k } = this, color = b.hot > 1 && b.by >= 0 ? this.ctx.cast[b.by].color : WHITE, pts = list.map((p) => this.to(p.x, p.y)), n = pts.length, [hx, hy] = pts[n - 1]; if (n < 2) return;
     // Eén vloeiende punt die naar achteren smal en doorzichtig wordt.
     const fill = g.createLinearGradient(...pts[0], hx, hy), back: [number, number][] = []; fill.addColorStop(0, `${color}00`); fill.addColorStop(1, color);
     let nx = 0, ny = 0; g.beginPath();
@@ -201,18 +204,18 @@ class BounceView implements MiniView {
       g.lineTo(x + nx * r, y + ny * r); back.push([x - nx * r, y - ny * r]);
     });
     for (let i = n - 1; i >= 0; i--) g.lineTo(...back[i]);
-    g.globalAlpha = color === CREAM ? 0.36 : 0.8; g.fillStyle = fill; g.fill(); g.globalAlpha = 1;
+    g.globalAlpha = color === WHITE ? 0.36 : 0.8; g.fillStyle = fill; g.fill(); g.globalAlpha = 1;
   }
   private ball(b: Ball, time: number) {
     const { g, k } = this, waits = b.wait > 0, grow = waits ? ease(1 - b.wait / 0.5 + 0.4) : 1, r = BALL * k * grow, [x, y] = this.to(b.x, b.y);
     if (waits) {
       // Een pijl laat zien waar de bal zo heen gaat.
       const a = Math.atan2(-(b.vx * this.sin + b.vy * this.cos), b.vx * this.cos - b.vy * this.sin), far = k * (0.75 + 0.12 * Math.sin(time * 12)), s = k * 0.22;
-      g.save(); g.translate(x, y); g.rotate(a); g.strokeStyle = CREAM; g.lineWidth = k * 0.13; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(far - s, -s); g.lineTo(far, 0); g.lineTo(far - s, s); g.stroke(); g.restore();
+      g.save(); g.translate(x, y); g.rotate(a); g.strokeStyle = WHITE; g.lineWidth = k * 0.13; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(far - s, -s); g.lineTo(far, 0); g.lineTo(far - s, s); g.stroke(); g.restore();
     }
-    g.fillStyle = 'rgb(12 40 48 / .32)'; g.beginPath(); g.arc(x, y + k * 0.14, r, 0, TAU); g.fill();
-    g.fillStyle = '#d9cfbd'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
-    g.fillStyle = CREAM; g.beginPath(); g.arc(x, y - r * 0.12, r * 0.88, 0, TAU); g.fill();
+    g.fillStyle = 'rgb(14 34 60 / .34)'; g.beginPath(); g.arc(x, y + k * 0.14, r, 0, TAU); g.fill();
+    g.fillStyle = '#b8c9d7'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+    g.fillStyle = WHITE; g.beginPath(); g.arc(x, y - r * 0.12, r * 0.88, 0, TAU); g.fill();
   }
 
   /** Portret met levens op de rand. Bij een schuine kant staat het rijtje schuin, maar het gezicht staat rechtop. */
@@ -220,12 +223,12 @@ class BounceView implements MiniView {
     const { sim, cast, still } = this.ctx, { g, k } = this, c = cast[e.seat], left = sim.state.lives[e.seat], out = left <= 0, hurt = this.hurt[e.seat], won = this.won.includes(e.seat);
     const lean = this.angle(e), flip = Math.abs(lean) > Math.PI / 2 + 1e-3 ? -1 : 1, slope = Math.abs(Math.cos(lean)) < 0.01 ? 0 : Math.atan(Math.tan(lean)), gap = 0.47, size = 1.16, total = size + 0.16 + gap * sim.full, start = -total / 2;
     const shake = still ? 0 : Math.sin(hurt * 40) * hurt * 0.12, [x, y] = this.spot(e, flip * (start + size / 2 + shake), -BADGE), r = size / 2 * k * (won ? 1.12 + (still ? 0 : 0.05 * Math.sin(time * 6)) : 1);
-    g.fillStyle = won ? SUN : out ? WOOD_DARK : c.teamColor; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+    g.fillStyle = won ? GOLD : out ? PALE : c.teamColor; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
     const face = this.faces[e.seat], q = r * 0.88;
     g.save(); g.globalAlpha = out && !won ? 0.45 : 1; g.beginPath(); g.arc(x, y, q, 0, TAU); g.clip(); if (face.complete && face.naturalWidth) g.drawImage(face, x - q, y - q, q * 2, q * 2); g.restore();
     for (let i = 0; i < sim.full; i++) {
       const [hx, hy] = this.spot(e, flip * (start + size + 0.16 + gap * (i + 0.5)), -BADGE), lost = i >= left, pop = lost && i === left ? hurt : 0;
-      this.heart(hx, hy, k * 0.36, WOOD_DARK, slope); if (!lost) this.heart(hx, hy, k * 0.36, CREAM, slope); else if (pop > 0) { g.globalAlpha = pop; this.heart(hx, hy - (1 - pop) * k * 0.5, k * 0.36 * (1 + (1 - pop) * 0.8), CREAM, slope); g.globalAlpha = 1; }
+      this.heart(hx, hy, k * 0.36, PALE, slope); if (!lost) this.heart(hx, hy, k * 0.36, RED, slope); else if (pop > 0) { g.globalAlpha = pop; this.heart(hx, hy - (1 - pop) * k * 0.5, k * 0.36 * (1 + (1 - pop) * 0.8), RED, slope); g.globalAlpha = 1; }
     }
   }
   private heart(x: number, y: number, s: number, color: string, slope: number) {
@@ -238,9 +241,9 @@ class BounceView implements MiniView {
     const { cast, sim } = this.ctx, { g, k } = this, c = cast[e.seat], text = this.humans.length > 1 ? c.name : 'Jij', [x, y] = this.spot(e, sim.state.paddles[e.seat].at, FRONT + 1), fs = Math.max(15, k * 0.55);
     g.globalAlpha = alpha; g.font = `400 ${fs}px "Cherry Bomb One", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
     const w = g.measureText(text).width + fs, hh = fs * 1.5;
-    g.fillStyle = CREAM; g.beginPath(); g.roundRect(x - w / 2, y - hh / 2, w, hh, hh / 2); g.fill(); g.fillStyle = INK; g.fillText(text, x, y + fs * 0.06); g.globalAlpha = 1;
+    g.fillStyle = WHITE; g.beginPath(); g.roundRect(x - w / 2, y - hh / 2, w, hh, hh / 2); g.fill(); g.fillStyle = INK; g.fillText(text, x, y + fs * 0.06); g.globalAlpha = 1;
   }
 
-  dispose() { this.ctx.synth.stop(); this.canvas.remove(); this.canvas.width = this.table.width = 0; }
+  dispose() { this.ctx.synth.stop(); this.plein.dispose(); this.canvas.remove(); this.canvas.width = this.table.width = 0; }
 }
 export const createView = (ctx: ViewContext<BounceSim>): MiniView => new BounceView(ctx);

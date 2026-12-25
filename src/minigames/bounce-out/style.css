@@ -1,5 +1,4 @@
 /* Wie er meedoen en hoeveel levens ze hebben staat op de tafel zelf; de klok staat in de hoek zodat het veld het hele beeld krijgt. */
-.mg[data-game='bounce-out'] { --mg-ink: var(--ink); --mg-panel: var(--cream); --mg-glow: var(--lift); --mg-hot: var(--coral); --mg-hot-ink: #fff; }
 .mg[data-game='bounce-out'] .mg-seats { display: none; }
 .mg[data-game='bounce-out'] .mg-mid { grid-area: 1 / 1; justify-self: start; }
 .mg[data-game='bounce-out'] .mg-tools { grid-area: 1 / 3; }
