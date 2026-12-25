@@ -1,9 +1,12 @@
 import { Vector3, type InstancedBufferAttribute } from 'three';
 import type { Tile } from '../../game/board';
+import type { TileWheel } from '../../game/wheel';
 
 /** Een vakje als veer: `sink` is hoe diep de knop nu ligt, `load` waar hij onder het gewicht tot rust komt, `lit` hoeveel licht hij geeft. */
 export interface Button { tile: Tile; at: Vector3; /** Hoe ver van het midden een voet hem nog raakt. */ reach: number; feel: InstancedBufferAttribute; i: number; sink: number; speed: number; load: number; lit: number; on: boolean }
-let buttons: readonly Button[] = [], wear: (b: Button, arcade: boolean) => void = () => {};
+/** Pak dat een gewoon vakje een race lang draagt: hier begint een minigame, of hangt een gouden of rood rad. */
+export type Suit = 'mini' | TileWheel;
+let buttons: readonly Button[] = [], wear: (b: Button, suit: Suit | null) => void = () => {};
 const awake = new Set<Button>();
 /** Zo diep ligt een knop waar iemand op staat. */
 const REST = 0.045;
@@ -23,8 +26,8 @@ export function press(id: number, strength: number) {
 export function glow(id: number, on: boolean) { const b = buttons[id]; if (b && b.on !== on) { b.on = on; awake.add(b); } }
 /** Hoeveel vakje `id` op dit moment is ingezakt; trek dit van de hoogte van een held af en hij blijft er met zijn voeten op staan. */
 export const sink = (id: number) => buttons[id]?.sink ?? 0;
-/** Trekt vakjes het pak van een minigame aan, of (`on` uit) hun eigen kleren weer. */
-export function dress(ids: readonly number[], on: boolean) { for (const id of ids) if (buttons[id]) wear(buttons[id], on); }
+/** Trekt vakjes een pak aan, of met `null` hun eigen kleren weer. */
+export function dress(ids: readonly number[], suit: Suit | null) { for (const id of ids) if (buttons[id]) wear(buttons[id], suit); }
 
 const under: number[] = [], height: number[] = [];
 /** Laat vakjes vanzelf indrukken onder de helden. Roep elk beeld aan; een lege lijst laat alles los. */
@@ -41,7 +44,7 @@ export function tread(heroes: readonly { position: Vector3 }[], dt: number) {
   under.length = height.length = heroes.length;
 }
 
-/** Neemt de vakjes van een nieuw bord over. `clothes` tekent er één in zijn eigen kleren of in het pak van een minigame. */
+/** Neemt de vakjes van een nieuw bord over. `clothes` tekent er één in een pak, of in zijn eigen kleren. */
 export function wire(list: readonly Button[], clothes: typeof wear) { buttons = list; wear = clothes; awake.clear(); under.length = height.length = 0; }
 /** Veert alles uit wat in beweging is. */
 export function settle(dt: number) {

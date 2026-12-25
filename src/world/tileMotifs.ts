@@ -5,10 +5,10 @@ import type { Region } from './islandMap';
 export const LINE: Record<Region, number> = { strand: 0x2f86cf, jungle: 0x2f86cf, kloof: 0x2f86cf, grot: 0x2f86cf, eilanden: 0x2f86cf, top: 0x2f86cf };
 
 /**
- * Beeldmerken van het bord, dik en vlak als de pictogrammen op een stationsbord. Getekend in tegelmaten: x = oost, y = zuid,
+ * Beeldmerken van het bord, dik en vlak als de pictogrammen op de borden. Getekend in tegelmaten: x = oost, y = zuid,
  * de knop loopt tot straal 1. De dekking is het beeldmerk zelf, groen daarin is de zachte tweede tint.
  */
-const CELL = 256, COLS = 5, ROWS = 4, WHITE = '#000', TINT = '#0f0', TAU = Math.PI * 2;
+const CELL = 256, COLS = 5, ROWS = 5, WHITE = '#000', TINT = '#0f0', TAU = Math.PI * 2;
 /** Zoveel tegelmaat past er in één vakje van het vel. */
 export const SPAN = 2;
 type Pen = CanvasRenderingContext2D;
@@ -44,7 +44,7 @@ export const fork = (angles: readonly number[]): Draw => (g) => {
   for (const a of angles) arrow(g, mid + (a - mid) * k, 0, 0.9, 0.26);
 };
 
-export const MOTIFS: Record<Region | 'gem' | 'shop' | 'boost3' | 'slip3' | 'slip4' | 'start' | 'finish' | 'mini', Draw> = {
+export const MOTIFS: Record<Region | 'gem' | 'shop' | 'boost3' | 'slip3' | 'slip4' | 'start' | 'finish' | 'mini' | 'goud' | 'rood', Draw> = {
   strand(g) { disc(g, 0, 0, 0.37); around(g, 8, () => solid(g, [[-0.11, -0.55], [0.11, -0.55], [0, -0.78]], 0.11)); },
   // Gatenblad, schuin zoals het van de stengel valt
   jungle(g) {
@@ -84,6 +84,10 @@ export const MOTIFS: Record<Region | 'gem' | 'shop' | 'boost3' | 'slip3' | 'slip
   },
   // Ster, want de gamepad zelf hangt er al boven
   mini(g) { solid(g, Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU, r = i % 2 ? 0.36 : 0.7; return [Math.sin(a) * r, 0.05 - Math.cos(a) * r] as const; }), 0.2); },
+  /** Keer twee. */
+  goud(g) { stripe(g, [[-0.74, -0.08], [-0.32, 0.38]], 0.21); stripe(g, [[-0.32, -0.08], [-0.74, 0.38]], 0.21); g.beginPath(); g.arc(0.3, -0.24, 0.27, Math.PI * 1.02, Math.PI * 0.22); g.lineTo(0.06, 0.46); g.lineTo(0.62, 0.46); g.strokeStyle = WHITE; g.lineWidth = 0.26; g.stroke(); },
+  /** Pijl die omkeert. */
+  rood(g) { g.lineCap = 'round'; g.beginPath(); g.moveTo(0.42, 0.6); g.arc(0, -0.12, 0.42, 0, Math.PI, true); g.lineTo(-0.42, 0.16); g.strokeStyle = WHITE; g.lineWidth = 0.27; g.stroke(); solid(g, [[-0.76, 0.16], [-0.08, 0.16], [-0.42, 0.6]], 0.12); },
 };
 
 /** Legt beeldmerken op één vel. `offset` is de plek van een merk, geteld in vakjes. */

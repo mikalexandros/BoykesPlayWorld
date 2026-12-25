@@ -28,11 +28,13 @@
 .toast.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .15s, transform .3s var(--soft); }
 
 /* Hoeveel stappen nog, boven het hoofd van wie loopt */
-.count { position: absolute; left: 0; top: 0; min-width: 1.5em; padding: .12em .35em .08em; text-align: center; font: 400 clamp(28px, 6vmin, 50px)/1.15 var(--display); color: #fff; background: var(--sea); border-radius: .5em; box-shadow: 0 0 0 .09em #fff, 0 .1em 0 .09em var(--sea-deep); opacity: 0; } .count::after { content: ''; position: absolute; left: 50%; top: calc(100% + .17em); translate: -50%; border: solid transparent; border-top-color: var(--sea-deep); border-width: .2em .2em 0; } .count.on { opacity: 1; }
+.count { position: absolute; left: 0; top: 0; min-width: 1.5em; padding: .12em .35em .08em; text-align: center; font: 400 clamp(28px, 6vmin, 50px)/1.15 var(--display); color: #fff; background: var(--sea); border-radius: .5em; box-shadow: 0 0 0 .09em #fff, 0 .1em 0 .09em var(--zij, var(--sea-deep)); opacity: 0; } .count.rood { --zij: var(--coral-deep); background: var(--coral); } .count.goud { --zij: #9c5f12; background: #f2b633; color: var(--inkt); } .count::after { content: ''; position: absolute; left: 50%; top: calc(100% + .17em); translate: -50%; border: solid transparent; border-top-color: var(--zij, var(--sea-deep)); border-width: .2em .2em 0; } .count.on { opacity: 1; }
 
 .action { position: absolute; inset: auto 0 0; display: grid; place-items: center; padding: 0 var(--pad) var(--low); }
 .action > * { animation: k-in .3s both var(--soft); }
 .hud .roll.btn { min-width: 6.2em; min-height: 2.5em; font-size: 1.9em; border-radius: calc(var(--round) + 4px); }
+/* Aan het gouden rad draai je met een gouden knop, in precies het goud van de hoepel (`UI.gold`) */
+.hud .btn.btn.roll.goud { --face: #f2b633; --edge: #9c5f12; color: var(--inkt); }
 /* De draaiknop hangt recht onder het rad (zie `Wheel.layout`), de tas links ernaast */
 .turn { position: relative; } @media (min-aspect-ratio: 23/20) { .turn { translate: min(49.2vh, 50vw - 34vh); } .itemcard { translate: -9vw; } }
 
