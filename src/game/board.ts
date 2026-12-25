@@ -1,13 +1,11 @@
 import type { ItemId } from './items';
 
 /** Bordmodel: een gerichte graaf van vakjes. Kent geen 3D, zodat regels ook op een server kunnen draaien. */
-export type Region = 'strand' | 'jungle' | 'kloof' | 'grot' | 'eilanden' | 'top';
 export type TileKind = 'start' | 'normal' | 'split' | 'boost' | 'slip' | 'shop' | 'finish';
 
 export interface Tile {
   id: number;
   kind: TileKind;
-  region: Region;
   /** Naam van de zijroute, of null op het hoofdpad. */
   route: string | null;
   /** Aantal vakjes vooruit (boost) of terug (slip). */

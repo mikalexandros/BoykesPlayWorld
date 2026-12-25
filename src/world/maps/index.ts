@@ -1,7 +1,7 @@
 import { buildWorldMap, type MapDef, type WorldMap } from '../islandMap';
 import { KOKOS } from './kokos';
 
-/** Alle kaarten waaruit je kunt kiezen, op de volgorde van de kaartkeuze. */
+/** Alle kaarten waaruit je kunt kiezen, op de volgorde van de kaartkeuze. Een nieuwe kaart is één bestand met een `MapDef`, en een regel hier. */
 export const MAPS: readonly MapDef[] = [KOKOS];
 export const mapById = (id: string): MapDef => MAPS.find((m) => m.id === id) ?? MAPS[0];
 

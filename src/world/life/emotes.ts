@@ -1,5 +1,7 @@
 import { CanvasTexture, Group, InstancedBufferAttribute, InstancedBufferGeometry, BufferAttribute, LinearMipmapLinearFilter, Mesh, SRGBColorSpace, ShaderMaterial, Vector3, type Object3D, type PerspectiveCamera } from 'three';
-import type { Emote } from './index';
+
+/** Wat iemand zonder woorden kan zeggen. */
+export type Emote = 'noot' | 'uitroep' | 'vraag' | 'hart' | 'zzz' | 'druppel' | 'ster' | 'lach';
 
 const KINDS: readonly Emote[] = ['noot', 'uitroep', 'vraag', 'hart', 'zzz', 'druppel', 'ster', 'lach'];
 const POOL = 24, CELL = 256, INK = '#1d2b53';
@@ -49,7 +51,7 @@ export const onStage = (o: Object3D | null) => { for (let p = o; p; p = p.parent
 
 interface Balloon { on: Object3D | Vector3 | null; height: number; age: number; seconds: number; cell: number; tilt: number }
 
-/** Tekstloze ballonnetjes boven hoofden, gedeeld door bewoners en helden: samen één tekenopdracht. */
+/** Tekstloze ballonnetjes boven hoofden, gedeeld door winkeliers en helden: samen één tekenopdracht. */
 class Emotes {
   readonly group = new Group();
   private readonly pool: Balloon[] = Array.from({ length: POOL }, () => ({ on: null, height: 0, age: 0, seconds: 1, cell: 0, tilt: 0 }));

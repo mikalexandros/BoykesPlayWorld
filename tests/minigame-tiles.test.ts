@@ -1,37 +1,34 @@
-import { Vector3 } from 'three';
-import { describe, expect, it } from 'vitest';
-import { covers, lean } from '../src/scenes/MinigameTiles';
-import { worldMap } from '../src/world/maps';
+import { InstancedBufferAttribute, Vector3 } from 'three';
+import { afterEach, describe, expect, it } from 'vitest';
+import { dress, glow, lean, settle, sink, tread, wire, type Button } from '../src/world/feel';
+import { MAPS, worldMap } from '../src/world/maps';
 
-const { board, positions } = worldMap('kokos'), up = new Vector3(0, 1, 0);
-/** Spelcamera achter een plek, zoals in MatchScene. */
-const camera = (at: Vector3) => at.clone().add(new Vector3(0, 12.4, 15.3));
+const up = new Vector3(0, 1, 0);
 
-describe('minigamevakjes op het bord', () => {
+describe('vakjes op het bord', () => {
+  afterEach(() => wire([], () => {}));
+
   it('leunen mee met de helling: haaks op het pad en nooit steil', () => {
     expect(lean(new Vector3(0, 2, 0), new Vector3(8, 2, 3)).distanceTo(up)).toBeCloseTo(0);
     const slope = lean(new Vector3(0, 0, 0), new Vector3(8, 4, 0));
     expect(slope.x).toBeLessThan(0); expect(slope.z).toBeCloseTo(0); expect(slope.length()).toBeCloseTo(1);
-    for (const t of board.tiles) expect(lean(positions[t.prev[0] ?? t.id], positions[t.next[0] ?? t.id]).y).toBeGreaterThan(0.85);
+    for (const { id } of MAPS) { const { board, positions } = worldMap(id); for (const t of board.tiles) expect(lean(positions[t.prev[0] ?? t.id], positions[t.next[0] ?? t.id]).y).toBeGreaterThan(0.85); }
   });
 
   it('geven een stevige stand als twee punten samenvallen', () => {
     expect(lean(new Vector3(1, 1, 1), new Vector3(1, 1, 1)).distanceTo(up)).toBeCloseTo(0);
   });
 
-  it('zien wanneer de munt vóór een speler hangt, maar niet als hij erboven of ernaast hangt', () => {
-    const player = new Vector3(3, 1, -5), eye = camera(player);
-    const between = player.clone().add(new Vector3(0, 1.3, 0)).lerp(eye, 0.2);
-    expect(covers(between, eye, player)).toBe(true);
-    expect(covers(player.clone().add(new Vector3(0, 4.3, 0)), eye, player)).toBe(false);
-    expect(covers(between.clone().add(new Vector3(2.2, 0, 0)), eye, player)).toBe(false);
-    // Achter de speler of achter de camera staat hij nooit in de weg.
-    expect(covers(player.clone().lerp(eye, -0.3), eye, player)).toBe(false);
-    expect(covers(player.clone().lerp(eye, 1.2), eye, player)).toBe(false);
-  });
-
-  it('laten een speler op het vakje erachter vrij', () => {
-    const player = new Vector3(0, 0, 0), eye = camera(player);
-    expect(covers(new Vector3(0, 1.95, 4.4), eye, player)).toBe(false);
+  it('zakken in onder wie erop staat, veren terug en trekken het pak van een minigame aan', () => {
+    const { board: { tiles }, positions } = worldMap('kokos'), feel = new InstancedBufferAttribute(new Float32Array(tiles.length * 2), 2), worn: [number, boolean][] = [];
+    wire(tiles.map((tile, i): Button => ({ tile, at: positions[i].clone(), reach: 1.5, feel, i, sink: 0, speed: 0, load: 0, lit: 0, on: false })), (b, game) => worn.push([b.i, game]));
+    tread([{ position: positions[7].clone() }], 0.016); settle(0.1); settle(2);
+    expect(sink(7)).toBeGreaterThan(0.03); expect(sink(8)).toBe(0);
+    tread([], 0.016); for (let i = 0; i < 30; i++) settle(0.1);
+    expect(sink(7)).toBeCloseTo(0, 3);
+    glow(3, true); for (let i = 0; i < 30; i++) settle(0.1);
+    expect(feel.getY(3)).toBeCloseTo(1, 2);
+    dress([4, 9], true); dress([4], false);
+    expect(worn).toEqual([[4, true], [9, true], [4, false]]);
   });
 });

@@ -1,17 +1,9 @@
 import { BufferGeometry, Color, Float32BufferAttribute, Vector3 } from 'three';
 
-export type Family = readonly [number, number, number];
 /** Kleur per plek op een onderdeel; `t` loopt van begin (of onderkant) naar eind (of bovenkant). */
 export type Paint = (t: number, p: Vector3) => Color;
 export const TAU = Math.PI * 2;
 export const V = (x: number, y: number, z: number) => new Vector3(x, y, z);
-
-/** Kleurfamilie van diep via vol naar licht. */
-export function tone(f: Family, t: number): Color {
-  const k = Math.min(1, Math.max(0, t)) * 2;
-  return k < 1 ? new Color(f[0]).lerp(new Color(f[1]), k) : new Color(f[1]).lerp(new Color(f[2]), k - 1);
-}
-export const mixHex = (a: number, b: number, t: number) => new Color(a).lerp(new Color(b), t).getHex();
 
 interface BladeOptions {
   n?: number; cup?: number; bend?: number;
@@ -133,18 +125,6 @@ export class Sculpt {
       if (last >= 0) this.strip(last, first, m, true);
       last = first;
     }
-  }
-
-  /** Ronde bloem om een as: `open` = 0 is een gesloten knop, 1 ligt vlak open. */
-  flower(o: Vector3, axis: Vector3, r: number, petals: number, paint: Paint, k: { open?: number; bend?: number; width?: number; heart?: Paint; heartSize?: number; twist?: number; n?: number; sway?: number; flat?: boolean; round?: number; soft?: number } = {}) {
-    const y = axis.clone().normalize(), x = (Math.abs(y.x) > 0.8 ? V(0, 0, 1) : V(1, 0, 0)), el = (1 - (k.open ?? 0.7)) * Math.PI / 2;
-    x.addScaledVector(y, -x.dot(y)).normalize(); const z = x.clone().cross(y), root = o.clone().addScaledVector(y, -r * 0.35);
-    for (let i = 0; i < petals; i++) {
-      const a = (i + (k.twist ?? 0)) / petals * TAU, out = x.clone().multiplyScalar(Math.cos(a)).addScaledVector(z, Math.sin(a));
-      const d = out.clone().multiplyScalar(Math.cos(el)).addScaledVector(y, Math.sin(el)), u = y.clone().multiplyScalar(Math.cos(el)).addScaledVector(out, -Math.sin(el));
-      this.blade(o.clone().addScaledVector(out, r * 0.08).addScaledVector(y, (i % 2) * r * 0.03), d, u, r, r * (k.width ?? 1.9 / petals), paint, { n: k.n ?? 3, bend: k.bend ?? -0.5, cup: 0.22, taper: 0.45, round: k.round ?? 0.45, sway: k.sway, flat: k.flat, proxy: root, soft: k.soft ?? 0.35 });
-    }
-    if (k.heart) this.blob(o.clone().addScaledVector(y, r * 0.1), r * (k.heartSize ?? 0.2), k.heart, { n: 4, m: 7, sway: k.sway });
   }
 
   build(): BufferGeometry {
