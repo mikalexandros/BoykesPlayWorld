@@ -3,8 +3,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { makeRandom } from '../../core/rng';
 
 const HAZE = '#f9e9d6', DECK = -25;
-/** Een wolk van ronde bollen met een platte onderkant. */
-const puff = () => mergeGeometries([[0, 0.1, 0, 0.8], [0.8, -0.06, 0.15, 0.62], [-0.78, -0.08, -0.1, 0.64], [0.3, -0.1, 0.72, 0.56], [-0.35, -0.1, -0.7, 0.55], [1.4, -0.24, -0.1, 0.42], [-1.38, -0.26, 0.2, 0.4], [-0.5, -0.12, 0.66, 0.5], [0.55, -0.08, -0.62, 0.54]].map(([x, y, z, r]) => { const g = new SphereGeometry(r, 11, 7); g.scale(1, 0.86, 1); g.translate(x, y, z); return g; }))!;
+/** Een wolk van ronde bollen. De onderkant ziet niemand, dus die is weggelaten. */
+const puff = () => mergeGeometries([[0, 0.1, 0, 0.8], [0.8, -0.06, 0.15, 0.62], [-0.78, -0.08, -0.1, 0.64], [0.3, -0.1, 0.72, 0.56], [-0.35, -0.1, -0.7, 0.55], [1.4, -0.24, -0.1, 0.42], [-1.38, -0.26, 0.2, 0.4], [-0.5, -0.12, 0.66, 0.5], [0.55, -0.08, -0.62, 0.54]].map(([x, y, z, r]) => { const g = new SphereGeometry(r, 11, 5, 0, Math.PI * 2, 0, Math.PI * 0.7); g.scale(1, 0.86, 1); g.translate(x, y, z); return g; }))!;
 
 /** Heldere ochtend boven de wolken: een zachte lucht en een wolkendek tot aan de horizon. */
 export class Sky extends Group {

@@ -17,10 +17,10 @@
 .mg-iris { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: var(--g1); clip-path: circle(0); transition: clip-path .4s cubic-bezier(.6, 0, .35, 1); } .mg-iris.on { clip-path: circle(74%); }
 .mg-iris svg { width: 30vmin; overflow: visible; scale: .7; opacity: 0; transition: .35s var(--soft); } .mg-iris.on svg { scale: 1; opacity: 1; }
 
-/* Tijdens het spel: links de spelers, middenboven de klok, rechts pauze */
+/* Tijdens het spel: links de spelers, middenboven de klok, rechts pauze. Elk op een vaste plek, ook als er een ontbreekt */
 .mg-hud { position: absolute; inset: 0; padding: var(--top) var(--rim); display: grid; grid-template-columns: 1fr auto 1fr; align-content: start; align-items: start; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
 .mg.playing .mg-hud { opacity: 1; visibility: visible; }
-.mg-seats { display: grid; gap: .5em; justify-items: start; }
+.mg-seats { grid-area: 1 / 1; display: grid; gap: .5em; justify-items: start; }
 .mg-team { display: grid; width: 13em; padding: .25em; background: var(--mg-chip); border-radius: var(--round); box-shadow: 0 0 0 2px var(--mg-edge), var(--mg-glow); }
 .mg-team header { display: flex; justify-content: space-between; gap: .6em; padding: .2em .6em .1em; font: 400 1.05em/1.3 var(--mg-num); color: color-mix(in srgb, var(--t) 72%, var(--ink)); } .mg-team header span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mg-chip { position: relative; display: flex; align-items: center; gap: .5em; height: 2.4em; padding: 0 .6em 0 .65em; border-radius: calc(var(--round) - .25em); transition: opacity .3s; }
@@ -29,10 +29,10 @@
 .mg-chip b { font: 400 1.2em/1 var(--mg-num); font-variant-numeric: tabular-nums; } .mg-chip.lead b::before, .mg-team.lead header b::before { content: ''; display: inline-block; width: .5em; height: .5em; margin-right: .3em; vertical-align: .08em; border-radius: 50%; background: var(--sun); }
 /* Speelt er één mens, dan staat die op inkt: dat ben jij */
 .mg-chip.me { color: var(--cream); background: var(--ink); } .mg-chip.out { opacity: .4; }
-.mg-mid { display: flex; align-items: center; padding: .1em .35em; background: var(--mg-chip); border-radius: 1.1em; box-shadow: 0 0 0 2px var(--mg-edge), var(--mg-glow); } .mg-mid:has(.mg-clock[hidden]):has(.mg-label:empty) { display: none; }
+.mg-mid { grid-area: 1 / 2; display: flex; align-items: center; padding: .1em .35em; background: var(--mg-chip); border-radius: 1.1em; box-shadow: 0 0 0 2px var(--mg-edge), var(--mg-glow); } .mg-mid:has(.mg-clock[hidden]):has(.mg-label:empty) { display: none; }
 .mg-clock { min-width: 1.75em; padding: .12em .3em .06em; text-align: center; font: 400 2.3em/1.05 var(--mg-num); border-radius: .4em; font-variant-numeric: tabular-nums; } .mg-clock[hidden] { display: none; } .mg-clock.low { color: var(--coral-deep); animation: mg-beat .5s infinite alternate ease-in-out; } @keyframes mg-beat { to { scale: 1.1; } }
 .mg-label { padding: 0 .7em; font: 400 1.2em/1.6 var(--mg-num); white-space: nowrap; } .mg-label:empty { display: none; } .mg-clock:not([hidden]) + .mg-label { padding-left: .4em; }
-.mg-tools { justify-self: end; display: flex; gap: .6em; } .mg .mg-tools .btn.btn { --face: var(--mg-chip); --edge: transparent; box-shadow: 0 0 0 2px var(--mg-edge), var(--mg-glow); }
+.mg-tools { grid-area: 1 / 3; justify-self: end; display: flex; gap: .6em; } .mg .mg-tools .btn.btn { --face: var(--mg-chip); --edge: transparent; box-shadow: 0 0 0 2px var(--mg-edge), var(--mg-glow); }
 /* Pauze: twee streepjes; de tekst blijft voor hulptechnologie */
 .mg .mg-tools .btn[data-back] { position: relative; width: 44px; padding: 0; overflow: hidden; font-size: 0; } .mg-tools [data-back]::before { content: ''; width: 13px; height: 15px; border: solid currentColor; border-width: 0 4px; }
 /* Gedeeld scherm: alles in één smalle strook middenboven, weg van de richtkruisen */
@@ -88,8 +88,10 @@
 /* Aanraken: knoppen in de hoeken, alleen op een aanraakscherm. Met meer mensen heeft ieder een eigen hoek */
 .mg-pads { --pad-d: clamp(82px, 21vmin, 150px); --key: clamp(62px, 15vmin, 96px); position: absolute; inset: 0; pointer-events: none; } .mg:not(.playing) .mg-pads, .mg .mg-box:not(:empty) ~ .mg-pads { visibility: hidden; } .mg-pads:not(.touch) .mg-pad { display: none; }
 .mg-pad { position: absolute; display: flex; align-items: flex-end; gap: 10px; padding: 10px max(14px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); } .mg-pad > span { position: absolute; left: 14px; top: -14px; padding: 1px 9px; font: 400 13px/1.4 var(--mg-num); color: var(--ink); background: var(--cream); border-radius: 10px; box-shadow: inset 0 -3px 0 var(--c); }
-.mg-pad.at-0, .mg-pad.at-2 { left: 0; } .mg-pad.at-1, .mg-pad.at-3 { right: 0; justify-content: flex-end; } .mg-pad:is(.at-1, .at-3) .a { order: -1; } .mg-pad:is(.at-1, .at-3) > span { left: auto; right: 14px; } .mg-pad.at-0, .mg-pad.at-1 { bottom: 0; } .mg-pad.at-2, .mg-pad.at-3 { bottom: var(--rise, max(calc(var(--pad-d) + 34px), 30vh)); }
+.mg-pad.at-0, .mg-pad.at-2 { left: 0; } .mg-pad.at-1, .mg-pad.at-3 { right: 0; justify-content: flex-end; } .mg-pad:is(.at-1, .at-3) .a { order: -1; } .mg-pad:is(.at-1, .at-3) .b { order: -2; } .mg-pad:is(.at-1, .at-3) > span { left: auto; right: 14px; } .mg-pad.at-0, .mg-pad.at-1 { bottom: 0; } .mg-pad.at-2, .mg-pad.at-3 { bottom: var(--rise, max(calc(var(--pad-d) + 34px), 30vh)); }
 .mg-pad.at-solo { left: 0; right: 0; bottom: 0; } .mg-pad.at-solo > span { display: none; } .at-solo > :is(.a, .b):not(:is(.a, .b) ~ *) { margin-left: auto; }
+/* Gedeeld scherm: ieders knoppen liggen in zijn eigen vak. Alleen met twee naast elkaar staan ze allebei onderin */
+.split .mg-pad:is(.at-0, .at-1) { bottom: 50%; } .split .mg-pad:is(.at-2, .at-3) { bottom: 0; }
 /* Rondkijken: de tweede knop schuin boven de eerste, allebei onder je rechterduim */
 .look .at-solo { justify-content: flex-end; } .look .at-solo .a { order: 2; } .look .at-solo .b { order: 1; margin: 0 -6px calc(var(--key) * .75) auto; } .look .at-solo .a:has(+ .b) { margin-left: 0; }
 .mg .mg-key { display: grid; place-items: center; pointer-events: auto; touch-action: none; min-width: var(--key); height: var(--key); margin: 0; padding: 0 14px; border-radius: calc(var(--key) / 2); font: 400 clamp(15px, 3.4vmin, 22px)/1 var(--mg-num); color: var(--ink); background: color-mix(in srgb, var(--cream) 82%, transparent); box-shadow: inset 0 0 0 3px var(--c); } .mg-chevron { width: 1.7em; height: 1.7em; } .mg .mg-key.down { scale: .94; color: var(--cream); background: var(--ink); }
@@ -98,6 +100,8 @@
 /* Met vingers onderin hoort de spelerslijst smal te blijven */
 .mg:has(.mg-pads.touch:not(.solo)):not(.split) .mg-team { width: 11em; }
 
+@media (min-aspect-ratio: 1/1) { .mg-layer[data-eyes="2"] ~ .mg-pads .mg-pad { bottom: 0; } }
+@media (max-aspect-ratio: 9999/10000) { .mg-layer[data-eyes="2"] ~ .mg-pads .at-1 { bottom: 0; } }
 @media (max-height: 460px) and (min-aspect-ratio: 23/20) {
   .mg-card, .mg-results { width: min(35em, 52vw); gap: .65em; padding: .95em 1.3em 1em; } .mg-title { gap: .7em; } .mg-badge { width: 3.4em; height: 3.4em; } .mg h2 { font-size: 2.4em; } .mg-well { gap: .35em; padding: .45em .7em .5em; } .mg-versus img { width: 2.9em; height: 2.9em; } .mg-results li { padding-block: .2em; } .mg-results li.first { padding-block: .4em; } .mg-pause { width: min(32em, 100%); }
   .mg-seats { gap: .4em; } .mg-team { width: 11.5em; } .mg-chip { height: 2.1em; } .mg-say { top: 20%; }
@@ -109,6 +113,7 @@
   .mg:not(.split) .mg-chip { height: 2.7em; gap: .3em; padding: 0 .35em .2em; } .mg:not(.split) .mg-chip::before { left: .5em; right: .5em; top: auto; bottom: 0; width: auto; height: .18em; } .mg:not(.split) .mg-chip div { display: none; } .mg-chip b { flex: 1; text-align: center; }
   .split .mg-hud { grid-template-columns: auto auto 1fr; } .split .mg-mid { grid-area: 1 / 1; } .split .mg-seats { grid-area: 1 / 2; } .split .mg-tools { grid-area: 1 / 3; } .split .mg-label { display: none; } .split .mg-chip { gap: .2em; padding: 0 .35em 0 .2em; }
   .mg-say { top: 19%; font-size: clamp(22px, min(6.4vw, 5vh), 52px); }
-  .mg-pad:not(.at-solo) { width: 48vw; flex-wrap: wrap-reverse; } .mg-pad:not(.at-solo) .a, .mg-pad:not(.at-solo) .b { order: 1; } .mg-pad:has(.side) { --rise: calc(var(--key) * 2 + 60px); }
+  .mg-pad:not(.at-solo) { width: 48vw; flex-wrap: wrap-reverse; } .mg-pad:not(.at-solo) .a, .mg-pad:not(.at-solo) .b { order: 1; } /* Schieten en gooien passen zo naast elkaar in een half scherm */ .split .mg-pad .mg-key { min-width: 0; padding: 0 7px; font-size: 13px; }
+  .mg-pad:has(.side) { --rise: calc(var(--key) * 2 + 60px); }
 }
 @media (prefers-reduced-motion: reduce) { .mg *, .mg *::before, .mg *::after { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; } }

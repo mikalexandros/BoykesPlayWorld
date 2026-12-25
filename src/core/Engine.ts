@@ -40,6 +40,9 @@ export class Engine {
     this.renderer.toneMapping = NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.08;
     this.renderer.shadowMap.type = PCFShadowMap;
+    // Iedereen werpt schaduw, ook een lijf op een laag die deze camera niet ziet: het eigen lijf in first person. Zo past één schaduwkaart bij elk vak.
+    const { shadowMap } = this.renderer, cast = shadowMap.render.bind(shadowMap);
+    shadowMap.render = (lights, scene, camera) => { const { mask } = camera.layers; camera.layers.enableAll(); cast(lights, scene, camera); camera.layers.mask = mask; };
     // Een beeld bestaat uit meerdere rondes; de tellers horen over het hele beeld te gaan.
     this.renderer.info.autoReset = false;
     this.environment = makeEnvironment(this.renderer);
@@ -165,11 +168,11 @@ export class Engine {
     if (stage && panes?.length) this.split(stage.scene, panes); else if (stage) this.renderer.render(stage.scene, stage.camera); else if (this.power > 0) this.post.draw(this.scene, this.camera, this.power, settings.quality === 'hoog', this.time); else this.renderer.render(this.scene, this.camera);
   }
 
-  /** Elke speler op dit apparaat een eigen vak. */
+  /** Elke speler op dit apparaat een eigen vak. De scène is in elk vak dezelfde: plaatsen uitrekenen en schaduw tekenen hoeft maar één keer. */
   private split(scene: Scene, panes: readonly Pane[]) {
-    const { renderer } = this; renderer.setScissorTest(true);
-    for (const { camera, x, y, w, h } of panes) { renderer.setViewport(x, innerHeight - y - h, w, h); renderer.setScissor(x, innerHeight - y - h, w, h); renderer.render(scene, camera); }
-    renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
+    const { renderer } = this; renderer.setScissorTest(true); scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false;
+    for (const { camera, x, y, w, h } of panes) { renderer.setViewport(x, innerHeight - y - h, w, h); renderer.setScissor(x, innerHeight - y - h, w, h); renderer.render(scene, camera); renderer.shadowMap.autoUpdate = false; }
+    scene.matrixWorldAutoUpdate = renderer.shadowMap.autoUpdate = true; renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
   }
 
   /** Voor controle tijdens ontwikkelen: zet de lus stil en speelt `seconds` af in vaste stappen, met één beeld aan het eind. */

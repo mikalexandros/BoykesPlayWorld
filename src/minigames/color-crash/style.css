@@ -5,7 +5,11 @@
 .cc-call b { font-weight: 400; }
 .cc-call i { display: block; height: .34em; border-radius: 1em; background: var(--line); overflow: hidden; } .cc-call i::before { content: ''; display: block; height: 100%; border-radius: inherit; background: var(--ink); transform-origin: 0; scale: var(--left, 1) 1; }
 .cc-call.low i::before { background: var(--coral); }
+/* Je staat goed. */
+.cc-call.ok { box-shadow: 0 0 0 3px var(--sea), var(--lift); } .cc-call.ok i::before { background: var(--sea); }
 .mg-layer:not([data-eyes="1"], [data-eyes="0"]) .cc-call { font-size: clamp(14px, min(1.6vw, 3vh), 26px); }
+/* Rechtop liggen spelers en pauze al bovenin de bovenste vakken. */
+@media (max-aspect-ratio: 23/20) { .mg-layer:not([data-eyes="1"], [data-eyes="0"]) .cc-call { top: 62px; } }
 .cc-word { position: absolute; left: 50%; top: 39%; translate: -50%; font: 400 clamp(26px, 5.4vmin, 60px)/1 var(--display); color: #fff; paint-order: stroke fill; -webkit-text-stroke: .2em var(--ink); opacity: 0; }
 .cc-word.on { animation: cc-word 1.3s both cubic-bezier(.2, .8, .3, 1); }
 @keyframes cc-word { from { opacity: 0; transform: translateY(.6em); } 14%, 70% { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-.4em); } }
