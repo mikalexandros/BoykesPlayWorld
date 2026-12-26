@@ -9,6 +9,7 @@ import { drawGame, drawMinigame, GAMES, modesFor, placeMinigames, rankMinigame, 
 import { boardOf, MAPS } from '../src/world/maps';
 import { anyResult, board, kinds, mean, place, play as race } from './helpers/board';
 
+const boykes = boardOf(MAPS[0].id);
 const setup = (o: Partial<MinigameSetup> = {}): MinigameSetup => ({ game: 'color-crash', mode: 'ffa', players: [0, 1, 2, 3], teams: [0, 1, 2, 3], host: 0, prize: 'steps', seed: 1, ...o });
 const points = (...list: number[]): MiniResult => ({ seats: list.map((score) => ({ score, tie: 0 })) });
 const steps = (s: MinigameSetup, r: MiniResult) => { const out: Record<number, number> = {}; for (const p of rankMinigame(s, r).placings) out[p.player] = p.steps; return out; };
@@ -226,6 +227,19 @@ describe('wedstrijd met minigames', () => {
     expect(on.state.spots.length).toBeGreaterThan(3); expect(off.state.spots).toEqual([]);
     const slot = (m: Match) => { const [e] = m.dispatch({ type: 'spin', player: 0 }); return e.type === 'spun' ? e.steps : null; };
     expect(slot(on)).toEqual(slot(off));
+  });
+});
+
+describe('minigames uit', () => {
+  it('verkoopt de Duelhandschoen niet, maar houdt wel vier dingen op de toonbank', () => {
+    const shop = boykes.shops.find((w) => w.special === 'duel')!, stock = (minigames: boolean, seed: number) => {
+      const m = new Match(boykes, 2, seed, { ...DEFAULT_RULES, minigames }), out: string[][] = [];
+      for (const { id } of boykes.shops) { const events: GameEvent[] = []; m.state.players[0].gems = 99; (m as unknown as { enter(p: unknown, id: string, e: GameEvent[]): void }).enter(m.state.players[0], id, events); const e = events[0]; if (e.type === 'shop') out.push(e.stock); }
+      return out;
+    };
+    expect(shop).toBeTruthy();
+    for (let seed = 1; seed <= 40; seed++) { const off = stock(false, seed); expect(off.flat()).not.toContain('duel'); for (const s of off) expect(new Set(s).size).toBe(4); }
+    expect(stock(true, 1).flat()).toContain('duel');
   });
 });
 

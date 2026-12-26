@@ -19,6 +19,8 @@ const PRIZES: { id: AwardId; name: string; min: number; gap: number; text: (n: n
 /** Houdt bij wat iedereen beleeft en deelt na de finish prijzen uit. Volgt alleen uit de events, dus overal gelijk. */
 export class Scorebook {
   private tally: Record<AwardId, number[]>;
+  /** Loopt de speler nu op een gouden draai of een schelp? Dan zijn het cadeautjes, en tellen alleen de stappen die hij echt zet. */
+  private gift = false;
   constructor(seats: number) { this.tally = Object.fromEntries(PRIZES.map((p) => [p.id, Array<number>(seats).fill(0)])) as Record<AwardId, number[]>; }
 
   add(events: readonly GameEvent[]) {
@@ -31,9 +33,11 @@ export class Scorebook {
       case 'bought': t.klant[e.player] += e.price; break;
       case 'chased': t.pech[e.player] += e.path.length; break;
       case 'effect': t[e.amount > 0 ? 'geluk' : 'pech'][e.player] += e.path.length; break;
-      case 'spun': if (e.wheel === 'goud') t.geluk[e.player] += e.steps; break;
+      case 'spun': this.gift = e.wheel === 'goud'; break;
+      case 'turn': this.gift = false; break;
+      case 'step': if (this.gift) t.geluk[e.player]++; break;
       case 'back': t.pech[e.player] += e.path.length; break;
-      case 'treasure': t.geluk[e.player] += e.values[e.shell]; break;
+      case 'treasure': this.gift = true; break;
       default:
     }
   }

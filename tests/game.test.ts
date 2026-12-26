@@ -464,6 +464,11 @@ describe('prijzen na de finish', () => {
     expect(book.awards(0, [5, 5, 5, 20]).map((a) => a.player).sort()).toEqual([1, 2, 3]);
     expect(book.awards(0, [9, 9, 9, 9]).filter((a) => a.id === 'rijk')).toEqual([]);
   });
+  it('tellen bij een gouden draai alleen de stappen die echt gezet zijn, ook na een routekeuze', () => {
+    const book = new Scorebook(2), steps = (n: number): GameEvent[] => Array.from({ length: n }, (_, i) => ({ type: 'step', player: 0, from: i, to: i + 1, left: 0, gems: 0 }));
+    book.add([{ type: 'spun', player: 0, slot: 0, steps: 5, wheel: 'blauw' }, ...steps(5), { type: 'spun', player: 0, slot: 0, steps: 20, wheel: 'goud' }, ...steps(4)]); book.add(steps(3));
+    expect(book.awards(1, [0, 0]).find((a) => a.id === 'geluk')?.text).toMatch(/^7 vakjes/);
+  });
   it('zijn op elk apparaat hetzelfde, ook als de events in andere porties binnenkomen', () => {
     const { m, log, list } = prizes(7), book = new Scorebook(4);
     for (const e of log) book.add([e]);

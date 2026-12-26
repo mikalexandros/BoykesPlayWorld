@@ -299,10 +299,12 @@ export class Match {
 
   /** Op de toonbank liggen de specialiteit van de winkel en drie andere dingen: twee krachten en twee streken. */
   private enter(p: PlayerState, id: string, events: GameEvent[]) {
-    const s = this.state, { special } = this.board.shops.find((w) => w.id === id)!;
+    const s = this.state, { minigames } = this.rules, own = this.board.shops.find((w) => w.id === id)!.special;
+    // Zonder minigames ligt de Duelhandschoen nergens in de winkel
+    const special = own === 'duel' && !minigames ? 'slinger' : own;
     s.stock = [special];
     for (const kind of ['kracht', 'streek'] as const) {
-      const rest = ITEMS.filter((i) => i.kind === kind && i.id !== special && !RARE.includes(i.id)).map((i) => i.id);
+      const rest = ITEMS.filter((i) => i.kind === kind && i.id !== special && (minigames || i.id !== 'duel') && !RARE.includes(i.id)).map((i) => i.id);
       for (let n = itemInfo(special).kind === kind ? 1 : 2; n > 0; n--) s.stock.push(rest.splice(this.pick(rest.length), 1)[0]);
     }
     const open = this.canBuy(p);

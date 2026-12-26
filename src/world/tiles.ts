@@ -66,7 +66,7 @@ export function buildTiles(kit: Kit) {
     aTone.needsUpdate = aLook.needsUpdate = aShape.needsUpdate = true;
   };
   buttons.sort((a, b) => a.tile.id - b.tile.id).forEach((b) => paint(b, lookOf(b.tile)));
-  wire(buttons, (b, suit) => paint(b, suit ? SUITS[suit] : lookOf(b.tile)));
+  wire(buttons, (b, suit) => paint(b, suit === 'kaal' ? look({ ...b.tile, kind: 'normal' }, regions[b.tile.id]) : suit ? SUITS[suit] : lookOf(b.tile)));
   kit.scene.add(shadows(kit, deck));
   buildPavers(kit, buttons.map((b) => b.reach / 1.3 * EDGE));
   kit.animate(settle);

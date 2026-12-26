@@ -31,6 +31,7 @@ import { ItemShow } from './ItemShow';
 import { Particles, SHAPE, SoftSprites } from './Particles';
 import { bud, paint, sweep, TAU } from './shapes';
 import { SpecialTiles } from './SpecialTiles';
+import { dress } from '../world/tiles/feel';
 import { awardLine, spunLine, standings, wheelLine } from './story';
 import { Wheel } from './Wheel';
 import { UI } from './wheel/icons';
@@ -74,6 +75,8 @@ export class MatchScene {
   private actors: Actor[];
   private group = new Group();
   private wheel: Wheel;
+  /** Stromingen en glijbanen van dit bord. */
+  private currents: number[];
   private spots: SpecialTiles; /** De minigame die nu bezig is. */ private big: Flow | null = null; private rounds = 0;
   private fx = new Particles();
   private arrows: Group[]; private auras: SoftSprites; private ground = 0; private glow = 0;
@@ -116,7 +119,9 @@ export class MatchScene {
     audio.scene('board'); preloadGames();
     this.actors.forEach((a, i) => { a.position.copy(this.slot(i)); a.rotation.y = 1.2; });
     world.gems.heroes = this.actors;
+    this.currents = world.map.board.tiles.filter((t) => t.amount).map((t) => t.id);
     this.spots = new SpecialTiles({ mini: this.match.state.spots, ...this.match.state.wheels }, world.map.positions, reducedMotion());
+    if (!link.config.tileEffects) dress(this.currents, 'kaal');
     this.group.add(...this.actors, this.auras, this.fx, this.spots, ...this.arrows);
     world.scene.add(this.group);
     this.hud = new Hud(this.actors.map((a, i) => ({ def: a.def, name: seats[i].name, human: seats[i].human })), portraits, icons, { map: () => this.toggleMap(), leave: () => this.exit(false) }, `${world.map.def.name} · ${LEVELS[link.config.difficulty].name}`);
@@ -291,7 +296,7 @@ export class MatchScene {
         return choice ? { type: 'use', player, ...choice } : { type: 'spin', player };
       }
       case 'shop': {
-        const { special, name, hello } = this.shop!.def, { gems, bag } = state.players[player], item = await hud.waitShop({ name, special, stock: state.stock, gems, bag, hello: this.guests.has(player) ? hello : 'Kies maar uit! Gebruiken doe je straks, vlak voor je draait.' });
+        const { special, name, hello } = this.shop!.def, { gems, bag } = state.players[player], item = await hud.waitShop({ name, special, stock: state.stock, gems, bag, hello: special === 'duel' && !this.link.config.minigames ? 'Pas op, heet! Alles komt vers uit de oven.' : this.guests.has(player) ? hello : 'Kies maar uit! Gebruiken doe je straks, vlak voor je draait.' });
         return item ? { type: 'buy', player, item } : { type: 'leave', player };
       }
       case 'choose': return { type: 'choose', player, to: await hud.waitRoute(this.routes, state.remaining) };
@@ -680,6 +685,6 @@ export class MatchScene {
     this.offs.forEach((f) => f());
     if (this.overview) this.world.setOverview(false);
     this.daylight(); this.world.finish.fireworks(false); this.engine.look = { tilt: 1 }; this.engine.background = false;
-    this.world.gems.heroes = []; this.world.scene.remove(this.group); this.fx.dispose(); this.items.dispose(); this.auras.dispose(); this.spots.dispose(); this.actors.forEach((a) => a.dispose()); this.hud.root.remove();
+    this.world.gems.heroes = []; this.world.scene.remove(this.group); this.fx.dispose(); this.items.dispose(); this.auras.dispose(); this.spots.dispose(); dress(this.currents, null); this.actors.forEach((a) => a.dispose()); this.hud.root.remove();
   }
 }

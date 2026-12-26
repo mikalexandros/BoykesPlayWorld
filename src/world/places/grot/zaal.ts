@@ -23,7 +23,7 @@ const PILLARS: [x: number, z: number, w: number, seed: number, lamp: number][] =
 /** De zaal van de Kristalgrot: een paar heel grote kristallen, zuilen, en warme mijnlampen in het koele indigo. */
 export function buildHall(kit: Kit) {
   const gems = new Crystals(), stones: BufferGeometry[] = [], j = new Joiner(), lit = new Joiner(), H = (x: number, z: number) => kit.terrain.height(x, z);
-  const place = kit.place(13, -7, 22, { y: 6 }), lamps: Vector3[] = [], pillars = PILLARS.map(([x, z, w, seed]) => butte(kit, x, z, { top: 13.2, foot: H(x, z + w) - 0.8, w, d: w * 0.9, seed, waist: 0.34 }));
+  const place = kit.place(13, -7, 22, { y: 6 }), lamps: Vector3[] = [], pillars = PILLARS.map(([x, z, w, seed]) => butte(kit, x, z, { top: x === 6.1 ? 10.3 : 13.2, foot: H(x, z + w) - 0.8, w, d: w * 0.9, seed, waist: 0.34 }));
   // De zuilen staan binnen, dus ook zij zijn van blauwe grotrots
   for (const { geometry: { attributes: { aWay } } } of pillars) for (let i = 0; i < aWay.count; i++) aWay.setZ(i, 1);
   const glow = new Glow([...kit.terrain.mesh.children.map((m) => (m as Mesh).geometry), ...pillars.map((m) => m.geometry)], [kit.map.positions.slice(29, 44), [32, 83, 84].map((i) => kit.map.positions[i])], [-9, 34, -15, 1]);

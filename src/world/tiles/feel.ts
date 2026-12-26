@@ -6,7 +6,9 @@ import type { TileWheel } from '../../game/wheel';
 export interface Button { tile: Tile; at: Vector3; /** Hoe ver van het midden een voet hem nog raakt. */ reach: number; feel: InstancedBufferAttribute; i: number; sink: number; speed: number; load: number; lit: number; on: boolean }
 /** Pak dat een gewoon vakje een race lang draagt: hier begint een minigame, of hangt een gouden of rood rad. */
 export type Suit = 'mini' | TileWheel;
-let buttons: readonly Button[] = [], wear: (b: Button, suit: Suit | null) => void = () => {};
+/** `kaal`: een stroming of glijbaan die deze race uit staat en eruitziet als een gewoon vakje. */
+export type Wear = Suit | 'kaal';
+let buttons: readonly Button[] = [], wear: (b: Button, suit: Wear | null) => void = () => {};
 const awake = new Set<Button>();
 /** Zo diep ligt een knop waar iemand op staat. */
 const REST = 0.045;
@@ -27,7 +29,7 @@ export function glow(id: number, on: boolean) { const b = buttons[id]; if (b && 
 /** Hoeveel vakje `id` op dit moment is ingezakt; trek dit van de hoogte van een held af en hij blijft er met zijn voeten op staan. */
 export const sink = (id: number) => buttons[id]?.sink ?? 0;
 /** Trekt vakjes een pak aan, of met `null` hun eigen kleren weer. */
-export function dress(ids: readonly number[], suit: Suit | null) { for (const id of ids) if (buttons[id]) wear(buttons[id], suit); }
+export function dress(ids: readonly number[], suit: Wear | null) { for (const id of ids) if (buttons[id]) wear(buttons[id], suit); }
 
 const under: number[] = [], height: number[] = [];
 /** Laat vakjes vanzelf indrukken onder de helden. Roep elk beeld aan; een lege lijst laat alles los. */

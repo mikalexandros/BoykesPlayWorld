@@ -44,7 +44,7 @@ export const fork = (angles: readonly number[]): Draw => (g) => {
   for (const a of angles) arrow(g, mid + (a - mid) * k, 0, 0.9, 0.26);
 };
 
-export const MOTIFS: Record<Region | 'gem' | 'shop' | 'boost3' | 'slip3' | 'slip4' | 'start' | 'finish' | 'mini' | 'goud' | 'rood', Draw> = {
+export const MOTIFS: Record<Region | 'gem' | 'shop' | 'boost3' | 'boost4' | 'slip3' | 'slip4' | 'start' | 'finish' | 'mini' | 'goud' | 'rood', Draw> = {
   strand(g) { disc(g, 0, 0, 0.37); around(g, 8, () => solid(g, [[-0.11, -0.55], [0.11, -0.55], [0, -0.78]], 0.11)); },
   // Gatenblad, schuin zoals het van de stengel valt
   jungle(g) {
@@ -75,6 +75,7 @@ export const MOTIFS: Record<Region | 'gem' | 'shop' | 'boost3' | 'slip3' | 'slip
   },
   /** Drie treden vooruit. */
   boost3(g) { for (const y of [0.62, 0.16, -0.3]) stripe(g, [[-0.5, y + 0.12], [0, y - 0.34], [0.5, y + 0.12]], 0.25); },
+  boost4(g) { for (const y of [0.7, 0.33, -0.04, -0.41]) stripe(g, [[-0.46, y + 0.1], [0, y - 0.28], [0.46, y + 0.1]], 0.2); },
   slip3: (g) => back(g, 3), slip4: (g) => back(g, 4),
   start: (g) => arrow(g, 0, -0.62, 0.84, 0.38),
   // De gouden beker, met de ster eruit gesneden

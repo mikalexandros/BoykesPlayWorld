@@ -33,7 +33,7 @@ const dots = () => h('span', { class: 'dots', 'aria-hidden': 'true' }, h('i'), h
 function wheels(level: Difficulty, special: boolean) {
   const { blauw, goud, rood } = WHEELS[level], span = (l: readonly number[]) => `${Math.min(...l)} tot ${Math.max(...l)}`;
   const one = (tone: 'blauw' | 'goud' | 'rood', name: string, text: string) => h('span', { class: `rad ${tone}` }, wheelMark(tone), h('small', {}, name), ' ', h('b', {}, text));
-  return [one('blauw', 'Je draait', span(blauw)), ...(special ? [one('goud', 'Goud rad', span(goud)), one('rood', 'Rood rad', `tot ${Math.max(...rood)} terug`)] : [])];
+  return [one('blauw', 'Je draait', span(blauw)), ...(special ? [one('goud', 'Gouden rad', span(goud)), one('rood', 'Rood rad', `tot ${Math.max(...rood)} terug`)] : [])];
 }
 /** Moeilijkheid en de twee kleine schakelaars. `show` zet alles op de stand van nu; zonder `edit` kun je alleen kijken. */
 function rules(now: () => RaceRules, set: (rules: Partial<RaceRules>) => void, edit = true) {
