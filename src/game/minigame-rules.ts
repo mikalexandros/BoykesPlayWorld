@@ -1,5 +1,7 @@
-import type { Board } from './board';
+import type { Board, Tile } from './board';
+import type { Level } from './difficulty';
 import { prizeGems } from './items';
+import type { TileWheel } from './wheel';
 
 /** Regels rond minigames: welke game, wie tegen wie, en wat de uitslag op het bord oplevert. Kent geen 3D of DOM. */
 /** De vijf minigames uit `src/minigames`: drie in 3D door de ogen van je personage, en twee snelle in 2D. */
@@ -120,12 +122,21 @@ export function rankMinigame(setup: MinigameSetup, result: MiniResult): Outcome 
  * Verdeelt minigamevakjes willekeurig over het bord: nooit op een bijzonder vakje of een vakje met gems, vlak na de start, vlak voor de finish of naast elkaar.
  * De vakjes liggen in `board.tiles` op volgorde van het pad, met de zijroutes erachter. Elk even lang stuk daarvan krijgt één minigame, zodat er nergens een lang leeg stuk is.
  */
-export function placeMinigames(board: Board, distance: readonly number[], random: () => number, share: number): number[] {
-  const total = distance[board.start], free = board.tiles.filter((t) => t.kind === 'normal' && !t.gems && distance[t.id] > 3 && distance[t.id] < total - 1);
+export const placeMinigames = (board: Board, distance: readonly number[], random: () => number, share: number) => scatter(plain(board, distance, 1), share, random);
+
+/** Gewone vakjes waar iets op mag liggen, meer dan `from` stappen na de start. */
+const plain = (board: Board, distance: readonly number[], from: number) => board.tiles.filter((t) => t.kind === 'normal' && !t.gems && distance[t.id] > 3 && distance[t.id] < distance[board.start] - from);
+/** Kiest een deel van deze vakjes, gelijk verdeeld en nooit naast elkaar of naast een vakje uit `near`. Wat in `taken` staat is al bezet. */
+function scatter(free: readonly Tile[], share: number, random: () => number, taken: readonly number[] = [], near: readonly number[] = []): number[] {
   const picked: number[] = [], goal = Math.round(free.length * share), at = (i: number) => Math.round(i * free.length / goal);
   for (let i = 0; i < goal; i++) {
-    const part = free.slice(at(i), at(i + 1)).filter((t) => ![...t.next, ...t.prev].some((n) => picked.includes(n)));
+    const part = free.slice(at(i), at(i + 1)).filter((t) => !taken.includes(t.id) && ![t.id, ...t.next, ...t.prev].some((n) => picked.includes(n) || near.includes(n)));
     if (part.length) picked.push(part[Math.floor(random() * part.length)].id);
   }
   return picked;
+}
+/** Legt de vakjes met een gouden en een rood rad neer, om de minigames (`games`) heen. Rood ligt zo ver van de start dat je er het hele getal terug kunt. */
+export function placeWheels(board: Board, distance: readonly number[], random: () => number, { gold, red, back }: Pick<Level, 'gold' | 'red' | 'back'>, games: readonly number[]): Record<TileWheel, number[]> {
+  const goud = scatter(plain(board, distance, 1), gold, random, games);
+  return { goud, rood: scatter(plain(board, distance, back), red, random, games, goud) };
 }

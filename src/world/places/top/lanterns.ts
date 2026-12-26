@@ -4,12 +4,11 @@ import type { Kit } from '../../kit';
 import { MAT } from '../../materials';
 import { crate, CREAM, deck, IRON, ORANGE, PLANK, pole, RED, shade, WHITE, WOOD, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import { disc, Joiner, type Fit } from '../../stationKit';
+import { disc, Joiner, type Fit } from '../../joiner';
 import { bench, Cycle, nook, raise, sign, track, wobble } from './bench';
-import { palm } from './theater';
 
 /** De vier gewone lampionnen: plek langs de balk en kleur. Daarnaast hangt de grote. */
-const ROW = [[-1.5, YELLOW], [-0.86, RED], [-0.22, WHITE], [0.42, ORANGE]] as const, BIG = 1.3, BEAM = 3.3, NIGHT = 0x427baa, NUT = 0xecd8b3, HUSK = 0x947249;
+const ROW = [[-1.5, YELLOW], [-0.86, RED], [-0.22, WHITE], [0.42, ORANGE]] as const, BIG = 1.3, BEAM = 3.3, NIGHT = 0x427baa, LIT = 0xf0c878, OFF = 0xa0834f;
 /** Eén ronde: vier keer raak, de grote weigert, met een aanloop valt alles uit, en pas als de mol het opgeeft springt alles aan. */
 const ROUND = 14, FIRST = 1.3, NEXT = 1.05, DUD = 5.6, OUT = 7.3, GIVES_UP = 8.4, DAWN = 10.6, HOME = 12.4;
 const knock = (i: number) => FIRST + i * NEXT;
@@ -21,12 +20,13 @@ function paper() {
   j.turned([[0.15, -1.02], [0.27, -0.94], [0.32, -0.84], [0.3, -0.79], [0.35, -0.72], [0.31, -0.66], [0.32, -0.6], [0.26, -0.51], [0.15, -0.44]], [CREAM, 0xfcf9f5, CREAM], {}, 18);
   return j.build();
 }
-/** De grote lampion: een kokosnoot die verbaasd kijkt, met een pruik van palmblad. */
+/** De grote lampion: de beker zelf, van papier, en hij kijkt verbaasd. */
 function face() {
-  const j = new Joiner(), c = new Color(0xf2eadb), low = new Color(0xe15647), skin = 0x58403c;
-  j.block(0.08, 0.2, 0.08, IRON, { y: -0.08 }, 0.02); j.blob(V(0, -0.72, 0), [0.6, 0.57, 0.56], (_, p) => c.clone().lerp(low, Math.min(1, Math.max(0, (-0.7 - p.y) * 2))), { n: 14, m: 24 });
-  for (const [x, y, r] of [[-0.2, -0.62, 0.095], [0.2, -0.62, 0.095], [0, -0.86, 0.12]]) j.slab(disc(r, 16), 0.08, skin, { x, y, z: 0.53 - Math.abs(x) * 0.12 - (y < -0.8 ? 0.025 : 0), ry: x * 1.1, rx: y < -0.8 ? 0.22 : -0.1 }, 0.03);
-  for (const [a, l] of [[-1.25, 0.62], [-0.62, 0.7], [0, 0.6], [0.62, 0.7], [1.25, 0.62]]) j.at({ y: -0.2, rz: -a, rx: 0.5 }, () => palm(j, {}, l));
+  const j = new Joiner(), skin = 0x58403c, dark = new Color(0xd9a84a), light = new Color(0xfff3d2);
+  j.block(0.08, 0.2, 0.08, IRON, { y: -0.08 }, 0.02);
+  j.turned([[0, -0.2], [0.62, -0.18], [0.7, -0.24], [0.68, -0.33], [0.62, -0.38], [0.6, -0.6], [0.5, -0.86], [0.28, -1.04], [0.13, -1.12], [0.14, -1.24], [0.34, -1.3], [0.36, -1.38], [0, -1.4]].reverse() as [number, number][], [0xd9a84a, 0xd9a84a, 0xe9c06a, 0xe9c06a, 0xf2d692, 0xfbe9bd, 0xfff3d2, 0xfff3d2, 0xfff3d2, 0xf2d692, 0xf2d692, 0xfff3d2, 0xfff3d2], {}, 26);
+  for (const s of [-1, 1]) j.tube((t) => { const a = 1.6 - t * 3.3; return V(s * (0.62 - t * 0.12 + Math.cos(a) * 0.34), -0.6 + Math.sin(a) * 0.26, 0); }, () => 0.085, (t) => light.clone().lerp(dark, t), 16, 9);
+  for (const [x, y, r] of [[-0.21, -0.55, 0.095], [0.21, -0.55, 0.095], [0, -0.8, 0.12]]) j.slab(disc(r, 16), 0.08, skin, { x, y, z: y < -0.7 ? 0.52 : 0.565, ry: x * 1.5, rx: y < -0.7 ? 0.36 : 0.06 }, 0.03);
   return j.build();
 }
 
@@ -55,11 +55,11 @@ export function buildLanterns(kit: Kit) {
   const clock = new Cycle(ROUND, 3), m = new Matrix4(), q = new Quaternion(), axis = V(0, 0, 1), one = V(1, 1, 1), at = V(0, 0, 0), tint = new Color(), dim = new Color(0x798996), eye = new Vector3();
   /** Hoe hard een lampion brandt: 0 = uit, 1 = aan, en even feller op het moment dat hij aanspringt. */
   const glow = (t: number, on: number, off: number) => t < on || t >= off ? 0 : 1 + 0.9 * Math.exp(-(t - on) * 6);
-  const paint = (mesh: InstancedMesh, i: number, x: number, hex: number, power: number, tilt: number) => { mesh.setMatrixAt(i, m.compose(at.set(x, BEAM - 0.08, 0.6), q.setFromAxisAngle(axis, tilt), one)); mesh.setColorAt(i, power ? tint.setHex(hex).multiplyScalar(0.8 + 0.8 * power) : mesh === big ? tint.setHex(HUSK) : tint.setHex(hex).lerp(dim, 0.5).multiplyScalar(0.62)); };
+  const paint = (mesh: InstancedMesh, i: number, x: number, hex: number, power: number, tilt: number) => { mesh.setMatrixAt(i, m.compose(at.set(x, BEAM - 0.08, 0.6), q.setFromAxisAngle(axis, tilt), one)); mesh.setColorAt(i, power ? tint.setHex(hex).multiplyScalar(0.8 + 0.8 * power) : mesh === big ? tint.setHex(OFF) : tint.setHex(hex).lerp(dim, 0.5).multiplyScalar(0.62)); };
   p.animate((_, time) => {
     const t = clock.tick(time), calm = reducedMotion(), x = track(t, STEPS), done = (i: number) => HOME + 0.25 + (4 - i) * 0.3;
     ROW.forEach(([px, hex], i) => { const hit = knock(i), first = t < OUT ? glow(t, hit, OUT) : glow(t, DAWN + i * 0.05, done(i)); paint(small, i, px, hex, first, calm ? 0 : wobble(t - hit) * 0.5 + wobble(t - OUT, 9) * 0.12); });
-    const blink = t > 9.5 && t < 9.62 || t > 10 && t < 10.16 ? 1 : 0; paint(big, 0, BIG, NUT, blink * 0.5 || glow(t, DAWN, done(4)), calm ? 0 : wobble(t - DUD) * 0.12 + wobble(t - OUT, 9) * 0.3 + wobble(t - DAWN, 13) * 0.1);
+    const blink = t > 9.5 && t < 9.62 || t > 10 && t < 10.16 ? 1 : 0; paint(big, 0, BIG, LIT, blink * 0.5 || glow(t, DAWN, done(4)), calm ? 0 : wobble(t - DUD) * 0.12 + wobble(t - OUT, 9) * 0.3 + wobble(t - DAWN, 13) * 0.1);
     for (const mesh of [small, big]) { mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor!.needsUpdate = true; }
 
     mol.position.x = o.x + x; mol.yaw = t > DUD + 0.6 && t < OUT ? 0.9 : t < GIVES_UP ? 0.15 : t < HOME ? -0.1 : -0.3; mol.watch = t > DUD + 0.2 && t < OUT ? eye.set(BIG, BEAM - 0.4, 1).add(o) : null; mol.act = t > GIVES_UP && t < DAWN ? 'sit' : t >= DAWN && t < HOME ? 'cheer' : 'idle';

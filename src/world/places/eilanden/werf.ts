@@ -4,7 +4,7 @@ import type { Kit } from '../../kit';
 import { clay, MAT } from '../../materials';
 import { BEAM, board, bowl, deck, enamel, lampion, pole, WHITE, WOOD, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import { Print, rounded, spot, type Fit } from '../../stationKit';
+import { Print, rounded, spot, type Fit } from '../../joiner';
 import { CHALK, COBALT, CORAL, stilt } from './huis';
 import { Rhythm } from './ritme';
 import { loft, Shaper, type Rib, type Skin } from './shaper';
@@ -40,7 +40,7 @@ export function buildWerf(kit: Kit) {
     pole(j, 2.5, { x: 2.1, z: -1.35 }, 0.1); lit.at(WHARF, () => lampion(j, lit, { x: 2.1, y: 2.5, z: -1.33 }, YELLOW, 0.95));
   });
   const wharf = new Mesh(j.build(), wet(kit.terrain, { lamps: [V(2.1, 2.0, -1.2).applyMatrix4(spot(WHARF))] })); wharf.castShadow = wharf.receiveShadow = true; p.add(wharf); p.detail(new Mesh(lit.build(), MAT.lamp), 60);
-  const name = { x: 0, y: 0, w: 512, h: 128, draw: enamel('ZINKT NOOIT', '#3980bb') }, sheet = new Print(512, [name]), ink = clay({ textured: true, rim: 0.2 }); ink.map = sheet.texture;
+  const name = { x: 0, y: 0, w: 512, h: 128, draw: enamel('ZINKT NOOIT', '#2a87d3') }, sheet = new Print(512, [name]), ink = clay({ textured: true, rim: 0.2 }); ink.map = sheet.texture;
   sheet.put(name, rounded(2.36, 0.59, 0.1), spot(WHARF, SIGN, { z: 0.059 })); p.detail(new Mesh(sheet.build(), ink), 60);
 
   const on = (f: Fit) => V(0, 0, 0).applyMatrix4(spot(WHARF, BOAT, f)), top = HULL(0.34, Math.PI / 2), hole = HULL(0.62, Math.PI - 0.62);

@@ -4,10 +4,10 @@ import type { Kit } from '../../kit';
 import { MAT } from '../../materials';
 import { BLUE, bowl, cart, crate, CREAM, DARK, deck, IRON, ladder, lampion, ORANGE, pole, RED, ROPE, shade, TEAL, WHITE, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import { disc, Joiner, type Fit } from '../../stationKit';
+import { Joiner, type Fit } from '../../joiner';
 import { bench, Cycle, during, ease, nook, part, raise, track, wobble } from './bench';
+import { badge } from './theater';
 
-const GOLD = 0xf7efe0;
 /** Eén ronde: springen op de knop, de vonk loopt langs het lont, trillen, omhoog, gesputter, en de proefpijl komt terug waar niemand hem wil. */
 const ROUND = 14, PRESS = 2.6, LIFT = 6.4, PEAK = 7.5, CRASH = 8.7, BACK = 11, HOME = 11.8;
 
@@ -20,11 +20,11 @@ function rocket(j: Joiner, tip: Joiner, h: number, r: number, hex: number, band:
 
 /** De vuurwerkploeg naast de finish: de grote pijl voor vanavond staat klaar, en een mol test vast een kleintje. */
 export function buildCrew(kit: Kit) {
-  const o = V(13, 12.6, -50.2), p = kit.place(o.x, o.z, 5.5, { y: 14.5 }), set = nook(p), b = bench(), { j, gold, lit } = b, floor = (x: number, z: number) => kit.terrain.height(o.x + x, o.z + z) - o.y, on = (x: number, z: number, lift = 0) => V(x, floor(x, z) + lift, z);
-  // De grote pijl op zijn lanceerplatform, met een kokosnoot als embleem
+  const o = V(13, 12.6, -50.2), p = kit.place(o.x, o.z, 5.5, { y: 14.5 }), set = nook(p), b = bench(), { j, lit } = b, floor = (x: number, z: number) => kit.terrain.height(o.x + x, o.z + z) - o.y, on = (x: number, z: number, lift = 0) => V(x, floor(x, z) + lift, z);
+  // De grote pijl op zijn lanceerplatform, met de beker als embleem
   const pad = V(1.5, 0.35, -0.7); deck(j, { x: pad.x, y: pad.y, z: pad.z }, 2.7, 2.5, 2.6); j.turned([[0.95, 0], [0.95, 0.16], [0.7, 0.24], [0.66, 0.42]], [IRON, shade(IRON, 1.2), IRON], { x: pad.x, y: pad.y, z: pad.z }, 20);
-  const big: Fit = { x: pad.x, y: pad.y + 0.55, z: pad.z }; rocket(j, gold, 2.75, 0.68, CREAM, RED, BLUE, GOLD, big);
-  j.at({ ...big, y: big.y! + 1.72, z: pad.z + 0.66 }, () => { j.slab(disc(0.42, 24), 0.12, RED, {}, 0.04); j.slab(disc(0.33, 24), 0.18, 0xab7d45, {}, 0.05); for (const [x, y, r] of [[-0.12, 0.07, 0.055], [0.12, 0.07, 0.055], [0, -0.1, 0.075]]) j.slab(disc(r, 12), 0.05, 0x2c323d, { x, y, z: 0.09 }, 0.015); });
+  const big: Fit = { x: pad.x, y: pad.y + 0.55, z: pad.z }; rocket(j, j, 2.75, 0.68, CREAM, RED, BLUE, RED, big);
+  j.at({ ...big, y: big.y! + 1.72, z: pad.z + 0.62 }, () => badge(j, 0.44));
   ladder(j, { x: pad.x - 1.02, y: pad.y, z: pad.z + 0.1, rz: -0.13 }, 2.5, 0.5);
   pole(j, 2.5, { x: pad.x + 1.2, y: pad.y, z: pad.z + 1.05 }, 0.1, WHITE); j.block(0.5, 0.1, 0.1, WHITE, { x: pad.x + 1, y: pad.y + 2.36, z: pad.z + 1.05 }, 0.03); lampion(j, lit, { x: pad.x + 0.82, y: pad.y + 2.32, z: pad.z + 1.05 }, YELLOW, 1.1);
   // Kar vol kleintjes

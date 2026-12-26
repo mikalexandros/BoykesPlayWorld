@@ -1,7 +1,7 @@
 import { Color } from 'three';
 import { shade } from '../../props';
 import { TAU, V } from '../../sculpt';
-import type { Joiner } from '../../stationKit';
+import type { Joiner } from '../../joiner';
 import { CHALK, CHALK_LOW } from './huis';
 
 /** Straal en hoogte van boven naar beneden; de laatste drie ringen liggen onder water, waar het schuim tegenaan spoelt. */

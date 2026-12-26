@@ -2,7 +2,7 @@ import { Color, Vector3 } from 'three';
 import type { Kit } from '../../kit';
 import { BEAM, BLUE, RED, shade, WHITE, WOOD, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import { rounded, type Joiner } from '../../stationKit';
+import { rounded, type Joiner } from '../../joiner';
 import { arch, Decor, part, ring, Round, track } from './decor';
 
 const SAND = 0xe7d1a9;

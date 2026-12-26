@@ -2,7 +2,7 @@ import { Color, Vector3 } from 'three';
 import type { Kit } from '../../kit';
 import { BLUE, BEAM, CREAM, DARK, IRON, lampion, ORANGE, RED, shade, TEAL, WHITE, WOOD, YELLOW } from '../../props';
 import { TAU, V } from '../../sculpt';
-import { disc, type Fit, type Joiner } from '../../stationKit';
+import { disc, type Fit, type Joiner } from '../../joiner';
 import { Decor, ring, Round, track, Visit } from './decor';
 
 /** Koffer met twee riemen, sloten en een handvat aan de voorkant. Staat met zijn onderkant op y = 0. */

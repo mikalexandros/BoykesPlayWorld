@@ -1,7 +1,7 @@
 import { Color } from 'three';
 import { CREAM, house, IRON, PILE, PLANK, shade, WHITE, WOOD, YELLOW, type HouseLook } from '../../props';
 import { V } from '../../sculpt';
-import { rounded, type Fit, type Joiner } from '../../stationKit';
+import { rounded, type Fit, type Joiner } from '../../joiner';
 
 /** Kleuren van de Stroomeilanden: kobalt en wit, met koraal als enige warme vlek. */
 export const COBALT = 0x3980bb, CORAL = 0xea7062, CHALK = 0xf4f0e9, CHALK_LOW = 0xc9bba1, MINT = 0x83c18f, SHORE = 0xfbf8f3, LEAF = 0x55985e;

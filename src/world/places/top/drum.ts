@@ -6,7 +6,7 @@ import type { Resident } from '../../life';
 import { MAT } from '../../materials';
 import { CREAM, RED, WHITE } from '../../props';
 import { V } from '../../sculpt';
-import { Joiner } from '../../stationKit';
+import { Joiner } from '../../joiner';
 import { KETTLE } from './theater';
 
 /** Zo oefent hij als niemand hem nodig heeft: op welke tel en hoe hard. */

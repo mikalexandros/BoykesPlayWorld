@@ -5,7 +5,7 @@ import { ease } from '../../../core/tween';
 import type { Kit } from '../../kit';
 import { RED, WHITE, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import type { Works } from '../../train/works';
+import type { Works } from '../../motion/works';
 import type { Foam, Rim } from './schuim';
 
 const flat = (hex: number) => { const c = new Color(hex); return () => c; };

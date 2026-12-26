@@ -4,7 +4,7 @@ import { MAT } from '../../materials';
 import { crate, deck, IRON, pole, RED, ROPE, sack, TEAL, WHITE, YELLOW } from '../../props';
 import { SPOTS } from '../../setpieces';
 import { V } from '../../sculpt';
-import { Joiner, rounded } from '../../stationKit';
+import { Joiner, rounded } from '../../joiner';
 import type { Foam } from './schuim';
 
 /** Rond de vuurtoren: een steigertje waar de postboot aanlegt, een brievenbus, en de wachter op zijn galerij. */

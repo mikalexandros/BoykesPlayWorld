@@ -45,7 +45,7 @@ export const meeuw: Act = async (s, { player, target, blocked }) => {
   return async (e) => {
     if (e.type !== 'robbed') return;
     // Beet! Trekken, trekken... en dan schiet het los.
-    audio.play('punch', 1); you.mood = 'scared'; you.bump(4); you.emote('uitroep', 0.7); flap = 44; wide = 0.7;
+    audio.play('smack', 1); you.mood = 'scared'; you.bump(4); you.emote('uitroep', 0.7); flap = 44; wide = 0.7;
     const beet = p.clone();
     await s.tween(0.34, (t) => { const k = out(t), jerk = Math.sin(t * 38) * 0.12; p.set(beet.x + side * (0.35 * k + jerk), beet.y + 0.35 * k + jerk, beet.z); gull.rotation.set(-0.35, face, side * jerk); you.rotation.z = -side * (0.16 * k + jerk * 0.4); });
     you.rotation.z = 0; s.hit(bag, 1.2, 4); audio.play('pop', 2); pay(target!, -e.gems, null, e.item);

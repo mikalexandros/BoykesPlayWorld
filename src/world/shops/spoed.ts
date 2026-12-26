@@ -4,7 +4,7 @@ import { reducedMotion } from '../../core/settings';
 import { MAT } from '../materials';
 import { BLUE, crate, IRON, pole, RED, shade, WHITE, WOOD, YELLOW } from '../props';
 import { TAU, V } from '../sculpt';
-import { disc, Joiner } from '../stationKit';
+import { disc, Joiner } from '../joiner';
 import { canopy, counter, inside, lamp, parcel, skin, STEP, type Bench, type Wall, type Works } from './front';
 
 const SHELL = 0xe4c196, STRIPE = 0xb88c55, CREAM = 0xfbf9f5;

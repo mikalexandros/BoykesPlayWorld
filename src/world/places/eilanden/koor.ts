@@ -6,7 +6,7 @@ import { BPM } from '../../life/acts';
 import { MAT } from '../../materials';
 import { lampions, pole, WHITE, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import { Joiner } from '../../stationKit';
+import { Joiner } from '../../joiner';
 import { CORAL } from './huis';
 import { along, Rhythm } from './ritme';
 import { islet } from './rots';

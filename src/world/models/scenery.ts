@@ -2,7 +2,7 @@ import { Color, type BufferGeometry } from 'three';
 import { lerp } from '../../core/noise';
 import { BLUE, bowl, CREAM, DARK, GREEN, IRON, pole, RED, ROPE, shade, TEAL, WHITE, WOOD, YELLOW } from '../props';
 import { TAU, V } from '../sculpt';
-import { disc, Joiner, rounded } from '../stationKit';
+import { disc, Joiner, rounded } from '../joiner';
 import { GOLD, LIT } from './craft';
 
 /** Blikvangers buiten het pad: vuurtoren, luchtballon, walvis, dolfijn, zandkasteel, schatkist, hangmat en waterlelie. */

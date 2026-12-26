@@ -4,7 +4,7 @@ import { reducedMotion } from '../../core/settings';
 import { GOLD, Toy, TOY } from '../goods/toy';
 import { BLUE, crate, pole, RED, shade, TEAL, WHITE, WOOD, YELLOW } from '../props';
 import { TAU, V } from '../sculpt';
-import { disc, type Fit, type Joiner } from '../stationKit';
+import { disc, type Fit, type Joiner } from '../joiner';
 import { canopy, counter, EAVE, FLOOR, jar, lamp, shelf, skin, STEP, tin, type Bench, type Thing, type Works } from './front';
 
 /** De boot staat op zijn spiegel: `t` loopt van de grond (0) naar de punt van de boeg (1). */

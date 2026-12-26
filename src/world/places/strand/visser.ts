@@ -2,7 +2,7 @@ import { Color, Vector3 } from 'three';
 import type { Kit } from '../../kit';
 import { BEAM, BLUE, CREAM, DARK, lampion, ORANGE, PILE, PLANK, RED, ROPE, shade, stool, WHITE, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import { rounded } from '../../stationKit';
+import { rounded } from '../../joiner';
 import { arch, Decor, part, ring, Round, track } from './decor';
 
 const UP = new Vector3(0, 1, 0), INK = 0x172130, SPRAY = 0xedf4f9;

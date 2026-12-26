@@ -4,7 +4,7 @@ import type { Kit } from '../kit';
 import { MAT, shared } from '../materials';
 import { lampion, ORANGE, RED, shade, TEAL, WHITE, YELLOW } from '../props';
 import { TAU, V } from '../sculpt';
-import { Joiner, spot, type Fit } from '../stationKit';
+import { Joiner, spot, type Fit } from '../joiner';
 
 /** Steen, oude verf, en wat er in al die jaren op zijn hoofd terechtkwam. */
 interface Look { stone: number; paint: number; crown: 'mos' | 'krans' | 'hoed' | 'bloesem' }

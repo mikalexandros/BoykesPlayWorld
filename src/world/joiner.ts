@@ -16,7 +16,7 @@ export function rounded(w: number, h: number, r: number, n = 4): Outline {
 }
 export const disc = (r: number, n = 28): Outline => Array.from({ length: n }, (_, i) => [Math.cos(i / n * TAU) * r, Math.sin(i / n * TAU) * r] as const);
 
-/** Timmerbank voor het station: dikke planken, borden en palen met zachte randen, elk in het assenstelsel van het werkstuk eromheen. */
+/** Timmerbank voor de hele wereld: dikke planken, borden en palen met zachte randen, elk in het assenstelsel van het werkstuk eromheen. */
 export class Joiner extends Sculpt {
   private m = new Matrix4();
   private c = new Color();

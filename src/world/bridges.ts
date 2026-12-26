@@ -4,7 +4,7 @@ import type { PathSample, WorldMap } from './islandMap';
 import { MAT } from './materials';
 import { lampion, ORANGE, RED, ROPE, shade, WHITE, YELLOW } from './props';
 import { V } from './sculpt';
-import { Joiner, type Fit } from './stationKit';
+import { Joiner, type Fit } from './joiner';
 import { DECK } from './tiles/button';
 
 /** Kleuren van één brug: planken om en om, balken, palen, de geschilderde kop met zijn band, en wat er hangt. */

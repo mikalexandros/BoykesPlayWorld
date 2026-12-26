@@ -9,11 +9,11 @@ const SIZE = 2.5, AXIS = 0.78, SEAT = AXIS + 0.27 * SIZE;
 const HIGH = 2, STEP = 0.24, TILE = 4.43;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
-/** Kokosraket: lont aan, achteroverhangen, en in één zwier vijf vakjes verder. De raket zelf gaat door tot hij knalt. */
+/** Turboraket: lont aan, achteroverhangen, en in één zwier vijf vakjes verder. De raket zelf gaat door tot hij knalt. */
 export const raket: Act = async (s, { player }) => {
   const { actors, engine, fx, name, seat, shoot, spot, tl, world } = s.cast, a = actors[player], { tiles } = world.map.board, home = a.position.clone();
   void s.shoot(0.4, player, [{ position: home, tall: 3.4 }], 12);
-  const rocket = await s.pull(player, 'raket', 1.3, `${name(player)} springt op de Kokosraket`), r = rocket.position, inner = rocket.children[0], hull = rocket.getObjectByName('romp')!, flame = rocket.getObjectByName('vlam')!;
+  const rocket = await s.pull(player, 'raket', 1.3, `${name(player)} springt op de Turboraket`), r = rocket.position, inner = rocket.children[0], hull = rocket.getObjectByName('romp')!, flame = rocket.getObjectByName('vlam')!;
   /** Waar zijn voeten zouden staan: dat punt vliegt, en uit die beweging volgen koers, helling en vuur. */
   const foot = home.clone(), last = home.clone(), v = new Vector3(), up = new Vector3(), tail = new Vector3();
   let course = yaw(home, world.tilePos(tiles[s.tile(home)].next[0])), bank = 0, nose = 0, lean = 0, burn = 0, smoke = 0, riding = false, bob = 0;

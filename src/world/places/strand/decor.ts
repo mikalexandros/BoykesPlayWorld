@@ -5,7 +5,7 @@ import { merge } from '../../geo';
 import type { Place } from '../../kit';
 import { clay, MAT, shared } from '../../materials';
 import { DARK, shade, WOOD, YELLOW } from '../../props';
-import { Joiner, Print, spot, type Fit, type Label } from '../../stationKit';
+import { Joiner, Print, spot, type Fit, type Label } from '../../joiner';
 
 /** Wie er aan de beurt is: het kijkgat van de grot loopt al met die speler mee, dus daar kan elk tafereel naar kijken. */
 export const passer: Vector3 = shared.uCut.value;

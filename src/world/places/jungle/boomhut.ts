@@ -4,7 +4,7 @@ import { FLORA_SOLID } from '../../flora/leaf';
 import type { Act } from '../../life';
 import { BEAM, CREAM, DARK, deck, enamel, IRON, lampions, ORANGE, PILE, pole, RED, rope, ROPE, shade, WHITE, WOOD, YELLOW } from '../../props';
 import { TAU, V } from '../../sculpt';
-import { disc, rounded, type Fit, type Joiner } from '../../stationKit';
+import { disc, rounded, type Fit, type Joiner } from '../../joiner';
 import { arch, Decor, lamp, near, part, ring, Round, track } from '../strand/decor';
 import { core, kroon, stam } from './reus';
 

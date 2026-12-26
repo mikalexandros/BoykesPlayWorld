@@ -4,7 +4,7 @@ import { reducedMotion } from '../../core/settings';
 import { MAT } from '../materials';
 import { pole, RED, shade, WHITE, WOOD, YELLOW } from '../props';
 import { TAU, V } from '../sculpt';
-import { Joiner, type Fit } from '../stationKit';
+import { Joiner, type Fit } from '../joiner';
 import { blocks, canopy, counter, inside, jar, lamp, shelf, skin, STEP, tin, type Bench, type Thing, type Works } from './front';
 
 const CRIMSON = 0xe65545, PLUM = 0xeef2f5, LAVA = 0xe15647, STEEL = 0xe8eef4;
@@ -63,7 +63,7 @@ export function naald(b: Bench): Works {
       // Langzaam open, in één stoot dicht: dan spuit de schoorsteen vonken.
       const calm = reducedMotion(), t = time % 4.2, open = calm ? 0.8 : t < 2.6 ? 0.35 + 0.65 * (0.5 - 0.5 * Math.cos(t / 2.6 * Math.PI)) : t < 2.85 ? 1 - 0.68 * (t - 2.6) / 0.25 : 0.32 + 0.03 * Math.exp(-(t - 2.85) * 5) * Math.cos((t - 2.85) * 30); balg.scale.set(1, open, 1);
       const beat = Math.floor((time + 1.4) / 4.2); if (beat !== puffed) {
-        puffed = beat; if (near && !calm) audio.play('chug', -0.4); root.localToWorld(smoke.copy(top)); if (!calm) { kit.puffs.burst(smoke, { count: 3, size: 0.5, speed: 0.4, up: 1.3, life: 1.9, ring: 0.12, drag: 0.4, color: 0xf5f7f8 }); kit.puffs.burst(smoke, { count: 5, size: 0.13, speed: 1.4, up: 3.4, life: 0.8, ring: 0.1, drag: 0.5, color: 0xe15647 }); }
+        puffed = beat; if (near && !calm) audio.play('puff', -0.4); root.localToWorld(smoke.copy(top)); if (!calm) { kit.puffs.burst(smoke, { count: 3, size: 0.5, speed: 0.4, up: 1.3, life: 1.9, ring: 0.12, drag: 0.4, color: 0xf5f7f8 }); kit.puffs.burst(smoke, { count: 5, size: 0.13, speed: 1.4, up: 3.4, life: 0.8, ring: 0.1, drag: 0.5, color: 0xe15647 }); }
       }
     },
   };

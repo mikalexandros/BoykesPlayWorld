@@ -4,7 +4,7 @@ import { reducedMotion } from '../../../core/settings';
 import type { Kit } from '../../kit';
 import { CREAM, pole, RED, WHITE } from '../../props';
 import { V } from '../../sculpt';
-import type { Joiner } from '../../stationKit';
+import type { Joiner } from '../../joiner';
 import { bench, ease, raise } from './bench';
 
 /** Waar de baan zich om de mast wikkelt, vlak voor de kust. */

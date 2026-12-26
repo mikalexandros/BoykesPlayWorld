@@ -1,5 +1,5 @@
 /* Alles wat tijdens de race over het bord ligt. Kleuren uit tokens.css, knoppen en maten uit kit.css. */
-.hud.hud { --u: clamp(14px, min(1.25vw, 2.22vh), 22px); --lift: 0 4px 0 var(--blauw-d), 0 8px 0 var(--schaduw); }
+.hud.hud { --u: clamp(14px, min(1.25vw, 2.22vh), 22px); --lift: 0 4px 0 var(--blauw-d), 0 0 0 var(--inktrand) var(--inkt), 0 4px 0 var(--inktrand) var(--inkt), 0 9px 0 var(--inktrand) var(--schaduw); }
 .face { display: block; width: 2.3em; height: 2.3em; flex: none; border-radius: 50%; object-fit: cover; }
 .good { width: 1.5em; height: 1.5em; object-fit: contain; }
 
@@ -28,11 +28,13 @@
 .toast.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .15s, transform .3s var(--soft); }
 
 /* Hoeveel stappen nog, boven het hoofd van wie loopt */
-.count { position: absolute; left: 0; top: 0; min-width: 1.5em; padding: .12em .35em .08em; text-align: center; font: 400 clamp(28px, 6vmin, 50px)/1.15 var(--display); color: #fff; background: var(--sea); border-radius: .5em; box-shadow: 0 0 0 .09em #fff, 0 .1em 0 .09em var(--sea-deep); opacity: 0; } .count::after { content: ''; position: absolute; left: 50%; top: calc(100% + .17em); translate: -50%; border: solid transparent; border-top-color: var(--sea-deep); border-width: .2em .2em 0; } .count.on { opacity: 1; }
+.count { position: absolute; left: 0; top: 0; min-width: 1.5em; padding: .12em .35em .08em; text-align: center; font: 400 clamp(28px, 6vmin, 50px)/1.15 var(--display); color: #fff; background: var(--sea); border-radius: .5em; box-shadow: 0 0 0 .09em #fff, 0 .1em 0 .09em var(--zij, var(--sea-deep)); opacity: 0; } .count.rood { --zij: var(--coral-deep); background: var(--coral); } .count.goud { --zij: #9c5f12; background: #f2b633; color: var(--inkt); } .count::after { content: ''; position: absolute; left: 50%; top: calc(100% + .17em); translate: -50%; border: solid transparent; border-top-color: var(--zij, var(--sea-deep)); border-width: .2em .2em 0; } .count.on { opacity: 1; }
 
 .action { position: absolute; inset: auto 0 0; display: grid; place-items: center; padding: 0 var(--pad) var(--low); }
 .action > * { animation: k-in .3s both var(--soft); }
 .hud .roll.btn { min-width: 6.2em; min-height: 2.5em; font-size: 1.9em; border-radius: calc(var(--round) + 4px); }
+/* Aan het gouden rad draai je met een gouden knop, in precies het goud van de hoepel (`UI.gold`) */
+.hud .btn.btn.roll.goud { --face: #f2b633; --edge: #9c5f12; color: var(--inkt); }
 /* De draaiknop hangt recht onder het rad (zie `Wheel.layout`), de tas links ernaast */
 .turn { position: relative; } @media (min-aspect-ratio: 23/20) { .turn { translate: min(49.2vh, 50vw - 34vh); } .itemcard { translate: -9vw; } }
 
@@ -89,5 +91,6 @@
   .turn { translate: min(33vh, 50vw - 62vh); } .toast { font-size: 1.15em; max-width: calc(100% - 28em); } .hud:has(.toast.on) .pcard.active .purse { visibility: hidden; }
   .results .paper { gap: .5em; padding: .9em 1.5em 1em; } .results h2.kop { margin-top: -1.1em; font-size: 1.7em; } .results ol li { padding-block: .15em; } .results ol li:first-child { padding-block: .3em; } .results ol li:first-child .face { width: 2.6em; height: 2.6em; } .results .prizes { padding-top: .5em; } .prizes .face, .prizes img { display: none; }
 }
+@media (max-height: 460px) and (min-aspect-ratio: 23/20) and (min-width: 800px) { .turn { translate: min(26vh, 50vw - 69vh); } }
 @media (prefers-reduced-motion: reduce) { .hud * { animation-duration: .01s !important; animation-delay: 0s !important; } }
 .prizes img { width: 2.3em; height: 2.3em; border-radius: 50%; }

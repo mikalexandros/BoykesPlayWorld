@@ -6,7 +6,7 @@ import type { Kit } from '../../kit';
 import { MAT, shared } from '../../materials';
 import { fence, house, PILE, RED, ROPE, TEAL, WHITE, WOOD, YELLOW } from '../../props';
 import { TAU, V } from '../../sculpt';
-import { Joiner, type Fit } from '../../stationKit';
+import { Joiner, type Fit } from '../../joiner';
 
 const GRASS = 0x67b16e, LAWN = 0x77c37c, ROCK = [0xe8dac2, 0xd2bf9f, 0xb09a77] as const, STREAM = 0x70acdd, LEAF = 0x4f9c5d, BLOOM = 0xf6f9fb;
 const flat = (hex: number) => { const c = new Color(hex); return () => c; };

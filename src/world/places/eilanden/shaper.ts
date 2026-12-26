@@ -1,6 +1,6 @@
 import { Color, Vector3 } from 'three';
 import { TAU, V } from '../../sculpt';
-import { Joiner } from '../../stationKit';
+import { Joiner } from '../../joiner';
 
 /** Gebogen oppervlak: `s` van begin naar eind, `a` rondom (in radialen). Van buiten gezien loopt `a` tegen de klok in als `s` naar je toe komt. */
 export type Skin = (s: number, a: number) => Vector3;

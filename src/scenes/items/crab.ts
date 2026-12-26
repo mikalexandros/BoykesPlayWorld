@@ -47,7 +47,7 @@ export const krab: Act = async (s, { player, target, blocked }) => {
   await s.tween(0.24, (t) => { const k = out(seg(t, 0, 0.6)); claw.rotation.z = 0.85 * k; crab.rotation.z = side * -0.16 * k; p.x = behind.x + side * 0.18 * k; });
   const back0 = p.clone();
   await s.tween(0.08, (t) => { p.lerpVectors(back0, behind, t).setY(back0.y + 0.18 * t); p.x -= side * 0.42 * t; claw.rotation.z = lerp(0.85, -0.08, rush(t)); });
-  audio.play('bonk'); audio.play('punch', 2);
+  audio.play('bonk'); audio.play('smack', 2);
   if (blocked) {
     // De bel deukt in, knapt, en de krab ligt op zijn rug.
     const bubble = s.bubbles[target!], from = p.clone(), to = behind.clone().add(new Vector3(side * 1.5, FOOT * 0.8, 0.3)); hud.say(`De zeepbel redt ${name(target!)}!`, '#8fc3ed', 1800); bubble.poke(1.8);

@@ -3,13 +3,13 @@ import { reducedMotion } from '../../../core/settings';
 import type { Kit } from '../../kit';
 import { CREAM, deck, lampion, pole, RED, shade, TEAL, WHITE, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import { Joiner } from '../../stationKit';
+import { Joiner } from '../../joiner';
 import { bench, Cycle, during, ease, nook, part, raise, sign, track } from './bench';
 
 /** De ketel, en hoe het schaap en zijn klanten eromheen staan. */
 const POT = { x: -0.42, z: 0.55 };
 const LINE = { x: 2.25, z: 0.95 };
-const PINK = 0xf3f6f9, BLUSH = 0xffffff, SKY = 0xa9d1f1, MIST = 0xebf3fa, GOLD = 0xf7efe0;
+const PINK = 0xf3a094, BLUSH = 0xffe3dc, SKY = 0xa9d1f1, MIST = 0xebf3fa, GOLD = 0xf7efe0;
 /** Eén ronde: spinnen, uitdelen, drie happen, en ondertussen likt de volgende klant aan het schaap. */
 const ROUND = 13, DONE = 5.6, GIVEN = 6.5, BITES = [7.4, 8.3, 9.2], LICK = 8.7, QUEUE = 11;
 
@@ -39,7 +39,7 @@ export function buildFloss(kit: Kit) {
   j.block(1.66, 0.62, 0.86, TEAL, { x: POT.x, y: 0.31, z: POT.z }, 0.07); j.block(1.82, 0.13, 1.02, CREAM, { x: POT.x, y: 0.66, z: POT.z }, 0.05);
   gold.turned([[0.32, 0.7], [0.56, 0.78], [0.7, 0.98], [0.78, 1.04], [0.78, 1.1], [0.7, 1.11], [0.56, 0.95], [0.22, 0.88], [0, 0.88]], [GOLD, GOLD, GOLD, 0xe7ce9f, 0xe7ce9f, shade(GOLD, 0.7)], { x: POT.x, z: POT.z }, 32);
   for (const [x, h, first] of [[1.6, 2.5, YELLOW], [-1.62, 2.1, RED]] as const) { const z = -1.05, s = Math.sign(x); pole(j, h, { x, z }, 0.1, WHITE); j.block(0.5, 0.1, 0.1, WHITE, { x: x - s * 0.2, y: h - 0.14, z }, 0.03); lampion(j, lit, { x: x - s * 0.38, y: h - 0.16, z }, first, 1.05); }
-  raise(set, b, o); sign(set, 'SUIKERSPIN', 1.52, 0.42, { x: POT.x, y: 0.32, z: POT.z + 0.44 }, '#276ea8', o);
+  raise(set, b, o); sign(set, 'SUIKERSPIN', 1.52, 0.42, { x: POT.x, y: 0.32, z: POT.z + 0.44 }, '#2a87d3', o);
 
   const mouth = V(POT.x, 0.97, POT.z).add(o), web = new Joiner(), pale = new Color(MIST), blue = new Color(SKY);
   web.tube((t) => V(Math.cos(t * Math.PI * 2) * 0.47, 0, Math.sin(t * Math.PI * 2) * 0.47), (t) => 0.115 + 0.05 * Math.sin(t * Math.PI * 10), (t) => blue.clone().lerp(pale, 0.5 + 0.5 * Math.sin(t * Math.PI * 10 + 1)), 40, 8); web.blob(V(0, 0, 0), [0.15, 0.13, 0.15], () => new Color(RED), { n: 5, m: 10 });

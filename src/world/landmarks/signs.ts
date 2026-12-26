@@ -1,14 +1,14 @@
 import { Color } from 'three';
 import type { Region } from '../islandMap';
-import { BLUE, board, post, shade, STONE, WHITE, YELLOW } from '../props';
+import { BLUE, board, post, RED, shade, STONE, WHITE, YELLOW } from '../props';
 import { V } from '../sculpt';
-import { disc, rounded, type Fit, type Joiner } from '../stationKit';
+import { disc, rounded, type Fit, type Joiner } from '../joiner';
 import type { Letters } from './letters';
 
 /** Kleuren van de twee wegen bij een splitsing: de hoofdweg en de zijweg. */
 const WAYS = [0xe15647, 0x276ea8], WOOD = 0xa68864;
 
-/** Stationsbord met de naam van een streek, en op de hoek het lijnmerk dat ook op de vakjes staat. Een smal bord heeft genoeg aan één paal. */
+/** Naambord van een streek, en op de hoek het beeldmerk dat ook op de vakjes staat. Een smal bord heeft genoeg aan één paal. */
 export function nameSign(j: Joiner, letters: Letters, f: Fit, region: Region, name: string, w = 3.3) {
   const h = 0.84 * (w / 3.3) ** 0.6, at: Fit = { y: 1.44, rz: 0.02 }, round: Fit = { x: 0.12 - w / 2, y: 0.2, z: 0.1, rz: 0.06 };
   j.at(f, () => {
@@ -23,13 +23,12 @@ const arrow = (w: number, h: number, side: number) => { const line = [[-w / 2, -
 
 /** Wegwijzer bij een splitsing. Elke plank wijst op het scherm echt de kant van zijn weg op. `ways`: naam en richting (x naar rechts, y omhoog in beeld). */
 export function signpost(j: Joiner, letters: Letters, f: Fit, ways: readonly { name: string; x: number; y: number }[]) {
-  const w = 2.5, h = 0.6, nut = new Color(0x836642);
+  const w = 2.5, h = 0.6, knob = new Color(RED), milk = new Color(WHITE);
   j.at(f, () => {
     j.turned([[0.24, -0.1], [0.19, 0.3], [0.15, 2.72], [0.12, 2.78]], [shade(WOOD, 0.84), WOOD, WOOD], {}, 10);
     for (const [x, z, r] of [[-0.24, 0.12, 0.2], [0.2, 0.17, 0.24], [0.05, -0.24, 0.22]]) j.blob(V(x, 0.05, z), [r, r * 0.8, r], () => new Color(STONE), { n: 5, m: 8 });
-    // Een kokosnoot als knop, met een kuif
-    j.blob(V(0, 2.96, 0), [0.25, 0.24, 0.25], () => nut, { n: 7, m: 12 });
-    for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.5; j.blade(V(0, 3.14, 0), V(Math.cos(a), 1.3, Math.sin(a)), V(0, 1, 0), 0.42, 0.13, () => new Color(0x5e9a64), { n: 3, bend: -1.5, sway: 0.03 }); }
+    // Bolle knop, half rood en half wit
+    j.blob(V(0, 2.94, 0), 0.24, (t) => t > 0.48 ? knob : milk, { n: 10, m: 16 }); j.turned([[0.13, 2.72], [0.2, 2.75], [0.2, 2.8], [0.12, 2.83]], BLUE, {}, 14);
   });
   ways.forEach(({ name, x, y }, i) => {
     const side = x < 0 ? -1 : 1, at: Fit = { x: side * 0.34, y: 2.36 - i * 0.7, z: 0.2, rz: side * Math.sin(Math.atan2(y, Math.abs(x))) * 0.34, ry: -side * 0.1 };

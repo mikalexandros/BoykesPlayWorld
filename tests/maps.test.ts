@@ -5,7 +5,7 @@ import { MAPS, mapById, worldMap } from '../src/world/maps';
 import { Terrain } from '../src/world/terrain';
 
 it('elke kaart heeft een eigen id en naam, en een onbekende kaart wordt de eerste', () => {
-  expect(MAPS.map((m) => m.id)).toContain('kokos');
+  expect(MAPS.map((m) => m.id)).toContain('boykes');
   for (const key of ['id', 'name', 'tagline'] as const) expect(new Set(MAPS.map((m) => m[key])).size).toBe(MAPS.length);
   for (const m of MAPS) expect(m.preview).toBeTruthy();
   expect(mapById('bestaat-niet')).toBe(MAPS[0]);

@@ -3,7 +3,7 @@ import { reducedMotion } from '../../../core/settings';
 import type { Kit } from '../../kit';
 import { MAT } from '../../materials';
 import { V } from '../../sculpt';
-import { Joiner } from '../../stationKit';
+import { Joiner } from '../../joiner';
 import { visitor } from '../kloof/ritme';
 import { LOG, TIMBER } from './licht';
 

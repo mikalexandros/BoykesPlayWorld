@@ -27,7 +27,7 @@ export const GIFT = 3;
 
 export const ITEMS: readonly ItemInfo[] = [
   { id: 'slinger', name: 'Toverslinger', text: 'Kies zelf een getal van het rad.', price: 8, kind: 'kracht', ask: 'getal' },
-  { id: 'raket', name: 'Kokosraket', text: 'Vlieg het hoogste getal van het rad vooruit, over alles heen.', price: 18, kind: 'kracht', ask: 'niets' },
+  { id: 'raket', name: 'Turboraket', text: 'Vlieg het hoogste getal van het rad vooruit, over alles heen.', price: 18, kind: 'kracht', ask: 'niets' },
   { id: 'bel', name: 'Zeepbel', text: 'Houdt één keer een krab, wolk, meeuw, wissel of karamel tegen.', price: 10, kind: 'kracht', ask: 'niets', off: 'Je zit al in een zeepbel.' },
   { id: 'duel', name: 'Duelhandschoen', text: 'Daag iemand uit. Win je, dan open je een schatschelp.', price: 12, kind: 'kracht', ask: 'speler' },
   { id: 'karamel', name: 'Plakkaramel', text: `Leg hem op je vakje. Wie erin loopt, blijft plakken en geeft jou ${STICKY} gems.`, price: 5, kind: 'streek', ask: 'niets', off: 'Op dit vakje kan geen karamel. Probeer het straks ergens anders.' },

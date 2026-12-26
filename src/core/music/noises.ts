@@ -61,26 +61,19 @@ export const NOISES = {
     yield; return [L, R].map((x) => filter(x, 'low', 4500));
   } },
 
-  // Eén pijp van de stoomfluit: hij moet eerst op druk komen, dus de toon klimt in een paar honderdsten naar zijn plek.
-  toot: { low: 60, high: 84, *make(f) {
+  // Eén toon van de scheepshoorn: hij moet eerst op druk komen, dus de toon klimt in een paar honderdsten naar zijn plek.
+  toot: { low: 45, high: 69, *make(f) {
     const len = 1.5, o = silence(len), env = (t: number) => Math.min(1, (t / 0.05) ** 1.5) * clamp((len - t) / 0.35, 0, 1);
     yield* reed(o, (t) => [f * (1 - 0.075 * Math.exp(-t / 0.045) + 0.0025 * Math.sin(TAU * 6.5 * t)), 0.2 + 0.1 * Math.exp(-t / 0.1), env(t)]);
     const steam = hiss(len, 501, (t) => env(t) * (0.3 + 0.9 * Math.exp(-t / 0.07)));
     yield; add(o, filter(steam.slice(), 'band', f * 1.5, 1.2), 0.3); yield; add(o, filter(steam, 'band', 3000, 0.6), 0.1);
     return [filter(o, 'low', 4200, 0.6)];
   } },
-  // Stoompuf: eerst de klap van de zuiger, dan de damp.
+  // Puf: eerst een zachte klap, dan de damp.
   puff: { *make() {
     const L = silence(0.5), R = silence(0.5);
     for (const [k, o] of [L, R].entries()) { const s = hiss(0.5, 505 + k, (t) => Math.min(1, (t / 0.014) ** 1.4) * (0.75 * Math.exp(-t / 0.05) + 0.25 * Math.exp(-t / 0.14))); add(o, filter(s.slice(), 'band', 620, 0.6), 1); add(o, filter(s, 'band', 2300, 0.6), 0.3); skin(o, 72, 0.5, 0.2, 0.045); yield; }
     return [L, R].map((x) => filter(x, 'low', 4600, 0.6));
-  } },
-  // Kniptang: de bek raakt het karton, knipt erdoor, en de veer duwt hem weer open.
-  punch: { *make() {
-    const o = silence(0.3); ring(o, 1900, 0.3, 0.006); strike(o, 511, 2600, 0.5, 0.002);
-    const k = Math.round(0.048 * RATE); ring(o, 860, 0.8, 0.012, k); ring(o, 1420, 0.7, 0.01, k); ring(o, 2740, 0.3, 0.006, k); skin(o, 210, 0.3, 0.9, 0.022, 0.02, 0.048); strike(o, 512, 1800, 1.3, 0.004, 0.8, 0.048);
-    ring(o, 1560, 0.16, 0.014, Math.round(0.135 * RATE)); strike(o, 513, 2400, 0.3, 0.003, 0.8, 0.135); yield;
-    return [filter(o, 'low', 5600, 0.6)];
   } },
   sand: crunch(521, 1700, 0.7, 26, 4200),
   grass: crunch(561, 2900, 0.8, 14, 5200),

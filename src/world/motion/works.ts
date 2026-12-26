@@ -1,5 +1,5 @@
 import { Bone, BufferAttribute, Color, Skeleton, SkinnedMesh, Vector3, type BufferGeometry, type Material, type Matrix4 } from 'three';
-import { Joiner, Print, type Label } from '../stationKit';
+import { Joiner, Print, type Label } from '../joiner';
 
 /** Maakt van een nummer per hoekpunt de botgegevens die three verwacht: elk punt zit star aan één draaipunt. */
 function bind(g: BufferGeometry, bone: (i: number) => number): BufferGeometry {
@@ -11,7 +11,7 @@ function bind(g: BufferGeometry, bone: (i: number) => number): BufferGeometry {
 
 /**
  * Timmerbank voor iets met bewegende delen. Alles tussen twee keer `on` zit vast aan dat draaipunt en staat in het stelsel daarvan.
- * Zo is een hele trein met wielen, stangen en bel samen één tekenopdracht.
+ * Zo is een hele vloot met zeilen, roeren en vlaggen samen één tekenopdracht.
  */
 export class Works extends Joiner {
   private bone = 0;

@@ -2,7 +2,7 @@ import { Group, Mesh, type BufferGeometry, type Material, type Object3D, type Ve
 import type { Place } from '../../kit';
 import { clay, MAT } from '../../materials';
 import { enamel } from '../../props';
-import { Joiner, Print, rounded, spot, type Fit } from '../../stationKit';
+import { Joiner, Print, rounded, spot, type Fit } from '../../joiner';
 
 /** De werkbank voor één tafereel: verf en hout, goud, en alles wat 's avonds licht geeft. */
 export interface Bench { readonly j: Joiner; readonly gold: Joiner; readonly lit: Joiner }

@@ -9,7 +9,7 @@ const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : m
 const PRIZES: { id: AwardId; name: string; min: number; gap: number; text: (n: number) => string }[] = [
   { id: 'kampioen', name: 'Spelkampioen', min: 2, gap: 2, text: (n) => `${many(n, 'minigame', 'minigames')} gewonnen` },
   { id: 'schavuit', name: 'Grootste schavuit', min: 2, gap: 2, text: (n) => `${many(n, 'streek', 'streken')} uitgehaald` },
-  { id: 'rijk', name: 'Rijkste reiziger', min: 12, gap: 12, text: (n) => `nog ${n} gems op zak` },
+  { id: 'rijk', name: 'Rijkste speler', min: 12, gap: 12, text: (n) => `nog ${n} gems op zak` },
   { id: 'klant', name: 'Beste klant', min: 15, gap: 15, text: (n) => `${n} gems uitgegeven` },
   { id: 'pech', name: 'Pechvogel', min: 4, gap: 5, text: (n) => `${n} vakjes terug gemoeten` },
   { id: 'geluk', name: 'Geluksvogel', min: 6, gap: 8, text: (n) => `${n} vakjes cadeau gekregen` },
@@ -19,6 +19,8 @@ const PRIZES: { id: AwardId; name: string; min: number; gap: number; text: (n: n
 /** Houdt bij wat iedereen beleeft en deelt na de finish prijzen uit. Volgt alleen uit de events, dus overal gelijk. */
 export class Scorebook {
   private tally: Record<AwardId, number[]>;
+  /** Loopt de speler nu op een gouden draai of een schelp? Dan zijn het cadeautjes, en tellen alleen de stappen die hij echt zet. */
+  private gift = false;
   constructor(seats: number) { this.tally = Object.fromEntries(PRIZES.map((p) => [p.id, Array<number>(seats).fill(0)])) as Record<AwardId, number[]>; }
 
   add(events: readonly GameEvent[]) {
@@ -31,7 +33,11 @@ export class Scorebook {
       case 'bought': t.klant[e.player] += e.price; break;
       case 'chased': t.pech[e.player] += e.path.length; break;
       case 'effect': t[e.amount > 0 ? 'geluk' : 'pech'][e.player] += e.path.length; break;
-      case 'treasure': t.geluk[e.player] += e.values[e.shell]; break;
+      case 'spun': this.gift = e.wheel === 'goud'; break;
+      case 'turn': this.gift = false; break;
+      case 'step': if (this.gift) t.geluk[e.player]++; break;
+      case 'back': t.pech[e.player] += e.path.length; break;
+      case 'treasure': this.gift = true; break;
       default:
     }
   }

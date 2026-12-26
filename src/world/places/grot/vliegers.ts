@@ -7,7 +7,7 @@ import { drift, ease } from '../../life/pose';
 import { MAT } from '../../materials';
 import { BLUE, CREAM, GREEN, RED, shade, WHITE, YELLOW } from '../../props';
 import { TAU, V } from '../../sculpt';
-import { disc, Joiner } from '../../stationKit';
+import { disc, Joiner } from '../../joiner';
 import { keys, visitor } from '../kloof/ritme';
 
 const INK = 0x323b4a, EVERY = 12.5, LOOP = 6.2, UP = V(0, 1, 0);

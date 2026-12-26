@@ -4,7 +4,7 @@ import { reducedMotion } from '../core/settings';
 import { merge } from './geo';
 import type { Kit } from './kit';
 import { MAT } from './materials';
-import { GILDED, goldenCoconut } from './models/gate';
+import { GILDED, goldenCup } from './models/gate';
 import { Fireworks, RISE, type Sky } from './models/light';
 import { Search, spots } from './places/top/beams';
 import { bench, raise } from './places/top/bench';
@@ -18,24 +18,24 @@ import { V } from './sculpt';
 /** Plek voor een held bij het podium, en waar hij naar kijkt (0 = naar de spelcamera). */
 export interface Spot { readonly at: Vector3; readonly yaw: number }
 
-const COCONUT = 0.7, STANDS: readonly Tribune[] = [{ x: -7.3, y: 0.35, z: 2.4, ry: 0.62, w: 6.6, hex: TEAL }, { x: 7, y: 1.5, z: 3, ry: -0.62, w: 6.2, hex: BLUE }];
-/** De kokosnoot maakt af en toe een sprongetje op zijn kussen, en glimt één keer. */
+const CUP = 0.72, STANDS: readonly Tribune[] = [{ x: -7.3, y: 0.35, z: 2.4, ry: 0.62, w: 6.6, hex: TEAL }, { x: 7, y: 1.5, z: 3, ry: -0.62, w: 6.2, hex: BLUE }];
+/** De beker maakt af en toe een sprongetje op zijn kussen, en glimt één keer. */
 const PROUD = 9, LEAP = 0.62;
 
 /** De voorstelling: tel, plek ten opzichte van het podium, vorm, grootte en twee kleuren. Na de laatste tel begint hij opnieuw. */
 const SHOW: readonly (readonly [beat: number, x: number, y: number, z: number, shape: Sky, size: number, main: number, side: number])[] = [
   [0, -17, 10, -15, 'bloem', 6.5, YELLOW, RED], [1, 18, 10, -9, 'bloem', 6.5, RED, YELLOW], [3, 9, 38, -24, 'palm', 10, WHITE, ORANGE], [6, -23, 17, -22, 'bloem', 6, TEAL, WHITE], [6.5, 26, 15, -14, 'bloem', 6, WHITE, TEAL],
-  [9, -15, 24, -20, 'kokosnoot', 9, 0xab7d45, WHITE], [13, 21, 15, -13, 'palm', 7, YELLOW, ORANGE], [14, -19, 15, -16, 'palm', 7, TEAL, ORANGE], [16.5, -10, 28, -26, 'bloem', 10, RED, WHITE], [17, 21, 30, -26, 'bloem', 10, YELLOW, VIOLET],
+  [9, -15, 25, -20, 'beker', 9, 0xf0b63c, WHITE], [13, 21, 15, -13, 'palm', 7, YELLOW, ORANGE], [14, -19, 15, -16, 'palm', 7, TEAL, ORANGE], [16.5, -10, 28, -26, 'bloem', 10, RED, WHITE], [17, 21, 30, -26, 'bloem', 10, YELLOW, VIOLET],
 ], LAST = 24, BEAT = 60 / 104;
 
-/** Het feesttheater boven op de Kokosberg, waar iedereen op de eerste reiziger wacht. */
+/** Het feesttheater boven op de vulkaan, waar iedereen op de eerste speler wacht. */
 export class Finish {
-  /** De gouden kokosnoot. Til hem gerust op, desnoods in iemands handen; `reset` legt hem terug op zijn kussen. */
-  readonly coconut: Object3D = new Group();
+  /** De gouden beker. Til hem gerust op, desnoods in iemands handen; `reset` zet hem terug op zijn kussen. */
+  readonly prize: Object3D = new Group();
   /** Nul is de winnaar boven aan de trap; één tot en met drie staan eronder te klappen. */
   readonly spots: readonly Spot[];
   private readonly place; private readonly home: Vector3; private readonly origin: Vector3;
-  private readonly audience: Crowd; private readonly kettle: Drum; private readonly nut: Mesh; private readonly glint: Mesh; private readonly fire: Mesh; private readonly beams: Mesh;
+  private readonly audience: Crowd; private readonly kettle: Drum; private readonly cup: Mesh; private readonly glint: Mesh; private readonly fire: Mesh; private readonly beams: Mesh;
   private readonly sky = new Fireworks(); private readonly search: Search; private show = -1;
 
   constructor(private readonly kit: Kit) {
@@ -46,8 +46,8 @@ export class Finish {
     this.fire = new Mesh(flames(), MAT.lamp); this.fire.position.copy(at(0, TOWER.y + 0.2, 0)); p.add(this.fire);
     const aim = at(0, PLINTH.y + 0.4, PLINTH.z - 0.8); this.beams = spots([-1, 1].map((s) => [at(s * BEAM.x, BEAM.y, BEAM.z), aim] as const)); p.add(this.beams);
 
-    this.nut = new Mesh(goldenCoconut(), GILDED); this.nut.scale.setScalar(COCONUT); this.nut.castShadow = true; this.coconut.add(this.nut);
-    this.glint = new Mesh(merge([0, 1].map((k) => new CircleGeometry(0.5, 4).scale(k ? 1 : 0.17, k ? 0.17 : 1, 1))), new MeshBasicMaterial({ color: 0xffffff })); this.glint.position.set(0.42, 1.36, 0.95); this.glint.visible = false; this.coconut.add(this.glint);
+    this.cup = new Mesh(goldenCup(), GILDED); this.cup.scale.setScalar(CUP); this.cup.castShadow = true; this.prize.add(this.cup);
+    this.glint = new Mesh(merge([0, 1].map((k) => new CircleGeometry(0.5, 4).scale(k ? 1 : 0.17, k ? 0.17 : 1, 1))), new MeshBasicMaterial({ color: 0xffffff })); this.glint.position.set(0.5, 1.42, 0.92); this.glint.visible = false; this.prize.add(this.glint);
     this.home = at(0, PLINTH.y, PLINTH.z); this.reset();
     this.spots = [{ at: at(0, TOP, 1.5), yaw: 0 }, { at: ground(-2.7, 4.6), yaw: 0.9 }, { at: ground(2.7, 4.6), yaw: -0.9 }, { at: ground(4.6, 5.2), yaw: -0.8 }];
     this.audience = new Crowd(kit, STANDS, at); this.kettle = new Drum(kit, p, drum); stagefright(kit, p, at(-4, TOP, TOWER.z - 0.5), 1.5);
@@ -57,8 +57,8 @@ export class Finish {
 
   /** Hoe vol en hoe opgewonden het is: van een lege tribune (0) tot iedereen op de banken (1). */
   crowd(k: number) { this.audience.set(k, this.place.visible); }
-  /** Legt de kokosnoot terug op zijn kussen. */
-  reset() { this.place.add(this.coconut); this.coconut.position.copy(this.home); this.coconut.rotation.set(0, 0, 0); this.coconut.scale.setScalar(1); }
+  /** Zet de beker terug op zijn kussen. */
+  reset() { this.place.add(this.prize); this.prize.position.copy(this.home); this.prize.rotation.set(0, 0, 0); this.prize.scale.setScalar(1); }
   /** Eén slag op de grote trom, op het moment van aanroepen; 1 is zo hard als het kan. */
   drum(strength = 1) { this.kettle.hit(strength); audio.play('bonk', 0); }
   /** Vuurwerk boven de vulkaan en zoeklichten langs de hemel, tot het weer uit gaat. */
@@ -75,9 +75,9 @@ export class Finish {
   private live(dt: number, time: number) {
     const { dusk } = this.kit.light, calm = reducedMotion(); this.audience.live(dt); this.kettle.live(dt);
     this.fire.visible = this.beams.visible = dusk > 0.03; this.fire.scale.y = dusk * (calm ? 1 : 1 + 0.12 * Math.sin(time * 9) + 0.08 * Math.sin(time * 14.3));
-    // Alleen zolang hij op zijn kussen ligt: in iemands handen doet hij niets uit zichzelf
-    const t = this.coconut.parent === this.place && this.coconut.position.equals(this.home) && !calm ? time % PROUD : 9, up = Math.min(1, t / LEAP), dip = Math.sin(Math.min(1, t / 0.12) * Math.PI) * 0.1, land = t > LEAP ? Math.exp(-(t - LEAP) * 7) * Math.cos((t - LEAP) * 22) * 0.13 : 0, squash = 1 - dip - land;
-    this.nut.position.y = Math.sin(Math.PI * up) * 0.5; this.nut.rotation.y = up * Math.PI * 2; this.nut.scale.set(COCONUT / Math.sqrt(squash), COCONUT * squash, COCONUT / Math.sqrt(squash));
+    // Alleen zolang hij op zijn kussen staat: in iemands handen doet hij niets uit zichzelf
+    const t = this.prize.parent === this.place && this.prize.position.equals(this.home) && !calm ? time % PROUD : 9, up = Math.min(1, t / LEAP), dip = Math.sin(Math.min(1, t / 0.12) * Math.PI) * 0.1, land = t > LEAP ? Math.exp(-(t - LEAP) * 7) * Math.cos((t - LEAP) * 22) * 0.13 : 0, squash = 1 - dip - land;
+    this.cup.position.y = Math.sin(Math.PI * up) * 0.5; this.cup.rotation.y = up * Math.PI * 2; this.cup.scale.set(CUP / Math.sqrt(squash), CUP * squash, CUP / Math.sqrt(squash));
     const shine = Math.max(0, 1 - Math.abs(t - LEAP - 0.35) / 0.22); this.glint.visible = shine > 0; this.glint.scale.setScalar(shine || 1); this.glint.rotation.z = shine * 0.6;
   }
 }

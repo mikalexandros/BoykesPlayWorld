@@ -1,6 +1,6 @@
 import { Color, type Vector3 } from 'three';
 import { V } from './sculpt';
-import { disc, rounded, type Fit, type Joiner } from './stationKit';
+import { disc, rounded, type Fit, type Joiner } from './joiner';
 
 /*
  * Rekwisietenkist: spullen die overal op de archipel terugkomen, zodat elk tafereel uit dezelfde werkplaats komt.

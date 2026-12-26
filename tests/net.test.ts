@@ -9,7 +9,7 @@ import { boardOf, MAPS } from '../src/world/maps';
 
 /** Nagebootste verbinding tussen twee apparaten: alles komt meteen aan, als tekst. `busy` is een volle lijn. */
 const { lines } = vi.hoisted(() => ({ lines: { host: null as ((w: unknown) => void) | null, made: [] as { near: { busy: boolean }; far: { busy: boolean } }[] } }));
-vi.mock('../src/core/settings', () => ({ settings: { characters: ['ember', 'dollie', 'prul', 'floep'], nickname: '', map: 'kokos', difficulty: 'easy', tileEffects: true, minigames: true } }));
+vi.mock('../src/core/settings', () => ({ settings: { characters: ['ember', 'dollie', 'prul', 'floep'], nickname: '', map: 'boykes', difficulty: 'easy', tileEffects: true, minigames: true } }));
 vi.mock('../src/net/wire', () => {
   const end = () => ({ peer: null as unknown as Wire, onMessage: (_: unknown) => {}, onClose: () => {}, busy: false, open: true, send(m: unknown) { if (this.open) this.peer.onMessage(JSON.parse(JSON.stringify(m))); }, close() { if (!this.open) return; this.open = (this.peer as unknown as { open: boolean }).open = false; this.peer.onClose(); } });
   return {
@@ -53,11 +53,11 @@ describe('kamer', () => {
 });
 
 describe('kaart en moeilijkheid', () => {
-  const RULES: RaceRules = { map: 'kokos', difficulty: 'normal', tileEffects: true, minigames: true };
+  const RULES: RaceRules = { map: 'boykes', difficulty: 'normal', tileEffects: true, minigames: true };
   const config = (o: object = {}): RaceConfig => ({ ...RULES, seed: 5, seats: [0, 1, 2, 3].map((i) => ({ character: 'ember', name: 'E', human: !i, local: !i })), ...o });
   it('zijn voor host en gasten hetzelfde, in de wachtkamer en in de race', async () => {
     const { rooms, links } = await room(2);
-    expect(rooms[1].state).toMatchObject({ map: 'kokos', difficulty: 'easy' });
+    expect(rooms[1].state).toMatchObject({ map: 'boykes', difficulty: 'easy' });
     for (const { id: map } of MAPS) for (const difficulty of DIFFICULTIES) {
       rooms[0].setRules({ map, difficulty, tileEffects: difficulty !== 'easy' });
       for (const r of rooms) expect(r.state).toMatchObject({ map, difficulty });

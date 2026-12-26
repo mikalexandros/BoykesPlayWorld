@@ -4,7 +4,7 @@ import { pause, poster } from './parts';
 import type { Synth } from './synth';
 import type { Mode } from '../game/minigame-rules';
 
-/** Hoe vaak het licht een kaartje verspringt voordat het blijft staan, en hoe lang het bij de eerste en de laatste sprong wacht. */
+/** Hoe vaak het licht een affiche verspringt voordat het blijft staan, en hoe lang het bij de eerste en de laatste sprong wacht. */
 const HOPS = 9, QUICK = 55, SLOW = 175;
 
 /** Loting van een minigame: het licht springt langs de vijf affiches en blijft op één staan. Daar komen de titel en wie tegen wie onder. Samen zo'n 2,5 seconde. */

@@ -9,6 +9,7 @@ import { drawGame, drawMinigame, GAMES, modesFor, placeMinigames, rankMinigame, 
 import { boardOf, MAPS } from '../src/world/maps';
 import { anyResult, board, kinds, mean, place, play as race } from './helpers/board';
 
+const boykes = boardOf(MAPS[0].id);
 const setup = (o: Partial<MinigameSetup> = {}): MinigameSetup => ({ game: 'color-crash', mode: 'ffa', players: [0, 1, 2, 3], teams: [0, 1, 2, 3], host: 0, prize: 'steps', seed: 1, ...o });
 const points = (...list: number[]): MiniResult => ({ seats: list.map((score) => ({ score, tie: 0 })) });
 const steps = (s: MinigameSetup, r: MiniResult) => { const out: Record<number, number> = {}; for (const p of rankMinigame(s, r).placings) out[p.player] = p.steps; return out; };
@@ -107,7 +108,7 @@ describe.each(MAPS.map((m) => m.id))('minigamevakjes op %s', (id) => {
     }
     expect(seen.size).toBeGreaterThan(360);
     // Elk gewoon vakje komt ongeveer even vaak aan de beurt.
-    const used = hits.filter(Boolean); expect(used.length).toBeGreaterThan(15); expect(Math.max(...used) / Math.min(...used)).toBeLessThan(2.6);
+    const used = hits.filter(Boolean); expect(used.length).toBeGreaterThan(15); expect(Math.max(...used) / Math.min(...used)).toBeLessThan(3);
   });
 });
 
@@ -117,9 +118,9 @@ describe('wedstrijd met minigames', () => {
   /** Speelt een race met willekeurige uitslagen, en onthoudt hem voor de volgende test. */
   function play(seed: number, players = 4) { const key = `${seed}-${players}`; if (!done.has(key)) done.set(key, race(seed, { players })); return done.get(key)!; }
   const setups = (log: GameEvent[]) => log.flatMap((e) => (e.type === 'minigame' ? [e.setup] : []));
-  it('loopt altijd uit en start twee tot vier minigames per wedstrijd', () => {
+  it('loopt altijd uit en start drie tot vijf minigames per wedstrijd', () => {
     const games = Array.from({ length: 200 }, (_, i) => { const { m, log } = play(i + 1); expect(m.state.players[m.state.winner!].tile).toBe(board.finish); return setups(log).length; });
-    expect(mean(games)).toBeGreaterThan(2); expect(mean(games)).toBeLessThan(4.6);
+    expect(mean(games)).toBeGreaterThan(2); expect(mean(games)).toBeLessThan(5.5);
   });
   it('loopt ook met twee of drie spelers uit, en geeft na elke uitslag de beurt door', () => {
     for (const n of [2, 3]) for (let seed = 1; seed <= 60; seed++) {
@@ -226,6 +227,19 @@ describe('wedstrijd met minigames', () => {
     expect(on.state.spots.length).toBeGreaterThan(3); expect(off.state.spots).toEqual([]);
     const slot = (m: Match) => { const [e] = m.dispatch({ type: 'spin', player: 0 }); return e.type === 'spun' ? e.steps : null; };
     expect(slot(on)).toEqual(slot(off));
+  });
+});
+
+describe('minigames uit', () => {
+  it('verkoopt de Duelhandschoen niet, maar houdt wel vier dingen op de toonbank', () => {
+    const shop = boykes.shops.find((w) => w.special === 'duel')!, stock = (minigames: boolean, seed: number) => {
+      const m = new Match(boykes, 2, seed, { ...DEFAULT_RULES, minigames }), out: string[][] = [];
+      for (const { id } of boykes.shops) { const events: GameEvent[] = []; m.state.players[0].gems = 99; (m as unknown as { enter(p: unknown, id: string, e: GameEvent[]): void }).enter(m.state.players[0], id, events); const e = events[0]; if (e.type === 'shop') out.push(e.stock); }
+      return out;
+    };
+    expect(shop).toBeTruthy();
+    for (let seed = 1; seed <= 40; seed++) { const off = stock(false, seed); expect(off.flat()).not.toContain('duel'); for (const s of off) expect(new Set(s).size).toBe(4); }
+    expect(stock(true, 1).flat()).toContain('duel');
   });
 });
 

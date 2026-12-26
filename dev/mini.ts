@@ -25,7 +25,7 @@ const difficulty = (q.get('difficulty') ?? 'normal') as Difficulty;
 const setup = drawMinigame(makeRandom(num('seed', 1)), num('players', 4), num('host', 0), { game: (q.get('game') ?? 'color-crash') as GameId, mode: (q.get('mode') ?? 'ffa') as Mode, prize: (q.get('prize') ?? 'steps') as Prize });
 const players = ROSTER.map((def, i) => ({ def, name: def.name, human: humans.includes(i), local: humans.includes(i) }));
 /** Met `practice=0` hoort de game bij een race: dan zijn er een loting en stappen. */
-const link = q.get('practice') === '0' ? new LocalLink({ seed: 1, map: 'kokos', difficulty, tileEffects: true, minigames: true, seats: players.map((p) => ({ ...p, character: p.def.id })) }) : undefined;
+const link = q.get('practice') === '0' ? new LocalLink({ seed: 1, map: 'boykes', difficulty, tileEffects: true, minigames: true, seats: players.map((p) => ({ ...p, character: p.def.id })) }) : undefined;
 const run = new MinigameRun({ engine, difficulty, setup, players, portraits, mount: document.querySelector<HTMLElement>('#ui')!, leave: () => location.reload(), link, key: 'mini-1' });
 const breathe = () => new Promise((r) => setTimeout(r, 0));
 /** Laat `seconds` speeltijd voorbijgaan zonder te tekenen, en tekent daarna één beeld. */

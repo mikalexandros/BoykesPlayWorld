@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Match } from '../src/game/match';
-import { awardLine, standings, steps } from '../src/scenes/story';
+import { awardLine, spunLine, standings, steps, wheelLine } from '../src/scenes/story';
 import { worldMap } from '../src/world/maps';
 
-const { board } = worldMap('kokos'), plain = (s: string) => s.replaceAll('\u00a0', ' ');
+const { board } = worldMap('boykes'), plain = (s: string) => s.replaceAll('\u00a0', ' ');
 
 describe('wat het bord vertelt', () => {
   it('telt stappen in goed Nederlands en breekt niet af na het getal', () => {
@@ -18,6 +18,14 @@ describe('wat het bord vertelt', () => {
     // Op de start valt er niets terug te lopen, en bij de finish houdt het pad eerder op.
     expect(line(4, -1, 0)).toBe('Buzz is 4e, maar staat al op de start');
     expect(line(1, 3, 1, true)).toBe('Buzz is 1e en haalt de finish!');
+  });
+
+  it('kondigt een gouden en een rood rad aan met wat je kunt draaien', () => {
+    expect(plain(wheelLine('goud', [2, 12, 20, 4]))).toBe('Gouden rad! Draai 2 tot 20');
+    expect(plain(wheelLine('rood', [1, 4, 6, 3]))).toBe('Rood rad! Jij gaat 1 tot 6 terug');
+    expect(plain(spunLine('blauw', 1))).toBe('1 stap vooruit'); expect(plain(spunLine('goud', 14))).toBe('14 stappen vooruit!');
+    // Vlak na de start is er minder pad om terug te lopen dan er op het rad staat
+    expect(plain(spunLine('rood', 5, 2))).toBe('2 stappen terug'); expect(spunLine('rood', 5, 0)).toBe('Je staat al op de start');
   });
 
   it('zet de winnaar vooraan, ook als er meer spelers op de finish staan', () => {

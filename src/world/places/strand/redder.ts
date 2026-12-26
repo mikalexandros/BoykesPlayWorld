@@ -3,7 +3,7 @@ import { clamp } from '../../../core/noise';
 import type { Kit } from '../../kit';
 import { BLUE, enamel, IRON, lampion, RED, shade, WHITE, YELLOW } from '../../props';
 import { TAU, V } from '../../sculpt';
-import { disc, rounded } from '../../stationKit';
+import { disc, rounded } from '../../joiner';
 import { Decor, near, passer, Round, track } from './decor';
 
 const SEAT = 2.5, INK = 0x172130;

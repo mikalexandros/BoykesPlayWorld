@@ -2,7 +2,7 @@ import { Color, Vector3 } from 'three';
 import type { Kit } from '../../kit';
 import { BEAM, BLUE, boat, crate, enamel, GREEN, IRON, ORANGE, RED, shade, WHITE, WOOD, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import { rounded, type Joiner } from '../../stationKit';
+import { rounded, type Joiner } from '../../joiner';
 import { arch, Decor, Round, track } from './decor';
 
 /** Het hele buffet van vanavond op één stapel: taart, ananas, meloen en kratten. */

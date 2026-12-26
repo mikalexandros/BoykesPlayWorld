@@ -3,9 +3,9 @@ import { audio } from '../../core/audio';
 import { clamp } from '../../core/noise';
 import { reducedMotion } from '../../core/settings';
 import { goods } from '../goods';
-import { ORANGE, pole, RED, rope, shade, WHITE, WOOD, YELLOW } from '../props';
+import { BLUE, ORANGE, pole, RED, rope, shade, WHITE, WOOD, YELLOW } from '../props';
 import { TAU, V } from '../sculpt';
-import type { Fit, Joiner } from '../stationKit';
+import type { Fit, Joiner } from '../joiner';
 import { blocks, canopy, counter, inside, jar, lamp, packed, shelf, STEP, tin, type Bench, type Works } from './front';
 
 const COBALT = 0x3485c8, SNOW = 0xfdfbff, INK = 0x1f2c41;
@@ -48,7 +48,7 @@ export function neus(b: Bench): Works {
   shelf(lit, { y: 1.6, z: -1.2 }, 4.1, [jar(0xaed0ec), tin(COBALT), jar(0xfaf2f0), jar(0xb8e2ba), tin(ORANGE), jar(0xaed0ec)]);
   const string = rope(lit, V(-2.1, 2.66, -1.1), V(2.1, 2.66, -1.1), 0.1, 0.025); for (const [t, hex, eaten] of [[0.12, 0xeb7c70, 0], [0.27, 0x5da6e2, 0], [0.42, 0xf7efe0, 0], [0.72, 0xfbf7f3, 1], [0.88, 0xeb7c70, 0]]) { const p = string(t); fish(lit, { x: p.x, y: p.y, z: p.z, rz: (t - 0.5) * 0.12 }, hex, !!eaten); }
   counter(j, { hex: COBALT, wood: 0xdfc29f, front: SNOW }); canopy(lit, COBALT); for (const s of [-1, 1]) pole(j, 2.5, { x: s * 2.2, y: STEP, z: 0.8 }, 0.09, WHITE); lamp(b, { x: 2.52, y: 2.86, z: 0.86 }, ORANGE);
-  b.sign('De Natte Neus', { x: 0, y: 3.86, z: 0.72, rx: -0.3 }, 3.1, 0.62, COBALT);
+  b.sign('De Natte Neus', { x: 0, y: 3.86, z: 0.72, rx: -0.3 }, 3.1, 0.62, BLUE);
 
   // Vlonder op palen, om het huisje heen en naar de klant
   for (let i = 0; i < 9; i++) j.block(1.02, 0.12, 3.9, shade(0xebd3b5, [1, 0.94, 1.05][i % 3]), { x: -3.72 + i * 1.04, y: -0.07, z: 0.1 }, 0.03); for (const [x, z] of [[-3.7, 1.7], [-1, 1.75], [1.7, 1.75], [4.4, 1.7], [-3.7, -1.5], [4.4, -1.5], [0.4, -1.6]]) pole(j, 3, { x, y: -3, z }, 0.16, shade(WOOD, 0.8));

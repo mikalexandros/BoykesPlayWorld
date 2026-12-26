@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import type { Kit } from '../../kit';
 import { bunting, CREAM, deck, IRON, lampions, pole, RED, shade, WHITE, WOOD, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import { rounded, type Joiner } from '../../stationKit';
+import { rounded, type Joiner } from '../../joiner';
 import { arch, Decor, part, Round, track } from './decor';
 
 const FRY = 0xf7efe0, STEEL = 0xb8cee0;

@@ -3,7 +3,7 @@ import type { Quality } from '../../core/settings';
 import { clay } from '../../world/materials';
 import { BLUE, bunting, fence, IRON, PILE, pole, RED, WHITE } from '../../world/props';
 import { V } from '../../world/sculpt';
-import { Joiner, rounded } from '../../world/stationKit';
+import { Joiner, rounded } from '../../world/joiner';
 import { canopy, pier, Shore, striped } from '../fp/shore';
 import { HALF } from './sim';
 
@@ -32,7 +32,7 @@ export function bay(scene: Scene, quality: Quality): Shore & { frames: Mesh } {
       side(0, 17, RED); side(Math.PI / 2, 10, BLUE); side(-Math.PI / 2, 10, BLUE); pier(j, { y: 1.4, z: -27, ry: Math.PI / 2 }, 7, 2.2, 4);
       palm(-29, 1, 24, 1.3); palm(-32, 0.8, 21, 1.05); palm(31, 0.9, 22, 1.25); palm(-14, 1, -34, 1.35); palm(-10, 1, -37, 1.1); palm(7, 0.6, -33, 1.2);
     },
-    guests: [...[-6.6, -4.4, -2.2, 0, 2.2, 4.4, 6.6].map((x, i) => ({ species: i % 3 === 1 ? 'pinguin' as const : 'kokko' as const, x, y: 1.5, z: -20.6 - (i % 2) * 0.9, hat: (['strohoed', 'geen', 'conducteur', 'bloem'] as const)[i % 4], hold: (['vlag', 'geen', 'geen', 'ballon'] as const)[i % 4], act: (['wave', 'idle', 'clap', 'idle'] as const)[i % 4], wild: i % 2 ? 'dance' as const : 'cheer' as const })),
+    guests: [...[-6.6, -4.4, -2.2, 0, 2.2, 4.4, 6.6].map((x, i) => ({ species: i % 3 === 1 ? 'pinguin' as const : 'kokko' as const, x, y: 1.5, z: -20.6 - (i % 2) * 0.9, hat: (['strohoed', 'geen', 'kapitein', 'bloem'] as const)[i % 4], hold: (['vlag', 'geen', 'geen', 'ballon'] as const)[i % 4], act: (['wave', 'idle', 'clap', 'idle'] as const)[i % 4], wild: i % 2 ? 'dance' as const : 'cheer' as const })),
       ...[[-20.8, -2], [-21.4, 1.4], [20.8, -1.4], [21.4, 2]].map(([x, z], i) => ({ species: i % 2 ? 'kokko' as const : 'pinguin' as const, x, y: 1.5, z, hat: i % 2 ? 'strohoed' as const : 'geen' as const, act: i % 2 ? 'idle' as const : 'wave' as const }))],
   });
   // De borden zijn alleen te zien voor ogen met genoeg ruimte erboven, net als de tegels die erop verschijnen.

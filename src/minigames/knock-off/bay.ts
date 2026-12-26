@@ -4,7 +4,7 @@ import type { Quality } from '../../core/settings';
 import { clay, MAT } from '../../world/materials';
 import { BLUE, bunting, fence, RED, rope, WHITE } from '../../world/props';
 import { V } from '../../world/sculpt';
-import { Joiner } from '../../world/stationKit';
+import { Joiner } from '../../world/joiner';
 import { canopy, drop, pier, Shore, striped, white } from '../fp/shore';
 import { WATER } from './sim';
 
@@ -43,7 +43,7 @@ export class Bay extends Shore {
         side(0, 14, 14, BLUE); side(Math.PI / 2, 15, 8, RED); side(-Math.PI / 2, 15, 8, RED); pier(j, { x: -4, y: 1.2, z: -21.5, ry: Math.PI / 2 }, 7, 2.2, 3.4);
         palm(-9, 0.6, -30, 1.35); palm(-12, 0.3, -32, 1.1, false); palm(3, 0.4, -30, 1.3, false); palm(25, 0.9, 22, 1.3, false); palm(28, 0.6, 20, 1.05, false); palm(-27, 1, 17, 1.3, false); palm(-24, 0.7, 19, 1.05, false);
       },
-      guests: [...[-4.8, -2.4, 0, 2.4, 4.8].map((x, i) => ({ species: i % 2 ? 'pinguin' as const : 'kokko' as const, x, y: 1.3, z: -15.3 - (i % 2) * 0.7, hat: (['strohoed', 'geen', 'conducteur', 'geen', 'bloem'] as const)[i], hold: (['vlag', 'geen', 'geen', 'vlag', 'geen'] as const)[i], act: (['idle', 'wave', 'clap', 'idle', 'wave'] as const)[i] })),
+      guests: [...[-4.8, -2.4, 0, 2.4, 4.8].map((x, i) => ({ species: i % 2 ? 'pinguin' as const : 'kokko' as const, x, y: 1.3, z: -15.3 - (i % 2) * 0.7, hat: (['strohoed', 'geen', 'kapitein', 'geen', 'bloem'] as const)[i], hold: (['vlag', 'geen', 'geen', 'vlag', 'geen'] as const)[i], act: (['idle', 'wave', 'clap', 'idle', 'wave'] as const)[i] })),
         ...[[-16.4, -1.6], [-16.4, 1.4], [16.4, -1.4], [16.4, 1.6]].map(([x, z], i) => ({ species: i % 2 ? 'kokko' as const : 'pinguin' as const, x, y: 1.3, z, act: i % 2 ? 'idle' as const : 'wave' as const }))],
     });
     this.base = HUE.wood.map((w) => new Color(w)); this.deck();

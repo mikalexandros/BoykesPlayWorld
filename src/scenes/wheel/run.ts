@@ -1,8 +1,16 @@
 import { clamp, lerp, smoothstep } from '../../core/noise';
+import type { WheelKind } from '../../game/wheel';
 import { TAU } from '../../world/goods/toy';
 
+/** Draairichting: 1 is met de klok mee. Het rode rad draait andersom, met de vakken en de klepel ook gespiegeld, dus voor de beweging hieronder maakt het niets uit. */
+export const WAY: Record<WheelKind, 1 | -1> = { blauw: 1, goud: 1, rood: -1 };
+/** Stand van de schijf (in radialen, zoals three draait) als hij `at` vakken gedraaid is. */
+export const turned = (at: number, count: number, way: 1 | -1) => -way * at * TAU / count;
+/** Welk vak er dan onder de klepel staat: de vakken liggen in de draairichting op volgorde. */
+export const under = (turn: number, count: number, way: 1 | -1) => ((Math.round(way * turn / (TAU / count)) % count) + count) % count;
+
 /**
- * De beweging van de schijf, in vakken (oplopend met de klok mee; op een heel getal staat een vak recht onder de klepel).
+ * De beweging van de schijf, in vakken (oplopend in de draairichting; op een heel getal staat een vak recht onder de klepel).
  * Elke pin moet de klepel opzij duwen. Dat werkt als een drempel tussen twee vakken: in volle vaart merk je er niets van,
  * maar op het laatst klimt de schijf er tegenop, aarzelt op de top, kiept erover en schommelt uit in het dal.
  */

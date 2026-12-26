@@ -3,7 +3,7 @@ import { reducedMotion } from '../../../core/settings';
 import type { Kit } from '../../kit';
 import { board, boat, pole, RED, WHITE, WOOD, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import { Joiner } from '../../stationKit';
+import { Joiner } from '../../joiner';
 import { bench, Cycle, during, ease, nook, part, raise, sign } from './bench';
 
 /** Drie haastige slagen, dan uithijgen terwijl de stroom hem terugbrengt. */
@@ -16,7 +16,7 @@ export function buildLate(kit: Kit) {
   j.at({ x: -1.02, y: 0.36 }, () => { j.block(1.02, 0.92, 1.02, RED, { y: 0.46 }, 0.07); j.block(1.12, 0.2, 1.12, RED, { y: 0.98 }, 0.06, 0.94); }); for (const [w, d] of [[0.24, 1.15], [1.15, 0.24]]) gold.block(w, 1.12, d, 0xf7efe0, { x: -1.02, y: 0.92 }, 0.05);
   for (const s of [-1, 1]) gold.at({ x: -1.02 + s * 0.2, y: 1.6, rz: s * -0.75 }, () => gold.blob(V(0, 0, 0), [0.17, 0.27, 0.14], () => new Color(0xf7efe0), { n: 7, m: 12 }));
   pole(j, 1.55, { x: 1.38, y: 0.3 }, 0.07, WHITE); board(j, { x: 1.38, y: 1.86, z: 0.02, rz: 0.06 }, 1.5, 0.66, 0x2b71aa);
-  raise(hull, b); sign(hull, 'TE LAAT', 1.3, 0.5, { x: 1.38, y: 1.86, z: 0.11, rz: 0.06 }, '#2b71aa');
+  raise(hull, b); sign(hull, 'TE LAAT', 1.3, 0.5, { x: 1.38, y: 1.86, z: 0.11, rz: 0.06 }, '#2a87d3');
 
   const blade = new Joiner(); blade.tube((t) => V(0, 0, t * 1.75 - 0.45), () => 0.055, () => new Color(WOOD), 3, 7); blade.block(0.3, 0.08, 0.6, RED, { z: 1.45 }, 0.03); const geo = blade.build(), oars = [1, -1].map((s) => { const m = part(hull, geo); m.position.set(0.2, 0.66, s * 0.72); return [m, s] as const; });
   const who = kit.life.add('kokko', { at: V(0.28, 0.5, 0), on: hull, yaw: 0.75, act: 'sit', hat: 'feestmuts', look: 1, busy: true }), clock = new Cycle(ROUND, 4), splash = V(0, 0, 0);

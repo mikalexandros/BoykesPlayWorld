@@ -116,7 +116,7 @@ export function mangrove(seed: number, q: Detail = 1) {
   return g.build();
 }
 
-export const BLOSSOM: Family = [0x3f7f4b, 0x74b777, 0xb4dfae], SNOW: Family = [0xb9c9d3, 0xeef3f3, 0xffffff];
+export const BLOSSOM: Family = [0x3f7f4b, 0x74b777, 0xb4dfae], CORAL: Family = [0xc14133, 0xf0705f, 0xfbd3ca];
 /** Bloesemboom met donkere, gedraaide stam. `shape` 0 is rond, 1 waait breed uit naar één kant. */
 export function blossom(look: Family, seed: number, shape: 0 | 1 = 0, q: Detail = 1) {
   const g = new Sculpt(), span: [number, number] = [1.9, shape ? 4.7 : 5], fork = V(shape ? 0.35 : 0.05, 1.45, 0), heart = V(shape ? 0.5 : 0, 2.9, 0);

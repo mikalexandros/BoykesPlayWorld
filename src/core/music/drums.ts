@@ -44,7 +44,7 @@ export const DRUMS = {
   } },
   clap: { *make() { const o = silence(0.4); for (const [i, at] of [0, 0.011, 0.019, 0.028].entries()) add(o, hiss(0.3, 211 + i, (t) => Math.min(1, t * 1800) * Math.exp(-t / (i === 3 ? 0.055 : 0.006))), 0.8, Math.round(at * RATE)); filter(o, 'band', 1400, 0.85); yield; return [filter(o, 'low', 6000), spread(o, 90)]; } },
   snare: { *make() { const o = hiss(0.35, 216, (t) => Math.min(1, t * 700) * (0.6 * Math.exp(-t / 0.03) + 0.4 * Math.exp(-t / 0.09))); filter(o, 'band', 2700, 0.45); skin(o, 196, 0.2, 0.5, 0.045); skin(o, 310, 0.1, 0.2, 0.03); yield; return [filter(o, 'low', 7500)]; } },
-  // Kwast op een kleine trom: het tikken van treinwielen.
+  // Kwast op een kleine trom: een vlotte draf.
   brush: { level: 0.7, *make() { const o = hiss(0.22, 218, (t) => Math.min(1, (t / 0.006) ** 2) * (0.75 * Math.exp(-t / 0.026) + 0.25 * Math.exp(-t / 0.06))); filter(o, 'band', 3600, 0.5); skin(o, 205, 0.15, 0.22, 0.03); yield; return [filter(o, 'low', 8000)]; } },
   crash: { level: 0.8, *make() { const o = hiss(2.2, 221, (t) => Math.min(1, t * 260) * (0.4 * Math.exp(-t / 0.12) + 0.6 * Math.exp(-t / 0.6))); filter(o, 'high', 2600, 0.6); yield; filter(o, 'low', 8500, 0.6); return [o, spread(o, 210)]; } },
   swell: { level: 0.8, *make() { const o = hiss(1.9, 226, (t) => t < 1.5 ? (t / 1.5) ** 2.6 : Math.exp(-(t - 1.5) / 0.09)); filter(o, 'band', 3400, 0.5); yield; filter(o, 'low', 6500, 0.6); return [o, spread(o, 260)]; } },

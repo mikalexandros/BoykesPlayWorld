@@ -1,6 +1,6 @@
 import { Group, Mesh, MeshBasicMaterial, SphereGeometry, Vector3, type Object3D } from 'three';
 import { merge } from '../geo';
-import { brick, corners, CREAM, enamel, flow, GOLD, HALF, matte, melt, RED, rod, TAU, TEAL, Toy, WHITE, YELLOW, type Paint } from './toy';
+import { brick, corners, enamel, flow, GOLD, HALF, matte, melt, RED, rod, TAU, TEAL, Toy, WHITE, YELLOW, type Paint } from './toy';
 
 const COBALT = matte(0x4094d9), NAVY = matte(0x1f3f73), STEEL = matte(0xf1f3ff);
 
@@ -23,24 +23,23 @@ export function slinger(): Object3D {
 }
 
 /**
- * Kokosraket. `romp` ligt met zijn rotation op nul plat: neus naar +z, zadel boven. `vlam` (kind van `romp`) is het vuurtje aan de lont;
+ * Turboraket: rood, wit en blauw. `romp` ligt met zijn rotation op nul plat: neus naar +z, zadel boven. `vlam` (kind van `romp`) is het vuurtje aan de lont;
  * zijn wortel is het nulpunt en hij wijst naar -z, dus met schaal wordt hij een uitlaat.
  */
 export function raket(): Object3D {
-  const t = new Toy(), fire = new Toy(), BROWN = matte(0x916f45), DARK = matte(0x51221d);
+  const t = new Toy(), fire = new Toy(), BLUE = matte(0x2a87d3), DARK = matte(0x24334c);
   t.at({ r: [HALF, 0, 0] }, () => {
-    // Gebarsten dop: een bruine rand met zeven tanden, daarbinnen de witte kraag en daarop de neus.
-    t.turn([...flow([[0, -0.37], [0.17, -0.34], [0.285, -0.17], [0.3, 0], [0.285, 0.08]], 9), ...corners([[0.285, 0.08], [0.27, 0.12, 0.02], [0.225, 0.1]])], BROWN, 28,
-      (u, y) => (Math.abs((u * 7) % 1 - 0.5) * 4 - 1) * 0.036 * Math.max(0, Math.min(1, (y + 0.02) / 0.1)));
-    t.turn(flow([[0.262, 0.03], [0.255, 0.13], [0.215, 0.245]], 4), CREAM, 22);
-    t.turn([...corners([[0.18, 0.205], [0.235, 0.205, 0.025], [0.228, 0.25]]), ...flow([[0.224, 0.265], [0.17, 0.38], [0.085, 0.475], [0.035, 0.505], [0, 0.512]], 9)], RED, 24);
-    t.turn(corners([[0, -0.45], [0.125, -0.45, 0.04], [0.16, -0.31]]), RED, 18);
+    // Staartkegel, mollige witte romp met een blauwe band, en een rode neus met een kraag
+    t.turn(corners([[0, -0.47], [0.15, -0.47, 0.04], [0.19, -0.33], [0.13, -0.3]]), DARK, 20);
+    t.turn(flow([[0.17, -0.37], [0.255, -0.27], [0.3, -0.08], [0.295, 0.1], [0.25, 0.245]], 9), WHITE, 26);
+    t.turn(corners([[0.26, -0.21], [0.302, -0.21, 0.02], [0.318, -0.1, 0.02], [0.28, -0.1]]), BLUE, 26);
+    t.turn([...corners([[0.18, 0.205], [0.265, 0.205, 0.025], [0.258, 0.25]]), ...flow([[0.25, 0.262], [0.19, 0.38], [0.095, 0.475], [0.04, 0.505], [0, 0.512]], 9)], RED, 24);
   });
-  // De drie kiemgaatjes maken er een kokosnoot van.
-  for (const s of [-1, 1]) for (const [q, z] of [[0.3, -0.13], [-0.22, -0.17], [-0.17, -0.03]]) t.at({ r: [0, 0, q * s] }, () => t.at({ p: [s * (0.297 - (z + 0.02) ** 2 * 1.1), 0, z], r: [0, s * (HALF - (z + 0.02) * 1.4), 0] }, () => t.stud([0.044, 0.044, 0.022], DARK)));
+  // Aan weerskanten een patrijspoort met een blauw ruitje
+  for (const s of [-1, 1]) t.at({ p: [s * 0.29, 0, 0.07], r: [0, s * (HALF - 0.06), 0] }, () => { t.stud([0.1, 0.1, 0.035], RED, 18); t.at({ p: [0, 0, 0.022] }, () => t.stud([0.066, 0.066, 0.028], enamel(0x75b5e9), 16)); });
   // Drie vinnen; de bovenste is meteen de rugleuning van het zadeltje.
   const fin = corners([[-0.06, 0.22], [0.0, 0.28, 0.1], [-0.17, 0.46, 0.07], [-0.44, 0.5, 0.07], [-0.37, 0.3, 0.12], [-0.3, 0.14]], true);
-  for (let i = 0; i < 3; i++) t.at({ r: [0, 0, i * TAU / 3] }, () => t.at({ r: [0, -HALF, 0] }, () => t.cut(fin, 0.1, 0.04, RED, RED)));
+  for (let i = 0; i < 3; i++) t.at({ r: [0, 0, i * TAU / 3] }, () => t.at({ r: [0, -HALF, 0] }, () => t.cut(fin, 0.1, 0.04, i ? BLUE : RED, i ? BLUE : RED)));
   t.sweep([[0, 0.325, 0.1], [0, 0.285, 0.02], [0, 0.285, -0.06], [0, 0.31, -0.12]], 0.14, YELLOW, { n: 4, sides: 14, flat: 0.52, up: [0, 1, 0] });
   t.sweep([[0, 0, -0.42], [0, -0.01, -0.5], [0, 0.03, -0.56]], 0.05, matte(0xebdcbf), { n: 4, sides: 10, caps: 1 });
   fire.at({ r: [-HALF, 0, 0] }, () => { fire.turn(flow([[0, -0.06], [0.1, 0.01], [0.09, 0.1], [0.035, 0.2], [0, 0.27]], 7), matte(0xe15647), 12); });

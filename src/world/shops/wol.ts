@@ -3,9 +3,9 @@ import { audio } from '../../core/audio';
 import { clamp } from '../../core/noise';
 import { reducedMotion } from '../../core/settings';
 import { MAT } from '../materials';
-import { pole, rope, shade, VIOLET, WHITE, WOOD, YELLOW } from '../props';
+import { BLUE, pole, rope, shade, VIOLET, WHITE, WOOD, YELLOW } from '../props';
 import { V } from '../sculpt';
-import { Joiner, rounded, type Fit } from '../stationKit';
+import { Joiner, rounded, type Fit } from '../joiner';
 import { ball, blocks, canopy, counter, inside, lamp, shelf, STEP, WIDE, type Bench, type Thing, type Works } from './front';
 
 const PINK = 0xfaf5ee, FLUFF = 0xfffaf4, LIME = 0xffffff;
@@ -49,7 +49,7 @@ export function wol(b: Bench): Works {
   const vane = new Joiner(), hub = V(mill.x, mill.y + 1.08, mill.z + 1.42), cloths = [[VIOLET, WHITE, PINK], [WHITE, YELLOW, VIOLET], [PINK, VIOLET, WHITE], [YELLOW, WHITE, VIOLET]]; vane.turned([[0.2, -0.3], [0.2, 0.1], [0.12, 0.2], [0, 0.22]], shade(WOOD, 0.9), { rx: Math.PI / 2 }, 12);
   cloths.forEach((row, i) => vane.at({ rz: i * Math.PI / 2 }, () => { vane.block(0.1, 1.5, 0.09, shade(WOOD, 0.92), { y: 0.78 }, 0.02, 1); row.forEach((hex, k) => vane.block(0.5, 0.36, 0.07, hex, { x: 0.27, y: 0.52 + k * 0.38, z: 0.02, ry: 0.16 }, 0.03, 1)); }));
   const rotor = new Mesh(vane.build(), MAT.prop); rotor.position.copy(hub); rotor.castShadow = true;
-  b.sign('Wol & Wind', { x: 1.1, y: 4.3, z: 0.06, rx: -0.14, rz: -0.012 }, 2.5, 0.72, VIOLET); b.gem.position.set(1.5, 4.72, -0.7);
+  b.sign('Wol & Wind', { x: 1.1, y: 4.3, z: 0.06, rx: -0.14, rz: -0.012 }, 2.5, 0.72, BLUE); b.gem.position.set(1.5, 4.72, -0.7);
 
   // Waslijn achter de klant langs: één wolk is nog nat.
   const a = V(2.5, 3.5, -0.2), z = V(5.5, 3.3, 0.35); pole(j, 3.4, { x: z.x, z: z.z, rz: -0.05 }, 0.1, VIOLET); j.blob(V(z.x + 0.17, 3.46, z.z), 0.16, () => new Color(YELLOW), { n: 5, m: 9 }); const line = rope(j, a, z, 0.35, 0.03);

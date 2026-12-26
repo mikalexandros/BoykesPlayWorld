@@ -1,45 +1,35 @@
-import { Bone, Color, Vector3 } from 'three';
+import { Bone, Vector3 } from 'three';
 import { clamp } from '../../../core/noise';
-import type { Kit } from '../../kit';
-import type { Hat, Resident, Species } from '../../life';
-import { BLUE, boat, crate, PILE, RED, shade, TEAL, WHITE, YELLOW } from '../../props';
+import { STAGE, type Kit } from '../../kit';
+import type { Resident } from '../../life';
+import { BLUE, boat, crate, PILE, RED, shade, WHITE, YELLOW } from '../../props';
 import { V } from '../../sculpt';
-import { pace, Route, type Knots } from '../../train/line';
-import type { Works } from '../../train/works';
+import { pace, Route } from '../../motion/route';
+import type { Works } from '../../motion/works';
+import { ABOARD, SIZE, yacht } from './jacht';
+import { TRIPS, type Trip } from './routes';
 import type { Foam } from './schuim';
+import { sail } from './zeil';
 
 const LONG = 4.4, WIDE = 1.9;
+/** Varend is het jacht iets kleiner dan aan de steiger, zodat het naast de vakjes geen veerpont wordt. */
+const BIG = 0.8, MOORED = 1.3;
 
-/** Eén bol zeil tussen drie hoeken: hals, schoot en top. `belly` is hoe ver de wind het naar links duwt. */
-function sail(w: Works, tack: Vector3, clew: Vector3, head: Vector3, belly: number, hex: number, band?: number) {
-  const N = 8, colors = [new Color(hex), new Color(band ?? hex)], low = colors.map((c) => c.clone().multiplyScalar(0.86));
-  const at = (u: number, v: number) => { const a = tack.clone().lerp(head, v), b = clew.clone().lerp(head, v); return a.lerp(b, u).add(V(belly * Math.sin(u * Math.PI * 0.9) * Math.sin(Math.min(1, v * 1.25 + 0.12) * Math.PI) , 0, 0)); };
-  // De band is een eigen strook, zodat zijn rand scherp blijft
-  for (const s of [1, -1]) for (const [v0, v1, c] of [[0, 0.3, 0], [0.3, 0.5, 1], [0.5, 1, 0]] as const) {
-    const rows = Math.max(2, Math.round((v1 - v0) * N)), ids: number[][] = [];
-    for (let y = 0; y <= rows; y++) ids.push(Array.from({ length: 7 }, (_, x) => { const u = x / 6, v = v0 + (v1 - v0) * y / rows, p = at(u, v), n = at(Math.min(1, u + 0.02), v).sub(at(Math.max(0, u - 0.02), v)).cross(at(u, Math.min(0.99, v + 0.02)).sub(at(u, Math.max(0, v - 0.02)))).normalize().multiplyScalar(s); return w.vertex(p.addScaledVector(n, 0.03), n, (s > 0 ? colors : low)[c]); }));
-    for (let y = 0; y < rows; y++) for (let x = 0; x < 6; x++) { const [a, b, d, e] = [ids[y][x], ids[y][x + 1], ids[y + 1][x], ids[y + 1][x + 1]]; if (s > 0) { w.triangle(a, b, d); w.triangle(b, e, d); } else { w.triangle(a, d, b); w.triangle(b, d, e); } }
-  }
+/** Zeilbootje voor één of twee, met de boeg naar +z. */
+function dinghy(w: Works, hull: Bone, boom: Bone, trip: Trip) {
+  hull.add(boom); boom.position.set(0, 0, 0.55);
+  w.on(hull); boat(w, { y: 0.02, ry: -Math.PI / 2 }, { l: LONG, w: WIDE, h: 0.86, hex: trip.hull, seats: 1 });
+  w.turned([[0.13, 0.1], [0.12, 2.4], [0.09, 5]], [shade(PILE, 0.9), PILE, PILE], { z: 0.55 }, 10); w.turned([[0.16, 0], [0.16, 0.1], [0, 0.2]], YELLOW, { y: 4.98, z: 0.55 }, 10);
+  w.slab([[0, 0], [0, 0.42], [-0.66, 0.2]], 0.07, trip.hull, { y: 5.14, z: 0.5, ry: Math.PI / 2 }, 0.02); sail(w, V(0, 0.95, 2.05), V(0, 1.1, 0.75), V(0, 4.1, 0.62), 0.3, trip.band);
+  if (trip.cargo) { crate(w, { x: 0.3, y: 0.3, z: 1.3, ry: 0.2 }, { w: 0.72, h: 0.6, d: 0.6 }); w.block(0.5, 0.4, 0.44, RED, { x: -0.3, y: 0.5, z: 1.25, ry: -0.3 }, 0.05); w.block(0.12, 0.42, 0.46, WHITE, { x: -0.3, y: 0.5, z: 1.25, ry: -0.3 }, 0.02); }
+  w.on(boom).turned([[0.09, 0], [0.09, 2.1], [0, 2.16]], PILE, { y: 1.25, rx: -Math.PI / 2 }, 8); sail(w, V(0, 1.38, -0.12), V(0, 1.38, -2), V(0, 4.75, -0.06), 0.42, trip.cloth, trip.band);
 }
 
-interface Trip { knots: Knots; hull: number; cloth: number; band: number; crew: readonly (readonly [who: Species, look: number, hat: Hat, z: number])[]; /** Waar hij aanlegt, en hoe lang. */ calls: readonly (readonly [x: number, z: number, seconds: number])[]; fishing?: boolean; cargo?: boolean }
-/** Drie bootjes met elk een eigen reden om te varen: vissen op het westen, de post naar de vuurtoren, en een rondje om de eilandjes. */
-const TRIPS: readonly Trip[] = [
-  { knots: [[-65, -14], [-64, -24], [-66, -40], [-63, -56], [-57, -72], [-45, -84], [-36, -98], [-46, -112], [-66, -110], [-82, -92], [-90, -66], [-88, -38], [-81, -19]], hull: RED, cloth: WHITE, band: RED, crew: [['kokko', 1, 'pet', -1.1], ['krab', 0, 'geen', 0.7]], calls: [[-64, -26, 14], [-60, -66, 9]], fishing: true },
-  { knots: [[-14, 71], [0, 66.5], [12, 67], [28, 68], [44, 72], [60, 74], [70, 82], [56, 90], [30, 89], [6, 85], [-10, 80]], hull: BLUE, cloth: YELLOW, band: WHITE, crew: [['pinguin', 1, 'conducteur', -1.1]], calls: [[8.6, 66.8, 12]], cargo: true },
-  { knots: [[58, 34], [64, 32.5], [72, 27], [79, 28], [80, 38], [74, 42], [65, 40], [58.5, 38]], hull: TEAL, cloth: WHITE, band: TEAL, crew: [['zeehond', 1, 'strohoed', -1]], calls: [[62, 33, 8]] },
-];
-
-/** Zeilbootjes die ergens heen gaan: ze hellen over in de bocht, het zeil slaat om, en bij hun halte liggen ze even stil. */
+/** Boten die ergens heen gaan: ze hellen over in de bocht, het zeil slaat om, en bij hun halte liggen ze even stil. */
 export function boats(kit: Kit, w: Works, foam: Foam): Bone[] {
   const fleet = TRIPS.map((trip, i) => {
-    const route = new Route(trip.knots), hull = new Bone(), boom = new Bone(); hull.add(boom); boom.position.set(0, 0, 0.55);
-    w.on(hull); boat(w, { y: 0.02, ry: Math.PI / 2 }, { l: LONG, w: WIDE, h: 0.86, hex: trip.hull, seats: 1 });
-    w.turned([[0.13, 0.1], [0.12, 2.4], [0.09, 5]], [shade(PILE, 0.9), PILE, PILE], { z: 0.55 }, 10); w.turned([[0.16, 0], [0.16, 0.1], [0, 0.2]], YELLOW, { y: 4.98, z: 0.55 }, 10);
-    w.slab([[0, 0], [0, 0.42], [-0.66, 0.2]], 0.07, trip.hull, { y: 5.14, z: 0.5, ry: Math.PI / 2 }, 0.02); sail(w, V(0, 0.95, 2.05), V(0, 1.1, 0.75), V(0, 4.1, 0.62), 0.3, trip.band);
-    if (trip.cargo) { crate(w, { x: 0.3, y: 0.3, z: 1.3, ry: 0.2 }, { w: 0.72, h: 0.6, d: 0.6 }); w.block(0.5, 0.4, 0.44, RED, { x: -0.3, y: 0.5, z: 1.25, ry: -0.3 }, 0.05); w.block(0.12, 0.42, 0.46, WHITE, { x: -0.3, y: 0.5, z: 1.25, ry: -0.3 }, 0.02); }
-    w.on(boom).turned([[0.09, 0], [0.09, 2.1], [0, 2.16]], PILE, { y: 1.25, rx: -Math.PI / 2 }, 8); sail(w, V(0, 1.38, -0.12), V(0, 1.38, -2), V(0, 4.75, -0.06), 0.42, trip.cloth, trip.band);
-    const crew: Resident[] = trip.crew.map(([who, look, hat, z]) => kit.life.add(who, { on: hull, at: [0, 0.42, z], look, hat, yaw: z > 0 ? 0.4 : 0, scale: 0.94 })), rim = foam.rim(WIDE * 0.86, LONG * 0.86); rim.wide = 0.08;
+    const route = new Route(trip.knots), hull = new Bone(), boom = new Bone(); if (trip.big) { yacht(w, hull, boom, { hex: trip.hull, cloth: trip.cloth, band: trip.band }); hull.scale.setScalar(BIG); } else dinghy(w, hull, boom, trip);
+    const crew: Resident[] = trip.crew.map(([who, look, hat, z, x = 0]) => kit.life.add(who, { on: hull, at: [x, trip.big ? ABOARD : 0.42, z], look, hat, yaw: x ? Math.sign(x) * 0.7 : z > 0 ? 0.4 : 0, scale: 0.94 })), rim = trip.big ? foam.rim(SIZE.wide * BIG * 0.9, SIZE.long * BIG * 0.92) : foam.rim(WIDE * 0.86, LONG * 0.86); rim.wide = 0.08;
     const calls = trip.calls.map(([x, z, wait]) => ({ at: route.nearest(x, z).at, wait }));
     return { ...trip, route, hull, boom, crew, rim, calls, at: route.length * 0.4 * i + 6, speed: 1.6, wait: 0, next: 0, turn: 0, side: 1, boomAt: 0, seed: i * 2.1 };
   });
@@ -60,6 +50,20 @@ export function boats(kit: Kit, w: Works, foam: Foam): Bone[] {
     }
   });
   return fleet.map((b) => b.hull);
+}
+
+/** Alleen bij het menu ligt het jacht aan de steiger. Tijdens een race is het uitgevaren: anders zeilt de camera er bij de winkel dwars doorheen. */
+export const berth = { home: true };
+/** Het jacht dat aan de steiger van het menu ligt: het rijst en zakt op de golven, en de zeilen klapperen zachtjes. Aan boord zwaait er af en toe iemand. */
+export function moored(kit: Kit, w: Works, foam: Foam): Bone {
+  const hull = new Bone(), boom = new Bone(), rim = foam.rim(SIZE.wide * MOORED * 0.9, SIZE.long * MOORED * 0.92), x = STAGE.x - 1.5, z = STAGE.z - 11.7;
+  yacht(w, hull, boom, { hex: RED, cloth: WHITE, band: BLUE }); hull.scale.setScalar(MOORED); rim.x = x; rim.yaw = -Math.PI / 2; rim.wide = 0.12;
+  const mate = kit.life.add('zeehond', { on: hull, at: [0.35, ABOARD, 2.1], yaw: Math.PI / 2, look: 0, hat: 'pet' }); let next = 5;
+  kit.animate((dt, time) => {
+    if ((next -= dt) < 0) { const wave = mate.act !== 'wave'; mate.act = wave ? 'wave' : 'idle'; next = wave ? 2.6 : 7; }
+    const away = berth.home ? 0 : 400; rim.z = z + away; hull.position.set(x, 0.09 * Math.sin(time * 0.9), z + away); hull.rotation.set(0.022 * Math.sin(time * 0.7), -Math.PI / 2, 0.03 * Math.sin(time * 1.1 + 1), 'YXZ'); boom.rotation.y = 0.12 + 0.05 * Math.sin(time * 1.6);
+  });
+  return hull;
 }
 
 /** Flessenpost: iemand heeft een brief in zee gegooid. Dobbert, en draait langzaam mee met wie er langs vaart. */

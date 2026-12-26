@@ -1,14 +1,14 @@
 import { CanvasTexture } from 'three';
 import type { Region } from './islandMap';
 
-/** Eén kleur per gebied, als de lijnen op een metrokaart: buren verschillen altijd in koel en warm. Het beeldmerk erbij heet net als het gebied. */
+/** Eén kleur per gebied, voor de borden en de knoppen. Het beeldmerk erbij heet net als het gebied. */
 export const LINE: Record<Region, number> = { strand: 0x2f86cf, jungle: 0x2f86cf, kloof: 0x2f86cf, grot: 0x2f86cf, eilanden: 0x2f86cf, top: 0x2f86cf };
 
 /**
- * Beeldmerken van het bord, dik en vlak als de pictogrammen op een stationsbord. Getekend in tegelmaten: x = oost, y = zuid,
+ * Beeldmerken van het bord, dik en vlak als de pictogrammen op de borden. Getekend in tegelmaten: x = oost, y = zuid,
  * de knop loopt tot straal 1. De dekking is het beeldmerk zelf, groen daarin is de zachte tweede tint.
  */
-const CELL = 256, COLS = 5, ROWS = 4, WHITE = '#000', TINT = '#0f0', TAU = Math.PI * 2;
+const CELL = 256, COLS = 5, ROWS = 5, WHITE = '#000', TINT = '#0f0', TAU = Math.PI * 2;
 /** Zoveel tegelmaat past er in één vakje van het vel. */
 export const SPAN = 2;
 type Pen = CanvasRenderingContext2D;
@@ -44,7 +44,7 @@ export const fork = (angles: readonly number[]): Draw => (g) => {
   for (const a of angles) arrow(g, mid + (a - mid) * k, 0, 0.9, 0.26);
 };
 
-export const MOTIFS: Record<Region | 'gem' | 'shop' | 'boost3' | 'slip3' | 'slip4' | 'start' | 'finish' | 'mini', Draw> = {
+export const MOTIFS: Record<Region | 'gem' | 'shop' | 'boost3' | 'boost4' | 'slip3' | 'slip4' | 'start' | 'finish' | 'mini' | 'goud' | 'rood', Draw> = {
   strand(g) { disc(g, 0, 0, 0.37); around(g, 8, () => solid(g, [[-0.11, -0.55], [0.11, -0.55], [0, -0.78]], 0.11)); },
   // Gatenblad, schuin zoals het van de stengel valt
   jungle(g) {
@@ -75,15 +75,22 @@ export const MOTIFS: Record<Region | 'gem' | 'shop' | 'boost3' | 'slip3' | 'slip
   },
   /** Drie treden vooruit. */
   boost3(g) { for (const y of [0.62, 0.16, -0.3]) stripe(g, [[-0.5, y + 0.12], [0, y - 0.34], [0.5, y + 0.12]], 0.25); },
+  boost4(g) { for (const y of [0.7, 0.33, -0.04, -0.41]) stripe(g, [[-0.46, y + 0.1], [0, y - 0.28], [0.46, y + 0.1]], 0.2); },
   slip3: (g) => back(g, 3), slip4: (g) => back(g, 4),
   start: (g) => arrow(g, 0, -0.62, 0.84, 0.38),
-  // Kokosnoot met een kuif
+  // De gouden beker, met de ster eruit gesneden
   finish(g) {
-    for (const a of [-1.15, -0.58, 0, 0.58, 1.15]) { g.save(); g.translate(0, -0.3); g.rotate(a); g.beginPath(); g.ellipse(0, -0.3, 0.12, 0.3, 0, 0, TAU); g.fillStyle = WHITE; g.fill(); g.restore(); }
-    cut(g, () => disc(g, 0, 0.2, 0.62)); disc(g, 0, 0.2, 0.54); cut(g, () => { disc(g, -0.19, 0.1, 0.09); disc(g, 0.19, 0.1, 0.09); disc(g, 0, 0.36, 0.12); });
+    for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * 0.46, -0.32, 0.27, 0.25, 0, 0, TAU); g.strokeStyle = WHITE; g.lineWidth = 0.14; g.stroke(); }
+    g.beginPath(); g.moveTo(-0.5, -0.66); g.lineTo(0.5, -0.66); g.bezierCurveTo(0.5, -0.05, 0.34, 0.2, 0, 0.24); g.bezierCurveTo(-0.34, 0.2, -0.5, -0.05, -0.5, -0.66); g.fillStyle = g.strokeStyle = WHITE; g.lineWidth = 0.12; g.fill(); g.stroke();
+    stripe(g, [[0, 0.2], [0, 0.6]], 0.2); solid(g, [[-0.3, 0.62], [0.3, 0.62], [0.36, 0.72], [-0.36, 0.72]], 0.14);
+    cut(g, () => solid(g, Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU, r = i % 2 ? 0.1 : 0.23; return [Math.sin(a) * r, -0.3 - Math.cos(a) * r] as const; }), 0.05));
   },
   // Ster, want de gamepad zelf hangt er al boven
   mini(g) { solid(g, Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU, r = i % 2 ? 0.36 : 0.7; return [Math.sin(a) * r, 0.05 - Math.cos(a) * r] as const; }), 0.2); },
+  /** Keer twee. */
+  goud(g) { stripe(g, [[-0.74, -0.08], [-0.32, 0.38]], 0.21); stripe(g, [[-0.32, -0.08], [-0.74, 0.38]], 0.21); g.beginPath(); g.arc(0.3, -0.24, 0.27, Math.PI * 1.02, Math.PI * 0.22); g.lineTo(0.06, 0.46); g.lineTo(0.62, 0.46); g.strokeStyle = WHITE; g.lineWidth = 0.26; g.stroke(); },
+  /** Pijl die omkeert. */
+  rood(g) { g.lineCap = 'round'; g.beginPath(); g.moveTo(0.42, 0.6); g.arc(0, -0.12, 0.42, 0, Math.PI, true); g.lineTo(-0.42, 0.16); g.strokeStyle = WHITE; g.lineWidth = 0.27; g.stroke(); solid(g, [[-0.76, 0.16], [-0.08, 0.16], [-0.42, 0.6]], 0.12); },
 };
 
 /** Legt beeldmerken op één vel. `offset` is de plek van een merk, geteld in vakjes. */

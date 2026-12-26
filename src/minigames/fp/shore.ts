@@ -7,12 +7,12 @@ import { Life, type Act, type Resident, type ResidentOptions, type Species } fro
 import { clay, MAT, shared } from '../../world/materials';
 import { BLUE, board, enamel, IRON, PILE, PLANK, RED, shade, WHITE } from '../../world/props';
 import { V } from '../../world/sculpt';
-import { Joiner, Print, rounded, spot, type Fit } from '../../world/stationKit';
+import { Joiner, Print, rounded, spot, type Fit } from '../../world/joiner';
 import { BOUNDS } from '../../world/terrain';
 import { makeSea } from '../../world/water';
 
 /**
- * De omgeving van de drie games door je eigen ogen: Kokoseiland, gezien vanaf het water. De verte (vulkaan, dorp, reuzenrad, vuurtoren, zeppelin) is
+ * De omgeving van de drie games door je eigen ogen: Boykes Island, gezien vanaf het water. De verte (vulkaan, dorp, reuzenrad, vuurtoren, zeppelin) is
  * overal dezelfde; wat er vlakbij staat bouwt elke game zelf met `build`. Alles staat stil in één model, dus het kost per vak maar een paar tekenopdrachten.
  */
 

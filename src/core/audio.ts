@@ -15,10 +15,10 @@ export type Sound = 'hover' | 'click' | 'hop' | 'hit' | 'boost' | 'slip' | 'win'
   | 'count' | 'go' | 'jump' | 'splash' | 'bonk' | 'catch' | 'gold' | 'fanfare'
   /** Schatschelp open, iemand komt de kamer binnen, iemand valt weg. */
   | 'chest' | 'join' | 'leave'
-  /** Overgang dicht en open (pitch: 0 iris, 1 golf, 2 blad, 3 stoom); menu terug, titel valt op zijn plek, race begint (de muziek valt twee tellen later in). */
+  /** Overgang dicht en open (pitch: 0 iris, 1 golf, 2 blad, 3 wolken); menu terug, titel valt op zijn plek, race begint (de muziek valt twee tellen later in). */
   | 'wipe' | 'unwipe' | 'back' | 'title' | 'start'
-  /** Zeetrein: fluit (pitch 0-1 = hoe ver weg) en stoompuf (pitch 0-1 = snelheid); kaartje knippen of een klap (pitch = de hoeveelste op rij). */
-  | 'whistle' | 'chug' | 'punch'
+  /** Scheepshoorn (pitch 0-1 = hoe ver weg), één puf rook of stoom (pitch = hoger of lager), en een klap met iets zachts (pitch = de hoeveelste op rij). */
+  | 'horn' | 'puff' | 'smack'
   /** Juichen en schrikken (pitch 0-1 = met hoeveel), en één bewoner die iets zegt (pitch = soort, 0-9). */
   | 'crowd' | 'gasp' | 'chirp'
   /** Voetstap (pitch: 0 zand, 1 gras, 2 hout, 3 steen), plop, vuurpijl en knal (pitch 0-1 = hoe ver weg), tromgeroffel (pitch = seconden). */

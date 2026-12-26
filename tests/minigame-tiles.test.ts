@@ -1,6 +1,6 @@
 import { InstancedBufferAttribute, Vector3 } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
-import { dress, glow, lean, settle, sink, tread, wire, type Button } from '../src/world/tiles/feel';
+import { dress, glow, lean, settle, sink, tread, wire, type Button, type Wear } from '../src/world/tiles/feel';
 import { MAPS, worldMap } from '../src/world/maps';
 
 const up = new Vector3(0, 1, 0);
@@ -19,16 +19,16 @@ describe('vakjes op het bord', () => {
     expect(lean(new Vector3(1, 1, 1), new Vector3(1, 1, 1)).distanceTo(up)).toBeCloseTo(0);
   });
 
-  it('zakken in onder wie erop staat, veren terug en trekken het pak van een minigame aan', () => {
-    const { board: { tiles }, positions } = worldMap('kokos'), feel = new InstancedBufferAttribute(new Float32Array(tiles.length * 2), 2), worn: [number, boolean][] = [];
-    wire(tiles.map((tile, i): Button => ({ tile, at: positions[i].clone(), reach: 1.5, feel, i, sink: 0, speed: 0, load: 0, lit: 0, on: false })), (b, game) => worn.push([b.i, game]));
+  it('zakken in onder wie erop staat, veren terug en trekken een pak aan en weer uit', () => {
+    const { board: { tiles }, positions } = worldMap('boykes'), feel = new InstancedBufferAttribute(new Float32Array(tiles.length * 2), 2), worn: [number, Wear | null][] = [];
+    wire(tiles.map((tile, i): Button => ({ tile, at: positions[i].clone(), reach: 1.5, feel, i, sink: 0, speed: 0, load: 0, lit: 0, on: false })), (b, suit) => worn.push([b.i, suit]));
     tread([{ position: positions[7].clone() }], 0.016); settle(0.1); settle(2);
     expect(sink(7)).toBeGreaterThan(0.03); expect(sink(8)).toBe(0);
     tread([], 0.016); for (let i = 0; i < 30; i++) settle(0.1);
     expect(sink(7)).toBeCloseTo(0, 3);
     glow(3, true); for (let i = 0; i < 30; i++) settle(0.1);
     expect(feel.getY(3)).toBeCloseTo(1, 2);
-    dress([4, 9], true); dress([4], false);
-    expect(worn).toEqual([[4, true], [9, true], [4, false]]);
+    dress([4], 'mini'); dress([9], 'goud'); dress([4], null);
+    expect(worn).toEqual([[4, 'mini'], [9, 'goud'], [4, null]]);
   });
 });

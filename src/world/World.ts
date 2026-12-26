@@ -19,7 +19,6 @@ import { buildShops, type Shop } from './shops';
 import { Sky } from './sky';
 import { Terrain } from './terrain';
 import { buildTiles } from './tiles';
-import { Train } from './train';
 import { makeSea } from './water';
 
 export { STAGE } from './kit';
@@ -38,7 +37,6 @@ export class World {
   /** De winkeltjes langs het pad, op id. */
   readonly shops: ReadonlyMap<string, Shop>;
   readonly gems: Gems;
-  readonly train: Train;
   /** Het feesttheater op de top. */
   readonly finish: Finish;
   private sky = new Sky();
@@ -59,7 +57,7 @@ export class World {
     this.kit = new Kit(scene, this.map, this.terrain, this.light); this.life = this.kit.life; scene.add(emotes.group);
     this.setOverview(false);
     for (const build of [buildTiles, buildCave, buildLandmarks, buildSetPieces, buildAmbience, buildPlaces]) build(this.kit);
-    this.shops = buildShops(this.kit); this.gems = new Gems(scene, this.map); this.train = new Train(this.kit); this.finish = buildFinish(this.kit);
+    this.shops = buildShops(this.kit); this.gems = new Gems(scene, this.map); this.finish = buildFinish(this.kit);
   }
 
   /** Geeft alles terug aan de videokaart; daarna is deze wereld niet meer te gebruiken. Gedeelde materialen blijven bestaan. */
